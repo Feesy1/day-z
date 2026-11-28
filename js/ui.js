@@ -65,6 +65,9 @@
       this.updateTopBar();
       this.updateSoundButtons();
       this.syncTouchVisibility();
+      if (global.JaegerProto && global.JaegerProto.preload) {
+        global.JaegerProto.preload();
+      }
     },
 
     _playUi(kind) {
@@ -344,6 +347,10 @@
         syncDevBalances();
         if (devModal) devModal.classList.remove('hidden');
       });
+      click('btn-open-jaeger', () => {
+        if (devModal) devModal.classList.add('hidden');
+        if (global.JaegerProto) global.JaegerProto.start();
+      }, 'accept');
       click('btn-close-dev', () => {
         disarmDevReset();
         if (devModal) devModal.classList.add('hidden');

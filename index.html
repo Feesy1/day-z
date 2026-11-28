@@ -17,7 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v24" />
+  <link rel="stylesheet" href="./css/style.css?v=v27" />
+  <link rel="stylesheet" href="./css/jaeger_proto.css?v=v27" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -74,6 +75,7 @@
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
           <button id="btn-open-dev" class="pill-btn dev-pill-btn" title="Панель тестирования (деньги, алмазы, сброс)">ТЕСТ</button>
+          <button id="btn-open-jaeger" class="pill-btn jaeger-pill-btn" title="Прототип боя Егеря с Боссом (Тихоокеанский рубеж)">🤖 ЕГЕРЬ</button>
         </div>
 
         <div class="top-bar-center">
@@ -504,6 +506,72 @@
       </div>
     </div>
 
+    <!-- STANDALONE PROTOTYPE HUD: «ЕГЕРЬ ПРОТИВ ТИТАНА» (Pacific-Rim Mech vs Kaiju Boss Arena) -->
+    <div id="jaeger-hud" class="jaeger-hud hidden">
+      <div class="jg-top-wrap">
+        <div class="jg-sandbox-bar">
+          <button id="btn-jg-exit" type="button" class="jg-bar-btn jg-bar-exit" title="Вернуться (Esc)">← ВЫХОД</button>
+          <div class="jg-boss-switcher">
+            <button id="btn-jg-prev-boss" type="button" class="jg-bar-btn" title="Предыдущий босс">◀</button>
+            <span id="jg-boss-name-pill" class="jg-boss-pill">ОБЪЕКТ Z-0: БЕГЕМОТ (1/9)</span>
+            <button id="btn-jg-next-boss" type="button" class="jg-bar-btn" title="Следующий босс">▶</button>
+          </div>
+          <button id="btn-jg-cycle-pod" type="button" class="jg-bar-btn jg-bar-pod" title="Сменить обвес на плече Егеря">⚙ КАССЕТА «ГРАД-7»</button>
+          <button id="btn-jg-restart" type="button" class="jg-bar-btn jg-bar-restart" title="Перезапустить дуэль">↺ ЗАНОВО</button>
+        </div>
+
+        <div class="jg-duel-bars">
+          <div class="jg-fighter-card">
+            <div class="jg-card-head">
+              <span class="jg-tag-cyan">🤖 ЕГЕРЬ «АТЛАС-Z»</span>
+              <strong id="jg-mech-hp-txt">1000 / 1000</strong>
+            </div>
+            <div class="jg-bar-track"><div id="jg-mech-hp-fill" class="jg-hp-mech"></div></div>
+          </div>
+          <div class="jg-fighter-card">
+            <div class="jg-card-head">
+              <span class="jg-tag-red">☣ ТИТАН РАЗЛОМА</span>
+              <strong id="jg-boss-hp-txt">6200 [🛡1800]</strong>
+            </div>
+            <div class="jg-bar-track"><div id="jg-boss-hp-fill" class="jg-hp-boss"></div></div>
+            <div class="jg-armor-track"><div id="jg-boss-armor-fill" class="jg-armor-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="jg-banner" class="jg-banner hidden">ТИТАН В ЗАЛИВЕ</div>
+
+      <div class="jg-bottom-dock">
+        <div class="jg-move-pad">
+          <button id="jg-left-btn" type="button" class="jg-arrow-btn" title="Шаг назад / влево (A)">◀</button>
+          <button id="jg-right-btn" type="button" class="jg-arrow-btn" title="Шаг вперёд / вправо (D)">▶</button>
+        </div>
+
+        <div class="jg-mods-row">
+          <button id="btn-jg-mod-pod" type="button" class="jg-mod-btn mod-pod" title="Залп плечевого обвеса (2 / G)">
+            <span class="jg-mod-key">2 / G</span>
+            <span class="jg-mod-ico">🚀</span>
+            <span id="jg-pod-lbl" class="jg-mod-lbl">ЗАЛП ПЛЕЧА</span>
+          </button>
+          <button id="btn-jg-mod-guard" type="button" class="jg-mod-btn mod-guard" title="Гидро-щит / Идеальный отпор (3 / E)">
+            <span class="jg-mod-key">3 / E</span>
+            <span class="jg-mod-ico">🛡️</span>
+            <span id="jg-guard-lbl" class="jg-mod-lbl">СИЛОВОЙ ОТПОР</span>
+          </button>
+          <button id="btn-jg-mod-beam" type="button" class="jg-mod-btn mod-beam on-cd" title="Вихревой луч грудного реактора (4 / F)">
+            <span class="jg-mod-key">4 / F</span>
+            <span class="jg-mod-ico">⚡</span>
+            <span id="jg-beam-lbl" class="jg-mod-lbl">⚡ 35%</span>
+          </button>
+        </div>
+
+        <div class="jg-fire-cluster">
+          <button id="btn-jg-arm-swap" type="button" class="jg-arm-swap-btn" title="Переключить Вулкан-88 / Цепной Меч (1 / Q)">🔫 ВУЛКАН-88</button>
+          <button id="jg-fire-btn" type="button" class="jg-fire-orb" title="Атака главным орудием (Пробел / ЛКМ)">ОГОНЬ</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Modal -->
     <div id="modal-pause" class="modal-backdrop hidden">
       <div class="modal-card comic-dossier-card pause-dossier-card">
@@ -827,34 +895,35 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v26"></script>
-  <script src="./js/core/events.js?v=v26"></script>
-  <script src="./js/yandex.js?v=v26"></script>
-  <script src="./js/data.js?v=v26"></script>
-  <script src="./js/save.js?v=v26"></script>
-  <script src="./js/audio.js?v=v26"></script>
-  <script src="./js/systems/vfx.js?v=v26"></script>
-  <script src="./js/systems/props.js?v=v26"></script>
-  <script src="./js/systems/combat.js?v=v26"></script>
-  <script src="./js/systems/weapons.js?v=v26"></script>
-  <script src="./js/systems/enemies.js?v=v26"></script>
-  <script src="./js/systems/player.js?v=v26"></script>
-  <script src="./js/vendor/three.min.js?v=v26"></script>
-  <script src="./js/render/spine_webgl.js?v=v26"></script>
-  <script src="./js/render/zd_puppet.js?v=v26"></script>
-  <script src="./js/render/weapons_art.js?v=v26"></script>
-  <script src="./js/render/world_map.js?v=v26"></script>
-  <script src="./js/render/assets_loader.js?v=v26"></script>
-  <script src="./js/render/stage_bg.js?v=v26"></script>
-  <script src="./js/render/entities_pass.js?v=v26"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v26"></script>
-  <script src="./js/renderer.js?v=v26"></script>
-  <script src="./js/engine.js?v=v26"></script>
-  <script src="./js/ui.js?v=v26"></script>
-  <script src="./js/ui/ui_hud.js?v=v26"></script>
-  <script src="./js/ui/ui_map.js?v=v26"></script>
-  <script src="./js/ui/ui_armory.js?v=v26"></script>
-  <script src="./js/ui/ui_modals.js?v=v26"></script>
-  <script src="./js/main.js?v=v26"></script>
+  <script src="./js/i18n.js?v=v27"></script>
+  <script src="./js/core/events.js?v=v27"></script>
+  <script src="./js/yandex.js?v=v27"></script>
+  <script src="./js/data.js?v=v27"></script>
+  <script src="./js/save.js?v=v27"></script>
+  <script src="./js/audio.js?v=v27"></script>
+  <script src="./js/systems/vfx.js?v=v27"></script>
+  <script src="./js/systems/props.js?v=v27"></script>
+  <script src="./js/systems/combat.js?v=v27"></script>
+  <script src="./js/systems/weapons.js?v=v27"></script>
+  <script src="./js/systems/enemies.js?v=v27"></script>
+  <script src="./js/systems/player.js?v=v27"></script>
+  <script src="./js/vendor/three.min.js?v=v27"></script>
+  <script src="./js/render/spine_webgl.js?v=v27"></script>
+  <script src="./js/render/zd_puppet.js?v=v27"></script>
+  <script src="./js/render/weapons_art.js?v=v27"></script>
+  <script src="./js/render/world_map.js?v=v27"></script>
+  <script src="./js/render/assets_loader.js?v=v27"></script>
+  <script src="./js/render/stage_bg.js?v=v27"></script>
+  <script src="./js/render/entities_pass.js?v=v27"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v27"></script>
+  <script src="./js/renderer.js?v=v27"></script>
+  <script src="./js/engine.js?v=v27"></script>
+  <script src="./js/ui.js?v=v27"></script>
+  <script src="./js/ui/ui_hud.js?v=v27"></script>
+  <script src="./js/ui/ui_map.js?v=v27"></script>
+  <script src="./js/ui/ui_armory.js?v=v27"></script>
+  <script src="./js/ui/ui_modals.js?v=v27"></script>
+  <script src="./js/jaeger_proto.js?v=v27"></script>
+  <script src="./js/main.js?v=v27"></script>
 </body>
 </html>
