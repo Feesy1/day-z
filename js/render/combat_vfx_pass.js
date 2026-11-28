@@ -105,11 +105,55 @@
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = 1.6;
         if (s.isMag) {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(-7, -4.5, 14, 9);
-          ctx.strokeRect(-7, -4.5, 14, 9);
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(-5, -2.5, 10, 3);
+          const mt = s.magType || 'stick';
+          if (mt === 'banana') {
+            // Curved AK-47 bakelite/steel banana magazine
+            ctx.fillStyle = s.color || '#9a3412';
+            ctx.beginPath();
+            ctx.moveTo(-4, -9);
+            ctx.quadraticCurveTo(6, -1, 3, 10);
+            ctx.lineTo(-4, 9);
+            ctx.quadraticCurveTo(0, 0, -9, -7);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          } else if (mt === 'drum') {
+            // Heavy M249 / Minigun olive belt box magazine
+            ctx.fillStyle = '#3f6212';
+            ctx.fillRect(-9, -7, 18, 14);
+            ctx.strokeRect(-9, -7, 18, 14);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-7, -5, 14, 3);
+          } else if (mt === '40mm') {
+            // M79 40mm brass-and-olive grenade casing
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(-7, -4, 9, 8);
+            ctx.strokeRect(-7, -4, 9, 8);
+            ctx.fillStyle = '#4d7c0f';
+            ctx.fillRect(2, -4, 5, 8);
+            ctx.strokeRect(2, -4, 5, 8);
+          } else if (mt === 'cell') {
+            // Pressurized fuel / cryo / plasma cell canister
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-8, -5, 16, 10);
+            ctx.strokeRect(-8, -5, 16, 10);
+            ctx.fillStyle = s.color || '#38bdf8';
+            ctx.fillRect(-5, -2.5, 10, 5);
+          } else if (mt === 'rifle') {
+            // Ribbed AR / SCAR / Sniper box magazine
+            ctx.fillStyle = s.color || '#334155';
+            ctx.fillRect(-5.5, -8.5, 11, 17);
+            ctx.strokeRect(-5.5, -8.5, 11, 17);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.fillRect(-3.5, -5, 7, 2);
+            ctx.fillRect(-3.5, 1, 7, 2);
+          } else {
+            // Angled Pistol / SMG stick magazine
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-4, -8, 8, 16);
+            ctx.strokeRect(-4, -8, 8, 16);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-2.5, -8, 5, 2.5);
+          }
         } else {
           ctx.fillStyle = s.color || '#facc15';
           ctx.fillRect(-5.5, -2.4, 11, 4.8);
@@ -422,6 +466,32 @@
           ctx.fillRect(-16, -12, 32, 24);
           ctx.strokeRect(-16, -12, 32, 24);
         }
+        ctx.restore();
+        return;
+      }
+
+      if (gb.kind === 'shield') {
+        // Knocked-off Tactical SWAT Ballistic Riot Shield with cracked visor!
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#07090d';
+        ctx.lineWidth = 3.2;
+        this._roundRectPath(ctx, -16, -28, 32, 56, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#334155';
+        this._roundRectPath(ctx, -12, -24, 24, 48, 5);
+        ctx.fill();
+        // Polycarbonate ballistic visor slit + diagonal crack
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(-10, -17, 20, 10);
+        ctx.strokeRect(-10, -17, 20, 10);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-6, -16); ctx.lineTo(2, -11); ctx.lineTo(6, -8);
+        ctx.stroke();
+        // Yellow tactical warning stripe
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-11, 4, 22, 5);
         ctx.restore();
         return;
       }

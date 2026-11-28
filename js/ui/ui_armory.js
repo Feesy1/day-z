@@ -369,19 +369,22 @@
       const dogUpgCost = global.SaveManager.getCyberDogUpgradePrice();
       const mechUpgLv = s.upgrades.mech || 0;
       const mechUpgCost = global.SaveManager.getUpgradePrice('mech');
+      const stripKeys = (str) => this.touchVisible
+        ? String(str || '').replace(/\s*\((?:клавиша\s+[A-Z0-9]+|(?:[Kk]ey\s+)?[A-Z0-9]+(?:\s+[Kk]ey)?)\)/g, '')
+        : str;
       const items = [
-        { id: 'airstrike', svg: this._icons.airstrike, name: lang === 'ru' ? 'Авиаудар (клавиша F)' : 'Airstrike Drone (F Key)', desc: lang === 'ru' ? 'Пролёт бомбардировщика с ковровым ударом по всей локации!' : 'Calls a strike plane dropping carpet-bombing missiles!', count: s.airstrikes, price: p.airstrike },
-        { id: 'shieldPotion', svg: this._icons.shield, name: lang === 'ru' ? 'Золотой Щит (клавиша C)' : 'Golden Shield (C Key)', desc: lang === 'ru' ? '14 секунд блокирует урон от укусов зомби!' : 'Blocks incoming zombie damage for 14 seconds!', count: s.shieldPotions, price: p.shieldPotion },
-        { id: 'medkit', svg: this._icons.medkit, name: global.I18n.t('supplyMedkitName'), desc: global.I18n.t('supplyMedkitDesc'), count: s.medkits, price: p.medkit },
-        { id: 'grenade', svg: this._icons.grenade, name: global.I18n.t('supplyGrenadeName'), desc: global.I18n.t('supplyGrenadeDesc'), count: s.grenades, price: p.grenade },
-        { id: 'turret', img: './assets/turret.png', name: global.I18n.t('supplyTurretName'), desc: global.I18n.t('supplyTurretDesc'), count: s.turrets, price: p.turret },
+        { id: 'airstrike', svg: this._icons.airstrike, name: stripKeys(lang === 'ru' ? 'Авиаудар (клавиша F)' : 'Airstrike Drone (F Key)'), desc: lang === 'ru' ? 'Пролёт бомбардировщика с ковровым ударом по всей локации!' : 'Calls a strike plane dropping carpet-bombing missiles!', count: s.airstrikes, price: p.airstrike },
+        { id: 'shieldPotion', svg: this._icons.shield, name: stripKeys(lang === 'ru' ? 'Золотой Щит (клавиша C)' : 'Golden Shield (C Key)'), desc: lang === 'ru' ? '14 секунд блокирует урон от укусов зомби!' : 'Blocks incoming zombie damage for 14 seconds!', count: s.shieldPotions, price: p.shieldPotion },
+        { id: 'medkit', svg: this._icons.medkit, name: global.I18n.t('supplyMedkitName'), desc: stripKeys(global.I18n.t('supplyMedkitDesc')), count: s.medkits, price: p.medkit },
+        { id: 'grenade', svg: this._icons.grenade, name: global.I18n.t('supplyGrenadeName'), desc: stripKeys(global.I18n.t('supplyGrenadeDesc')), count: s.grenades, price: p.grenade },
+        { id: 'turret', img: './assets/turret.png', name: global.I18n.t('supplyTurretName'), desc: stripKeys(global.I18n.t('supplyTurretDesc')), count: s.turrets, price: p.turret },
         { id: 'ammoPack', svg: this._icons.ammoPack, name: global.I18n.t('supplyAmmoPackName'), desc: global.I18n.t('supplyAmmoPackDesc'), count: null, price: p.ammoPack },
         { id: 'cyberDog', img: './assets/companion_dog.png', name: lang === 'ru' ? 'Кибер-Пёс Напарник' : 'Cyber-Hound Companion',
           desc: s.hasCyberDog
             ? (lang === 'ru' ? ('Уровень ' + dogLv + '/5 — кусает и отталкивает зомби!') : ('Level ' + dogLv + '/5 — bites and knocks back zombies!'))
             : (lang === 'ru' ? 'Навсегда бегает рядом с тобой в бою и рвёт зомби!' : 'Permanently fights alongside you in every mission!'),
           count: s.hasCyberDog ? (global.I18n.t('lvlShort') + dogLv + '/5') : null, ownedForever: s.hasCyberDog, dogLevel: dogLv, dogUpgCost: dogUpgCost, price: p.cyberDog },
-        { id: 'mechCore', img: './assets/portrait_mech.jpg', name: global.I18n.t('supplyMechName'), desc: global.I18n.t('supplyMechDesc'), count: s.mechCores, mechUpgLv: mechUpgLv, mechUpgCost: mechUpgCost, price: p.mechCore }
+        { id: 'mechCore', img: './assets/portrait_mech.jpg?v=v21', name: global.I18n.t('supplyMechName'), desc: stripKeys(global.I18n.t('supplyMechDesc')), count: s.mechCores, mechUpgLv: mechUpgLv, mechUpgCost: mechUpgCost, price: p.mechCore }
       ];
 
       items.forEach((it) => {

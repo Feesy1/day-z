@@ -29,7 +29,7 @@
           trialWeapon: null, trialAmmo: pAmmo,
           mags: pMags, fireCooldown: 0,
           reloading: false, reloadTimer: 0, reloadTotal: 1,
-          muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0,
+          muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
           inMech: true, mechTimer: 11.0, mechMaxTime: 11.0,
           mechDropOffset: 380, mechRocketCd: 1.2,
           stats: Object.assign({}, heroStats, { damageMult: 1.35 })
@@ -76,7 +76,7 @@
         trialWeapon: trialW, trialAmmo: trialAmmo,
         mags: mags, fireCooldown: 0,
         reloading: false, reloadTimer: 0, reloadTotal: 1,
-        muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0,
+        muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
         inMech: false, mechTimer: 0, mechMaxTime: heroStats.mechDuration,
         mechDropOffset: 0, mechRocketCd: 1.6,
         stats: heroStats
@@ -167,6 +167,37 @@
         if (p.inMech) global.WeaponSystem.fireExoMech(eng);
         else global.WeaponSystem.fireActive(eng);
       }
+
+      // Physical hot-barrel cooldown + thin rising gunsmoke wisps right after sustained bursts!
+      if (p.barrelHeat > 0) {
+        p.barrelHeat = Math.max(0, p.barrelHeat - dt * (wantShoot ? 0.16 : 0.42));
+        const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
+        if (!p.inMech && (!wantShoot || p.reloading) && p.barrelHeat > 0.34 && activeW && !activeW.isMelee && !activeW.isCryo) {
+          p._smokeTick = (p._smokeTick || 0) - dt;
+          if (p._smokeTick <= 0) {
+            p._smokeTick = 0.13 + Math.random() * 0.06;
+            const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 82, muzzleY: -98 };
+            const m3d = (global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+              ? global.SpineWebGL.lastHeroMuzzle
+              : null;
+            const sx = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
+            const sy = m3d ? m3d.worldY : (p.y + sock.muzzleY);
+            global.VfxSystem.particles.push({
+              x: sx + (Math.random() - 0.5) * 3,
+              y: sy - 2,
+              vx: p.facing * (4 + Math.random() * 8) + (Math.random() - 0.5) * 10,
+              vy: -28 - Math.random() * 18,
+              gravity: -18,
+              size: 3.4 + p.barrelHeat * 3.2,
+              color: 'rgba(203, 213, 225, 0.32)',
+              muzzleSmoke: true,
+              grow: true,
+              life: 0.34 + Math.random() * 0.12,
+              maxLife: 0.46
+            });
+          }
+        }
+      }
     },
 
     // Authentic Zombie Diary 2 has NO jump mechanic (strictly horizontal side-scrolling combat)
@@ -254,7 +285,10 @@
         save.save();
         this.activateMech(eng, false);
       } else {
-        const msg = global.I18n.getLang() === 'ru' ? 'Нет ядра Экзо-Меха ($18000 в Снаряжении)' : 'No Exo-Mech Core ($18000 in Supplies)';
+        const mcPrice = (global.GameData.SUPPLY_PRICES && global.GameData.SUPPLY_PRICES.mechCore) || 3500;
+        const msg = global.I18n.getLang() === 'ru'
+          ? ('Нет ядра Экзо-Меха ($' + mcPrice + ' в Снаряжении)')
+          : ('No Exo-Mech Core ($' + mcPrice + ' in Supplies)');
         global.VfxSystem.addText(p.x, p.y - 235, msg, '#fbbf24', false);
       }
     },

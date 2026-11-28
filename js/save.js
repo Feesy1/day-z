@@ -203,13 +203,13 @@
       if (!def) return 99999;
       const cur = this.state.upgrades[statId] || 0;
       if (cur >= def.maxLevel) return 0;
-      return Math.round(def.basePrice * Math.pow(1.58, cur));
+      return Math.round(def.basePrice * Math.pow(1.48, cur));
     },
 
     getCyberDogUpgradePrice() {
       const lv = this.state.cyberDogLevel || 1;
       if (lv >= 5) return 0;
-      return Math.round(2400 * Math.pow(1.55, lv - 1));
+      return Math.round(1200 * Math.pow(1.48, lv - 1));
     },
 
     addCoins(n) {

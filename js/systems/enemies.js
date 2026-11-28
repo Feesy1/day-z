@@ -358,6 +358,7 @@
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
+      global.EventBus.emit('enemy:boss_spawned', { bossId: def.id });
     },
 
     _triggerHeavyCleaveStrike(z, eng, dmgMult) {
@@ -376,6 +377,23 @@
     _updateZombies(dt, eng) {
       const p = eng.player;
       const combat = global.CombatSystem;
+
+      // Organic ambient zombie groans & mutant hound barks emitted by nearby active zombies (ZERO offscreen radar pips!)
+      this._groanCd = (this._groanCd === undefined ? 1.8 : this._groanCd - dt);
+      if (this._groanCd <= 0 && this.zombies.length > 0) {
+        this._groanCd = 2.2 + Math.random() * 1.7;
+        let cand = null;
+        for (let gi = 0; gi < this.zombies.length; gi++) {
+          const gz = this.zombies[gi];
+          if (gz && !gz._dead && gz.hp > 0 && Math.abs(gz.x - p.x) < 680) {
+            cand = gz;
+            if (gz.type === 'hound_z' || gz.isBoss) break;
+          }
+        }
+        if (cand && global.EventBus) {
+          global.EventBus.emit('enemy:groan', { type: cand.isBoss ? 'boss' : cand.type });
+        }
+      }
 
       for (let i = this.zombies.length - 1; i >= 0; i--) {
         if (i >= this.zombies.length) i = this.zombies.length - 1;

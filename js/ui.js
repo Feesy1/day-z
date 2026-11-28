@@ -279,7 +279,10 @@
               this._playUi('buy');
               this.updateTopBar();
               this._populateRecommendCard(rec);
-              this.showToast(lang === 'ru' ? '+1 Авиаудар (клавиша F)!' : '+1 Airstrike (key F)!');
+              const noKeys = !!this.touchVisible;
+              this.showToast(lang === 'ru'
+                ? (noKeys ? '+1 Авиаудар!' : '+1 Авиаудар (клавиша F)!')
+                : (noKeys ? '+1 Airstrike!' : '+1 Airstrike (key F)!'));
             } else {
               this._playUi('close');
               this.showToast(global.I18n.t('notEnoughMoney'));

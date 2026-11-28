@@ -233,6 +233,22 @@
       if (this.gibs.length > MAX_GIBS) this.gibs.shift();
     },
 
+    spawnFlyingShield(x, y, groundY, dir) {
+      this.gibs.push({
+        x: x, y: y, groundY: (groundY || 600) + 6,
+        vx: (dir || 1) * (175 + Math.random() * 165),
+        vy: -355 - Math.random() * 135,
+        rot: (dir || 1) * 0.18,
+        vrot: (dir || 1) * (9.5 + Math.random() * 7.5),
+        size: 26,
+        kind: 'shield',
+        color: '#334155',
+        bounced: false,
+        life: 9.5
+      });
+      if (this.gibs.length > MAX_GIBS) this.gibs.shift();
+    },
+
     spawnFlyingArm(opts) {
       this.flyingArms.push({
         rigKey: opts.rigKey,
@@ -585,6 +601,10 @@
         s.rot += s.vrot * dt;
         if (s.y >= s.groundY) {
           s.y = s.groundY;
+          if (s.isMag && !s.bounced && Math.abs(s.vy) > 65) {
+            s.bounced = true;
+            this.spawnDust(s.x, s.groundY, 0, 2);
+          }
           s.vy = -s.vy * 0.35;
           s.vx *= 0.55;
           s.vrot *= 0.5;
@@ -601,15 +621,16 @@
         gb.rot += gb.vrot * dt;
         if (gb.y >= gb.groundY) {
           gb.y = gb.groundY;
+          const isMetalProp = (gb.kind === 'pot' || gb.kind === 'shield');
           if (!gb.bounced && Math.abs(gb.vy) > 95) {
             gb.bounced = true;
-            if (gb.kind === 'pot' && global.EventBus) {
+            if (isMetalProp && global.EventBus) {
               global.EventBus.emit('combat:pot_clang', {});
-            } else if (gb.kind !== 'pot') {
+            } else if (!isMetalProp) {
               this.addDecal(gb.x, gb.groundY + 2, 11 + Math.random() * 9, 'miniDrop', 'rgba(180, 10, 22, 0.88)');
             }
           }
-          gb.vy = -gb.vy * (gb.kind === 'pot' ? 0.46 : 0.34);
+          gb.vy = -gb.vy * (isMetalProp ? 0.44 : 0.34);
           gb.vx *= 0.52;
           gb.vrot *= 0.40;
           if (Math.abs(gb.vy) < 28) { gb.vy = 0; gb.vrot = 0; gb.vx *= 0.7; }

@@ -214,6 +214,7 @@
       });
 
       const lang = global.I18n.getLang();
+      const isTouch = !!(global.GameUI && global.GameUI.touchVisible);
       if (this.mode === 'prologue') {
         global.EventBus.emit('mission:banner', {
           text: lang === 'ru' ? 'ЧАС Z — ПАДЕНИЕ БЛОКПОСТА!' : 'HOUR Z — OUTPOST FALL!'
@@ -223,17 +224,17 @@
             t: 2.35,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
             m: lang === 'ru'
-              ? 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом [1–4]!'
-              : 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun [1–4]!',
-            p: './assets/portrait_vika.jpg'
+              ? (isTouch ? 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом!' : 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом [1–4]!')
+              : (isTouch ? 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun!' : 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun [1–4]!'),
+            p: './assets/portrait_vika.jpg?v=v21'
           },
           {
             t: 12.2,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
             m: lang === 'ru'
-              ? 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар [F]!'
-              : 'Chainsaw Executioner ahead! Call in the Airstrike [F]!',
-            p: './assets/portrait_vika.jpg'
+              ? (isTouch ? 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар!' : 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар [F]!')
+              : (isTouch ? 'Chainsaw Executioner ahead! Call in the Airstrike!' : 'Chainsaw Executioner ahead! Call in the Airstrike [F]!'),
+            p: './assets/portrait_vika.jpg?v=v21'
           },
           {
             t: 25.0,
@@ -241,7 +242,7 @@
             m: lang === 'ru'
               ? 'ТРЕВОГА! Титан Разлома крушит опоры моста — держись!'
               : 'WARNING! Breach Colossus is collapsing the bridge — hold on!',
-            p: './assets/portrait_viktor.jpg'
+            p: './assets/portrait_viktor.jpg?v=v21'
           }
         ];
       } else if (this.mode === 'training') {
@@ -252,7 +253,7 @@
           t: 2.35,
           s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
           m: lang === 'ru' ? 'Бесконечный штурм начался! Каждая голова приносит чистые деньги!' : 'Endless siege active — every kill pays cash!',
-          p: './assets/portrait_viktor.jpg'
+          p: './assets/portrait_viktor.jpg?v=v21'
         });
       } else if (this.dayConfig) {
         if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
@@ -275,7 +276,7 @@
             m: lang === 'ru'
               ? 'Подстанция мертва! Держи луч наствольного фонаря по фронту — в темноте комбо ×2!'
               : 'Grid is dead! Keep your gun-light aimed ahead — double combo in the dark!',
-            p: './assets/portrait_vika.jpg'
+            p: './assets/portrait_vika.jpg?v=v21'
           });
         } else if (mType === 'convoy') {
           this._radioEvents.push({
@@ -284,7 +285,7 @@
             m: lang === 'ru'
               ? 'Бронефургон с вакциной пошёл! Расчищай зомби перед тараном, чтобы конвой не встал!'
               : 'Armored van rolling! Clear zombies in front of the ram plow to keep it moving!',
-            p: './assets/portrait_viktor.jpg'
+            p: './assets/portrait_viktor.jpg?v=v21'
           });
         } else if (mType === 'blitz') {
           this._radioEvents.push({
@@ -293,7 +294,7 @@
             m: lang === 'ru'
               ? 'Внимание! Густой прорыв орды и два мини-босса — не стой в зажиме!'
               : 'Alert! High-density horde blitz with two mini-bosses incoming!',
-            p: './assets/portrait_vika.jpg'
+            p: './assets/portrait_vika.jpg?v=v21'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -302,7 +303,7 @@
             m: lang === 'ru'
               ? 'Фиксируем вожака сектора! Проряди свиту — скоро выйдет главный мутант!'
               : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
-            p: './assets/portrait_viktor.jpg'
+            p: './assets/portrait_viktor.jpg?v=v21'
           });
         }
 

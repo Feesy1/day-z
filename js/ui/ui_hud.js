@@ -83,7 +83,7 @@
         this._lastAvatarMech = !!p.inMech;
         const av = this._hudEl('hud-avatar');
         const surv = global.SaveManager.getSelectedSurvivor();
-        if (av) av.src = p.inMech ? './assets/portrait_mech.jpg' : (surv.portraitPath || surv.imgPath);
+        if (av) av.src = p.inMech ? './assets/portrait_mech.jpg?v=v21' : (surv.portraitPath || surv.imgPath);
       }
 
       const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) * 10) / 10;

@@ -80,13 +80,34 @@
       p.reloading = true;
       p.reloadTotal = Math.max(0.36, ws.reloadTime * p.stats.reloadMult);
       p.reloadTimer = p.reloadTotal;
-      if (!ws.isMelee && wid !== 'shotgun' && wid !== 'rpg') {
-        global.VfxSystem.pushShell({
-          x: p.x + p.facing * 26, y: p.y - 86, groundY: p.y + 6,
-          vx: -p.facing * (45 + Math.random() * 45), vy: -110 - Math.random() * 50,
-          rot: Math.random() * 4, vrot: -p.facing * 12,
-          color: '#334155', isMag: true, life: 4.0
-        });
+      if (!ws.isMelee && wid !== 'rpg' && wid !== 'crossbow') {
+        if (wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12') {
+          for (let sc = 0; sc < 2; sc++) {
+            global.VfxSystem.pushShell({
+              x: p.x + p.facing * (22 + sc * 6), y: p.y - 88 - sc * 4, groundY: p.y + 6,
+              vx: -p.facing * (55 + Math.random() * 55), vy: -125 - Math.random() * 55,
+              rot: Math.random() * 5, vrot: -p.facing * (14 + Math.random() * 8),
+              color: '#dc2626', isMag: false, life: 4.2
+            });
+          }
+        } else {
+          const magType = wid === 'ak47' ? 'banana'
+            : ((wid === 'm249' || wid === 'minigun') ? 'drum'
+              : (wid === 'grenadelauncher' ? '40mm'
+                : ((wid === 'flamer' || wid === 'cryo' || wid === 'tesla' || wid === 'plasma' || wid === 'railgun') ? 'cell'
+                  : ((wid === 'm4laser' || wid === 'scar' || wid === 'sniper') ? 'rifle' : 'stick'))));
+          const magColor = wid === 'scar' ? '#c29b61'
+            : (wid === 'ak47' ? '#9a3412'
+              : (wid === 'flamer' ? '#dc2626'
+                : (wid === 'plasma' ? '#a855f7'
+                  : ((wid === 'cryo' || wid === 'tesla' || wid === 'railgun') ? '#38bdf8' : '#334155'))));
+          global.VfxSystem.pushShell({
+            x: p.x + p.facing * 26, y: p.y - 86, groundY: p.y + 6,
+            vx: -p.facing * (45 + Math.random() * 45), vy: -110 - Math.random() * 50,
+            rot: Math.random() * 3.2, vrot: -p.facing * (9 + Math.random() * 6),
+            color: magColor, magType: magType, isMag: true, life: 4.5
+          });
+        }
       }
       global.EventBus.emit('weapon:reloaded', { weaponId: wid });
     },
@@ -171,6 +192,10 @@
       const baseKick = wid === 'deagle' ? 11.5 : (wid === 'pistol' ? 6.8 : (ws.isFlame || ws.isCryo ? 2.4 : (wid === 'uzi' || wid === 'mp5' ? 6.0 : Math.max(5.8, Math.min(12, ws.knockback * 0.04)))));
       p.recoilOffset = baseKick;
       p.kickPhase = (p.kickPhase || 0) + 1;
+      if (!ws.isMelee && !ws.isCrossbow && !ws.isCryo) {
+        const heatAdd = ws.fireRate >= 9 ? 0.085 : (ws.fireRate >= 5 ? 0.11 : 0.16);
+        p.barrelHeat = Math.min(1.0, (p.barrelHeat || 0) + heatAdd);
+      }
       global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false });
 
       if (wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'deagle' || wid === 'sniper' || wid === 'rpg' || wid === 'plasma' || wid === 'grenadelauncher' || wid === 'railgun') {

@@ -296,10 +296,14 @@
         const absorbed = Math.min(z.armor, Math.round(dmg * 0.85));
         z.armor -= absorbed;
         dmg = Math.max(2, Math.round(dmg * 0.15));
-        if (z.armor <= 0) {
+        if (z.armor <= 0 && !z.shieldLost) {
+          z.shieldLost = true;
+          z.hasShield = false;
+          vfx.spawnFlyingShield(z.x + z.facing * 24, z.y - z.height * 0.56, eng.groundY || eng.laneBottom, dir);
           vfx.spawnBurst(z.x + z.facing * 24, z.y - z.height * 0.56, '#7dd3fc', 16, true);
           vfx.spawnRing(z.x + z.facing * 24, z.y - z.height * 0.56, 68, '#38bdf8');
           vfx.addText(z.x, z.y - z.height - 16, global.I18n.getLang() === 'ru' ? 'ЩИТ РАЗБИТ!' : 'SHIELD BROKEN!', '#38bdf8', true);
+          if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
           z.stagger = 0.25;
           z.vx = dir * 180;
         }

@@ -159,6 +159,21 @@
           ctx.restore();
         }
 
+        if (!p.inMech && activeW && !activeW.isMelee && !activeW.isCryo && (p.barrelHeat || 0) > 0.26) {
+          // Subtle physical red-orange hot barrel tip glow after sustained bursts!
+          const heatFrac = Math.min(1, ((p.barrelHeat || 0) - 0.26) / 0.74);
+          const hr = 9 + heatFrac * 9;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const hg = ctx.createRadialGradient(gunTipX, gunTipY, 1, gunTipX, gunTipY, hr);
+          hg.addColorStop(0, 'rgba(254, 240, 138, ' + (heatFrac * 0.62).toFixed(3) + ')');
+          hg.addColorStop(0.45, 'rgba(249, 115, 22, ' + (heatFrac * 0.42).toFixed(3) + ')');
+          hg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath(); ctx.arc(gunTipX, gunTipY, hr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
         if (p.muzzleFlash > 0 && (!activeW || !activeW.isMelee)) {
           // Warm ambient muzzle light bloom on hero (crisp flame crown is drawn via _drawMuzzleDecal!)
           const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 8);

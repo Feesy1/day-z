@@ -20,7 +20,9 @@
     'hit_flesh_0', 'hit_flesh_1', 'hit_flesh_2', 'hit_flesh_3',
     'zombie_kill_0', 'zombie_kill_1', 'zombie_kill_2', 'zombie_kill_3', 'zombie_kill_4',
     'zombie_slice_0', 'zombie_slice_1',
-    'pot_clang', 'explosion_0', 'explosion_1', 'airstrike_jet', 'music_menu'
+    'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
+    'pot_clang', 'explosion_0', 'explosion_1', 'airstrike_jet',
+    'music_menu', 'music_combat', 'music_boss'
   ];
 
   const AudioEngine = {
@@ -65,7 +67,7 @@
       const pump = () => {
         if (cursor >= queue.length) return;
         const name = queue[cursor++];
-        fetch('./assets/sfx/' + name + '.mp3?v=zd2_v15')
+        fetch('./assets/sfx/' + name + '.mp3?v=v21')
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .then((ab) => {
             if (ab) {
@@ -90,7 +92,7 @@
         this.ctx.decodeAudioData(ab, (decoded) => {
           this.buffers[name] = decoded;
           delete this.rawMp3Bytes[name]; // Free compressed MP3 ArrayBuffer once decoded!
-          if (name === 'music_menu' && this.musicMode === 'menu') {
+          if ((name === 'music_menu' || name === 'music_combat' || name === 'music_boss') && this.musicMode !== 'none') {
             this._startMenuLoopIfReady();
           }
         }, () => {
@@ -124,6 +126,7 @@
       bus.on('map:radar', () => this.playRadarSweep());
       bus.on('combat:explosion', () => this.playExplosion());
       bus.on('enemy:attack', (e) => this.playEnemyAttack(e.type));
+      bus.on('enemy:groan', (e) => this.playZombieAmbient(e && e.type));
       bus.on('enemy:killed', (e) => this.playZombieDie(e && e.zombie ? e.zombie.type : 'walker', e && e.deathStyle, e && e.weaponId));
       bus.on('enemy:boss_spawned', () => this.playBossRoar());
       bus.on('player:hurt', () => this.playPlayerHurt());
@@ -184,8 +187,7 @@
       if (this.ctx && this.ctx.state === 'suspended' && !this.externalPaused) {
         this.ctx.resume().then(() => {
           this._decodeAllPending();
-          if (this.musicMode === 'menu') this._startMenuLoopIfReady();
-          else if (this.musicMode !== 'none') this._nextNoteTime = this.ctx.currentTime + 0.05;
+          if (this.musicMode !== 'none') this._startMenuLoopIfReady();
         }).catch(function () {});
       }
     },
@@ -352,7 +354,7 @@
     setMusicOff(off) {
       this.musicOff = !!off;
       this._applyGains();
-      if (!this.musicOff && this.musicMode === 'menu') this._startMenuLoopIfReady();
+      if (!this.musicOff && this.musicMode !== 'none') this._startMenuLoopIfReady();
     },
     isMusicOff() { return this.musicOff; },
 
@@ -395,39 +397,57 @@
     _stopMenuLoop() {
       if (this._menuMusicSrc) {
         try { this._menuMusicSrc.stop(); } catch (_) {}
+        try { this._menuMusicSrc.disconnect(); } catch (_) {}
         this._menuMusicSrc = null;
       }
+      this._menuMusicKey = null;
+    },
+
+    _getMusicKeyForMode(mode) {
+      if (mode === 'menu') return 'music_menu';
+      if (mode === 'boss') return 'music_boss';
+      if (mode === 'combat') return 'music_combat';
+      return null;
     },
 
     _startMenuLoopIfReady() {
-      if (this.musicMode !== 'menu' || this.musicOff || !this.ctx || !this.buffers.music_menu) return;
-      if (this._menuMusicSrc) return;
+      const key = this._getMusicKeyForMode(this.musicMode);
+      if (!key || this.musicOff || !this.ctx || !this.buffers[key]) return false;
+      if (this._menuMusicSrc && this._menuMusicKey === key) return true;
+      this._stopMenuLoop();
+      if (this._schedTimer) { clearInterval(this._schedTimer); this._schedTimer = null; }
       try {
         const src = this.ctx.createBufferSource();
-        src.buffer = this.buffers.music_menu;
+        src.buffer = this.buffers[key];
         src.loop = true;
         src.connect(this.musicGain);
         src.start(0);
         this._menuMusicSrc = src;
-      } catch (_) {}
+        this._menuMusicKey = key;
+        return true;
+      } catch (_) {
+        return false;
+      }
     },
 
     setMusicMode(mode) {
       if (this.musicMode === mode) {
-        if (mode === 'menu') this._startMenuLoopIfReady();
+        if (mode !== 'none') this._startMenuLoopIfReady();
         return;
       }
       this.musicMode = mode;
       this._stopMenuLoop();
       if (this._schedTimer) { clearInterval(this._schedTimer); this._schedTimer = null; }
       if (mode === 'none') return;
-      if (mode === 'menu') {
-        this._startMenuLoopIfReady();
-        return;
-      }
+      if (this._startMenuLoopIfReady()) return;
+      if (mode === 'menu') return;
+      // Fallback synth groove ONLY for the brief moment if MP3 is still decoding
       this._stepIndex = 0;
       this._nextNoteTime = this.ctx ? (this.ctx.currentTime + 0.06) : 0;
-      this._schedTimer = setInterval(() => this._scheduleCombatGroove(), 40);
+      this._schedTimer = setInterval(() => {
+        if (this._startMenuLoopIfReady()) return;
+        this._scheduleCombatGroove();
+      }, 40);
     },
 
     _schedTone(f0, f1, dur, type, vol, t, dest, lpFreq) {
@@ -628,9 +648,35 @@
       }
     },
 
+    playZombieAmbient(type) {
+      if (!this._canPlay() || !this._throttle('zgroan', 1850)) return;
+      if (type === 'boss') {
+        if (this.buffers.boss_roar) this._playBuf('boss_roar', 0.56, 0.92 + Math.random() * 0.12);
+        return;
+      }
+      if (type === 'hound_z' && this.buffers.zombie_hound_bark) {
+        this._playBuf('zombie_hound_bark', 0.48, 0.94 + Math.random() * 0.12);
+        return;
+      }
+      this._groanSeq = ((this._groanSeq || 0) + 1) % 3;
+      const gKey = 'zombie_groan_' + this._groanSeq;
+      if (this.buffers[gKey]) {
+        const rate = (type === 'tank' || type === 'riot' || type === 'bucket') ? 0.80 : ((type === 'runner' || type === 'screamer') ? 1.10 : 0.96);
+        this._playBuf(gKey, 0.46, rate);
+      }
+    },
+
     playEnemyAttack(type) {
-      if (!this._canPlay() || !this._throttle('eatk_' + type, 200)) return;
-      this._playBuf('hit_flesh_1', 0.48, type === 'tank' ? 0.68 : 0.92);
+      if (!this._canPlay() || !this._throttle('eatk_' + type, 220)) return;
+      if (type === 'hound_z' && this.buffers.zombie_hound_bark) {
+        this._playBuf('zombie_hound_bark', 0.64, 1.02);
+      } else if (type === 'tank' && this.buffers.boss_roar) {
+        this._playBuf('boss_roar', 0.58, 1.16);
+      } else if (this.buffers.zombie_snarl_0 && type !== 'spitter') {
+        this._playBuf('zombie_snarl_0', 0.54, type === 'leaper' ? 1.12 : 0.96);
+      } else {
+        this._playBuf('hit_flesh_1', 0.48, type === 'tank' ? 0.68 : 0.92);
+      }
     },
 
     // 100% ORGANIC FOLEY ZOMBIE KILL SOUND (Dry Bone Crackle + Wet Flesh/Blood Splatter — ZERO Laser/Sine Sweeps!)
@@ -685,7 +731,11 @@
 
     playBossRoar() {
       if (!this._canPlay() || !this._throttle('roar', 600)) return;
-      this._playBuf('zombie_kill_1', 0.92, 0.62);
+      if (this.buffers.boss_roar) {
+        this._playBuf('boss_roar', 0.88, 0.96 + Math.random() * 0.08);
+      } else {
+        this._playBuf('zombie_kill_1', 0.92, 0.62);
+      }
     },
 
     playPickup(type) {
