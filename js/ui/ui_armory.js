@@ -384,7 +384,7 @@
             ? (lang === 'ru' ? ('Уровень ' + dogLv + '/5 — кусает и отталкивает зомби!') : ('Level ' + dogLv + '/5 — bites and knocks back zombies!'))
             : (lang === 'ru' ? 'Навсегда бегает рядом с тобой в бою и рвёт зомби!' : 'Permanently fights alongside you in every mission!'),
           count: s.hasCyberDog ? (global.I18n.t('lvlShort') + dogLv + '/5') : null, ownedForever: s.hasCyberDog, dogLevel: dogLv, dogUpgCost: dogUpgCost, price: p.cyberDog },
-        { id: 'mechCore', img: './assets/portrait_mech.jpg?v=v21', name: global.I18n.t('supplyMechName'), desc: stripKeys(global.I18n.t('supplyMechDesc')), count: s.mechCores, mechUpgLv: mechUpgLv, mechUpgCost: mechUpgCost, price: p.mechCore }
+        { id: 'mechCore', img: './assets/portrait_mech.jpg?v=v22', name: global.I18n.t('supplyMechName'), desc: stripKeys(global.I18n.t('supplyMechDesc')), count: s.mechCores, mechUpgLv: mechUpgLv, mechUpgCost: mechUpgCost, price: p.mechCore }
       ];
 
       items.forEach((it) => {

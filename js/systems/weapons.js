@@ -40,10 +40,12 @@
     selectSlot(eng, index) {
       const p = eng.player;
       if (!p || p.inMech || index < 0 || index >= p.equipped.length) return;
-      if (p.slotIndex === index) return;
+      if (p.slotIndex === index && p.activeWeaponId === p.equipped[index]) return;
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       p.slotIndex = index;
       p.activeWeaponId = p.equipped[index];
+      p.meleeSwing = 0;
+      p.meleeStrikePending = false;
       if (p.activeWeaponId && p.activeWeaponId !== p.trialWeapon && global.SaveManager && global.SaveManager.state.ownedWeapons[p.activeWeaponId]) {
         global.SaveManager.state.lastWeaponId = p.activeWeaponId;
         global.SaveManager.save();
@@ -206,56 +208,28 @@
         eng.addShake(1.5, 0.045);
       }
 
-      const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -98 };
-      const m3d = (!ws.isMelee && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+      const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -114 };
+      const rawM3d = (!ws.isMelee && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
         ? global.SpineWebGL.lastHeroMuzzle
         : null;
+      const m3d = (rawM3d && rawM3d.facing === p.facing && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
       const muzzleX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
       const muzzleY = m3d ? m3d.worldY : (p.y + sock.muzzleY);
 
+      const fullScreenGun = (ws.category === 'SIDEARM' || ws.category === 'HAND CANNON' || ws.category === 'RIFLE' || ws.category === 'HEAVY' || ws.category === 'SNIPER' || ws.isRailgun || ws.isPlasma);
+      const effRange = fullScreenGun ? Math.max(ws.range || 1500, (eng.viewWidth || 1280) + 140) : (ws.range || 650);
+
       if (ws.isMelee) {
         if (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber') {
+          // Start wind-up swing; actual point-accurate blade damage & slash VFX trigger at the exact forward strike frame (meleeSwing <= 0.66)!
           p.meleeSwing = 1.0;
-          const isSaber = ws.meleeStyle === 'lightsaber';
-          vfx.addSlash({
-            x: p.x + p.facing * (isSaber ? 56 : 42), y: muzzleY + (isSaber ? 0 : 8), facing: p.facing,
-            radius: isSaber ? 176 : 108,
-            color: isSaber ? '#38bdf8' : '#e2e8f0',
-            isSteelBlade: !isSaber,
-            life: isSaber ? 0.24 : 0.16, maxLife: isSaber ? 0.24 : 0.16
-          });
+          p.meleeStrikePending = true;
+          p.meleeStrikeWeaponId = wid;
         } else {
-          vfx.spawnBurst(muzzleX + p.facing * 18, muzzleY, '#fbbf24', 7, true);
+          // Chainsaw: continuous point-blank front buzzsaw contact only (never hits behind hero or far across screen!)
+          vfx.spawnBurst(muzzleX + p.facing * 14, muzzleY, '#fbbf24', 6, true);
+          this._applyMeleeContact(eng, wid, ws, muzzleY, false);
         }
-        if (global.PropsSystem) {
-          const barsSnap = global.PropsSystem.barrels.slice();
-          for (let k = 0; k < barsSnap.length; k++) {
-            const bar = barsSnap[k];
-            if (!bar || bar.exploded) continue;
-            const bdx = (bar.x - p.x) * p.facing;
-            if (bdx >= -45 && bdx <= ws.range + 65) global.PropsSystem.damageBarrel(bar, ws.damage, eng);
-          }
-          const nestsSnap = (global.PropsSystem.nests || []).slice();
-          for (let k = 0; k < nestsSnap.length; k++) {
-            const ns = nestsSnap[k];
-            if (!ns || ns.destroyed) continue;
-            const ndx = (ns.x - p.x) * p.facing;
-            if (ndx >= -45 && ndx <= ws.range + 75) global.PropsSystem.damageNest(ns, ws.damage, eng);
-          }
-        }
-        let hits = 0;
-        const meleeSnap = zombies.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
-        for (let i = 0; i < meleeSnap.length; i++) {
-          const z = meleeSnap[i];
-          if (!z || z._dead || z.hp <= 0) continue;
-          const dx = (z.x - p.x) * p.facing;
-          if (dx >= -56 && dx <= ws.range + 54 + z.width * 0.5) {
-            combat.damageZombie(z, ws.damage, ws.knockback, p.facing, false, ws, eng);
-            hits++;
-            if (hits >= ws.pierce) break;
-          }
-        }
-        if (hits > 0 && (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber')) eng.hitstop = 0.03;
       } else if (ws.isGrenadeLauncher) {
         vfx.addMuzzleDecal(muzzleX, muzzleY, p.facing, 'shotgun', '#fbbf24');
         vfx.spawnSmoke(muzzleX + p.facing * 14, muzzleY, 11);
@@ -274,7 +248,7 @@
         this._fireTeslaArc(muzzleX, muzzleY, ws, eng);
       } else if (ws.isRailgun || ws.isPlasma) {
         // Dedicated Sci-Fi Energy Weapons ONLY (M4A1 is now a true ballistic assault rifle!)
-        const beamLen = ws.range || 860;
+        const beamLen = effRange;
         const endX = Math.max(20, Math.min(eng.worldWidth - 20, muzzleX + p.facing * beamLen));
         const isRail = !!ws.isRailgun;
         vfx.addBeam({
@@ -309,8 +283,8 @@
           pierceLeft: ws.pierce || 6,
           hitIds: {},
           knockback: ws.knockback,
-          distLeft: ws.range || 1120,
-          maxDist: ws.range || 1120,
+          distLeft: effRange,
+          maxDist: effRange,
           isSniper: true,
           isSniperBullet: true,
           bonusCrit: ws.bonusCrit || 0.35,
@@ -321,7 +295,7 @@
         const isBallistic = !ws.isRocket && !ws.isFlame && !ws.isCryo && !ws.isPlasma && !ws.isCrossbow;
         if (isBallistic) {
           // Pistols, SMGs, Shotguns, AK-47, M4A1, SCAR, M249, Minigun:
-          // 100% Instant Hitscan from player body outward — ZERO flying bullets, ZERO point-blank miss!
+          // 100% Instant Hitscan from player body outward — full screen reach on pistols/rifles/MGs!
           vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, ws.color || '#fde047');
           vfx.pushShell({
             x: p.x + p.facing * 18, y: muzzleY + 2, groundY: p.y + 6,
@@ -333,7 +307,7 @@
           const pellets = ws.pellets || 1;
           for (let k = 0; k < pellets; k++) {
             const yJitter = (Math.random() - 0.5) * (pellets > 1 ? 46 : Math.max(8, (ws.spread || 0.04) * 240));
-            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, ws.range || 700, ws.damage, ws.pierce || 1, ws.knockback, ws, eng);
+            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, effRange, ws.damage, ws.pierce || 1, ws.knockback, ws, eng);
           }
         } else {
           // Special Physical Streams & Warheads: Flamethrower Napalm, Cryo Nitrogen Jet, Crossbow Bolt, RPG Rocket!
@@ -377,6 +351,70 @@
 
       if (!ws.noReload && !ws.isMelee && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
         this.triggerReload(eng);
+      }
+    },
+
+    deliverMeleeStrike(eng, weaponId) {
+      const p = eng && eng.player;
+      if (!p || eng.ended) return;
+      const wid = weaponId || p.activeWeaponId;
+      const ws = global.GameData.getWeaponStats(wid);
+      if (!ws || !ws.isMelee) return;
+      const isSaber = ws.meleeStyle === 'lightsaber';
+      const strikeY = p.y - 108;
+      // Tight physical blade arc right along the actual sword tip path (NOT a giant screen-wide crescent!)
+      global.VfxSystem.addSlash({
+        x: p.x + p.facing * (isSaber ? 52 : 44),
+        y: strikeY,
+        facing: p.facing,
+        radius: isSaber ? 104 : 84,
+        color: isSaber ? '#38bdf8' : '#e2e8f0',
+        isSteelBlade: !isSaber,
+        life: isSaber ? 0.17 : 0.13,
+        maxLife: isSaber ? 0.17 : 0.13
+      });
+      this._applyMeleeContact(eng, wid, ws, strikeY, true);
+    },
+
+    _applyMeleeContact(eng, wid, ws, strikeY, isBladeSwing) {
+      const p = eng.player;
+      const combat = global.CombatSystem;
+      const zombies = global.EnemySystem.zombies;
+      const bladeReach = ws.range || 118;
+
+      if (global.PropsSystem) {
+        const barsSnap = global.PropsSystem.barrels.slice();
+        for (let k = 0; k < barsSnap.length; k++) {
+          const bar = barsSnap[k];
+          if (!bar || bar.exploded) continue;
+          const bdx = (bar.x - p.x) * p.facing;
+          if (bdx >= 0 && bdx <= bladeReach + 24) global.PropsSystem.damageBarrel(bar, ws.damage, eng);
+        }
+        const nestsSnap = (global.PropsSystem.nests || []).slice();
+        for (let k = 0; k < nestsSnap.length; k++) {
+          const ns = nestsSnap[k];
+          if (!ns || ns.destroyed) continue;
+          const ndx = (ns.x - p.x) * p.facing;
+          if (ndx >= 0 && ndx <= bladeReach + 28) global.PropsSystem.damageNest(ns, ws.damage, eng);
+        }
+      }
+
+      let hits = 0;
+      const meleeSnap = zombies.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+      for (let i = 0; i < meleeSnap.length; i++) {
+        const z = meleeSnap[i];
+        if (!z || z._dead || z.hp <= 0) continue;
+        const centerDx = (z.x - p.x) * p.facing;
+        const frontEdgeDx = centerDx - z.width * 0.24;
+        // Strict point-accurate blade contact: ONLY enemies directly in front within physical blade reach!
+        if (centerDx >= -6 && frontEdgeDx <= bladeReach) {
+          combat.damageZombie(z, ws.damage, ws.knockback, p.facing, false, Object.assign({}, ws, { _hitY: strikeY }), eng);
+          hits++;
+          if (hits >= ws.pierce) break;
+        }
+      }
+      if (hits > 0 && isBladeSwing) {
+        eng.hitstop = 0.032;
       }
     },
 

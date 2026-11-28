@@ -19,7 +19,7 @@
     'flame_start', 'flame_loop', 'cryo_loop', 'cryo_crump',
     'hit_flesh_0', 'hit_flesh_1', 'hit_flesh_2', 'hit_flesh_3',
     'zombie_kill_0', 'zombie_kill_1', 'zombie_kill_2', 'zombie_kill_3', 'zombie_kill_4',
-    'zombie_slice_0', 'zombie_slice_1',
+    'zombie_slice_0', 'zombie_slice_1', 'cocoon_burst',
     'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
     'pot_clang', 'explosion_0', 'explosion_1', 'airstrike_jet',
     'music_menu', 'music_combat', 'music_boss'
@@ -67,7 +67,7 @@
       const pump = () => {
         if (cursor >= queue.length) return;
         const name = queue[cursor++];
-        fetch('./assets/sfx/' + name + '.mp3?v=v21')
+        fetch('./assets/sfx/' + name + '.mp3?v=v22')
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .then((ab) => {
             if (ab) {
@@ -125,6 +125,7 @@
       bus.on('combat:pot_clang', () => this.playPotClang());
       bus.on('map:radar', () => this.playRadarSweep());
       bus.on('combat:explosion', () => this.playExplosion());
+      bus.on('combat:cocoon_burst', () => this.playCocoonBurst());
       bus.on('enemy:attack', (e) => this.playEnemyAttack(e.type));
       bus.on('enemy:groan', (e) => this.playZombieAmbient(e && e.type));
       bus.on('enemy:killed', (e) => this.playZombieDie(e && e.zombie ? e.zombie.type : 'walker', e && e.deathStyle, e && e.weaponId));
@@ -583,6 +584,15 @@
       if (!this._canPlay() || !this._throttle('explosion', 85)) return;
       this._expSeq = (this._expSeq + 1) % 2;
       this._playBuf('explosion_' + this._expSeq, 0.80, 0.96 + Math.random() * 0.08);
+    },
+
+    playCocoonBurst() {
+      if (!this._canPlay() || !this._throttle('cocoon_burst', 80)) return;
+      if (this.buffers.cocoon_burst) {
+        this._playBuf('cocoon_burst', 0.86, 0.95 + Math.random() * 0.10);
+      } else {
+        this._playBuf('zombie_kill_0', 0.82, 0.86);
+      }
     },
 
     playAirstrike() {

@@ -37,194 +37,194 @@
     {
       id: 'pistol', category: 'SIDEARM',
       name: { ru: 'Пистолет П220', en: 'SIG-P220' },
-      desc: { ru: 'Табельный 9-мм пистолет: бесконечный боезапас, чёткая отдача, надёжное личное оружие.', en: '9mm service sidearm: infinite ammo, crisp recoil, reliable backup.' },
-      price: 0, currency: 'cash', damage: 32, fireRate: 2.2, magSize: 99, reloadTime: 0.1,
-      range: 700, spread: 0.015, pellets: 1, pierce: 1, knockback: 60, projectileSpeed: 4200,
+      desc: { ru: 'Табельный 9-мм пистолет: бесконечный боезапас, стрельба на всю длину улицы и чёткая отдача.', en: '9mm service sidearm: infinite ammo, full-screen range, reliable backup.' },
+      price: 0, currency: 'cash', damage: 32, fireRate: 2.3, magSize: 99, reloadTime: 0.1,
+      range: 1500, spread: 0.015, pellets: 1, pierce: 1, knockback: 60, projectileSpeed: 4200,
       infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#fef08a'
     },
     {
       id: 'deagle', category: 'HAND CANNON',
       name: { ru: 'Пустынный Орёл .50', en: 'Desert Eagle .50' },
-      desc: { ru: 'Крупнокалиберный .50: тяжёлый выстрел, мощный отброс и высокий шанс крита!', en: 'Heavy .50 AE magnum: booming stopping power, knockback, and +22% crit!' },
-      price: 950, currency: 'cash', damage: 74, fireRate: 2.2, magSize: 10, reloadTime: 1.05,
-      range: 740, spread: 0.018, pellets: 1, pierce: 1, knockback: 220, projectileSpeed: 4400,
-      bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 35, ammoPrice: 45, color: '#fde047'
+      desc: { ru: 'Крупнокалиберный .50: тяжёлый выстрел через весь экран, мощный отброс и +22% крита!', en: 'Heavy .50 AE magnum: full-screen stopping power, knockback, and +22% crit!' },
+      price: 6000, currency: 'cash', damage: 76, fireRate: 2.25, magSize: 10, reloadTime: 1.05,
+      range: 1550, spread: 0.016, pellets: 1, pierce: 1, knockback: 220, projectileSpeed: 4400,
+      bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 120, color: '#fde047'
     },
     {
       id: 'uzi', category: 'SMG',
       name: { ru: 'Микро-УЗИ', en: 'Micro UZI' },
-      desc: { ru: 'Компактный скорострельный ПП: плотная свинцовая очередь быстро сбивает каски и бегунов!', en: 'High-RPM compact SMG: rapid bursts shred helmets and rushing packs!' },
-      price: 1850, currency: 'cash', damage: 28, fireRate: 9.4, magSize: 45, reloadTime: 1.12,
-      range: 650, spread: 0.06, pellets: 1, pierce: 1, knockback: 55, projectileSpeed: 4100,
-      infiniteAmmo: false, startAmmo: 180, ammoPackSize: 90, ammoPrice: 55, color: '#fde047'
+      desc: { ru: 'Компактный скорострельный ПП ближнего боя: плотная очередь быстро сбивает каски и бегунов!', en: 'High-RPM compact SMG: rapid close-mid bursts shred helmets and rushing packs!' },
+      price: 12000, currency: 'cash', damage: 29, fireRate: 9.5, magSize: 45, reloadTime: 1.12,
+      range: 640, spread: 0.06, pellets: 1, pierce: 1, knockback: 55, projectileSpeed: 4100,
+      infiniteAmmo: false, startAmmo: 225, ammoPackSize: 90, ammoPrice: 150, color: '#fde047'
     },
     {
       id: 'katana', category: 'MELEE',
       name: { ru: 'Катана «Рассвет»', en: 'Steel Katana' },
-      desc: { ru: 'Бритвенно-острый стальной клинок без затрат патронов: рассекает до 3 мертвецов взмахом!', en: 'Razor steel katana requiring zero ammo: cleaves up to 3 zombies per slash!' },
-      price: 2900, currency: 'cash', damage: 110, fireRate: 2.35, magSize: 99, reloadTime: 0.4,
-      range: 145, spread: 0, pellets: 1, pierce: 3, knockback: 250, projectileSpeed: 0,
-      bonusCrit: 0.18, isMelee: true, meleeStyle: 'katana', infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#e2e8f0'
+      desc: { ru: 'Бритвенно-острый стальной клинок без затрат патронов: точный рубящий удар рассекает до 3 врагов!', en: 'Razor steel katana requiring zero ammo: precise forward slash cleaves up to 3 zombies!' },
+      price: 25000, currency: 'cash', damage: 125, fireRate: 2.35, magSize: 99, reloadTime: 0.4,
+      range: 116, spread: 0, pellets: 1, pierce: 3, knockback: 250, projectileSpeed: 0,
+      bonusCrit: 0.20, isMelee: true, meleeStyle: 'katana', infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#e2e8f0'
     },
     {
       id: 'doublebarrel', category: 'SHOTGUN',
       name: { ru: 'Обрез «Анаконда»', en: 'Sawed-Off Double' },
       desc: { ru: 'Двуствольный обрез: 8 крупных картечин в упор с ураганным отбрасыванием!', en: 'Sawed-off double barrel: 8 heavy buckshot pellets with massive knockback!' },
-      price: 4200, currency: 'cash', damage: 27, fireRate: 1.6, magSize: 4, reloadTime: 1.12,
+      price: 40000, currency: 'cash', damage: 29, fireRate: 1.65, magSize: 4, reloadTime: 1.10,
       range: 430, spread: 0.24, pellets: 8, pierce: 1, knockback: 340, projectileSpeed: 3800,
-      infiniteAmmo: false, startAmmo: 48, ammoPackSize: 24, ammoPrice: 65, color: '#fb923c'
+      infiniteAmmo: false, startAmmo: 56, ammoPackSize: 24, ammoPrice: 180, color: '#fb923c'
     },
     {
       id: 'mp5', category: 'SMG',
       name: { ru: 'Штурмовой ПП МП-5', en: 'MP5 Tactical SMG' },
-      desc: { ru: 'Спецназовский 9-мм ПП на 50 патронов: мягкая отдача, высокая кучность и +15% крита.', en: '50-round spec-ops SMG: cushioned recoil, tight grouping, +15% crit.' },
-      price: 5800, currency: 'cash', damage: 36, fireRate: 10.2, magSize: 50, reloadTime: 1.08,
-      range: 700, spread: 0.035, pellets: 1, pierce: 1, knockback: 72, projectileSpeed: 4300,
-      bonusCrit: 0.15, infiniteAmmo: false, startAmmo: 200, ammoPackSize: 100, ammoPrice: 75, color: '#fde047'
+      desc: { ru: 'Спецназовский 9-мм ПП на 50 патронов: мягкая отдача, высокая кучность и +15% крита.', en: '50-round spec-ops SMG: cushioned recoil, tight mid-range grouping, +15% crit.' },
+      price: 50000, currency: 'cash', damage: 38, fireRate: 10.2, magSize: 50, reloadTime: 1.08,
+      range: 740, spread: 0.035, pellets: 1, pierce: 1, knockback: 72, projectileSpeed: 4300,
+      bonusCrit: 0.15, infiniteAmmo: false, startAmmo: 250, ammoPackSize: 100, ammoPrice: 210, color: '#fde047'
     },
     {
       id: 'shotgun', category: 'SHOTGUN',
       name: { ru: 'Дробовик М-870', en: 'M870 Pump Shotgun' },
       desc: { ru: 'Боевой помповый дробовик 12 калибра: 7 картечин и мощное передёргивание цевья.', en: '12-gauge combat pump shotgun: 7 pellets and heavy close-range stopping power.' },
-      price: 7600, currency: 'cash', damage: 32, fireRate: 1.55, magSize: 7, reloadTime: 1.28,
-      range: 460, spread: 0.20, pellets: 7, pierce: 1, knockback: 315, projectileSpeed: 3800,
-      infiniteAmmo: false, startAmmo: 56, ammoPackSize: 28, ammoPrice: 85, color: '#fb923c'
+      price: 55000, currency: 'cash', damage: 34, fireRate: 1.60, magSize: 7, reloadTime: 1.26,
+      range: 470, spread: 0.20, pellets: 7, pierce: 1, knockback: 315, projectileSpeed: 3800,
+      infiniteAmmo: false, startAmmo: 63, ammoPackSize: 28, ammoPrice: 230, color: '#fb923c'
     },
     {
       id: 'ak47', category: 'RIFLE',
       name: { ru: 'Автомат АК-47', en: 'AK-47 Assault' },
-      desc: { ru: 'Легендарный 7.62×39 мм: высокий останавливающий урон, сочный лязг затвора и +14% крита!', en: 'Iconic 7.62x39mm rifle: heavy stopping punch, crisp steel bolt clack, +14% crit!' },
-      price: 9800, currency: 'cash', damage: 68, fireRate: 6.6, magSize: 32, reloadTime: 1.24,
-      range: 780, spread: 0.038, pellets: 1, pierce: 1, knockback: 190, projectileSpeed: 4400,
-      bonusCrit: 0.14, infiniteAmmo: false, startAmmo: 160, ammoPackSize: 96, ammoPrice: 100, color: '#fde68a'
+      desc: { ru: 'Легендарный 7.62×39 мм: бьёт через весь экран, сочный лязг затвора и +14% крита!', en: 'Iconic 7.62x39mm rifle: full-screen reach, crisp steel bolt clack, +14% crit!' },
+      price: 60000, currency: 'cash', damage: 70, fireRate: 6.7, magSize: 32, reloadTime: 1.22,
+      range: 1550, spread: 0.034, pellets: 1, pierce: 1, knockback: 190, projectileSpeed: 4400,
+      bonusCrit: 0.14, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 260, color: '#fde68a'
     },
     {
       id: 'm4laser', category: 'RIFLE',
       name: { ru: 'Карабин М4А1', en: 'M4A1 Tactical Carbine' },
-      desc: { ru: 'Армейский карабин 5.56 мм: высокая скорострельность, точный бой, пламя у дула и +22% крита!', en: '5.56mm tactical carbine: rapid accurate fire, crisp muzzle flash, +22% crit!' },
-      price: 12500, currency: 'cash', damage: 58, fireRate: 8.8, magSize: 36, reloadTime: 1.14,
-      range: 800, spread: 0.022, pellets: 1, pierce: 1, knockback: 160, projectileSpeed: 4500,
-      hasLaser: false, bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 180, ammoPackSize: 108, ammoPrice: 115, color: '#fde047'
+      desc: { ru: 'Армейский карабин 5.56 мм: точный огонь на всю видимую дистанцию и +22% крита!', en: '5.56mm tactical carbine: rapid full-screen accuracy, crisp muzzle flash, +22% crit!' },
+      price: 70000, currency: 'cash', damage: 60, fireRate: 8.8, magSize: 36, reloadTime: 1.14,
+      range: 1600, spread: 0.020, pellets: 1, pierce: 1, knockback: 160, projectileSpeed: 4500,
+      hasLaser: false, bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 216, ammoPackSize: 108, ammoPrice: 290, color: '#fde047'
     },
     {
       id: 'chainsaw', category: 'MELEE',
       name: { ru: 'Бензопила «Жнец»', en: 'Ripper Chainsaw' },
       desc: { ru: 'Рёв двухтактного мотора: непрерывно шинкует и отталкивает до 4 зомби вплотную!', en: 'Roaring 2-stroke grinder shredding and staggering up to 4 zombies at point-blank!' },
-      price: 15200, currency: 'cash', damage: 40, fireRate: 11.5, magSize: 90, reloadTime: 1.35,
-      range: 138, spread: 0, pellets: 1, pierce: 4, knockback: 175, projectileSpeed: 0,
-      isMelee: true, meleeStyle: 'chainsaw', infiniteAmmo: false, startAmmo: 270, ammoPackSize: 180, ammoPrice: 125, color: '#fbbf24'
+      price: 70000, currency: 'cash', damage: 42, fireRate: 11.5, magSize: 90, reloadTime: 1.35,
+      range: 112, spread: 0, pellets: 1, pierce: 4, knockback: 175, projectileSpeed: 0,
+      isMelee: true, meleeStyle: 'chainsaw', infiniteAmmo: false, startAmmo: 270, ammoPackSize: 180, ammoPrice: 280, color: '#fbbf24'
     },
     {
       id: 'spas12', category: 'SHOTGUN',
       name: { ru: 'Дробовик СПАС-12', en: 'SPAS-12 Tactical' },
       desc: { ru: 'Скорострельный полуавтоматический дробовик на 8 картечин: сметает плотный строй мутантов!', en: 'Semi-auto 8-pellet tactical shotgun obliterating dense mutant waves!' },
-      price: 18000, currency: 'cash', damage: 36, fireRate: 2.05, magSize: 8, reloadTime: 1.32,
-      range: 475, spread: 0.19, pellets: 8, pierce: 1, knockback: 325, projectileSpeed: 3900,
-      infiniteAmmo: false, startAmmo: 64, ammoPackSize: 32, ammoPrice: 135, color: '#fb923c'
+      price: 75000, currency: 'cash', damage: 38, fireRate: 2.10, magSize: 8, reloadTime: 1.30,
+      range: 500, spread: 0.19, pellets: 8, pierce: 1, knockback: 325, projectileSpeed: 3900,
+      infiniteAmmo: false, startAmmo: 72, ammoPackSize: 32, ammoPrice: 310, color: '#fb923c'
     },
     {
       id: 'crossbow', category: 'EXPLOSIVE',
       name: { ru: 'Арбалет «Охотник»', en: 'Explosive Crossbow' },
       desc: { ru: 'Тяжёлые болты с взрывным наконечником: пробивают и подрывают группу врагов (+22% крит)!', en: 'Explosive-tipped bolts detonating inside zombie packs (+22% crit)!' },
-      price: 21000, currency: 'cash', damage: 230, fireRate: 2.0, magSize: 5, reloadTime: 1.28,
-      range: 840, spread: 0.015, pellets: 1, pierce: 2, splashRadius: 105, knockback: 265, projectileSpeed: 1700,
-      isCrossbow: true, bonusCrit: 0.22, bossMult: 1.15, infiniteAmmo: false, startAmmo: 40, ammoPackSize: 25, ammoPrice: 150, color: '#fb923c'
+      price: 80000, currency: 'cash', damage: 240, fireRate: 2.0, magSize: 5, reloadTime: 1.28,
+      range: 1500, spread: 0.015, pellets: 1, pierce: 2, splashRadius: 105, knockback: 265, projectileSpeed: 1850,
+      isCrossbow: true, bonusCrit: 0.22, bossMult: 1.15, infiniteAmmo: false, startAmmo: 45, ammoPackSize: 25, ammoPrice: 340, color: '#fb923c'
     },
     {
       id: 'flamer', category: 'ELEMENTAL',
       name: { ru: 'Огнемёт «Инферно»', en: 'Hellfire Flamethrower' },
       desc: { ru: 'Ревущая струя жидкого напалма: игнорирует щиты и сжигает целые толпы!', en: 'Roaring pressurized napalm stream bypassing shields and torching entire hordes!' },
-      price: 24500, currency: 'cash', damage: 36, fireRate: 12.5, magSize: 85, reloadTime: 1.55,
-      range: 390, spread: 0.16, pellets: 1, pierce: 5, knockback: 45, projectileSpeed: 680,
-      isFlame: true, burnDps: 50, infiniteAmmo: false, startAmmo: 255, ammoPackSize: 170, ammoPrice: 165, color: '#f97316'
+      price: 85000, currency: 'cash', damage: 38, fireRate: 12.5, magSize: 85, reloadTime: 1.55,
+      range: 400, spread: 0.16, pellets: 1, pierce: 5, knockback: 45, projectileSpeed: 680,
+      isFlame: true, burnDps: 52, infiniteAmmo: false, startAmmo: 255, ammoPackSize: 170, ammoPrice: 360, color: '#f97316'
     },
     {
       id: 'scar', category: 'RIFLE',
       name: { ru: 'Винтовка СКАР-Н', en: 'SCAR-H Battle Rifle' },
-      desc: { ru: 'Тяжёлая штурмовая винтовка 7.62 мм: сокрушительный урон, +22% крита и +25% по боссам!', en: 'Heavy 7.62 NATO battle rifle: crushing stopping power, +22% crit and +25% Boss damage!' },
-      price: 28000, currency: 'cash', damage: 96, fireRate: 6.8, magSize: 32, reloadTime: 1.20,
-      range: 840, spread: 0.024, pellets: 1, pierce: 1, knockback: 215, projectileSpeed: 4500,
-      bonusCrit: 0.22, bossMult: 1.25, infiniteAmmo: false, startAmmo: 160, ammoPackSize: 96, ammoPrice: 175, color: '#fde047'
+      desc: { ru: 'Тяжёлая штурмовая винтовка 7.62 мм: бьёт через весь экран, +22% крита и +25% по боссам!', en: 'Heavy 7.62 NATO battle rifle: full-screen stopping power, +22% crit and +25% Boss damage!' },
+      price: 85000, currency: 'cash', damage: 98, fireRate: 6.8, magSize: 32, reloadTime: 1.20,
+      range: 1650, spread: 0.022, pellets: 1, pierce: 1, knockback: 215, projectileSpeed: 4500,
+      bonusCrit: 0.22, bossMult: 1.25, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 370, color: '#fde047'
     },
     {
       id: 'cryo', category: 'ELEMENTAL',
       name: { ru: 'Крио-пушка «Ноль»', en: 'Sub-Zero Nitrogen Gun' },
       desc: { ru: 'Мощная струя жидкого азота: сковывает орду ледяной коркой и замедляет даже боссов!', en: 'Pressurized liquid-nitrogen jet encasing hordes in solid ice!' },
-      price: 31500, currency: 'cash', damage: 58, fireRate: 8.0, magSize: 45, reloadTime: 1.35,
+      price: 110000, currency: 'cash', damage: 60, fireRate: 8.0, magSize: 45, reloadTime: 1.35,
       range: 460, spread: 0.12, pellets: 1, pierce: 4, knockback: 75, projectileSpeed: 980,
-      isCryo: true, infiniteAmmo: false, startAmmo: 180, ammoPackSize: 90, ammoPrice: 185, color: '#38bdf8'
+      isCryo: true, infiniteAmmo: false, startAmmo: 180, ammoPackSize: 90, ammoPrice: 400, color: '#38bdf8'
     },
     {
       id: 'sniper', category: 'SNIPER',
       name: { ru: 'Снайперка ЧейТак .408', en: 'CheyTac M200 .408' },
       desc: { ru: 'Сверхзвуковая пуля .408 пробивает 6 врагов сквозь любую каску и щит! +35% крит и +50% по боссам!', en: 'Supersonic .408 slug pierces 6 targets through armor & shields (+35% crit, +50% Boss)!' },
-      price: 35000, currency: 'cash', damage: 360, fireRate: 1.35, magSize: 6, reloadTime: 1.50,
-      range: 1120, spread: 0.004, pellets: 1, pierce: 6, knockback: 380, projectileSpeed: 5800,
-      isSniper: true, bonusCrit: 0.35, bossMult: 1.50, infiniteAmmo: false, startAmmo: 36, ammoPackSize: 24, ammoPrice: 200, color: '#fbbf24'
+      price: 115000, currency: 'cash', damage: 370, fireRate: 1.35, magSize: 6, reloadTime: 1.50,
+      range: 1850, spread: 0.004, pellets: 1, pierce: 6, knockback: 380, projectileSpeed: 5800,
+      isSniper: true, bonusCrit: 0.35, bossMult: 1.50, infiniteAmmo: false, startAmmo: 42, ammoPackSize: 24, ammoPrice: 440, color: '#fbbf24'
     },
     {
       id: 'grenadelauncher', category: 'EXPLOSIVE',
       name: { ru: 'Гранатомёт М-79', en: 'M79 Grenade Launcher' },
       desc: { ru: 'Фирменный глухой выстрел и навесной 40-мм снаряд — мощный взрыв разносит толпу в клочья!', en: 'Classic hollow THOOMP launching arcing 40mm shells (175px blast, +35% Boss)!' },
-      price: 38500, currency: 'cash', damage: 380, fireRate: 1.60, magSize: 6, reloadTime: 1.60,
-      range: 780, spread: 0.04, pellets: 1, pierce: 1, splashRadius: 175, knockback: 380, projectileSpeed: 780,
-      isGrenadeLauncher: true, bossMult: 1.35, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 18, ammoPrice: 215, color: '#f59e0b'
+      price: 115000, currency: 'cash', damage: 390, fireRate: 1.60, magSize: 6, reloadTime: 1.60,
+      range: 1150, spread: 0.04, pellets: 1, pierce: 1, splashRadius: 175, knockback: 380, projectileSpeed: 820,
+      isGrenadeLauncher: true, bossMult: 1.35, infiniteAmmo: false, startAmmo: 36, ammoPackSize: 18, ammoPrice: 450, color: '#f59e0b'
     },
     {
       id: 'm249', category: 'HEAVY',
       name: { ru: 'Пулемёт М-249', en: 'M249 Squad SAW' },
-      desc: { ru: 'Ленточный пулемёт на 100 патронов: шквальный подавляющий огонь и +25% урона по боссам!', en: '100-round belt-fed machine gun delivering relentless suppression (+25% Boss)!' },
-      price: 42000, currency: 'cash', damage: 78, fireRate: 10.6, magSize: 100, reloadTime: 1.95,
-      range: 800, spread: 0.062, pellets: 1, pierce: 1, knockback: 165, projectileSpeed: 4400,
-      bossMult: 1.25, infiniteAmmo: false, startAmmo: 300, ammoPackSize: 200, ammoPrice: 230, color: '#fde047'
+      desc: { ru: 'Ленточный пулемёт на 100 патронов: шквальный огонь на всю длину улицы и +25% по боссам!', en: '100-round belt-fed machine gun delivering full-screen suppression (+25% Boss)!' },
+      price: 130000, currency: 'cash', damage: 80, fireRate: 10.6, magSize: 100, reloadTime: 1.95,
+      range: 1550, spread: 0.056, pellets: 1, pierce: 1, knockback: 165, projectileSpeed: 4400,
+      bossMult: 1.25, infiniteAmmo: false, startAmmo: 300, ammoPackSize: 200, ammoPrice: 490, color: '#fde047'
     },
     {
       id: 'minigun', category: 'HEAVY',
       name: { ru: 'Миниган М-134 «Вулкан»', en: 'M134 Rotary Minigun' },
-      desc: { ru: 'Шестиствольный ураган на 15 выстрелов в секунду и водопад гильз!', en: '15 rounds/sec six-barrel rotary storm—total ballistic supremacy!' },
-      price: 45000, currency: 'cash', damage: 68, fireRate: 15.0, magSize: 140, reloadTime: 1.90,
-      range: 740, spread: 0.085, pellets: 1, pierce: 1, knockback: 115, projectileSpeed: 4300,
-      bossMult: 1.30, infiniteAmmo: false, startAmmo: 420, ammoPackSize: 280, ammoPrice: 250, color: '#facc15'
+      desc: { ru: 'Шестиствольный ураган на 15 выстрелов в секунду через весь экран и водопад гильз!', en: '15 rounds/sec six-barrel rotary storm—total full-screen ballistic supremacy!' },
+      price: 150000, currency: 'cash', damage: 70, fireRate: 15.0, magSize: 140, reloadTime: 1.90,
+      range: 1500, spread: 0.075, pellets: 1, pierce: 1, knockback: 115, projectileSpeed: 4300,
+      bossMult: 1.30, infiniteAmmo: false, startAmmo: 420, ammoPackSize: 280, ammoPrice: 540, color: '#facc15'
     },
     {
       id: 'rpg', category: 'EXPLOSIVE',
       name: { ru: 'Базука РПГ-9', en: 'RPG-9 Warhead' },
       desc: { ru: 'Колоссальный осколочно-фугасный взрыв и +60% урона по боссам. Стирает любого гиганта!', en: 'Colossal 210px warhead blast and +60% Boss damage!' },
-      price: 48000, currency: 'cash', damage: 760, fireRate: 1.0, magSize: 4, reloadTime: 1.85,
-      range: 880, spread: 0.015, pellets: 1, pierce: 1, splashRadius: 210, knockback: 450, projectileSpeed: 880,
-      isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 20, ammoPackSize: 12, ammoPrice: 270, color: '#f97316'
+      price: 150000, currency: 'cash', damage: 780, fireRate: 1.0, magSize: 4, reloadTime: 1.85,
+      range: 1550, spread: 0.015, pellets: 1, pierce: 1, splashRadius: 210, knockback: 450, projectileSpeed: 940,
+      isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 24, ammoPackSize: 12, ammoPrice: 560, color: '#f97316'
     },
     {
       id: 'lightsaber', category: 'MELEE',
       name: { ru: 'Световой Клинок', en: 'Plasma Saber' },
-      desc: { ru: 'Энергетический меч без патронов: рубит до 5 врагов сквозь щиты и броню!', en: 'Zero-ammo energy blade slicing through armor and cleaving 5 foes!' },
-      price: 35, currency: 'gems', damage: 195, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
-      range: 168, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
+      desc: { ru: 'Энергетический меч без патронов: точный удар разрубает до 5 врагов сквозь щиты и броню!', en: 'Zero-ammo energy blade slicing through armor and cleaving 5 foes!' },
+      price: 200, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
+      range: 134, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
       isMelee: true, meleeStyle: 'lightsaber', bonusCrit: 0.25, infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#38bdf8'
     },
     {
       id: 'tesla', category: 'ENERGY',
       name: { ru: 'Тесла-пушка «Гром»', en: 'Tesla Arc Cannon' },
       desc: { ru: 'Цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'Chain lightning arcing across 4 mutants through shields and shocking them!' },
-      price: 50, currency: 'gems', damage: 145, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
-      range: 580, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
-      isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 190, color: '#67e8f9'
+      price: 300, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
+      range: 600, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
+      isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 380, color: '#67e8f9'
     },
     {
       id: 'plasma', category: 'ENERGY',
       name: { ru: 'Плазменная пушка Ω', en: 'Omega Plasma Cannon' },
-      desc: { ru: 'Термоядерный луч испепеляет до 8 целей на линии огня (+30% по боссам)!', en: 'Thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
-      price: 70, currency: 'gems', damage: 370, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
-      range: 860, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
-      isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 240, color: '#e879f9'
+      desc: { ru: 'Термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'Thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
+      price: 400, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
+      range: 1600, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
+      isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 460, color: '#e879f9'
     },
     {
       id: 'railgun', category: 'ENERGY',
       name: { ru: 'Рельсотрон «Титан»', en: 'Titan Railgun' },
-      desc: { ru: 'Гиперзвуковой электромагнитный разряд прошивает 10 врагов сквозь любую броню (+70% по боссам)!', en: 'Electromagnetic hyper-beam piercing 10 foes through all armor (+70% Boss)!' },
-      price: 95, currency: 'gems', damage: 860, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
-      range: 1160, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
-      isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 25, ammoPackSize: 15, ammoPrice: 280, color: '#38bdf8'
+      desc: { ru: 'Гиперзвуковой электромагнитный разряд прошивает 10 врагов через весь экран (+70% по боссам)!', en: 'Electromagnetic hyper-beam piercing 10 foes through all armor (+70% Boss)!' },
+      price: 500, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
+      range: 1850, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
+      isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 540, color: '#38bdf8'
     }
   ];
 
@@ -244,8 +244,8 @@
     {
       id: 'alex',
       sprite: 'hero_alex_body',
-      imgPath: './assets/hero_alex.png',
-      portraitPath: './assets/portrait_alex.jpg?v=v21',
+      imgPath: './assets/hero_alex.png?v=v22',
+      portraitPath: './assets/portrait_alex.jpg?v=v22',
       nameKey: 'survAlexName',
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',
@@ -254,21 +254,21 @@
     {
       id: 'vika',
       sprite: 'hero_vika_body',
-      imgPath: './assets/hero_vika.png',
-      portraitPath: './assets/portrait_vika.jpg?v=v21',
+      imgPath: './assets/hero_vika.png?v=v22',
+      portraitPath: './assets/portrait_vika.jpg?v=v22',
       nameKey: 'survVikaName',
       descKey: 'survVikaDesc',
-      price: 4800, currency: 'cash',
+      price: 18000, currency: 'cash',
       bonusCash: 0.15, bonusHp: 45, bonusHeal: 0.22, bonusDmg: 0.05, bonusReload: 0
     },
     {
       id: 'viktor',
       sprite: 'hero_viktor_body',
-      imgPath: './assets/hero_viktor.png',
-      portraitPath: './assets/portrait_viktor.jpg?v=v21',
+      imgPath: './assets/hero_viktor.png?v=v22',
+      portraitPath: './assets/portrait_viktor.jpg?v=v22',
       nameKey: 'survViktorName',
       descKey: 'survViktorDesc',
-      price: 11500, currency: 'cash',
+      price: 38000, currency: 'cash',
       bonusCash: 0, bonusHp: 35, bonusHeal: 0, bonusDmg: 0.18, bonusReload: 0.14
     }
   ];
@@ -367,37 +367,37 @@
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
       hp: 2200, speed: 108, damage: 32, attackRange: 138, attackCd: 1.25,
-      width: 190, height: 328, reward: 1100, gems: 6, ability: 'cleaveCharge'
+      width: 190, height: 328, reward: 5200, gems: 18, ability: 'cleaveCharge'
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
       hp: 3800, speed: 112, damage: 36, attackRange: 136, attackCd: 1.20,
-      width: 192, height: 332, reward: 1850, gems: 8, ability: 'acidBarrage'
+      width: 192, height: 332, reward: 7800, gems: 22, ability: 'acidBarrage'
     },
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
       hp: 5400, armor: 1200, hasShield: true, speed: 106, damage: 42, attackRange: 138, attackCd: 1.25,
-      width: 196, height: 340, reward: 2800, gems: 10, ability: 'cleaveCharge'
+      width: 196, height: 340, reward: 10800, gems: 26, ability: 'cleaveCharge'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
       hp: 6600, armor: 950, speed: 118, damage: 44, attackRange: 140, attackCd: 1.15,
-      width: 198, height: 342, reward: 3500, gems: 12, ability: 'hybrid'
+      width: 198, height: 342, reward: 13500, gems: 30, ability: 'hybrid'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
       hp: 7800, speed: 122, damage: 46, attackRange: 142, attackCd: 1.10,
-      width: 204, height: 348, reward: 4200, gems: 12, ability: 'cleaveCharge'
+      width: 204, height: 348, reward: 16000, gems: 32, ability: 'cleaveCharge'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
       hp: 9400, armor: 1600, speed: 110, damage: 50, attackRange: 148, attackCd: 1.18,
-      width: 218, height: 368, reward: 5200, gems: 15, ability: 'cleaveCharge'
+      width: 218, height: 368, reward: 19500, gems: 38, ability: 'cleaveCharge'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
       hp: 11500, armor: 2200, speed: 118, damage: 52, attackRange: 148, attackCd: 1.12,
-      width: 212, height: 358, reward: 6500, gems: 20, ability: 'hybrid'
+      width: 212, height: 358, reward: 25000, gems: 50, ability: 'hybrid'
     }
   };
 
@@ -473,15 +473,15 @@
   const DAYS = Array.from({ length: 30 }, (_, i) => ({ day: i + 1 }));
 
   const ACHIEVEMENTS = [
-    { id: 'first_blood', title: { ru: 'ПЕРВАЯ КРОВЬ', en: 'FIRST BLOOD' }, desc: { ru: 'Уничтожить первого зомби', en: 'Kill 1 zombie' }, check: (s) => (s.totalKills || 0) >= 1, progress: (s) => [Math.min(1, s.totalKills || 0), 1], rewardCash: 250, rewardGems: 1 },
-    { id: 'kills_100',   title: { ru: 'ОХОТНИК УЛИЦ', en: 'STREET HUNTER' }, desc: { ru: 'Уничтожить 100 зомби', en: 'Kill 100 zombies' }, check: (s) => (s.totalKills || 0) >= 100, progress: (s) => [Math.min(100, s.totalKills || 0), 100], rewardCash: 550, rewardGems: 2 },
-    { id: 'kills_500',   title: { ru: 'НЕУДЕРЖИМЫЙ', en: 'UNSTOPPABLE' }, desc: { ru: 'Уничтожить 500 зомби', en: 'Kill 500 zombies' }, check: (s) => (s.totalKills || 0) >= 500, progress: (s) => [Math.min(500, s.totalKills || 0), 500], rewardCash: 1500, rewardGems: 4 },
-    { id: 'kills_2000',  title: { ru: 'ЖНЕЦ МЕРТВЕЦОВ', en: 'GRIM REAPER' }, desc: { ru: 'Уничтожить 2 000 зомби', en: 'Kill 2,000 zombies' }, check: (s) => (s.totalKills || 0) >= 2000, progress: (s) => [Math.min(2000, s.totalKills || 0), 2000], rewardCash: 4200, rewardGems: 8 },
-    { id: 'sector_2',    title: { ru: 'ПРОРЫВ В ПРОМЗОНУ', en: 'INDUSTRIAL BREACH' }, desc: { ru: 'Открыть Район II (День 9)', en: 'Unlock Sector II (Day 9)' }, check: (s) => (s.unlockedDay || 1) >= 9, progress: (s) => [Math.min(9, s.unlockedDay || 1), 9], rewardCash: 2500, rewardGems: 5 },
-    { id: 'sector_3',    title: { ru: 'ШТУРМ ПОРТА', en: 'PORT ASSAULT' }, desc: { ru: 'Открыть Район III (День 19)', en: 'Unlock Sector III (Day 19)' }, check: (s) => (s.unlockedDay || 1) >= 19, progress: (s) => [Math.min(19, s.unlockedDay || 1), 19], rewardCash: 5500, rewardGems: 10 },
-    { id: 'guns_6',      title: { ru: 'ОРУЖЕЙНЫЙ БАРОН', en: 'ARMS DEALER' }, desc: { ru: 'Собрать 6 видов оружия', en: 'Own 6 weapons' }, check: (s) => Object.keys(s.ownedWeapons || {}).length >= 6, progress: (s) => [Math.min(6, Object.keys(s.ownedWeapons || {}).length), 6], rewardCash: 3500, rewardGems: 6 },
-    { id: 'endless_5',   title: { ru: 'ЖЕЛЕЗНЫЙ РУБЕЖ', en: 'IRON BASTION' }, desc: { ru: 'Дойти до 5-й волны в Выживании', en: 'Reach Wave 5 in Endless' }, check: (s) => (s.bestEndlessWave || 0) >= 5, progress: (s) => [Math.min(5, s.bestEndlessWave || 0), 5], rewardCash: 2500, rewardGems: 5 },
-    { id: 'day_30',      title: { ru: 'ЛЕГЕНДА ВЫЖИВАНИЯ', en: 'SURVIVAL LEGEND' }, desc: { ru: 'Пройти все 30 дней', en: 'Complete all 30 Days' }, check: (s) => (s.dayStars && s.dayStars[30] || 0) > 0, progress: (s) => [(s.dayStars && s.dayStars[30] || 0) > 0 ? 1 : 0, 1], rewardCash: 15000, rewardGems: 30 }
+    { id: 'first_blood', title: { ru: 'ПЕРВАЯ КРОВЬ', en: 'FIRST BLOOD' }, desc: { ru: 'Уничтожить первого зомби', en: 'Kill 1 zombie' }, check: (s) => (s.totalKills || 0) >= 1, progress: (s) => [Math.min(1, s.totalKills || 0), 1], rewardCash: 800, rewardGems: 4 },
+    { id: 'kills_100',   title: { ru: 'ОХОТНИК УЛИЦ', en: 'STREET HUNTER' }, desc: { ru: 'Уничтожить 100 зомби', en: 'Kill 100 zombies' }, check: (s) => (s.totalKills || 0) >= 100, progress: (s) => [Math.min(100, s.totalKills || 0), 100], rewardCash: 2200, rewardGems: 8 },
+    { id: 'kills_500',   title: { ru: 'НЕУДЕРЖИМЫЙ', en: 'UNSTOPPABLE' }, desc: { ru: 'Уничтожить 500 зомби', en: 'Kill 500 zombies' }, check: (s) => (s.totalKills || 0) >= 500, progress: (s) => [Math.min(500, s.totalKills || 0), 500], rewardCash: 5500, rewardGems: 15 },
+    { id: 'kills_2000',  title: { ru: 'ЖНЕЦ МЕРТВЕЦОВ', en: 'GRIM REAPER' }, desc: { ru: 'Уничтожить 2 000 зомби', en: 'Kill 2,000 zombies' }, check: (s) => (s.totalKills || 0) >= 2000, progress: (s) => [Math.min(2000, s.totalKills || 0), 2000], rewardCash: 14000, rewardGems: 30 },
+    { id: 'sector_2',    title: { ru: 'ПРОРЫВ В ПРОМЗОНУ', en: 'INDUSTRIAL BREACH' }, desc: { ru: 'Открыть Район II (День 9)', en: 'Unlock Sector II (Day 9)' }, check: (s) => (s.unlockedDay || 1) >= 9, progress: (s) => [Math.min(9, s.unlockedDay || 1), 9], rewardCash: 8500, rewardGems: 18 },
+    { id: 'sector_3',    title: { ru: 'ШТУРМ ПОРТА', en: 'PORT ASSAULT' }, desc: { ru: 'Открыть Район III (День 19)', en: 'Unlock Sector III (Day 19)' }, check: (s) => (s.unlockedDay || 1) >= 19, progress: (s) => [Math.min(19, s.unlockedDay || 1), 19], rewardCash: 18000, rewardGems: 35 },
+    { id: 'guns_6',      title: { ru: 'ОРУЖЕЙНЫЙ БАРОН', en: 'ARMS DEALER' }, desc: { ru: 'Собрать 6 видов оружия', en: 'Own 6 weapons' }, check: (s) => Object.keys(s.ownedWeapons || {}).length >= 6, progress: (s) => [Math.min(6, Object.keys(s.ownedWeapons || {}).length), 6], rewardCash: 12000, rewardGems: 22 },
+    { id: 'endless_5',   title: { ru: 'ЖЕЛЕЗНЫЙ РУБЕЖ', en: 'IRON BASTION' }, desc: { ru: 'Дойти до 5-й волны в Выживании', en: 'Reach Wave 5 in Endless' }, check: (s) => (s.bestEndlessWave || 0) >= 5, progress: (s) => [Math.min(5, s.bestEndlessWave || 0), 5], rewardCash: 9000, rewardGems: 18 },
+    { id: 'day_30',      title: { ru: 'ЛЕГЕНДА ВЫЖИВАНИЯ', en: 'SURVIVAL LEGEND' }, desc: { ru: 'Пройти все 30 дней', en: 'Complete all 30 Days' }, check: (s) => (s.dayStars && s.dayStars[30] || 0) > 0, progress: (s) => [(s.dayStars && s.dayStars[30] || 0) > 0 ? 1 : 0, 1], rewardCash: 45000, rewardGems: 80 }
   ];
 
   function pickRecommendedItem(dayNum) {
@@ -511,7 +511,7 @@
     const d = Math.max(1, Math.min(30, Math.floor(Number(dayNum) || 1)));
     const chap = getChapterForDay(d);
     const baseHp = +(1.00 + Math.max(0, d - 2) * 0.068).toFixed(2);
-    const baseCash = Math.round(480 + (d - 1) * 85 + Math.pow(d, 1.25) * 12);
+    const baseCash = Math.round(1650 + (d - 1) * 290 + Math.pow(d, 1.28) * 38);
 
     const makeM = (slot, o) => {
       const anchList = chap.anchors[o.biome] || chap.anchors[chap.biomes[0]];
@@ -539,7 +539,7 @@
         meters: o.meters || Math.round((o.target || 3200) / 85),
         bossId: o.bossId || null,
         reward: o.reward,
-        gems: o.gems !== undefined ? o.gems : 1,
+        gems: o.gems !== undefined ? o.gems : 3,
         spawnRate: o.spawnRate,
         maxAlive: o.maxAlive,
         hpScale: o.hpScale,
@@ -560,7 +560,7 @@
         makeM(0, {
           biome: 'suburbs', type: 'kills', difficulty: 1, mapX: 0.74, mapY: 0.26,
           timeStr: '02:05', recommend: { kind: 'weapon', id: 'deagle' },
-          target: 12, reward: 420, gems: 1, spawnRate: 1.65, maxAlive: 5, hpScale: 1.00,
+          target: 12, reward: 1500, gems: 3, spawnRate: 1.65, maxAlive: 5, hpScale: 1.00,
           pool: ['walker'], arenaWidth: 5800, allowBarrels: true, allowCrates: false, spawnMiniBoss: false,
           story: {
             ru: 'Квартал охвачен эпидемией! Двигайся свободно вдоль всей улицы и зачисти первых заражённых!\nЗАДАНИЕ: УНИЧТОЖИТЬ 12 ЗОМБИ.',
@@ -575,7 +575,7 @@
       return [
         makeM(0, {
           biome: 'industrial', type: 'kills', difficulty: 1, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          timeStr: '06:45', target: 16, reward: 440, gems: 1, spawnRate: 1.38, maxAlive: 6, hpScale: 1.00,
+          timeStr: '06:45', target: 16, reward: 1650, gems: 3, spawnRate: 1.38, maxAlive: 6, hpScale: 1.00,
           pool: ['walker', 'runner'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
             ru: 'В биохим-лаборатории вырвались быстрые бегуны — держи дистанцию и снимай их на подходе!\nЗАДАНИЕ: УНИЧТОЖИТЬ 16 ЗОМБИ.',
@@ -584,7 +584,7 @@
         }),
         makeM(1, {
           biome: 'downtown', type: 'purge_nests', difficulty: 2, trialWeapon: 'shotgun', mapX: 0.24, mapY: 0.73,
-          timeStr: '09:20', target: 3, reward: 520, gems: 1, spawnRate: 1.35, maxAlive: 6, hpScale: 1.02,
+          timeStr: '09:20', target: 3, reward: 1900, gems: 4, spawnRate: 1.35, maxAlive: 6, hpScale: 1.02,
           pool: ['walker', 'runner'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
             ru: 'СПЕЦ-ВЫДАЧА НА МИССИЮ: Помповый дробовик М-870! Пройди по кладбищу и разнеси 3 пульсирующих био-кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
@@ -599,7 +599,7 @@
       return [
         makeM(0, {
           biome: 'highway', type: 'kills', difficulty: 2, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 24, reward: 540, gems: 1, spawnRate: 1.18, maxAlive: 7, hpScale: 1.04,
+          target: 24, reward: 1950, gems: 3, spawnRate: 1.18, maxAlive: 7, hpScale: 1.04,
           pool: ['walker', 'runner', 'hound_z'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
             ru: 'НОВАЯ УГРОЗА: из питомника тюрьмы вырвались стремительные Гончие Чумы! Зачисти блок!\nЗАДАНИЕ: УНИЧТОЖИТЬ 24 МУТАНТА.',
@@ -608,7 +608,7 @@
         }),
         makeM(1, {
           biome: 'industrial', type: 'reach', difficulty: 2, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          target: 2950, meters: 35, reward: 600, gems: 1, spawnRate: 1.12, maxAlive: 7, hpScale: 1.05,
+          target: 2950, meters: 35, reward: 2150, gems: 3, spawnRate: 1.12, maxAlive: 7, hpScale: 1.05,
           pool: ['walker', 'runner', 'scientist'], arenaWidth: 3600, spawnMiniBoss: false,
           story: {
             ru: 'ОСТОРОЖНО: безумные учёные впадают в ярость при первом ранении! Прорвись на 35 метров к выходу!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 35 МЕТРОВ.',
@@ -617,7 +617,7 @@
         }),
         makeM(2, {
           biome: 'suburbs', type: 'convoy', difficulty: 2, mapX: 0.74, mapY: 0.26,
-          target: 3300, meters: 45, reward: 680, gems: 2, spawnRate: 1.18, maxAlive: 8, hpScale: 1.05,
+          target: 3300, meters: 45, reward: 2450, gems: 5, spawnRate: 1.18, maxAlive: 8, hpScale: 1.05,
           pool: ['walker', 'runner', 'hound_z', 'scientist'], arenaWidth: 4100,
           story: {
             ru: 'НОВЫЙ РЕЖИМ — КОНВОЙ: сопроводи бронефургон выживших через 45 метров улицы! Расчищай бампер, чтобы машина ехала вперёд!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (45 М).',
@@ -632,7 +632,7 @@
       return [
         makeM(0, {
           biome: 'suburbs', type: 'blitz', difficulty: 3, isNewThreat: true, mapX: 0.74, mapY: 0.26,
-          target: 32, reward: 690, gems: 1, spawnRate: 0.96, maxAlive: 9, hpScale: 1.08,
+          target: 32, reward: 2400, gems: 4, spawnRate: 0.96, maxAlive: 9, hpScale: 1.08,
           pool: ['walker', 'runner', 'hound_z', 'hazmat', 'leaper'], arenaWidth: 5800,
           story: {
             ru: 'ШТУРМ ОРДЫ: на улицы вышли Химзащитники (оставляют лужу кислоты при смерти) и мини-босс! Используй бочки с горючим!\nЗАДАНИЕ: ОТРАЗИТЬ ШТУРМ (32 МУТАНТА).',
@@ -641,7 +641,7 @@
         }),
         makeM(1, {
           biome: 'highway', type: 'reach', difficulty: 3, mapX: 0.24, mapY: 0.27,
-          target: 4100, meters: 50, reward: 740, gems: 1, spawnRate: 1.05, maxAlive: 8, hpScale: 1.08,
+          target: 4100, meters: 50, reward: 2550, gems: 4, spawnRate: 1.05, maxAlive: 8, hpScale: 1.08,
           pool: ['walker', 'runner', 'scientist', 'hound_z'], arenaWidth: 4750,
           story: {
             ru: 'Длинный тюремный блок! Пробейся через 50 метров заслонов и бочек с горючим!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 50 МЕТРОВ.',
@@ -650,7 +650,7 @@
         }),
         makeM(2, {
           biome: 'downtown', type: 'blackout_hold', difficulty: 3, isNewThreat: true, trialWeapon: 'ak47', mapX: 0.24, mapY: 0.73,
-          target: 45, reward: 780, gems: 2, spawnRate: 1.02, maxAlive: 9, hpScale: 1.08,
+          target: 45, reward: 2750, gems: 5, spawnRate: 1.02, maxAlive: 9, hpScale: 1.08,
           pool: ['walker', 'runner', 'hound_z', 'screamer'], arenaWidth: 5800,
           story: {
             ru: 'НОЧНОЕ ЗАТМЕНИЕ + ТЕСТ AK-47: район полностью обесточен! Освещай тьму наствольным фонарём (комбо ×2) и сбивай Сирен-крикуний!\nЗАДАНИЕ: ПРОДЕРЖАТЬСЯ ВО ТЬМЕ 45 СЕК.',
@@ -659,7 +659,7 @@
         }),
         makeM(3, {
           biome: 'industrial', type: 'purge_nests', difficulty: 3, mapX: 0.75, mapY: 0.73,
-          target: 4, reward: 780, gems: 1, spawnRate: 1.10, maxAlive: 8, hpScale: 1.08,
+          target: 4, reward: 2700, gems: 4, spawnRate: 1.10, maxAlive: 8, hpScale: 1.08,
           pool: ['walker', 'runner', 'scientist', 'hazmat'], arenaWidth: 5800,
           story: {
             ru: 'В глубине лаборатории разрослись 4 вирусных кокона. Зачисти все очаги заражения!\nЗАДАНИЕ: УНИЧТОЖИТЬ 4 БИО-КОКОНА.',
@@ -674,7 +674,7 @@
       return [
         makeM(0, {
           biome: 'highway', type: 'kills', difficulty: 3, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 34, reward: 820, gems: 1, spawnRate: 1.04, maxAlive: 9, hpScale: 1.10,
+          target: 34, reward: 2800, gems: 4, spawnRate: 1.04, maxAlive: 9, hpScale: 1.10,
           pool: ['walker', 'runner', 'scientist', 'bucket'], arenaWidth: 5800,
           story: {
             ru: 'Среди обычных зомби изредка выходят крепкие мертвецы с кастрюлями на головах! Сбивай броню!\nЗАДАНИЕ: УНИЧТОЖИТЬ 34 ЗОМБИ.',
@@ -683,7 +683,7 @@
         }),
         makeM(1, {
           biome: 'industrial', type: 'reach', difficulty: 3, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          target: 5400, meters: 68, reward: 920, gems: 1, spawnRate: 1.00, maxAlive: 9, hpScale: 1.12,
+          target: 5400, meters: 68, reward: 3100, gems: 4, spawnRate: 1.00, maxAlive: 9, hpScale: 1.12,
           pool: ['walker', 'runner', 'scientist', 'exploder', 'bucket'], arenaWidth: 6050,
           story: {
             ru: 'Дальний прорыв на 68 метров! Подрывай зомби-камикадзе с динамитом прямо внутри толпы!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 68 МЕТРОВ.',
@@ -692,7 +692,7 @@
         }),
         makeM(2, {
           biome: 'suburbs', type: 'defend', difficulty: 3, mapX: 0.74, mapY: 0.26,
-          target: 45, reward: 880, gems: 1, spawnRate: 1.05, maxAlive: 9, hpScale: 1.10,
+          target: 45, reward: 2950, gems: 4, spawnRate: 1.05, maxAlive: 9, hpScale: 1.10,
           pool: ['walker', 'runner', 'exploder', 'bucket'], arenaWidth: 5800,
           story: {
             ru: 'Защити уличный генератор связи от подрывников и мертвецов в течение 45 секунд!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
@@ -701,7 +701,7 @@
         }),
         makeM(3, {
           biome: 'downtown', type: 'boss', difficulty: 5, isNewThreat: true, mapX: 0.24, mapY: 0.73,
-          target: 1, killQuota: 45, bossId: 'butcher', reward: 1450, gems: 6, spawnRate: 1.05, maxAlive: 9, hpScale: 1.06,
+          target: 1, killQuota: 45, bossId: 'butcher', reward: 5200, gems: 18, spawnRate: 1.05, maxAlive: 9, hpScale: 1.06,
           pool: ['walker', 'runner', 'scientist', 'bucket'], arenaWidth: 5800,
           story: {
             ru: 'БОСС РАЙОНА: Мясник-Титан и его стая мертвецов! Прореди орду, дождись выхода гиганта с тесаком и уничтожь всех!\nЗАДАНИЕ: УНИЧТОЖИТЬ 45 ЗОМБИ И БОССА.',

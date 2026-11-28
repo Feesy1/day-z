@@ -43,31 +43,31 @@
 
   // Exact chunky Zombie Diary 2 chibi proportions in a 100-unit frame (0 = ground asphalt, 100 = top of head)
   const CHAR_RIGS = {
-    // --- 3 PLAYABLE HEROES (Clean Belt Hem + Rounded Hip Socket + Upright Stride — ZERO Detached/Cut-Off Legs!) ---
+    // --- 3 PLAYABLE HEROES (Athletic Longer Legs + Clean Belt Hem + Rounded Hip Socket — ZERO Stubby Legs!) ---
     alex: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 52, piv: [0.58, 0.90] },
+      head:     { h: 49, piv: [0.58, 0.90] },
       torso:    { h: 34, piv: [0.52, 0.90], neck: [0.8, 27.2], shF: [-9.2, 21.0], shB: [8.4, 19.8], hipF: [3.4, 3.8], hipB: [-3.4, 4.0] },
-      thigh:    { w: 12.6, h: 16.4, piv: [0.50, 0.22], boneLen: 8.2 },
-      shin:     { w: 16.0, h: 20.6, piv: [0.38, 0.25], soleDrop: 15.0 },
+      thigh:    { w: 13.4, h: 23.2, piv: [0.50, 0.20], boneLen: 13.0 },
+      shin:     { w: 16.8, h: 27.6, piv: [0.38, 0.22], soleDrop: 20.6 },
       arm_full: { h: 9.6, shU: 0.12, wrU: 0.76, gripU: 0.88, L1: 11.4, L2: 12.2 },
       blood: '#dc2626'
     },
     vika: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 52, piv: [0.64, 0.90] },
+      head:     { h: 49, piv: [0.64, 0.90] },
       torso:    { h: 34, piv: [0.60, 0.90], neck: [1.2, 27.2], shF: [-6.8, 21.2], shB: [8.4, 19.8], hipF: [3.2, 3.8], hipB: [-3.2, 4.0] },
-      thigh:    { w: 12.2, h: 16.4, piv: [0.50, 0.22], boneLen: 8.2 },
-      shin:     { w: 15.4, h: 20.6, piv: [0.42, 0.25], soleDrop: 15.0 },
+      thigh:    { w: 13.0, h: 23.2, piv: [0.50, 0.20], boneLen: 13.0 },
+      shin:     { w: 16.2, h: 27.6, piv: [0.42, 0.22], soleDrop: 20.6 },
       arm_full: { h: 8.8, shU: 0.12, wrU: 0.78, gripU: 0.89, L1: 10.6, L2: 11.2 },
       blood: '#dc2626'
     },
     viktor: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 52, piv: [0.54, 0.88] },
+      head:     { h: 49, piv: [0.54, 0.88] },
       torso:    { h: 36, piv: [0.52, 0.90], neck: [0.6, 28.0], shF: [-10.8, 22.2], shB: [9.4, 21.0], hipF: [3.6, 4.0], hipB: [-3.6, 4.2] },
-      thigh:    { w: 13.2, h: 16.6, piv: [0.50, 0.22], boneLen: 8.4 },
-      shin:     { w: 16.2, h: 20.8, piv: [0.42, 0.25], soleDrop: 15.2 },
+      thigh:    { w: 14.0, h: 23.6, piv: [0.50, 0.20], boneLen: 13.3 },
+      shin:     { w: 17.0, h: 28.0, piv: [0.42, 0.22], soleDrop: 21.0 },
       arm_full: { h: 10.4, shU: 0.12, wrU: 0.78, gripU: 0.89, L1: 11.4, L2: 12.4 },
       blood: '#dc2626'
     },
@@ -1090,7 +1090,7 @@
       torsoLean -= Math.min(0.06, recoil * 0.006);
 
       const minSole = this._calcMinSoleY(rig, pose.thF, pose.shF, pose.thB, pose.shB, dir);
-      const pelvisY = isAir ? (24.0 + pose.bob) : (-minSole + Math.max(0, pose.bob * 0.35));
+      const pelvisY = isAir ? (31.0 + pose.bob) : (-minSole + Math.max(0, pose.bob * 0.35));
 
       rec.pelvis.position.set(lungeX, pelvisY, 0);
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
@@ -1206,7 +1206,9 @@
         screenX: muzScreenX,
         screenY: muzScreenY,
         worldX: muzScreenX + (sp._cameraX || 0),
-        worldY: muzScreenY
+        worldY: muzScreenY,
+        heroX: opts.x,
+        facing: flipX
       };
 
       if (ws.dual && wTex) {

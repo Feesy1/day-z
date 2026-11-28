@@ -324,21 +324,21 @@
         if (parts.loaded >= 5) {
           const groove = Math.sin(t * 2.8);
           const tap = Math.max(0, Math.sin(t * 5.6)); // Rhythmic chill sneaker toe-tap!
-          const sc = 1.62;
+          const sc = 1.48;
           const cx = W * 0.47 + groove * 2.2;
-          const pelvisY = groundY - 36 + Math.abs(groove) * 1.8;
+          const pelvisY = groundY - 49 + Math.abs(groove) * 1.8;
 
-          // Back Leg (relaxed stance planted firmly on street)
-          const hipBX = cx - 6 * sc, hipBY = pelvisY + 2;
-          drawPivotImg(parts.thigh, hipBX, hipBY, 13 * sc, 16 * sc, 0.50, 0.22, -0.10, true);
-          drawPivotImg(parts.shin, hipBX - 1.5, hipBY + 9.5 * sc, 16 * sc, 20 * sc, 0.40, 0.24, 0.04, true);
+          // Back Leg (athletic longer legs planted firmly on street)
+          const hipBX = cx - 5.5 * sc, hipBY = pelvisY + 2;
+          drawPivotImg(parts.thigh, hipBX, hipBY, 13.4 * sc, 23.0 * sc, 0.50, 0.20, -0.10, true);
+          drawPivotImg(parts.shin, hipBX - 1.5, hipBY + 13.0 * sc, 16.8 * sc, 27.2 * sc, 0.40, 0.22, 0.04, true);
 
           // Relaxed weapon resting coolly over back shoulder / side
           const weapCanvas = (global.WeaponsArt && global.WeaponsArt.getCanvasTexture) ? global.WeaponsArt.getCanvasTexture(wid) : null;
           const shBX = cx + 8 * sc, shBY = pelvisY - 19 * sc;
           drawPivotImg(parts.arm_full, shBX, shBY, 24 * sc, 8.5 * sc, 0.12, 0.50, -0.48 + groove * 0.05, true);
           if (weapCanvas) {
-            const ww = 66 * (wid === 'pistol' || wid === 'deagle' || wid === 'uzi' ? 0.82 : 1.12);
+            const ww = 64 * (wid === 'pistol' || wid === 'deagle' || wid === 'uzi' ? 0.82 : 1.12);
             const wh = ww * (weapCanvas.height / Math.max(1, weapCanvas.width));
             ctx.save();
             ctx.translate(shBX + 14 * sc, shBY - 7 * sc);
@@ -348,9 +348,9 @@
           }
 
           // Front Leg (cool forward knee bend + rhythmic sneaker toe-tap on the beat!)
-          const hipFX = cx + 5 * sc, hipFY = pelvisY + 2;
-          drawPivotImg(parts.thigh, hipFX, hipFY, 13 * sc, 16 * sc, 0.50, 0.22, 0.14, false);
-          drawPivotImg(parts.shin, hipFX + 2.2, hipFY + 9.5 * sc, 16 * sc, 20 * sc, 0.40, 0.24, -0.06 - tap * 0.20, false);
+          const hipFX = cx + 4.8 * sc, hipFY = pelvisY + 2;
+          drawPivotImg(parts.thigh, hipFX, hipFY, 13.4 * sc, 23.0 * sc, 0.50, 0.20, 0.14, false);
+          drawPivotImg(parts.shin, hipFX + 2.2, hipFY + 13.0 * sc, 16.8 * sc, 27.2 * sc, 0.40, 0.22, -0.06 - tap * 0.20, false);
 
           // Torso & Head (relaxed upright groove + happy head nod)
           const torsoRot = groove * 0.035;

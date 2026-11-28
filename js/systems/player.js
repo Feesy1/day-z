@@ -88,7 +88,16 @@
       if (p.invuln > 0) p.invuln -= dt;
       if (p.fireCooldown > 0) p.fireCooldown -= dt;
       if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
-      if (p.meleeSwing > 0) p.meleeSwing = Math.max(0, p.meleeSwing - dt * 3.5);
+      if (p.meleeSwing > 0) {
+        p.meleeSwing = Math.max(0, p.meleeSwing - dt * 3.5);
+        // Trigger sword cleave ONLY at the exact forward-downswing impact moment (tn = 0.34, blade crossing horizontal)!
+        if (p.meleeStrikePending && p.meleeSwing <= 0.66) {
+          p.meleeStrikePending = false;
+          if (!p.inMech && global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
+            global.WeaponSystem.deliverMeleeStrike(eng, p.meleeStrikeWeaponId || p.activeWeaponId);
+          }
+        }
+      }
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
       if (p.dashCdTimer > 0) p.dashCdTimer = Math.max(0, p.dashCdTimer - dt);
       p.jumpZ = 0;

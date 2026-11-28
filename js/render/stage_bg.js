@@ -448,51 +448,52 @@
       const dir = p.facing || 1;
       const px = p.x - eng.cameraX;
       const py = p.y - (p.jumpZ || 0);
-      const beamX = px + dir * (p.inMech ? 118 : 56);
-      const beamY = py - (p.inMech ? 132 : 96);
-      const beamLen = 780;
+      const fl = this.getHeroFlashlightOrigin ? this.getHeroFlashlightOrigin(eng) : null;
+      const beamX = fl ? (fl.screenX + dir * 2) : (px + dir * (p.inMech ? 74 : 56));
+      const beamY = fl ? fl.screenY : (py - (p.inMech ? 208 : 112));
+      const beamLen = Math.max(820, Math.round(w * 0.72));
 
       dc.globalCompositeOperation = 'destination-out';
 
-      // 1. Tight close-quarters tactical visibility halo around the hero
-      const auraR = p.inMech ? 175 : 118;
-      const auraG = dc.createRadialGradient(px, py - 92, 14, px, py - 92, auraR);
-      auraG.addColorStop(0, 'rgba(0,0,0,0.92)');
-      auraG.addColorStop(0.58, 'rgba(0,0,0,0.44)');
+      // 1. Subtle close-quarters ambient visibility around the hero
+      const auraR = p.inMech ? 175 : 112;
+      const auraG = dc.createRadialGradient(px, py - 104, 14, px, py - 104, auraR);
+      auraG.addColorStop(0, 'rgba(0,0,0,0.88)');
+      auraG.addColorStop(0.58, 'rgba(0,0,0,0.40)');
       auraG.addColorStop(1, 'rgba(0,0,0,0)');
       dc.fillStyle = auraG;
       dc.beginPath();
-      dc.arc(px, py - 92, auraR, 0, Math.PI * 2);
+      dc.arc(px, py - 104, auraR, 0, Math.PI * 2);
       dc.fill();
 
-      // 2. Wide Horizontal Gun-Mounted Tactical Flashlight Cone!
+      // 2. Tactical Flashlight Cone anchored directly to the physical gun-rail / headband lens!
       const coneG = dc.createLinearGradient(beamX, beamY, beamX + dir * beamLen, beamY);
       coneG.addColorStop(0, 'rgba(0,0,0,1)');
-      coneG.addColorStop(0.62, 'rgba(0,0,0,0.94)');
+      coneG.addColorStop(0.64, 'rgba(0,0,0,0.95)');
       coneG.addColorStop(0.88, 'rgba(0,0,0,0.48)');
       coneG.addColorStop(1, 'rgba(0,0,0,0)');
       dc.fillStyle = coneG;
       dc.beginPath();
-      dc.moveTo(beamX - dir * 8, beamY - 20);
-      dc.lineTo(beamX + dir * beamLen, beamY - 245);
-      dc.lineTo(beamX + dir * beamLen, beamY + 235);
-      dc.lineTo(beamX - dir * 8, beamY + 20);
+      dc.moveTo(beamX - dir * 2, beamY - 5);
+      dc.lineTo(beamX + dir * beamLen, beamY - 235);
+      dc.lineTo(beamX + dir * beamLen, beamY + 225);
+      dc.lineTo(beamX - dir * 2, beamY + 5);
       dc.closePath();
       dc.fill();
 
       // 3. Carve turret & convoy van lights if present
       if (eng.convoyVan) {
-        const vx = eng.convoyVan.x - eng.cameraX + 168;
-        const vy = eng.convoyVan.y - 74;
-        const vg = dc.createLinearGradient(vx, vy, vx + 380, vy);
-        vg.addColorStop(0, 'rgba(0,0,0,0.92)');
+        const vx = eng.convoyVan.x - eng.cameraX + 246;
+        const vy = eng.convoyVan.y - 106;
+        const vg = dc.createLinearGradient(vx, vy, vx + 460, vy);
+        vg.addColorStop(0, 'rgba(0,0,0,0.94)');
         vg.addColorStop(1, 'rgba(0,0,0,0)');
         dc.fillStyle = vg;
         dc.beginPath();
-        dc.moveTo(vx, vy - 26);
-        dc.lineTo(vx + 380, vy - 125);
-        dc.lineTo(vx + 380, vy + 95);
-        dc.lineTo(vx, vy + 26);
+        dc.moveTo(vx, vy - 28);
+        dc.lineTo(vx + 460, vy - 145);
+        dc.lineTo(vx + 460, vy + 115);
+        dc.lineTo(vx, vy + 28);
         dc.closePath();
         dc.fill();
       }
@@ -511,45 +512,29 @@
       ctx.save();
       ctx.drawImage(this._darkCanvas, 0, 0, cw, ch, 0, 0, w, h);
 
-      // Volumetric warm-xenon dust beam + lens flare at weapon rail!
+      // Volumetric warm-xenon beam emerging directly from the physical flashlight lens (ZERO red dots on enemies!)
       ctx.globalCompositeOperation = 'lighter';
       const dustG = ctx.createLinearGradient(beamX, beamY, beamX + dir * (beamLen * 0.88), beamY);
-      dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.36 * fade).toFixed(3) + ')');
-      dustG.addColorStop(0.42, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
+      dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.40 * fade).toFixed(3) + ')');
+      dustG.addColorStop(0.38, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
       dustG.addColorStop(1, 'rgba(224, 242, 254, 0)');
       ctx.fillStyle = dustG;
       ctx.beginPath();
-      ctx.moveTo(beamX, beamY - 12);
-      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 195);
-      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 190);
-      ctx.lineTo(beamX, beamY + 12);
+      ctx.moveTo(beamX, beamY - 4.5);
+      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 190);
+      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 185);
+      ctx.lineTo(beamX, beamY + 4.5);
       ctx.closePath();
       ctx.fill();
 
-      const lensG = ctx.createRadialGradient(beamX, beamY, 2, beamX, beamY, 26);
-      lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.85 * fade).toFixed(3) + ')');
+      const lensG = ctx.createRadialGradient(beamX, beamY, 1.5, beamX, beamY, 18);
+      lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.92 * fade).toFixed(3) + ')');
+      lensG.addColorStop(0.5, 'rgba(254, 240, 138, ' + (0.42 * fade).toFixed(3) + ')');
       lensG.addColorStop(1, 'rgba(254, 240, 138, 0)');
       ctx.fillStyle = lensG;
       ctx.beginPath();
-      ctx.arc(beamX, beamY, 26, 0, Math.PI * 2);
+      ctx.arc(beamX, beamY, 18, 0, Math.PI * 2);
       ctx.fill();
-
-      // Eerie glowing eyes on zombies lurking outside the flashlight cone (behind the player or far ahead!)
-      for (let zi = 0; zi < eng.zombies.length; zi++) {
-        const z = eng.zombies[zi];
-        const zx = z.x - eng.cameraX;
-        if (zx < -30 || zx > w + 30) continue;
-        const inCone = (zx - beamX) * dir > 20 && Math.abs(zx - beamX) < beamLen * 0.78;
-        if (inCone) continue;
-        const ey = z.y - (z.jumpZ || 0) - z.height * (z.type === 'hound_z' ? 0.62 : 0.78);
-        const ex = zx + z.facing * (z.type === 'hound_z' ? 22 : 8);
-        ctx.fillStyle = z.type === 'screamer' ? '#22d3ee' : (z.type === 'hazmat' || z.type === 'spitter' ? '#a3e635' : '#ef4444');
-        ctx.globalAlpha = 0.88 * fade;
-        ctx.beginPath();
-        ctx.arc(ex - 4, ey, 3.2, 0, Math.PI * 2);
-        ctx.arc(ex + 4, ey, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.restore();
     },
 

@@ -63,7 +63,7 @@
       }
 
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
-      const spriteH = p.inMech ? 320 : 228;
+      const spriteH = p.inMech ? 328 : 242;
       const blink = p.invuln > 0 && Math.floor(eng.time * 24) % 2 === 0;
 
       const sq = p.landSquash || 0;
@@ -97,10 +97,44 @@
       ctx.restore();
     },
 
+    getHeroFlashlightOrigin(eng) {
+      const p = eng && eng.player;
+      if (!p) return null;
+      const dir = p.facing || 1;
+      const jumpOff = p.jumpZ || 0;
+      const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
+      const strideDir = (p.vx * dir < -5) ? -1 : 1;
+      const stride = moving ? Math.sin(p.animTime * 13 * strideDir) : 0;
+      const hop = moving ? Math.abs(stride) * (p.inMech ? 5 : 8) : Math.sin((eng.time || 0) * 3.2) * 1.8;
+      const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
+      if (p.inMech) {
+        const wx = p.x + dir * 74;
+        const wy = p.y - jumpOff - 208 - hop;
+        return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'mech' };
+      }
+      if (activeW && activeW.isMelee) {
+        // Tactical headband / chest-rig lamp when wielding a blade or chainsaw!
+        const wx = p.x + dir * 20;
+        const wy = p.y - jumpOff - 166 - hop * 0.65;
+        return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'headlamp' };
+      }
+      const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -114 };
+      const rawM3d = (global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+        ? global.SpineWebGL.lastHeroMuzzle
+        : null;
+      const m3d = (rawM3d && rawM3d.facing === dir && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
+      const tipX = m3d ? m3d.worldX : (p.x + dir * sock.muzzleX);
+      const tipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - 12 - hop);
+      // Underbarrel Picatinny rail tactical flashlight sits right beneath the barrel muzzle!
+      const wx = tipX - dir * 10;
+      const wy = tipY + 6.5;
+      return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'rail' };
+    },
+
     _drawEntityOverlays(ctx, eng, camL, camR) {
       const p = eng.player;
       const time = eng.time;
-      // 1. Player Overlays ON TOP of 3D WebGL model (Winged Shield, Muzzle Flash, Reload/Mech Bar!)
+      // 1. Player Overlays ON TOP of 3D WebGL model (Winged Shield, Tactical Flashlight Unit, Muzzle Flash, Reload/Mech Bar!)
       if (p) {
         const jumpOff = p.jumpZ || 0;
         const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
@@ -108,13 +142,51 @@
         const stride = moving ? Math.sin(p.animTime * 13 * strideDir) : 0;
         const hop = moving ? Math.abs(stride) * (p.inMech ? 5 : 8) : Math.sin(time * 3.2) * 1.8;
         const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
-        const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -102 };
-        const m3d = (!p.inMech && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+        const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -114 };
+        const rawM3d = (!p.inMech && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
           ? global.SpineWebGL.lastHeroMuzzle
           : null;
+        const m3d = (rawM3d && rawM3d.facing === p.facing && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
         const gunTipX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
-        const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - hop);
-        const spriteH = p.inMech ? 320 : 228;
+        const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - 12 - hop);
+        const spriteH = p.inMech ? 328 : 242;
+
+        // Visible physical Tactical Flashlight unit mounted on gun rail / headband whenever Night Blackout is active!
+        if (eng.blackoutTimer > 0) {
+          const fl = this.getHeroFlashlightOrigin(eng);
+          if (fl) {
+            ctx.save();
+            ctx.translate(fl.worldX, fl.worldY);
+            ctx.scale(fl.dir, 1);
+            if (fl.mount === 'headlamp') {
+              // Elastic headband strap + armored LED headlamp pod at hero's temple
+              ctx.fillStyle = '#1e293b';
+              ctx.strokeStyle = '#05070c';
+              ctx.lineWidth = 2.2;
+              this._roundRectPath(ctx, -13, -5.5, 15, 11, 3);
+              ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#94a3b8';
+              ctx.fillRect(-1, -4.5, 4, 9);
+            } else {
+              // Underbarrel tactical weapon-light cylinder + rail clamp + bezel
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(-14, -6.5, 7, 3.5);
+              ctx.fillStyle = '#1e293b';
+              ctx.strokeStyle = '#05070c';
+              ctx.lineWidth = 2.2;
+              this._roundRectPath(ctx, -17, -4.2, 18, 8.4, 2.5);
+              ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(-3, -4.6, 4.5, 9.2);
+            }
+            // Glowing xenon emitter lens right at (0, 0) where the cone starts!
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.ellipse(1.8, 0, 2.6, 4.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
 
         // Pixel-exact laser sight ONLY on explicit laser/railgun weapons (NEVER on M4A1 or CheyTac Sniper!)
         if (!p.inMech && activeW && (activeW.hasLaser || activeW.isRailgun)) {
@@ -661,79 +733,138 @@
     },
 
     _drawConvoyVan(ctx, van, time) {
-      this._drawShadow(ctx, van.x, van.y + 8, 178);
+      const dh = 298; // Heavy SWAT/Survivor Armored Truck — towers ~56px above the 242px hero!
+      const bodyImg = (van.hitFlash > 0 && this.whiteCache.prop_convoy_van_body)
+        ? this.whiteCache.prop_convoy_van_body
+        : (this.images.prop_convoy_van_body || this.images.prop_convoy_van);
+      const wheelImg = (van.hitFlash > 0 && this.whiteCache.prop_convoy_wheel)
+        ? this.whiteCache.prop_convoy_wheel
+        : this.images.prop_convoy_wheel;
+      const aspect = (bodyImg && bodyImg.width) ? (bodyImg.width / bodyImg.height) : (420 / 205);
+      const dw = dh * aspect; // ~610px long armored truck!
+      const sc = dh / 205;
+
+      this._drawShadow(ctx, van.x, van.y + 9, 268);
       ctx.save();
       ctx.translate(van.x, van.y);
 
-      const flash = van.hitFlash > 0;
-      const rumbleY = van.blocked ? Math.sin(time * 24) * 0.6 : Math.sin(time * 38) * 1.6;
-      const rumbleX = van.blocked ? Math.sin(time * 42) * 1.2 : 0;
+      const speedFrac = Math.min(1, (van.curSpeed || 0) / Math.max(1, van.speed || 102));
+      const sp = van.suspPhase || 0;
+      // Independent sprung chassis suspension bounce + diesel idle purr + acceleration/braking pitch!
+      const roadBounce = (Math.sin(sp * 2.1) * 2.5 + Math.sin(sp * 4.7) * 1.1) * speedFrac;
+      const idlePurr = Math.sin(time * 32) * (van.blocked ? 1.1 : 0.55);
+      const suspY = roadBounce + idlePurr;
+      const pitch = (van.pitch || 0) + Math.sin(sp * 1.7) * 0.007 * speedFrac;
+      const blockedJoltX = van.blocked ? Math.sin(time * 40) * 1.4 : 0;
 
-      // Diesel exhaust puffs from upper-left stack
-      for (let sm = 0; sm < 3; sm++) {
-        const ph = (time * (van.blocked ? 0.8 : 1.5) + sm * 0.33) % 1;
-        const sx = -148 - ph * 38;
-        const sy = -168 - ph * 46;
-        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * 0.42).toFixed(3) + ')';
+      // 1. Sprung Chassis Group (tilts & bounces on suspension above the axles!)
+      ctx.save();
+      ctx.translate(blockedJoltX, -90 + suspY);
+      ctx.rotate(pitch);
+      ctx.translate(0, 90);
+
+      // Diesel exhaust smoke puffs from upper-rear stack
+      for (let sm = 0; sm < 4; sm++) {
+        const ph = (time * (0.85 + speedFrac * 1.05) + sm * 0.25) % 1;
+        const sx = -216 - ph * (42 + speedFrac * 34);
+        const sy = -242 - ph * 52;
+        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * (0.30 + speedFrac * 0.20)).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.arc(sx, sy, 7 + ph * 14, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 8 + ph * 18, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Warm high-beam headlight cone ahead of the armored ram plow!
+      // Warm halogen high-beam headlight cone ahead of the armored ram plow!
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const beamG = ctx.createLinearGradient(168, -76, 440, -56);
-      beamG.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
-      beamG.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
+      const beamG = ctx.createLinearGradient(246, -110, 620, -82);
+      beamG.addColorStop(0, 'rgba(254, 249, 195, 0.48)');
+      beamG.addColorStop(0.52, 'rgba(253, 224, 71, 0.18)');
       beamG.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = beamG;
       ctx.beginPath();
-      ctx.moveTo(166, -86);
-      ctx.lineTo(445, -142);
-      ctx.lineTo(445, 8);
-      ctx.lineTo(166, -58);
+      ctx.moveTo(244, -124);
+      ctx.lineTo(620, -200);
+      ctx.lineTo(620, 14);
+      ctx.lineTo(244, -84);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      const vanImg = (flash && this.whiteCache.prop_convoy_van) ? this.whiteCache.prop_convoy_van : this.images.prop_convoy_van;
-      if (vanImg && vanImg.width) {
-        const dh = 204;
-        const dw = dh * (vanImg.width / vanImg.height);
-        ctx.drawImage(vanImg, -dw * 0.5 + rumbleX, -dh + 8 + rumbleY, dw, dh);
+      if (bodyImg && bodyImg.width) {
+        ctx.drawImage(bodyImg, -dw * 0.5, -dh + 8, dw, dh);
       } else {
         ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = 4;
-        this._roundRectPath(ctx, -185, -184 + rumbleY, 370, 184, 14);
+        this._roundRectPath(ctx, -260, -268, 520, 260, 16);
         ctx.fill(); ctx.stroke();
       }
 
-      // Overhead Armored Van HP Bar + Blocked Alert Pill!
+      // Live flashing amber roof emergency beacon strobe!
+      const strobe = Math.max(0, Math.sin(time * 11.5));
+      if (strobe > 0.08) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const bx = 24 * sc, by = (-205 + 30) * sc + 8;
+        const bg = ctx.createRadialGradient(bx, by, 3, bx, by, 54);
+        bg.addColorStop(0, 'rgba(255, 251, 235, ' + (strobe * 0.82).toFixed(3) + ')');
+        bg.addColorStop(0.42, 'rgba(245, 158, 11, ' + (strobe * 0.45).toFixed(3) + ')');
+        bg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore(); // end sprung chassis
+
+      // 2. Road-Planted Rotating Off-Road Armored Wheels (Rear & Front axles!)
+      if (wheelImg && wheelImg.width) {
+        const wheelDiam = 79.5 * sc; // ~115.6px diameter matching the wheel arches 1:1!
+        const rearWX = (121.5 - 210) * sc + blockedJoltX * 0.4;
+        const frontWX = (321.5 - 210) * sc + blockedJoltX * 0.4;
+        const baseWY = (164.0 - 205) * sc + 8;
+        const rearHop = Math.sin(sp * 5.2) * 1.4 * speedFrac;
+        const frontHop = Math.cos(sp * 5.2 + 0.9) * 1.4 * speedFrac;
+        const rot = van.wheelRot || 0;
+
+        const drawWheel = (wx, wy, rAng) => {
+          ctx.save();
+          ctx.translate(wx, wy);
+          ctx.rotate(rAng);
+          ctx.drawImage(wheelImg, -wheelDiam * 0.5, -wheelDiam * 0.5, wheelDiam, wheelDiam);
+          ctx.restore();
+        };
+        drawWheel(rearWX, baseWY + rearHop, rot);
+        drawWheel(frontWX, baseWY + frontHop, rot + 0.35);
+      }
+
+      // 3. Overhead Armored Van HP Bar + Blocked Alert Pill (positioned cleanly above roof cargo rack!)
       const frac = Math.max(0, van.hp / van.maxHp);
       ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
-      ctx.fillRect(-76, -212, 152, 13);
+      ctx.fillRect(-84, -308, 168, 13);
       ctx.strokeStyle = van.blocked ? '#f97316' : '#facc15';
       ctx.lineWidth = 2.2;
-      ctx.strokeRect(-76, -212, 152, 13);
+      ctx.strokeRect(-84, -308, 168, 13);
       ctx.fillStyle = frac > 0.38 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(-74, -210, 148 * frac, 9);
+      ctx.fillRect(-82, -306, 164 * frac, 9);
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const statusTxt = van.blocked
         ? (lang === 'ru' ? '⚠ РАСЧИСТИ ПУТЬ ПЕРЕД ТАРАНОМ!' : '⚠ CLEAR THE PLOW!')
         : ((lang === 'ru' ? 'БРОНЕФУРГОН ' : 'CONVOY VAN ') + Math.ceil(frac * 100) + '%');
       ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-      const pw = Math.max(146, ctx.measureText(statusTxt).width + 24);
+      const pw = Math.max(156, ctx.measureText(statusTxt).width + 24);
       ctx.fillStyle = van.blocked ? 'rgba(124, 45, 18, 0.95)' : 'rgba(9, 15, 28, 0.94)';
       ctx.strokeStyle = van.blocked ? '#fb923c' : '#facc15';
       ctx.lineWidth = 2.0;
-      this._roundRectPath(ctx, -pw * 0.5, -240, pw, 23, 6);
+      this._roundRectPath(ctx, -pw * 0.5, -336, pw, 23, 6);
       ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center';
       ctx.fillStyle = van.blocked ? '#ffedd5' : '#fef9c3';
-      ctx.fillText(statusTxt, 0, -224);
+      ctx.fillText(statusTxt, 0, -320);
       ctx.restore();
     },
 
@@ -742,7 +873,7 @@
       const civId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
       if (global.ZDPuppet) {
         global.ZDPuppet.queueHero(civId, {
-          x: civ.x, y: civ.y, height: 196, flipX: civ.facing || 1,
+          x: civ.x, y: civ.y, height: 212, flipX: civ.facing || 1,
           moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
           hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
         });

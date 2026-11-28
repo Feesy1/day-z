@@ -486,12 +486,11 @@
           eng.endlessWaveKills = 0;
           eng.endlessWaveGoal = Math.round(16 + eng.endlessWave * 4.5);
           eng.bossSpawned = false;
-          eng.lootGems += 2;
-          vfx.addFlyingCoin(eng.player.x - eng.cameraX, eng.player.y - 120, true);
-          vfx.addText(eng.player.x, eng.player.y - 255, global.I18n.t('gemGain', { n: 2 }), '#38bdf8', true, {
-            kind: 'gem', amount: 2, format: (v) => global.I18n.t('gemGain', { n: v })
-          });
-          global.EventBus.emit('mission:banner', { text: global.I18n.t('newWaveGems', { n: eng.endlessWave }) });
+          const waveBonus = 400 + eng.endlessWave * 150;
+          eng.lootCash += waveBonus;
+          vfx.addFlyingCoin(eng.player.x - eng.cameraX, eng.player.y - 120, false);
+          vfx.addText(eng.player.x, eng.player.y - 255, global.I18n.t('cashGain', { n: waveBonus }), '#fde047', true);
+          global.EventBus.emit('mission:banner', { text: global.I18n.t('newWave', { n: eng.endlessWave }) });
           global.EventBus.emit('music:mode', { mode: 'combat' });
         }
       }
@@ -600,7 +599,7 @@
 
       // Per-Zombie Coin Drops ONLY in Endless Horde Waves (Campaign awards Mission Completion + Killstreak Combos!)
       if (eng.mode === 'endless') {
-        const cashVal = Math.max(1, Math.round(z.reward * eng.player.stats.cashMult));
+        const cashVal = Math.max(1, Math.round(z.reward * 2.5 * eng.player.stats.cashMult));
         eng.lootCash += cashVal;
         vfx.addText(z.x, z.y - z.height * 0.68, global.I18n.t('cashGain', { n: cashVal }), '#fde047', false, {
           kind: 'cash', amount: cashVal, format: (v) => global.I18n.t('cashGain', { n: v })
@@ -608,20 +607,9 @@
         vfx.addFlyingCoin(z.x - eng.cameraX, z.y - z.height * 0.5, false);
       }
 
-      // Award hero XP quietly
+      // Award hero XP quietly (ZERO gem drops from zombies during combat!)
       global.SaveManager.addXp(z.isBoss ? 90 : 8);
 
-      if (z.isBoss) {
-        for (let g = 0; g < 5; g++) {
-          this.pickups.push({ type: 'gem', value: 1, x: z.x + (g - 2) * 24, y: z.y, life: 20 });
-        }
-      } else if (z.isMiniBoss) {
-        for (let g = 0; g < 2; g++) {
-          this.pickups.push({ type: 'gem', value: 1, x: z.x + (g === 0 ? -16 : 16), y: z.y, life: 18 });
-        }
-      } else if (Math.random() < 0.045) {
-        this.pickups.push({ type: 'gem', value: 1, x: z.x - 16, y: z.y, life: 16 });
-      }
       if ((z.isBoss || Math.random() < 0.12) && eng.player.hp < eng.player.maxHp * 0.90) {
         this.pickups.push({ type: 'medkit', x: z.x - 18, y: z.y, life: 16 });
       }
@@ -660,12 +648,8 @@
         });
         vfx.addFlyingCoin(it.x - eng.cameraX, it.y - 24, false);
       } else if (it.type === 'gem') {
-        const gVal = it.value || 1;
-        eng.lootGems += gVal;
-        vfx.addText(eng.player.x, eng.player.y - 245, global.I18n.t('gemGain', { n: gVal }), '#38bdf8', true, {
-          kind: 'gem', amount: gVal, format: (v) => global.I18n.t('gemGain', { n: v })
-        });
-        vfx.addFlyingCoin(it.x - eng.cameraX, it.y - 24, true);
+        // Gems are never dropped or collected during combat by design
+        return;
       } else if (it.type === 'medkit') {
         const heal = Math.round(eng.player.maxHp * 0.30);
         eng.player.hp = Math.min(eng.player.maxHp, eng.player.hp + heal);

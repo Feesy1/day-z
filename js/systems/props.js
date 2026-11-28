@@ -85,14 +85,15 @@
         this.generator = { x: eng.worldWidth * 0.5, y: gy, hp: maxHp, maxHp: maxHp, hitFlash: 0 };
       }
 
-      // 4b. Convoy Mission: Armored Survivor Ram-Van!
+      // 4b. Convoy Mission: Heavy Armored Survivor Ram-Van!
       if (eng.dayConfig && eng.dayConfig.type === 'convoy') {
         const vanHp = Math.round(680 * (1 + (eng.dayConfig.day || 1) * 0.08));
-        const vanGoalX = Math.min(eng.evacX - 60, 340 + (eng.dayConfig.target || 2600));
+        const vanGoalX = Math.min(eng.evacX - 60, 380 + (eng.dayConfig.target || 2600));
         this.convoyVan = {
-          x: 340, y: gy + 4, targetX: vanGoalX,
+          x: 380, y: gy + 4, targetX: vanGoalX,
           hp: vanHp, maxHp: vanHp,
-          speed: 96, moving: false, blocked: false, delivered: false,
+          speed: 102, curSpeed: 0, pitch: 0, suspPhase: 0, dustCd: 0,
+          moving: false, blocked: false, delivered: false,
           dropTimer: 10.5, wheelRot: 0, hitFlash: 0
         };
       }
@@ -133,11 +134,12 @@
         nest.destroyed = true;
         eng.nestsDestroyed = (eng.nestsDestroyed || 0) + 1;
         vfx.addBloodBurst(nest.x, nest.y - 52, 1, 84, '#e11d48');
+        vfx.spawnBurst(nest.x, nest.y - 56, '#84cc16', 16, true);
         vfx.spawnGibs(nest.x, nest.y - 54, '#e11d48', 12, 1, eng.laneTop, eng.laneBottom);
         vfx.addDecal(nest.x, nest.y + 4, 88, 'splat', 'rgba(190, 24, 93, 0.88)');
-        eng.addShake(9, 0.22);
-        global.EventBus.emit('combat:explosion', { x: nest.x, y: nest.y });
-        const cashBonus = 85 + (eng.dayConfig ? eng.dayConfig.day * 8 : 20);
+        eng.addShake(6, 0.18);
+        global.EventBus.emit('combat:cocoon_burst', { x: nest.x, y: nest.y });
+        const cashBonus = 240 + (eng.dayConfig ? eng.dayConfig.day * 22 : 60);
         eng.lootCash += cashBonus;
         vfx.addText(nest.x, nest.y - 135, '+' + cashBonus + '$', '#facc15', true);
         global.EventBus.emit('mission:banner', {
@@ -299,7 +301,7 @@
       if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
       if (this.generator && this.generator.hitFlash > 0) this.generator.hitFlash -= dt;
 
-      // Armored Convoy Van movement, zombie roadblock check & supply toss!
+      // Armored Convoy Van realistic acceleration, braking suspension, wheel rotation & supply toss!
       if (this.convoyVan && !this.convoyVan.delivered) {
         const v = this.convoyVan;
         v.y = gy + 4;
@@ -308,20 +310,42 @@
         let blocking = 0;
         for (let i = 0; i < zs.length; i++) {
           const d = zs[i].x - v.x;
-          if (d > -155 && d < 185) blocking++;
+          if (d > -235 && d < 305) blocking++;
         }
         v.blocked = blocking >= 2;
-        const playerNear = Math.abs(p.x - v.x) < 620;
-        if (!v.blocked && playerNear) {
+        const playerNear = Math.abs(p.x - v.x) < 680;
+        const prevSpeed = v.curSpeed || 0;
+        const wantRoll = !v.blocked && playerNear;
+        const targetSpd = wantRoll ? v.speed : 0;
+        if (v.curSpeed < targetSpd) {
+          v.curSpeed = Math.min(targetSpd, v.curSpeed + 145 * dt);
+        } else if (v.curSpeed > targetSpd) {
+          v.curSpeed = Math.max(0, v.curSpeed - (v.blocked ? 290 : 185) * dt);
+        }
+        const accel = (v.curSpeed - prevSpeed) / Math.max(0.008, dt);
+        // Pitch nose-up slightly under throttle (-rad), nose-dive forward when braking against zombies (+rad)
+        const targetPitch = Math.max(-0.022, Math.min(0.032, -accel * 0.00011));
+        v.pitch = (v.pitch || 0) + (targetPitch - (v.pitch || 0)) * Math.min(1, dt * 10);
+
+        if (v.curSpeed > 2) {
           v.moving = true;
-          v.x += v.speed * dt;
-          v.wheelRot += dt * 5.4;
+          const dx = v.curSpeed * dt;
+          v.x += dx;
+          // Exact physical wheel rotation without slip (tire outer radius = 56px at dh=298)
+          v.wheelRot = (v.wheelRot || 0) + dx / 56;
+          v.suspPhase = (v.suspPhase || 0) + dx * 0.045;
+          v.dustCd = (v.dustCd || 0) - dt;
+          if (v.dustCd <= 0 && global.VfxSystem) {
+            v.dustCd = 0.085;
+            global.VfxSystem.spawnDust(v.x - 142, v.y + 3, -v.curSpeed * 0.7, 7);
+            if (Math.random() < 0.55) global.VfxSystem.spawnDust(v.x + 146, v.y + 3, -v.curSpeed * 0.5, 5);
+          }
           v.dropTimer -= dt;
           if (v.dropTimer <= 0) {
             v.dropTimer = 12.5;
-            this.spawnBuffDrop(v.x - 110, gy, Math.random() < 0.5 ? 'heal' : 'power');
+            this.spawnBuffDrop(v.x - 165, gy, Math.random() < 0.5 ? 'heal' : 'power');
           }
-          if (!v._halfRadio && v.x >= (v.targetX + 340) * 0.50) {
+          if (!v._halfRadio && v.x >= (v.targetX + 380) * 0.50) {
             v._halfRadio = true;
             global.EventBus.emit('mission:radio', {
               sender: global.I18n.getLang() === 'ru' ? 'РАЦИЯ • ВОДИТЕЛЬ КОНВОЯ' : 'CONVOY DRIVER',

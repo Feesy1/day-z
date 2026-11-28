@@ -21,6 +21,8 @@
     prop_pot: './assets/prop_pot.png',
     prop_generator: './assets/prop_generator.png',
     prop_convoy_van: './assets/prop_convoy_van.png',
+    prop_convoy_van_body: './assets/prop_convoy_van_body.png',
+    prop_convoy_wheel: './assets/prop_convoy_wheel.png',
     prop_cocoon: './assets/prop_cocoon.png',
     jet_fighter: './assets/jet_fighter.png',
     airstrike_bomb: './assets/airstrike_bomb.png',
@@ -34,6 +36,8 @@
     prop_barrel: true,
     prop_generator: true,
     prop_convoy_van: true,
+    prop_convoy_van_body: true,
+    prop_convoy_wheel: true,
     prop_cocoon: true
   };
 
@@ -112,7 +116,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v21';
+          img.src = ASSET_MANIFEST[key] + '?v=v22';
         });
       });
 

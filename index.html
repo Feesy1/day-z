@@ -17,7 +17,7 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v21" />
+  <link rel="stylesheet" href="./css/style.css?v=v22" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -276,7 +276,7 @@
         <div class="zd-hud-tl">
           <div class="zd-hero-row">
             <div class="zd-portrait-hex">
-              <img id="hud-avatar" src="./assets/portrait_alex.jpg?v=v21" alt="Hero" />
+              <img id="hud-avatar" src="./assets/portrait_alex.jpg?v=v22" alt="Hero" />
               <span class="zd-rivet"></span>
               <span class="zd-blue-tab"></span>
             </div>
@@ -327,45 +327,6 @@
           </div>
         </div>
 
-        <div class="zd-skills-bar">
-          <button id="btn-use-mech" class="zd-skill-orb sk-mech" title="Экзо-Мех (M)">
-            <img class="sk-orb-img" src="./assets/hud/sk_mech.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skMech">МЕХ</span>
-            <span class="orb-key">M</span>
-            <span id="hud-mech-cores" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-airstrike" class="zd-skill-orb sk-air" title="Авиаудар (F)">
-            <img class="sk-orb-img" src="./assets/hud/sk_air.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skAir">АВИА</span>
-            <span class="orb-key">F</span>
-            <span id="hud-airstrikes" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-shield" class="zd-skill-orb sk-shield" title="Золотой Щит (C)">
-            <img class="sk-orb-img" src="./assets/hud/sk_shield.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skShield">ЩИТ</span>
-            <span class="orb-key">C</span>
-            <span id="hud-shields" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-turret" class="zd-skill-orb sk-turret" title="Турель (T)">
-            <img class="sk-orb-img" src="./assets/hud/sk_turret.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skTurret">ТУРЕЛЬ</span>
-            <span class="orb-key">T</span>
-            <span id="hud-turrets" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-grenade" class="zd-skill-orb sk-grenade" title="Граната (G)">
-            <img class="sk-orb-img" src="./assets/hud/sk_grenade.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skGrenade">ГРАНАТА</span>
-            <span class="orb-key">G</span>
-            <span id="hud-grenades" class="orb-count">3</span>
-          </button>
-          <button id="btn-use-medkit" class="zd-skill-orb sk-medkit" title="Аптечка (H)">
-            <img class="sk-orb-img" src="./assets/hud/sk_medkit.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skMedkit">АПТЕЧКА</span>
-            <span class="orb-key">H</span>
-            <span id="hud-medkits" class="orb-count">2</span>
-          </button>
-        </div>
-
         <div id="hud-weapons" class="zd-hud-weapons"></div>
       </div>
 
@@ -380,7 +341,7 @@
 
       <!-- Live Tactical Radio Intercept Pill -->
       <div id="hud-radio" class="hud-radio-pill hidden">
-        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg?v=v21" alt="" />
+        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg?v=v22" alt="" />
         <div class="hud-radio-body">
           <span id="hud-radio-sender" class="hud-radio-sender">РАЦИЯ • ШТАБ</span>
           <p id="hud-radio-text" class="hud-radio-text">Периметр прорван!</p>
@@ -428,6 +389,45 @@
               </svg>
             </button>
           </div>
+        </div>
+
+        <div class="zd-skills-bar">
+          <button id="btn-use-mech" class="zd-skill-orb sk-mech" title="Экзо-Мех (M)">
+            <img class="sk-orb-img" src="./assets/hud/sk_mech.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skMech">МЕХ</span>
+            <span class="orb-key">M</span>
+            <span id="hud-mech-cores" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-airstrike" class="zd-skill-orb sk-air" title="Авиаудар (F)">
+            <img class="sk-orb-img" src="./assets/hud/sk_air.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skAir">АВИА</span>
+            <span class="orb-key">F</span>
+            <span id="hud-airstrikes" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-shield" class="zd-skill-orb sk-shield" title="Золотой Щит (C)">
+            <img class="sk-orb-img" src="./assets/hud/sk_shield.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skShield">ЩИТ</span>
+            <span class="orb-key">C</span>
+            <span id="hud-shields" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-turret" class="zd-skill-orb sk-turret" title="Турель (T)">
+            <img class="sk-orb-img" src="./assets/hud/sk_turret.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skTurret">ТУРЕЛЬ</span>
+            <span class="orb-key">T</span>
+            <span id="hud-turrets" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-grenade" class="zd-skill-orb sk-grenade" title="Граната (G)">
+            <img class="sk-orb-img" src="./assets/hud/sk_grenade.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skGrenade">ГРАНАТА</span>
+            <span class="orb-key">G</span>
+            <span id="hud-grenades" class="orb-count">3</span>
+          </button>
+          <button id="btn-use-medkit" class="zd-skill-orb sk-medkit" title="Аптечка (H)">
+            <img class="sk-orb-img" src="./assets/hud/sk_medkit.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skMedkit">АПТЕЧКА</span>
+            <span class="orb-key">H</span>
+            <span id="hud-medkits" class="orb-count">2</span>
+          </button>
         </div>
 
         <div class="zd-bottom-right">
@@ -827,34 +827,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v21"></script>
-  <script src="./js/core/events.js?v=v21"></script>
-  <script src="./js/yandex.js?v=v21"></script>
-  <script src="./js/data.js?v=v21"></script>
-  <script src="./js/save.js?v=v21"></script>
-  <script src="./js/audio.js?v=v21"></script>
-  <script src="./js/systems/vfx.js?v=v21"></script>
-  <script src="./js/systems/props.js?v=v21"></script>
-  <script src="./js/systems/combat.js?v=v21"></script>
-  <script src="./js/systems/weapons.js?v=v21"></script>
-  <script src="./js/systems/enemies.js?v=v21"></script>
-  <script src="./js/systems/player.js?v=v21"></script>
-  <script src="./js/vendor/three.min.js?v=v21"></script>
-  <script src="./js/render/spine_webgl.js?v=v21"></script>
-  <script src="./js/render/zd_puppet.js?v=v21"></script>
-  <script src="./js/render/weapons_art.js?v=v21"></script>
-  <script src="./js/render/world_map.js?v=v21"></script>
-  <script src="./js/render/assets_loader.js?v=v21"></script>
-  <script src="./js/render/stage_bg.js?v=v21"></script>
-  <script src="./js/render/entities_pass.js?v=v21"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v21"></script>
-  <script src="./js/renderer.js?v=v21"></script>
-  <script src="./js/engine.js?v=v21"></script>
-  <script src="./js/ui.js?v=v21"></script>
-  <script src="./js/ui/ui_hud.js?v=v21"></script>
-  <script src="./js/ui/ui_map.js?v=v21"></script>
-  <script src="./js/ui/ui_armory.js?v=v21"></script>
-  <script src="./js/ui/ui_modals.js?v=v21"></script>
-  <script src="./js/main.js?v=v21"></script>
+  <script src="./js/i18n.js?v=v22"></script>
+  <script src="./js/core/events.js?v=v22"></script>
+  <script src="./js/yandex.js?v=v22"></script>
+  <script src="./js/data.js?v=v22"></script>
+  <script src="./js/save.js?v=v22"></script>
+  <script src="./js/audio.js?v=v22"></script>
+  <script src="./js/systems/vfx.js?v=v22"></script>
+  <script src="./js/systems/props.js?v=v22"></script>
+  <script src="./js/systems/combat.js?v=v22"></script>
+  <script src="./js/systems/weapons.js?v=v22"></script>
+  <script src="./js/systems/enemies.js?v=v22"></script>
+  <script src="./js/systems/player.js?v=v22"></script>
+  <script src="./js/vendor/three.min.js?v=v22"></script>
+  <script src="./js/render/spine_webgl.js?v=v22"></script>
+  <script src="./js/render/zd_puppet.js?v=v22"></script>
+  <script src="./js/render/weapons_art.js?v=v22"></script>
+  <script src="./js/render/world_map.js?v=v22"></script>
+  <script src="./js/render/assets_loader.js?v=v22"></script>
+  <script src="./js/render/stage_bg.js?v=v22"></script>
+  <script src="./js/render/entities_pass.js?v=v22"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v22"></script>
+  <script src="./js/renderer.js?v=v22"></script>
+  <script src="./js/engine.js?v=v22"></script>
+  <script src="./js/ui.js?v=v22"></script>
+  <script src="./js/ui/ui_hud.js?v=v22"></script>
+  <script src="./js/ui/ui_map.js?v=v22"></script>
+  <script src="./js/ui/ui_armory.js?v=v22"></script>
+  <script src="./js/ui/ui_modals.js?v=v22"></script>
+  <script src="./js/main.js?v=v22"></script>
 </body>
 </html>
