@@ -19,6 +19,10 @@
       this._prologueSwarmInit = false;
       this.lastSpawnByType = {};
       this.miniBossSpawned = false;
+      this._secondBlitzMini = false;
+      this.surgeTriggered = false;
+      this.surgeActiveTimer = 0;
+      this.surgeSpawnCd = 0;
       this.huntSpawnedCount = 0;
       this.huntNextTimer = 3.2;
     },
@@ -129,13 +133,45 @@
           }
         }
 
+        // 3b. Mid-Mission 14-Second Tactical Surge + Spec-Ops Overdrive Weapon Crate!
+        if (cfg.allowSurge && !this.surgeTriggered) {
+          const surgeReady = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * 0.42))
+            || ((cfg.type === 'reach' || cfg.type === 'convoy' || cfg.type === 'rescue') && eng.player.x >= eng.worldWidth * 0.36)
+            || (cfg.type === 'bio_retrieval' && (eng.bioCasesCollected || 0) >= 1)
+            || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.38)
+            || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= 1)
+            || (cfg.type === 'hunt_elites' && eng.elapsed >= 13.0);
+          if (surgeReady) {
+            this.surgeTriggered = true;
+            this.surgeActiveTimer = 8.5;
+            this.surgeSpawnCd = 0.15;
+            if (global.PropsSystem && global.PropsSystem.dropOverdriveCrate) {
+              global.PropsSystem.dropOverdriveCrate(eng);
+            }
+          }
+        }
+        if (this.surgeActiveTimer > 0) {
+          this.surgeActiveTimer -= dt;
+          this.surgeSpawnCd -= dt;
+          if (this.surgeSpawnCd <= 0 && this.zombies.length < cfg.maxAlive + 5) {
+            this.surgeSpawnCd = 1.25;
+            const surgePool = cfg.day >= 4 ? ['runner', 'hound_z', 'raider', 'firefighter'] : ['walker', 'runner', 'raider'];
+            const s1 = surgePool[Math.floor(Math.random() * surgePool.length)];
+            const s2 = surgePool[Math.floor(Math.random() * surgePool.length)];
+            this.spawnZombie(s1, cfg.hpScale, eng, 1, 130);
+            if (this.zombies.length < cfg.maxAlive + 5) {
+              this.spawnZombie(s2, cfg.hpScale, eng, -1, 155);
+            }
+          }
+        }
+
         let rem = 999;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           rem = cfg.target - eng.kills - this.zombies.length;
         } else if (cfg.type === 'boss') {
           const aliveFodder = this.zombies.filter((z) => !z.isBoss).length;
           const bossDead = eng.bossSpawned && !this.getActiveBoss();
-          rem = Math.max(bossDead ? 0 : 3, bossQuota - eng.kills - aliveFodder);
+          rem = Math.max(bossDead ? 0 : 4, bossQuota - eng.kills - aliveFodder);
         }
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0 && this.zombies.length < cfg.maxAlive && rem > 0) {
@@ -143,13 +179,19 @@
             this.day1Spawned += 1;
             const n = this.day1Spawned;
             const side = (n <= 2) ? 1 : (n % 2 === 0 ? 1 : -1);
-            const d1Type = (n === 6 || n === 11) ? 'crawler' : 'walker';
+            const d1Type = (n === 6 || n === 11 || n === 15) ? 'crawler' : 'walker';
             this.spawnZombie(d1Type, cfg.hpScale, eng, side, 130 + Math.random() * 60);
-            this.spawnTimer = (n % 2 === 1) ? (1.25 + Math.random() * 0.35) : (2.35 + Math.random() * 0.45);
+            this.spawnTimer = (n % 2 === 1) ? (1.05 + Math.random() * 0.30) : (1.95 + Math.random() * 0.40);
           } else {
             const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
             this.spawnZombie(tid, cfg.hpScale, eng, null);
-            this.spawnTimer = cfg.spawnRate * (0.82 + Math.random() * 0.36);
+            // Coordinated pack spawning so zombies arrive in real waves to match street hazards & domino blasts!
+            const packChance = cfg.day >= 12 ? 0.48 : (cfg.day >= 4 ? 0.35 : 0.20);
+            if (rem > 1 && this.zombies.length < cfg.maxAlive && Math.random() < packChance) {
+              const tid2 = this._pickWeightedZombie(cfg.pool, eng.elapsed);
+              this.spawnZombie(tid2, cfg.hpScale, eng, null, 185 + Math.random() * 85);
+            }
+            this.spawnTimer = cfg.spawnRate * (0.80 + Math.random() * 0.34);
           }
         }
       } else if (eng.mode === 'prologue') {
@@ -496,6 +538,9 @@
 
       if (Math.abs(p.x - z.x) <= z.attackRange + (isColossus ? 56 : 36)) {
         global.PlayerSystem.damagePlayer(Math.round(z.damage * (dmgMult || 1)), eng);
+      } else if (!z.prologueUnkillable) {
+        // Boss/Mini-Boss whiffed because player stepped back -> open Frontal Counter Window!
+        z.exposedTimer = z.isBoss ? 1.35 : 1.50;
       }
     },
 
@@ -511,6 +556,7 @@
         z._isMoving = false;
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
+        if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
         if (z.freezeTimer > 0) z.freezeTimer = Math.max(0, z.freezeTimer - dt);
 
@@ -520,6 +566,19 @@
           if (z.strikePending && z.attackAnim <= (z.attackDur || 0.78) * 0.44) {
             z.strikePending = false;
             this._triggerHeavyCleaveStrike(z, eng, 1.0);
+          } else if (z.guardStrikePending && z.attackAnim <= (z.attackDur || 0.46) * 0.42) {
+            z.guardStrikePending = false;
+            const tRef = z._swingTarget || p;
+            if (Math.abs(tRef.x - z.x) <= z.attackRange + 14) {
+              if (tRef === global.PropsSystem.convoyVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
+              else if (tRef === global.PropsSystem.generator) global.PropsSystem.damageGenerator(z.damage, eng);
+              else if (tRef.following) global.PropsSystem.damageCivilian(tRef, z.damage, eng);
+              else if (!tRef.isAlarmLure) global.PlayerSystem.damagePlayer(z.damage, eng);
+            } else if (tRef === p) {
+              // Player baited the heavy/shield zombie's swing and stepped back 1 step -> Guard Open!
+              z.exposedTimer = 1.55;
+              global.VfxSystem.spawnBurst(z.x + z.facing * 20, z.y - z.height * 0.65, '#38bdf8', 7, true);
+            }
           }
         }
 
@@ -541,11 +600,18 @@
 
         const gen = (global.PropsSystem && global.PropsSystem.generator) ? global.PropsSystem.generator : null;
         const van = (global.PropsSystem && global.PropsSystem.convoyVan && !global.PropsSystem.convoyVan.delivered) ? global.PropsSystem.convoyVan : null;
+        const alarmLure = (!z.isBoss && !z.isMiniBoss && global.PropsSystem && global.PropsSystem.getActiveAlarmLure)
+          ? global.PropsSystem.getActiveAlarmLure(z.x)
+          : null;
         let targetObj = p;
         let targetingGen = false;
         let targetingVan = false;
+        let targetingLure = false;
         let targetCiv = null;
-        if (van && !z.isBoss && !z.isMiniBoss && Math.abs(van.x - z.x) < Math.abs(p.x - z.x) + 140) {
+        if (alarmLure) {
+          targetObj = alarmLure;
+          targetingLure = true;
+        } else if (van && !z.isBoss && !z.isMiniBoss && Math.abs(van.x - z.x) < Math.abs(p.x - z.x) + 140) {
           targetObj = van;
           targetingVan = true;
         } else if (gen && !z.isBoss && !z.isMiniBoss && Math.abs(gen.x - z.x) < Math.abs(p.x - z.x) + 130) {
@@ -647,21 +713,34 @@
                 vx: dir * 340, vy: -85, damage: z.damage, radius: 9, life: 2.3
               });
             }
-          } else if (absDx > z.attackRange - 6) {
+          } else if (absDx > (targetingLure ? 48 : (z.attackRange - 6))) {
             z.x += dir * z.speed * slowFactor * dt;
             z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
             z._isMoving = true;
           } else {
             z.animTime += dt * slowFactor * 0.85;
-            if (z.attackTimer <= 0) {
+            const isHeavyGuard = !!(z.hasShield || z.hasPotHelmet || z.armor > 0 || z.type === 'tank' || z.type === 'firefighter');
+            if (z.attackTimer <= 0 && z.attackAnim <= 0) {
               z.attackTimer = z.attackCd / slowFactor;
-              z.attackDur = 0.36;
-              z.attackAnim = 0.36;
-              global.EventBus.emit('enemy:attack', { type: z.type });
-              if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
-              else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
-              else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
-              else global.PlayerSystem.damagePlayer(z.damage, eng);
+              if (targetingLure) {
+                z.attackDur = 0.36;
+                z.attackAnim = 0.36;
+              } else if (isHeavyGuard && targetObj === p) {
+                // Windup swing so stepping back 1 step baits a whiff & opens Frontal Guard-Break!
+                z.attackDur = 0.48;
+                z.attackAnim = 0.48;
+                z.guardStrikePending = true;
+                z._swingTarget = targetObj;
+                global.EventBus.emit('enemy:attack', { type: z.type });
+              } else {
+                z.attackDur = 0.36;
+                z.attackAnim = 0.36;
+                global.EventBus.emit('enemy:attack', { type: z.type });
+                if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
+                else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
+                else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
+                else global.PlayerSystem.damagePlayer(z.damage, eng);
+              }
             }
           }
         }

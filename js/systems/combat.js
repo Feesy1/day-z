@@ -69,6 +69,22 @@
               break;
             }
           }
+          // 1b. Interactive Street Hazards (pass-through once triggered so active Alarm Cars & Shock Puddles NEVER block bullets!)
+          if (!remove && global.PropsSystem.streetHazards && global.PropsSystem.streetHazards.length) {
+            const hazards = global.PropsSystem.streetHazards;
+            for (let k = hazards.length - 1; k >= 0; k--) {
+              const hz = hazards[k];
+              if (!hz || hz.triggered || hz.exploded) continue;
+              if (segMaxX >= hz.x - 54 && segMinX <= hz.x + 54 && Math.abs(b.y - (hz.y - 54)) < 130) {
+                global.PropsSystem.damageStreetHazard(hz, b.damage, eng);
+                if (b.isRocket || b.isPlasma) {
+                  this.triggerExplosion(hz.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
+                }
+                remove = true;
+                break;
+              }
+            }
+          }
           // 2. Shootable Viral Bio-Cocoons ('purge_nests' missions!)
           if (!remove && global.PropsSystem.nests && global.PropsSystem.nests.length) {
             const nests = global.PropsSystem.nests;
@@ -277,7 +293,18 @@
       let hitPot = false;
 
       const hittingFront = (dir !== z.facing);
-      const bypassShield = source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber');
+      const counterHit = !isSecondary && (z.exposedTimer > 0 || (z._counterGrace && eng.time < z._counterGrace));
+      if (counterHit) {
+        if (z.exposedTimer > 0) {
+          vfx.addText(z.x, z.y - z.height - 20, global.I18n.getLang() === 'ru' ? 'КОНТР-УДАР!' : 'COUNTER HIT!', '#38bdf8', true);
+          vfx.spawnBurst(z.x, z.y - z.height * 0.56, '#38bdf8', 12, true);
+        }
+        z.exposedTimer = 0;
+        z._counterGrace = eng.time + 0.05;
+        dmg = Math.round(dmg * 1.75);
+        z.stagger = Math.max(z.stagger || 0, z.isBoss ? 0.10 : 0.26);
+      }
+      const bypassShield = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
 
       // 1. Bucket-Head Metal Saucepan Helmet (Day 5 signature mechanic!)
       if (z.hasPotHelmet && z.armor > 0 && !bypassShield) {
@@ -599,7 +626,10 @@
           }
         }
 
-        // Persistent mangled corpse staying on the pavement (just like uzi_gore_1.jpg & uzi_gore_2.jpg!)
+        // Persistent mangled corpse + Physical Domino Bowling when blasted at close/mid range!
+        const distFromHero = eng.player ? Math.abs(z.x - eng.player.x) : 999;
+        const dominoEligible = !z.isBoss && !z.isCrawler && distFromHero < 390
+          && (wasCrit || heavyBlast || isBladeSplit || (source && (source.isOvercharged || source.isSniper || source.isCrossbow)));
         vfx.addCorpse({
           spriteKey: z.spriteKey,
           rigKey: rigKey,
@@ -613,7 +643,11 @@
           x: z.x, y: z.y,
           width: z.width, height: z.isCrawler ? 195 : z.height,
           facing: z.facing,
-          vx: (dir || 1) * (z.isBoss ? 140 : 210),
+          vx: (dir || 1) * (z.isBoss ? 140 : (dominoEligible ? 485 : 210)),
+          dominoActive: dominoEligible,
+          dominoDir: dir || 1,
+          dominoDmg: Math.max(26, Math.round(z.maxHp * 0.44)),
+          dominoHits: 0,
           angle: 0,
           targetAngle: (dir || 1) * 1.48,
           life: 9.5, maxLife: 9.5

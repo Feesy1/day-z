@@ -638,15 +638,38 @@
         if (gb.life <= 0) fastRemove(this.gibs, i);
       }
 
-      // Single-pass O(N) compaction for ordered corpses & decals (zero O(N^2) splice shifting)
+      // Single-pass O(N) compaction for ordered corpses & decals + Physical Domino Corpse Bowling!
+      const liveZombies = (global.EnemySystem && global.EnemySystem.zombies) ? global.EnemySystem.zombies : null;
       let cw = 0;
       for (let i = 0; i < this.corpses.length; i++) {
         const c = this.corpses[i];
         c.life -= dt;
         if (c.life > 0) {
           c.x += c.vx * dt;
-          c.vx *= Math.pow(0.03, dt);
+          c.vx *= Math.pow(c.dominoActive ? 0.08 : 0.03, dt);
           c.angle += (c.targetAngle - c.angle) * Math.min(1, dt * 12);
+          if (c.dominoActive && liveZombies && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3) {
+            for (let zi = liveZombies.length - 1; zi >= 0; zi--) {
+              const oz = liveZombies[zi];
+              if (!oz || oz._dead || oz.hp <= 0 || oz.isBoss) continue;
+              if (c.dominoHitIds && c.dominoHitIds[oz.uid]) continue;
+              if (Math.abs(oz.x - c.x) < 62) {
+                if (!c.dominoHitIds) c.dominoHitIds = {};
+                c.dominoHitIds[oz.uid] = true;
+                c.dominoHits = (c.dominoHits || 0) + 1;
+                oz.vx = (c.dominoDir || 1) * (oz.isMiniBoss ? 140 : 265);
+                oz.stagger = oz.isMiniBoss ? 0.16 : 0.30;
+                this.addHitStar(oz.x, oz.y - oz.height * 0.48, false);
+                if (c.dominoHits === 1 && global.I18n) {
+                  this.addText(oz.x, oz.y - oz.height - 20, global.I18n.getLang() === 'ru' ? 'ДОМИНО!' : 'DOMINO!', '#fb923c', true);
+                }
+                if (global.CombatSystem && global.GameEngine) {
+                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true }, global.GameEngine);
+                }
+                if (c.dominoHits >= 3) break;
+              }
+            }
+          }
           this.corpses[cw++] = c;
         }
       }

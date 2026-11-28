@@ -76,11 +76,13 @@
     get bloodBursts() { return global.VfxSystem.bloodBursts; },
     get flyingCoins() { return global.VfxSystem.flyingCoins; },
     get barrels() { return global.PropsSystem ? global.PropsSystem.barrels : []; },
+    get streetHazards() { return global.PropsSystem ? global.PropsSystem.streetHazards : []; },
     get crates() { return global.PropsSystem ? global.PropsSystem.crates : []; },
     get nests() { return global.PropsSystem ? global.PropsSystem.nests : []; },
     get bioCases() { return global.PropsSystem ? global.PropsSystem.bioCases : []; },
     get acidPools() { return global.PropsSystem ? global.PropsSystem.acidPools : []; },
     get fires() { return global.PropsSystem ? global.PropsSystem.fires : []; },
+    get shockZones() { return global.PropsSystem ? global.PropsSystem.shockZones : []; },
     get generator() { return global.PropsSystem ? global.PropsSystem.generator : null; },
     get convoyVan() { return global.PropsSystem ? global.PropsSystem.convoyVan : null; },
     get civilians() { return global.PropsSystem ? global.PropsSystem.civilians : []; },
@@ -117,6 +119,7 @@
           for (let i = 0; i < arr.length; i++) arr[i].y = this.groundY;
         };
         syncArr(global.PropsSystem.barrels);
+        syncArr(global.PropsSystem.streetHazards);
         syncArr(global.PropsSystem.crates);
         syncArr(global.PropsSystem.nests);
         syncArr(global.PropsSystem.bioCases);

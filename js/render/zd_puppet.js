@@ -655,7 +655,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v25';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v26';
           }));
         });
       });

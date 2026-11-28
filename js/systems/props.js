@@ -4,6 +4,7 @@
   // Walk-Pickup Supply Crates (NEVER block bullets!), Fuel Barrels, Viral Bio-Nests, Escort Survivors & Airstrike!
   const PropsSystem = {
     barrels: [],
+    streetHazards: [],
     crates: [],
     nests: [],
     bioCases: [],
@@ -12,6 +13,7 @@
     bioDropZoneX: 320,
     acidPools: [],
     fires: [],
+    shockZones: [],
     generator: null,
     convoyVan: null,
     civilians: [],
@@ -27,6 +29,7 @@
 
     reset() {
       this.barrels = [];
+      this.streetHazards = [];
       this.crates = [];
       this.nests = [];
       this.bioCases = [];
@@ -35,6 +38,7 @@
       this.bioDropZoneX = 320;
       this.acidPools = [];
       this.fires = [];
+      this.shockZones = [];
       this.generator = null;
       this.convoyVan = null;
       this.civilians = [];
@@ -72,13 +76,45 @@
           );
         }
       } else if (allowBarrels) {
-        const count = Math.max(2, Math.min(7, Math.floor(eng.worldWidth / 950)));
+        const count = Math.max(2, Math.min(5, Math.floor(eng.worldWidth / 1150)));
         for (let i = 0; i < count; i++) {
-          const bx = 420 + ((eng.worldWidth - 840) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 90;
+          const bx = 440 + ((eng.worldWidth - 880) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 80;
           if (Math.abs(bx - eng.player.x) < 220) continue;
           this.barrels.push({
             uid: 'barrel_' + i,
             x: bx, y: gy + 2, hp: 42, maxHp: 42, hitFlash: 0, exploded: false
+          });
+        }
+
+        // 1b. Interactive Line-of-Fire Street Hazards (Fuel Tanker -> Fire Strip, Junction Box -> Shock Puddle, Alarm Car -> Zombie Lure!)
+        const hazKinds = ['fuel_tank', 'shock_junction', 'alarm_car'];
+        const hCount = Math.max(3, Math.min(5, Math.floor(eng.worldWidth / 1050)));
+        const dayOff = eng.dayConfig ? (eng.dayConfig.day + (eng.dayConfig.slot || 0)) : 0;
+        for (let i = 0; i < hCount; i++) {
+          let hx = 620 + ((eng.worldWidth - 1180) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;
+          if (Math.abs(hx - eng.player.x) < 210) hx += (hx >= eng.player.x ? 190 : -190);
+          hx = Math.max(380, Math.min(eng.worldWidth - 380, hx));
+          // Nudge away from fuel barrels so every prop stays cleanly readable on screen!
+          for (let bi = 0; bi < this.barrels.length; bi++) {
+            if (Math.abs(this.barrels[bi].x - hx) < 175) {
+              hx = Math.min(eng.worldWidth - 360, hx + 185);
+            }
+          }
+          const kind = hazKinds[(i + dayOff) % hazKinds.length];
+          const maxHp = kind === 'fuel_tank' ? 52 : (kind === 'shock_junction' ? 42 : 36);
+          this.streetHazards.push({
+            uid: 'haz_' + i,
+            kind: kind,
+            x: hx,
+            y: gy + 2,
+            hp: maxHp,
+            maxHp: maxHp,
+            hitFlash: 0,
+            triggered: false,
+            exploded: false,
+            alarmTimer: 0,
+            rechargeCd: 0,
+            isAlarmLure: false
           });
         }
       }
@@ -263,6 +299,81 @@
       }
     },
 
+    damageStreetHazard(haz, dmg, eng) {
+      if (!haz || haz.triggered || haz.exploded) return false;
+      haz.hp -= dmg;
+      haz.hitFlash = 0.08;
+      const vfx = global.VfxSystem;
+      const lang = global.I18n.getLang();
+      vfx.spawnBurst(haz.x, haz.y - 52, haz.kind === 'shock_junction' ? '#38bdf8' : '#fbbf24', 6, true);
+      if (haz.hp > 0) return true;
+
+      const gy = eng.groundY || eng.laneBottom;
+      const daySc = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.10);
+      if (haz.kind === 'fuel_tank') {
+        haz.triggered = true;
+        haz.exploded = true;
+        global.CombatSystem.triggerExplosion(haz.x, haz.y - 38, 135, Math.round(180 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
+        this.fires.push({
+          x: haz.x, y: gy + 2, halfW: 160,
+          life: 6.5, maxLife: 6.5, tickCd: 0.05,
+          dps: Math.round(48 * daySc)
+        });
+        vfx.addText(haz.x, haz.y - 120, lang === 'ru' ? 'ОГНЕННАЯ ПОЛОСА!' : 'NAPALM STRIP!', '#fb923c', true);
+      } else if (haz.kind === 'shock_junction') {
+        haz.triggered = true;
+        haz.rechargeCd = 11.0;
+        eng.addShake(4.5, 0.14);
+        vfx.spawnRing(haz.x, haz.y - 24, 155, '#38bdf8');
+        this.shockZones.push({
+          x: haz.x, y: gy + 2, halfW: 150,
+          life: 4.2, maxLife: 4.2, tickCd: 0.02,
+          dmg: Math.round(38 * daySc)
+        });
+        vfx.addText(haz.x, haz.y - 125, lang === 'ru' ? 'ЭЛЕКТРО-ЛУЖА!' : 'SHOCK PUDDLE!', '#38bdf8', true);
+      } else if (haz.kind === 'alarm_car') {
+        haz.triggered = true;
+        haz.alarmTimer = 5.5;
+        haz.isAlarmLure = true;
+        vfx.spawnRing(haz.x, haz.y - 48, 190, '#f43f5e');
+        vfx.addText(haz.x, haz.y - 135, lang === 'ru' ? 'СИГНАЛИЗАЦИЯ — ПРИМАНКА!' : 'CAR ALARM LURE!', '#facc15', true);
+      }
+      return true;
+    },
+
+    getActiveAlarmLure(zx) {
+      let best = null, bestD = 470;
+      for (let i = 0; i < this.streetHazards.length; i++) {
+        const h = this.streetHazards[i];
+        if (h && h.kind === 'alarm_car' && h.triggered && !h.exploded && h.alarmTimer > 0) {
+          const d = Math.abs(h.x - zx);
+          if (d < bestD) { bestD = d; best = h; }
+        }
+      }
+      return best;
+    },
+
+    dropOverdriveCrate(eng) {
+      const p = eng.player;
+      if (!p) return;
+      const gy = eng.groundY || eng.laneBottom;
+      const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const minX = isTrain ? 460 : 200;
+      const maxX = isTrain ? 1740 : (eng.worldWidth - 200);
+      const cx = Math.max(minX, Math.min(maxX, p.x + p.facing * 150));
+      const pool = ['flamer', 'minigun', 'tesla', 'grenadelauncher'];
+      const wid = pool[Math.floor(Math.random() * pool.length)];
+      this.crates.push({
+        x: cx, y: gy + 2, airY: -320, landed: false,
+        isOverdrive: true, weaponId: wid,
+        hp: 1, maxHp: 1, hitFlash: 0, life: 26
+      });
+      const lang = global.I18n.getLang();
+      global.EventBus.emit('mission:banner', {
+        text: lang === 'ru' ? '⚡ ПРОРЫВ С ДВУХ СТОРОН! СБРОШЕН ЯЩИК «ПЕРЕГРУЗКА»!' : '⚡ FLANK SURGE! OVERDRIVE CRATE DROPPED!'
+      });
+    },
+
     // Kept as no-op for backward safety — crates are walk-to-collect ONLY!
     damageCrate() {},
 
@@ -271,6 +382,11 @@
       if (idx !== -1) this.crates.splice(idx, 1);
       const vfx = global.VfxSystem;
       global.EventBus.emit('pickup:collected', { type: 'gem' });
+      if (crate.isOverdrive && global.PlayerSystem && global.PlayerSystem.activateOverdriveWeapon) {
+        vfx.spawnBurst(crate.x, crate.y - 40, '#e879f9', 18, true);
+        global.PlayerSystem.activateOverdriveWeapon(eng, crate.weaponId || 'minigun', 12.0);
+        return;
+      }
       vfx.spawnBurst(crate.x, crate.y - 32, '#f59e0b', 10, false);
 
       // Directly grant the supply effect on walk-over so no second pickup step is needed!
@@ -403,6 +519,77 @@
 
       for (let i = 0; i < this.barrels.length; i++) {
         if (this.barrels[i].hitFlash > 0) this.barrels[i].hitFlash -= dt;
+      }
+
+      // Interactive Street Hazards (Alarm Car Lure countdown + Junction Box capacitor recharge!)
+      for (let i = this.streetHazards.length - 1; i >= 0; i--) {
+        const hz = this.streetHazards[i];
+        hz.y = gy + 2;
+        if (hz.hitFlash > 0) hz.hitFlash -= dt;
+        if (hz.kind === 'shock_junction' && hz.triggered && hz.rechargeCd > 0) {
+          hz.rechargeCd -= dt;
+          if (hz.rechargeCd <= 0) {
+            hz.triggered = false;
+            hz.hp = hz.maxHp;
+          }
+        } else if (hz.kind === 'alarm_car' && hz.triggered && !hz.exploded) {
+          hz.alarmTimer -= dt;
+          hz._ringCd = (hz._ringCd || 0) - dt;
+          if (hz._ringCd <= 0) {
+            hz._ringCd = 0.52;
+            global.VfxSystem.spawnRing(hz.x, hz.y - 54, 175, '#fb7185');
+          }
+          if (hz.alarmTimer <= 0) {
+            hz.exploded = true;
+            hz.isAlarmLure = false;
+            const daySc = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.10);
+            global.CombatSystem.triggerExplosion(hz.x, hz.y - 44, 215, Math.round(320 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
+          }
+        }
+      }
+
+      // Napalm Fire Strips (from ruptured Fuel Tankers & Prologue wreckage!)
+      for (let i = this.fires.length - 1; i >= 0; i--) {
+        const fz = this.fires[i];
+        fz.life -= dt;
+        fz.y = gy + 2;
+        if (fz.dps) {
+          fz.tickCd = (fz.tickCd || 0) - dt;
+          if (fz.tickCd <= 0) {
+            fz.tickCd = 0.28;
+            const hw = fz.halfW || 150;
+            const zs = global.EnemySystem.zombies.slice();
+            for (let zi = 0; zi < zs.length; zi++) {
+              const z = zs[zi];
+              if (z && !z._dead && z.hp > 0 && Math.abs(z.x - fz.x) <= hw) {
+                global.CombatSystem.damageZombie(z, Math.round(fz.dps * 0.35), 0, z.facing, true, { id: 'flamer', isFlame: true, burnDps: fz.dps }, eng);
+              }
+            }
+          }
+        }
+        if (fz.life <= 0) this.fires.splice(i, 1);
+      }
+
+      // Electrified Street Water Puddles (from shot Junction Boxes!)
+      for (let i = this.shockZones.length - 1; i >= 0; i--) {
+        const sz = this.shockZones[i];
+        sz.life -= dt;
+        sz.y = gy + 2;
+        sz.tickCd = (sz.tickCd || 0) - dt;
+        if (sz.tickCd <= 0) {
+          sz.tickCd = 0.30;
+          const hw = sz.halfW || 145;
+          const zs = global.EnemySystem.zombies.slice();
+          for (let zi = 0; zi < zs.length; zi++) {
+            const z = zs[zi];
+            if (z && !z._dead && z.hp > 0 && Math.abs(z.x - sz.x) <= hw) {
+              z.freezeTimer = Math.max(z.freezeTimer || 0, z.isBoss ? 0.25 : 0.75);
+              global.VfxSystem.spawnBurst(z.x, z.y - z.height * 0.45, '#67e8f9', 5, true);
+              global.CombatSystem.damageZombie(z, sz.dmg || 36, 40, z.facing, true, { id: 'tesla', isTesla: true, shockSlow: 0.75 }, eng);
+            }
+          }
+        }
+        if (sz.life <= 0) this.shockZones.splice(i, 1);
       }
 
       // Update Bio-Vaccine Retrieval Cases + Return-to-Dropzone Delivery!

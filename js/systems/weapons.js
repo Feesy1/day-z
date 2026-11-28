@@ -39,11 +39,12 @@
 
     selectSlot(eng, index) {
       const p = eng.player;
-      if (!p || p.inMech || index < 0 || index >= p.equipped.length) return;
+      if (!p || p.inMech || p.overdriveTimer > 0 || index < 0 || index >= p.equipped.length) return;
       if (p.slotIndex === index && p.activeWeaponId === p.equipped[index]) return;
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       p.slotIndex = index;
       p.activeWeaponId = p.equipped[index];
+      p.overchargeRounds = 0;
       p.meleeSwing = 0;
       p.meleeStrikePending = false;
       if (p.activeWeaponId && p.activeWeaponId !== p.trialWeapon && global.SaveManager && global.SaveManager.state.ownedWeapons[p.activeWeaponId]) {
@@ -58,14 +59,33 @@
 
     cycle(eng, dir) {
       const p = eng.player;
-      if (!p || p.inMech || p.equipped.length <= 1) return;
+      if (!p || p.inMech || p.overdriveTimer > 0 || p.equipped.length <= 1) return;
       const len = p.equipped.length;
       this.selectSlot(eng, (p.slotIndex + dir + len) % len);
     },
 
+    tryActiveReload(eng) {
+      const p = eng.player;
+      if (!p || p.inMech || !p.reloading || p._activeReloadTried || eng.paused || eng.ended) return false;
+      const frac = 1 - (p.reloadTimer / Math.max(0.01, p.reloadTotal));
+      if (frac >= 0.36 && frac <= 0.72) {
+        p._activeReloadTried = true;
+        this.finishReload(eng, true);
+        return true;
+      }
+      if (frac > 0.14) {
+        p._activeReloadTried = true;
+      }
+      return false;
+    },
+
     triggerReload(eng) {
       const p = eng.player;
-      if (!p || p.inMech || p.reloading || eng.paused || eng.ended) return;
+      if (!p || p.inMech || p.overdriveTimer > 0 || eng.paused || eng.ended) return;
+      if (p.reloading) {
+        this.tryActiveReload(eng);
+        return;
+      }
       const wid = p.activeWeaponId;
       const ws = global.GameData.getWeaponStats(wid);
       if (ws.noReload || (ws.isMelee && ws.infiniteAmmo)) return;
@@ -80,6 +100,8 @@
       }
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       p.reloading = true;
+      p._activeReloadTried = false;
+      p.overchargeRounds = 0;
       p.reloadTotal = Math.max(0.36, ws.reloadTime * p.stats.reloadMult);
       p.reloadTimer = p.reloadTotal;
       if (!ws.isMelee && wid !== 'rpg' && wid !== 'crossbow') {
@@ -114,13 +136,27 @@
       global.EventBus.emit('weapon:reloaded', { weaponId: wid });
     },
 
-    finishReload(eng) {
+    finishReload(eng, wasPerfect) {
       const p = eng.player;
       const wid = p.activeWeaponId;
       const ws = global.GameData.getWeaponStats(wid);
       p.reloading = false;
+      p._activeReloadTried = false;
       const totalAvail = this._getReserve(p, wid, ws);
       p.mags[wid] = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, totalAvail);
+      if (wasPerfect && p.mags[wid] > 0) {
+        p.overchargeRounds = p.mags[wid];
+        global.VfxSystem.spawnRing(p.x, p.y - 105, 115, '#fde047');
+        global.VfxSystem.spawnBurst(p.x + p.facing * 24, p.y - 110, '#fde047', 12, true);
+        global.VfxSystem.addText(
+          p.x,
+          p.y - 235,
+          global.I18n.getLang() === 'ru' ? 'СУПЕР-ЗАРЯД +32%!' : 'OVERCHARGE +32%!',
+          '#fde047',
+          true
+        );
+        global.EventBus.emit('weapon:switched', { slotIndex: p.slotIndex, weaponId: wid });
+      }
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
 
@@ -172,7 +208,8 @@
       const zombies = global.EnemySystem.zombies;
       const ws = global.GameData.getWeaponStats(wid);
 
-      if (!ws.noReload && (!ws.isMelee || !ws.infiniteAmmo)) {
+      const isOverdrive = !!(p.overdriveTimer > 0 && p.overdriveWeapon === wid);
+      if (!isOverdrive && !ws.noReload && (!ws.isMelee || !ws.infiniteAmmo)) {
         if ((p.mags[wid] || 0) <= 0) {
           if (ws.infiniteAmmo || this._getReserve(p, wid, ws) > 0) {
             this.triggerReload(eng);
@@ -188,6 +225,15 @@
         p.mags[wid] -= 1;
         this._consumeOneAmmo(p, wid, ws);
       }
+
+      const isOvercharged = !isOverdrive && (p.overchargeRounds || 0) > 0;
+      if (isOvercharged) {
+        p.overchargeRounds = Math.max(0, p.overchargeRounds - 1);
+      }
+      const shotDmg = isOvercharged ? Math.round(ws.damage * 1.32) : ws.damage;
+      const shotKb = isOvercharged ? Math.round(ws.knockback * 1.35) : ws.knockback;
+      const shotPierce = isOvercharged ? ((ws.pierce || 1) + 1) : (ws.pierce || 1);
+      const shotSource = isOvercharged ? Object.assign({}, ws, { isOvercharged: true }) : ws;
 
       p.fireCooldown = 1 / ws.fireRate;
       p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;
@@ -240,12 +286,12 @@
           groundY: eng.groundY || eng.laneBottom,
           rot: 0, fuse: 1.08,
           radius: ws.splashRadius || 175,
-          damage: ws.damage,
+          damage: shotDmg,
           bossMult: ws.bossMult || 1.35,
           fromLauncher: true
         });
       } else if (ws.isTesla) {
-        this._fireTeslaArc(muzzleX, muzzleY, ws, eng);
+        this._fireTeslaArc(muzzleX, muzzleY, Object.assign({}, shotSource, { damage: shotDmg, knockback: shotKb }), eng);
       } else if (ws.isRailgun || ws.isPlasma) {
         // Dedicated Sci-Fi Energy Weapons ONLY (M4A1 is now a true ballistic assault rifle!)
         const beamLen = effRange;
@@ -260,7 +306,7 @@
           life: isRail ? 0.50 : 0.24,
           maxLife: isRail ? 0.50 : 0.24
         });
-        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, beamLen, ws.damage, isRail ? 10 : 8, ws.knockback, ws, eng);
+        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, beamLen, shotDmg, isRail ? 10 : 8, shotKb, shotSource, eng);
       } else if (ws.isSniper) {
         // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
         // (ZERO blue/cyan sci-fi laser beam!)
@@ -279,14 +325,15 @@
           vx: p.facing * (ws.projectileSpeed || 5800),
           vy: 0,
           weaponId: wid,
-          damage: ws.damage,
-          pierceLeft: ws.pierce || 6,
+          damage: shotDmg,
+          pierceLeft: shotPierce || 6,
           hitIds: {},
-          knockback: ws.knockback,
+          knockback: shotKb,
           distLeft: effRange,
           maxDist: effRange,
           isSniper: true,
           isSniperBullet: true,
+          isOvercharged: isOvercharged,
           bonusCrit: ws.bonusCrit || 0.35,
           bossMult: ws.bossMult || 1.5,
           ringCd: 0.012
@@ -296,7 +343,7 @@
         if (isBallistic) {
           // Pistols, SMGs, Shotguns, AK-47, M4A1, SCAR, M249, Minigun:
           // 100% Instant Hitscan from player body outward — full screen reach on pistols/rifles/MGs!
-          vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, ws.color || '#fde047');
+          vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, isOvercharged ? '#f59e0b' : (ws.color || '#fde047'));
           vfx.pushShell({
             x: p.x + p.facing * 18, y: muzzleY + 2, groundY: p.y + 6,
             vx: -p.facing * (78 + Math.random() * 88), vy: -148 - Math.random() * 92,
@@ -307,7 +354,7 @@
           const pellets = ws.pellets || 1;
           for (let k = 0; k < pellets; k++) {
             const yJitter = (Math.random() - 0.5) * (pellets > 1 ? 46 : Math.max(8, (ws.spread || 0.04) * 240));
-            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, effRange, ws.damage, ws.pierce || 1, ws.knockback, ws, eng);
+            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, effRange, shotDmg, pellets > 1 ? (ws.pierce || 1) : shotPierce, shotKb, shotSource, eng);
           }
         } else {
           // Special Physical Streams & Warheads: Flamethrower Napalm, Cryo Nitrogen Jet, Crossbow Bolt, RPG Rocket!
@@ -324,10 +371,10 @@
               y: muzzleY + (Math.random() - 0.5) * (ws.isCryo || ws.isFlame ? 12 : 4),
               vx: vx, vy: vy,
               weaponId: wid,
-              damage: (ws.isCryo || ws.isFlame) ? Math.round(ws.damage * 0.55) : ws.damage,
+              damage: (ws.isCryo || ws.isFlame) ? Math.round(shotDmg * 0.55) : shotDmg,
               pierceLeft: ws.pierce,
               hitIds: {},
-              knockback: ws.knockback,
+              knockback: shotKb,
               distLeft: ws.range,
               maxDist: ws.range,
               isRocket: !!ws.isRocket,
@@ -336,6 +383,7 @@
               isCryo: !!ws.isCryo,
               isSniper: false,
               isPlasma: !!ws.isPlasma,
+              isOvercharged: isOvercharged,
               isBallistic: false,
               burnDps: ws.burnDps || 0,
               bonusCrit: ws.bonusCrit || 0,
@@ -349,7 +397,7 @@
         }
       }
 
-      if (!ws.noReload && !ws.isMelee && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
+      if (!isOverdrive && !ws.noReload && !ws.isMelee && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
         this.triggerReload(eng);
       }
     },
@@ -434,6 +482,13 @@
           const fwd = (bar.x - originX) * dir;
           if (fwd >= 20 && fwd <= reachX) targets.push({ kind: 'barrel', dist: fwd, ref: bar });
         }
+        const hazards = global.PropsSystem.streetHazards || [];
+        for (let i = 0; i < hazards.length; i++) {
+          const hz = hazards[i];
+          if (!hz || hz.triggered || hz.exploded) continue;
+          const fwd = (hz.x - originX) * dir;
+          if (fwd >= 20 && fwd <= reachX) targets.push({ kind: 'hazard', dist: fwd, ref: hz });
+        }
         const nests = global.PropsSystem.nests || [];
         for (let i = 0; i < nests.length; i++) {
           const ns = nests[i];
@@ -465,6 +520,12 @@
           if (!t.ref.exploded) {
             global.PropsSystem.damageBarrel(t.ref, damage, eng);
             global.VfxSystem.addImpactDecal(t.ref.x - dir * 18, t.ref.y - 48, dir, '#fde047', false, true, true);
+            break;
+          }
+        } else if (t.kind === 'hazard') {
+          if (!t.ref.triggered && !t.ref.exploded) {
+            global.PropsSystem.damageStreetHazard(t.ref, damage, eng);
+            global.VfxSystem.addImpactDecal(t.ref.x - dir * 24, t.ref.y - 50, dir, '#38bdf8', false, true, false);
             break;
           }
         } else if (t.kind === 'nest') {

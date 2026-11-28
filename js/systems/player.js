@@ -75,7 +75,8 @@
         equipped: equipped, slotIndex: initSlot, activeWeaponId: equipped[initSlot],
         trialWeapon: trialW, trialAmmo: trialAmmo,
         mags: mags, fireCooldown: 0,
-        reloading: false, reloadTimer: 0, reloadTotal: 1,
+        reloading: false, reloadTimer: 0, reloadTotal: 1, _activeReloadTried: false,
+        overchargeRounds: 0, overdriveWeapon: null, overdriveTimer: 0, overdriveMaxTime: 12,
         muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
         inMech: false, mechTimer: 0, mechMaxTime: heroStats.mechDuration,
         mechDropOffset: 0, mechRocketCd: 1.6,
@@ -117,9 +118,22 @@
         }
       }
 
+      if (p.overdriveTimer > 0) {
+        p.overdriveTimer -= dt;
+        if (p.overdriveTimer <= 0) {
+          p.overdriveTimer = 0;
+          p.overdriveWeapon = null;
+          if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
+          p.activeWeaponId = p.equipped[p.slotIndex] || p.equipped[0] || 'pistol';
+          if (eng.onHudUpdate) eng.onHudUpdate(true);
+        } else if (p.overdriveWeapon && p.activeWeaponId !== p.overdriveWeapon) {
+          p.activeWeaponId = p.overdriveWeapon;
+        }
+      }
+
       if (p.reloading && !p.inMech) {
         p.reloadTimer -= dt;
-        if (p.reloadTimer <= 0) global.WeaponSystem.finishReload(eng);
+        if (p.reloadTimer <= 0) global.WeaponSystem.finishReload(eng, false);
       }
 
       // Strictly 1-line horizontal 2D movement (left/right only, just like Zombie Diary 2!)
@@ -131,6 +145,13 @@
       else if (rightHeld) mx = 1;
 
       const wantShoot = eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire;
+      const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
+      p._prevWantShoot = !!wantShoot;
+
+      // One-tap Active Reload: tapping Fire (or Reload) inside the sweet-spot zone instantly loads Overcharged Rounds!
+      if (p.reloading && !p.inMech && fireJustPressed && (p.reloadTotal - p.reloadTimer) > 0.16 && global.WeaponSystem.tryActiveReload) {
+        global.WeaponSystem.tryActiveReload(eng);
+      }
 
       // Instant responsive turning while attacking:
       // - Holding Space / J / Touch Fire + pressing A/D or Left/Right IMMEDIATELY turns & fires in that direction!
@@ -215,6 +236,24 @@
     // Authentic Zombie Diary 2 has NO jump mechanic (strictly horizontal side-scrolling combat)
     triggerJump() {},
     triggerDash() {},
+
+    activateOverdriveWeapon(eng, weaponId, durSec) {
+      const p = eng && eng.player;
+      if (!p || eng.ended) return;
+      const wid = (weaponId && global.GameData.WEAPON_MAP[weaponId]) ? weaponId : 'minigun';
+      if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
+      p.reloading = false;
+      p.overdriveWeapon = wid;
+      p.overdriveMaxTime = durSec || 12.0;
+      p.overdriveTimer = p.overdriveMaxTime;
+      p.activeWeaponId = wid;
+      p.fireCooldown = 0;
+      const lang = global.I18n.getLang();
+      const wName = global.GameData.WEAPON_MAP[wid].name[lang] || global.GameData.WEAPON_MAP[wid].name.ru;
+      global.VfxSystem.spawnRing(p.x, p.y - 95, 165, '#e879f9');
+      global.VfxSystem.addText(p.x, p.y - 235, (lang === 'ru' ? 'ПЕРЕГРУЗКА: ' : 'OVERDRIVE: ') + wName + '!', '#fde047', true);
+      if (eng.onHudUpdate) eng.onHudUpdate(true);
+    },
 
     useMedkit(eng) {
       const p = eng.player;

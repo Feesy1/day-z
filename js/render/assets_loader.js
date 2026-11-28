@@ -17,6 +17,9 @@
     bg_zd_military: './assets/bg_zd_military.jpg',
     turret: './assets/turret.png',
     prop_barrel: './assets/prop_barrel.png',
+    prop_fuel_tank: './assets/prop_fuel_tank.png',
+    prop_shock_box: './assets/prop_shock_box.png',
+    prop_alarm_car: './assets/prop_alarm_car.png',
     prop_crate: './assets/prop_crate.png',
     prop_pot: './assets/prop_pot.png',
     prop_generator: './assets/prop_generator.png',
@@ -34,6 +37,9 @@
 
   const WHITE_FLASH_PROPS = {
     prop_barrel: true,
+    prop_fuel_tank: true,
+    prop_shock_box: true,
+    prop_alarm_car: true,
     prop_generator: true,
     prop_convoy_van: true,
     prop_convoy_van_body: true,
@@ -116,7 +122,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v25';
+          img.src = ASSET_MANIFEST[key] + '?v=v26';
         });
       });
 

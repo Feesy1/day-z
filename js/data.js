@@ -288,145 +288,145 @@
   const ZOMBIES = {
     walker: {
       id: 'walker', sprite: 'z_walker', labelKey: 'zWalker',
-      hp: 88, speed: 122, damage: 15, attackRange: 78, attackCd: 0.90,
-      width: 120, height: 218, reward: 18, blood: '#dc2626',
-      spawnWeight: 10.0, maxSimultaneous: 14, minGap: 0
+      hp: 102, speed: 128, damage: 16, attackRange: 78, attackCd: 0.88,
+      width: 120, height: 218, reward: 16, blood: '#dc2626',
+      spawnWeight: 10.0, maxSimultaneous: 16, minGap: 0
     },
     runner: {
       id: 'runner', sprite: 'z_runner', labelKey: 'zRunner',
-      hp: 56, speed: 218, damage: 14, attackRange: 74, attackCd: 0.68,
-      width: 116, height: 208, reward: 22, blood: '#ef4444',
-      spawnWeight: 7.2, maxSimultaneous: 8, minGap: 0.8
+      hp: 68, speed: 226, damage: 15, attackRange: 74, attackCd: 0.66,
+      width: 116, height: 208, reward: 20, blood: '#ef4444',
+      spawnWeight: 7.5, maxSimultaneous: 10, minGap: 0.6
     },
     scientist: {
       id: 'scientist', sprite: 'z_walker', labelKey: 'zScientist',
-      hp: 115, speed: 126, enragesOnHit: true, enrageMult: 1.72,
-      damage: 18, attackRange: 78, attackCd: 0.72,
-      width: 120, height: 220, reward: 28, blood: '#dc2626',
-      spawnWeight: 3.4, maxSimultaneous: 3, minGap: 3.2
+      hp: 132, speed: 130, enragesOnHit: true, enrageMult: 1.75,
+      damage: 19, attackRange: 78, attackCd: 0.70,
+      width: 120, height: 220, reward: 25, blood: '#dc2626',
+      spawnWeight: 3.6, maxSimultaneous: 4, minGap: 2.6
     },
     leaper: {
       id: 'leaper', sprite: 'z_runner', labelKey: 'zLeaper',
-      hp: 96, speed: 232, damage: 20, attackRange: 80, attackCd: 0.68,
-      width: 116, height: 206, reward: 32, leaps: true, blood: '#e11d48',
-      spawnWeight: 2.6, maxSimultaneous: 2, minGap: 4.5
+      hp: 114, speed: 236, damage: 21, attackRange: 80, attackCd: 0.66,
+      width: 116, height: 206, reward: 28, leaps: true, blood: '#e11d48',
+      spawnWeight: 2.8, maxSimultaneous: 3, minGap: 3.8
     },
     bucket: {
       id: 'bucket', sprite: 'z_riot', labelKey: 'zBucket',
-      hp: 150, armor: 165, hasPotHelmet: true, speed: 108, damage: 20, attackRange: 80, attackCd: 0.92,
-      width: 124, height: 226, reward: 42, blood: '#b91c1c',
-      spawnWeight: 1.5, maxSimultaneous: 2, minGap: 7.5
+      hp: 175, armor: 205, hasPotHelmet: true, speed: 112, damage: 21, attackRange: 82, attackCd: 0.90,
+      width: 124, height: 226, reward: 38, blood: '#b91c1c',
+      spawnWeight: 1.8, maxSimultaneous: 3, minGap: 5.8
     },
     exploder: {
       id: 'exploder', sprite: 'z_exploder', labelKey: 'zExploder',
-      hp: 92, speed: 175, damage: 34, attackRange: 82, attackCd: 0.9,
-      width: 122, height: 214, reward: 36, explodes: true, explodeRadius: 165, blood: '#f97316',
-      spawnWeight: 2.0, maxSimultaneous: 2, minGap: 5.5
+      hp: 108, speed: 180, damage: 36, attackRange: 82, attackCd: 0.88,
+      width: 122, height: 214, reward: 32, explodes: true, explodeRadius: 170, blood: '#f97316',
+      spawnWeight: 2.2, maxSimultaneous: 3, minGap: 4.5
     },
     spitter: {
       id: 'spitter', sprite: 'z_toxic', labelKey: 'zSpitter',
-      hp: 125, speed: 116, damage: 17, attackRange: 390, attackCd: 2.15,
-      width: 122, height: 216, reward: 38, ranged: true, blood: '#84cc16',
-      spawnWeight: 2.1, maxSimultaneous: 2, minGap: 5.0
+      hp: 145, speed: 120, damage: 18, attackRange: 400, attackCd: 2.05,
+      width: 122, height: 216, reward: 34, ranged: true, blood: '#84cc16',
+      spawnWeight: 2.3, maxSimultaneous: 3, minGap: 4.2
     },
     riot: {
       id: 'riot', sprite: 'z_riot', labelKey: 'zRiot',
-      hp: 210, armor: 220, hasShield: true, speed: 98, damage: 24, attackRange: 84, attackCd: 1.0,
-      width: 132, height: 228, reward: 55, blood: '#b91c1c',
-      spawnWeight: 1.3, maxSimultaneous: 2, minGap: 8.5
+      hp: 245, armor: 280, hasShield: true, speed: 102, damage: 25, attackRange: 86, attackCd: 0.96,
+      width: 132, height: 228, reward: 48, blood: '#b91c1c',
+      spawnWeight: 1.6, maxSimultaneous: 3, minGap: 6.5
     },
     tank: {
       id: 'tank', sprite: 'z_tank', labelKey: 'zTank',
-      hp: 380, speed: 84, damage: 34, attackRange: 96, attackCd: 1.20,
-      width: 158, height: 256, reward: 95, blood: '#991b1b',
-      spawnWeight: 0.85, maxSimultaneous: 1, minGap: 13.0
+      hp: 460, speed: 88, damage: 38, attackRange: 98, attackCd: 1.15,
+      width: 158, height: 256, reward: 82, blood: '#991b1b',
+      spawnWeight: 1.05, maxSimultaneous: 2, minGap: 10.0
     },
     hazmat: {
       id: 'hazmat', sprite: 'z_toxic', labelKey: 'zHazmat',
-      hp: 155, speed: 114, damage: 19, attackRange: 80, attackCd: 0.92,
-      width: 124, height: 222, reward: 44, blood: '#84cc16',
+      hp: 182, speed: 118, damage: 20, attackRange: 80, attackCd: 0.90,
+      width: 124, height: 222, reward: 38, blood: '#84cc16',
       immuneFlame: true, dropsAcidOnDeath: true,
-      spawnWeight: 2.2, maxSimultaneous: 3, minGap: 4.2
+      spawnWeight: 2.5, maxSimultaneous: 4, minGap: 3.4
     },
     screamer: {
       id: 'screamer', sprite: 'z_runner', labelKey: 'zScreamer',
-      hp: 108, speed: 156, damage: 17, attackRange: 82, attackCd: 0.80,
-      width: 118, height: 216, reward: 46, blood: '#38bdf8',
+      hp: 128, speed: 162, damage: 18, attackRange: 82, attackCd: 0.78,
+      width: 118, height: 216, reward: 40, blood: '#38bdf8',
       sonicAura: true,
-      spawnWeight: 1.9, maxSimultaneous: 2, minGap: 5.5
+      spawnWeight: 2.1, maxSimultaneous: 2, minGap: 4.8
     },
     hound_z: {
       id: 'hound_z', sprite: 'z_runner', labelKey: 'zHound',
-      hp: 66, speed: 254, damage: 16, attackRange: 76, attackCd: 0.62,
-      width: 136, height: 136, reward: 26, blood: '#dc2626',
-      spawnWeight: 3.6, maxSimultaneous: 4, minGap: 2.2
+      hp: 78, speed: 262, damage: 17, attackRange: 76, attackCd: 0.60,
+      width: 136, height: 136, reward: 22, blood: '#dc2626',
+      spawnWeight: 3.9, maxSimultaneous: 5, minGap: 1.8
     },
     firefighter: {
       id: 'firefighter', sprite: 'z_riot', labelKey: 'zFirefighter',
-      hp: 142, armor: 70, speed: 112, damage: 19, attackRange: 88, attackCd: 0.92,
-      width: 126, height: 222, reward: 34, blood: '#b91c1c',
+      hp: 168, armor: 95, speed: 116, damage: 20, attackRange: 90, attackCd: 0.90,
+      width: 126, height: 222, reward: 30, blood: '#b91c1c',
       immuneFlame: true,
-      spawnWeight: 2.8, maxSimultaneous: 3, minGap: 3.6
+      spawnWeight: 3.0, maxSimultaneous: 4, minGap: 3.0
     },
     raider: {
       id: 'raider', sprite: 'z_runner', labelKey: 'zRaider',
-      hp: 102, speed: 168, damage: 18, attackRange: 96, attackCd: 0.78,
-      width: 120, height: 218, reward: 30, blood: '#dc2626',
-      spawnWeight: 3.2, maxSimultaneous: 4, minGap: 2.6
+      hp: 124, speed: 176, damage: 19, attackRange: 96, attackCd: 0.76,
+      width: 120, height: 218, reward: 26, leaps: true, blood: '#dc2626',
+      spawnWeight: 3.5, maxSimultaneous: 5, minGap: 2.0
     },
     crawler: {
       id: 'crawler', sprite: 'z_walker', labelKey: 'zCrawler',
-      hp: 56, speed: 92, damage: 14, attackRange: 74, attackCd: 0.85,
-      width: 128, height: 126, reward: 18, blood: '#dc2626',
+      hp: 68, speed: 98, damage: 15, attackRange: 74, attackCd: 0.82,
+      width: 128, height: 126, reward: 15, blood: '#dc2626',
       isCrawler: true,
-      spawnWeight: 1.5, maxSimultaneous: 3, minGap: 4.8
+      spawnWeight: 1.8, maxSimultaneous: 4, minGap: 3.8
     }
   };
 
   const BOSSES = {
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
-      hp: 1550, armor: 420, speed: 106, damage: 26, attackRange: 174, attackCd: 1.25,
+      hp: 1900, armor: 520, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
       width: 256, height: 424, reward: 2200, gems: 12, ability: 'cleaveCharge'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
-      hp: 2350, speed: 110, damage: 32, attackRange: 178, attackCd: 1.25,
+      hp: 2850, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
       width: 262, height: 432, reward: 2800, gems: 15, ability: 'cleaveCharge'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
-      hp: 3100, armor: 650, speed: 114, damage: 34, attackRange: 180, attackCd: 1.20,
+      hp: 3800, armor: 820, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
       width: 268, height: 438, reward: 3400, gems: 18, ability: 'cleaveCharge', immuneFlame: true
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
-      hp: 3900, speed: 112, damage: 36, attackRange: 178, attackCd: 1.20,
+      hp: 4750, speed: 114, damage: 38, attackRange: 178, attackCd: 1.18,
       width: 270, height: 442, reward: 4200, gems: 20, ability: 'acidBarrage'
     },
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
-      hp: 5400, armor: 1200, hasShield: true, speed: 106, damage: 42, attackRange: 184, attackCd: 1.25,
+      hp: 6600, armor: 1480, hasShield: true, speed: 108, damage: 44, attackRange: 184, attackCd: 1.22,
       width: 276, height: 450, reward: 5200, gems: 24, ability: 'cleaveCharge'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
-      hp: 6600, armor: 950, speed: 118, damage: 44, attackRange: 186, attackCd: 1.15,
+      hp: 8100, armor: 1180, speed: 120, damage: 46, attackRange: 186, attackCd: 1.12,
       width: 280, height: 456, reward: 6200, gems: 26, ability: 'hybrid'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
-      hp: 7800, speed: 122, damage: 46, attackRange: 192, attackCd: 1.10,
+      hp: 9500, speed: 124, damage: 48, attackRange: 192, attackCd: 1.08,
       width: 288, height: 468, reward: 7200, gems: 28, ability: 'cleaveCharge'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
-      hp: 10800, armor: 2000, speed: 124, damage: 56, attackRange: 215, attackCd: 1.12,
+      hp: 13200, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
       width: 318, height: 506, reward: 8500, gems: 34, ability: 'cleaveCharge'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
-      hp: 14500, armor: 2800, speed: 128, damage: 62, attackRange: 222, attackCd: 1.05,
+      hp: 17800, armor: 3400, speed: 130, damage: 64, attackRange: 222, attackCd: 1.02,
       width: 328, height: 518, reward: 12000, gems: 45, ability: 'hybrid'
     }
   };
@@ -540,7 +540,8 @@
   function getDayMissions(dayNum) {
     const d = Math.max(1, Math.min(30, Math.floor(Number(dayNum) || 1)));
     const chap = getChapterForDay(d);
-    const baseHp = +(1.00 + Math.max(0, d - 2) * 0.068).toFixed(2);
+    // Steeper zombie durability curve matched to Active Reload, Street Hazards, Domino & Overdrive!
+    const baseHp = +(1.04 + Math.max(0, d - 2) * 0.088 + Math.pow(Math.max(0, d - 8), 1.24) * 0.024).toFixed(2);
     // Tightly calibrated mission payouts so late-game money never overflows!
     const baseCash = Math.round(1350 + (d - 1) * 95 + Math.pow(d, 1.08) * 14);
 
@@ -583,7 +584,7 @@
         arenaWidth: o.arenaWidth || defaultArenaW,
         allowBarrels: o.allowBarrels !== undefined ? o.allowBarrels : (d >= 1 && o.type !== 'subway_train'),
         allowCrates: o.allowCrates !== undefined ? o.allowCrates : (d >= 2),
-        allowSurge: false,
+        allowSurge: o.allowSurge !== undefined ? o.allowSurge : (d >= 2 && o.type !== 'boss'),
         title: o.title || stg,
         story: o.story
       };
@@ -595,11 +596,11 @@
         makeM(0, {
           biome: 'suburbs', type: 'kills', difficulty: 1, mapX: 0.74, mapY: 0.26,
           timeStr: '05:40', recommend: { kind: 'weapon', id: 'deagle' },
-          target: 14, reward: 1350, gems: 3, spawnRate: 1.55, maxAlive: 5, hpScale: 1.00,
-          pool: ['walker', 'crawler'], arenaWidth: 5800, allowBarrels: true, allowCrates: false, spawnMiniBoss: false,
+          target: 18, reward: 1350, gems: 3, spawnRate: 1.28, maxAlive: 7, hpScale: 1.00,
+          pool: ['walker', 'crawler'], arenaWidth: 5800, allowBarrels: true, allowCrates: false, allowSurge: false, spawnMiniBoss: false,
           story: {
-            ru: 'Течение вынесло тебя на набережную Старого города. Пробейся через первых заражённых и ползунов к радиовышке!\nЗАДАНИЕ: УНИЧТОЖИТЬ 14 ЗОМБИ.',
-            en: 'Washed ashore in Old Town! Fight past the infected and legless crawlers to reach the radio relay!\nMISSION: KILL 14 ZOMBIES.'
+            ru: 'Течение вынесло тебя на набережную Старого города. Пробейся через первых заражённых и ползунов к радиовышке!\nЗАДАНИЕ: УНИЧТОЖИТЬ 18 ЗОМБИ.',
+            en: 'Washed ashore in Old Town! Fight past the infected and legless crawlers to reach the radio relay!\nMISSION: KILL 18 ZOMBIES.'
           }
         })
       ];
@@ -610,7 +611,7 @@
       return [
         makeM(0, {
           biome: 'industrial', type: 'bio_retrieval', difficulty: 2, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          timeStr: '08:15', target: 3, reward: 1520, gems: 3, spawnRate: 1.32, maxAlive: 6, hpScale: 1.00,
+          timeStr: '08:15', target: 3, reward: 1520, gems: 3, spawnRate: 1.08, maxAlive: 9, hpScale: 1.04,
           pool: ['walker', 'runner', 'scientist', 'crawler'], arenaWidth: 3650, spawnMiniBoss: true,
           story: {
             ru: 'НОВЫЙ РЕЖИМ — СБОР ВАКЦИНЫ: пробейся вглубь лаборатории, забери 3 био-кейса и вынеси их обратно к эвакуации! Берегись мини-босса!\nЗАДАНИЕ: СОБРАТЬ И ВЫНЕСТИ 3 БИО-КЕЙСА.',
@@ -619,7 +620,7 @@
         }),
         makeM(1, {
           biome: 'downtown', type: 'purge_nests', difficulty: 2, trialWeapon: 'shotgun', mapX: 0.24, mapY: 0.73,
-          timeStr: '11:20', target: 3, reward: 1620, gems: 4, spawnRate: 1.30, maxAlive: 6, hpScale: 1.02,
+          timeStr: '11:20', target: 3, reward: 1620, gems: 4, spawnRate: 1.06, maxAlive: 9, hpScale: 1.05,
           pool: ['walker', 'runner', 'raider'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
             ru: 'СПЕЦ-ВЫДАЧА: дробовик М-870! На кладбище замечены мутанты с вилами и 3 пульсирующих био-кокона — разнеси очаги!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
@@ -634,7 +635,7 @@
       return [
         makeM(0, {
           biome: 'suburbs', type: 'convoy', difficulty: 2, isNewThreat: true, mapX: 0.74, mapY: 0.26,
-          target: 3100, meters: 45, reward: 1720, gems: 3, spawnRate: 1.18, maxAlive: 8, hpScale: 1.04,
+          target: 3100, meters: 45, reward: 1720, gems: 3, spawnRate: 0.96, maxAlive: 11, hpScale: 1.10,
           pool: ['walker', 'runner', 'hound_z', 'firefighter'], arenaWidth: 4100, spawnMiniBoss: true,
           story: {
             ru: 'КОНВОЙ + ПОЖАРНЫЕ-МУТАНТЫ: проведи бронефургон 45 метров! Заражённые пожарные в касках не горят и рубят топорами!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (45 М).',
@@ -643,7 +644,7 @@
         }),
         makeM(1, {
           biome: 'subway', type: 'subway_train', difficulty: 3, isNewThreat: true, mapX: 0.34, mapY: 0.65,
-          target: 46, reward: 1800, gems: 4, spawnRate: 1.12, maxAlive: 8, hpScale: 1.04,
+          target: 46, reward: 1800, gems: 4, spawnRate: 0.92, maxAlive: 11, hpScale: 1.10,
           pool: ['walker', 'runner', 'hound_z', 'leaper'], arenaWidth: 2200, spawnMiniBoss: true,
           story: {
             ru: 'НОВЫЙ РЕЖИМ — ПОЕЗД МЕТРО: грузовая платформа несётся сквозь туннель! Сбрасывай запрыгивающих с краёв гончих и бегунов 46 сек!\nЗАДАНИЕ: УДЕРЖАТЬ ПЛАТФОРМУ ПОЕЗДА (46 СЕК).',
@@ -652,11 +653,11 @@
         }),
         makeM(2, {
           biome: 'highway', type: 'boss', difficulty: 4, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 1, killQuota: 32, bossId: 'juggernaut', reward: 2450, gems: 12, spawnRate: 1.12, maxAlive: 8, hpScale: 1.04,
+          target: 1, killQuota: 42, bossId: 'juggernaut', reward: 2450, gems: 12, spawnRate: 0.92, maxAlive: 11, hpScale: 1.10,
           pool: ['walker', 'runner', 'firefighter', 'raider'], arenaWidth: 5800,
           story: {
-            ru: 'ПЕРВЫЙ БОСС — КОМАНДИР ОМОН Z: бронированный гигант с бетонным молотом перекрыл тюремный двор! Зачисти свиту и сокруши босса!\nЗАДАНИЕ: 32 ЗОМБИ + КОМАНДИР ОМОН Z.',
-            en: 'FIRST BOSS — RIOT JUGGERNAUT: An EOD-armored mutant wielding a concrete rebar hammer blocks the prison yard!\nMISSION: 32 ZOMBIES + BOSS.'
+            ru: 'ПЕРВЫЙ БОСС — КОМАНДИР ОМОН Z: бронированный гигант с бетонным молотом перекрыл тюремный двор! Зачисти свиту и сокруши босса!\nЗАДАНИЕ: 42 ЗОМБИ + КОМАНДИР ОМОН Z.',
+            en: 'FIRST BOSS — RIOT JUGGERNAUT: An EOD-armored mutant wielding a concrete rebar hammer blocks the prison yard!\nMISSION: 42 ZOMBIES + BOSS.'
           }
         })
       ];
@@ -667,7 +668,7 @@
       return [
         makeM(0, {
           biome: 'downtown', type: 'blackout_hold', difficulty: 3, isNewThreat: true, trialWeapon: 'ak47', mapX: 0.24, mapY: 0.73,
-          target: 45, reward: 1850, gems: 4, spawnRate: 1.02, maxAlive: 9, hpScale: 1.07,
+          target: 45, reward: 1850, gems: 4, spawnRate: 0.86, maxAlive: 12, hpScale: 1.16,
           pool: ['walker', 'runner', 'screamer', 'raider', 'crawler'], arenaWidth: 5800, spawnMiniBoss: true,
           story: {
             ru: 'НОЧНОЕ ЗАТМЕНИЕ + ТЕСТ АК-47: район обесточен! Свети наствольным фонарём (комбо ×2) и сбивай Сирен-крикуний!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
@@ -676,7 +677,7 @@
         }),
         makeM(1, {
           biome: 'industrial', type: 'hunt_elites', difficulty: 3, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          target: 2, reward: 1920, gems: 4, spawnRate: 1.08, maxAlive: 8, hpScale: 1.07,
+          target: 2, reward: 1920, gems: 4, spawnRate: 0.90, maxAlive: 11, hpScale: 1.16,
           pool: ['walker', 'hazmat', 'firefighter', 'scientist'], arenaWidth: 4200, spawnMiniBoss: false,
           story: {
             ru: 'ОХОТА НА ЭЛИТУ: в хим-лаборатории засели 2 особо опасных мини-босса и отряд химзащитников! Ликвидируй обе цели!\nЗАДАНИЕ: УНИЧТОЖИТЬ 2 ЭЛИТНЫХ МИНИ-БОССА.',
@@ -685,7 +686,7 @@
         }),
         makeM(2, {
           biome: 'suburbs', type: 'rescue', difficulty: 3, mapX: 0.74, mapY: 0.26,
-          target: 3450, meters: 48, reward: 1880, gems: 4, spawnRate: 1.05, maxAlive: 8, hpScale: 1.07,
+          target: 3450, meters: 48, reward: 1880, gems: 4, spawnRate: 0.88, maxAlive: 11, hpScale: 1.16,
           pool: ['walker', 'runner', 'hound_z', 'raider'], arenaWidth: 4100, spawnMiniBoss: false,
           story: {
             ru: 'СПАСЕНИЕ РАЗВЕДЧИЦЫ: прикрой Викторию с данными лаборатории на пути 48 метров к точке эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (48 М).',
@@ -700,7 +701,7 @@
       return [
         makeM(0, {
           biome: 'suburbs', type: 'bio_retrieval', difficulty: 3, isNewThreat: true, mapX: 0.74, mapY: 0.26,
-          target: 3, reward: 1980, gems: 4, spawnRate: 1.02, maxAlive: 9, hpScale: 1.10,
+          target: 3, reward: 1980, gems: 4, spawnRate: 0.84, maxAlive: 12, hpScale: 1.24,
           pool: ['walker', 'runner', 'bucket', 'firefighter', 'exploder'], arenaWidth: 3750, spawnMiniBoss: true,
           story: {
             ru: 'СБОР ВАКЦИНЫ: среди орды вышли крепкие зомби с кастрюлями и подрывники! Забери 3 био-кейса и вынеси к фургону!\nЗАДАНИЕ: ВЫНЕСТИ 3 БИО-КЕЙСА.',
@@ -709,7 +710,7 @@
         }),
         makeM(1, {
           biome: 'industrial', type: 'defend', difficulty: 3, mapX: 0.75, mapY: 0.73,
-          target: 45, reward: 1950, gems: 4, spawnRate: 1.04, maxAlive: 9, hpScale: 1.10,
+          target: 45, reward: 1950, gems: 4, spawnRate: 0.86, maxAlive: 12, hpScale: 1.24,
           pool: ['walker', 'runner', 'scientist', 'exploder', 'raider', 'crawler'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
             ru: 'ОБОРОНА ГЕНЕРАТОРА: защити энергоблок связи от подрывников с динамитом и ползунов в течение 45 секунд!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
@@ -718,11 +719,11 @@
         }),
         makeM(2, {
           biome: 'highway', type: 'boss', difficulty: 5, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 1, killQuota: 42, bossId: 'butcher', reward: 2800, gems: 15, spawnRate: 1.04, maxAlive: 9, hpScale: 1.08,
+          target: 1, killQuota: 54, bossId: 'butcher', reward: 2800, gems: 15, spawnRate: 0.86, maxAlive: 12, hpScale: 1.22,
           pool: ['walker', 'runner', 'bucket', 'firefighter', 'raider'], arenaWidth: 5800,
           story: {
-            ru: 'БОСС ДНЯ 5 — МЯСНИК СКОТОБОЙНИ: чудовище в клёпаной железной маске с гигантским тесаком вышло на охоту!\nЗАДАНИЕ: УНИЧТОЖИТЬ 42 ЗОМБИ И МЯСНИКА.',
-            en: 'DAY 5 BOSS — SLAUGHTERHOUSE BUTCHER: The iron-masked cleaver titan stalks the cellblock!\nMISSION: 42 ZOMBIES + BOSS.'
+            ru: 'БОСС ДНЯ 5 — МЯСНИК СКОТОБОЙНИ: чудовище в клёпаной железной маске с гигантским тесаком вышло на охоту!\nЗАДАНИЕ: УНИЧТОЖИТЬ 54 ЗОМБИ И МЯСНИКА.',
+            en: 'DAY 5 BOSS — SLAUGHTERHOUSE BUTCHER: The iron-masked cleaver titan stalks the cellblock!\nMISSION: 54 ZOMBIES + BOSS.'
           }
         })
       ];
@@ -767,7 +768,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: 'bio_retrieval', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
           target: cases, reward: Math.round(baseCash * 1.18), gems: d >= 12 ? 2 : 1,
-          spawnRate: Math.max(0.50, 1.04 - d * 0.014), maxAlive: Math.min(16, 8 + Math.floor(d * 0.26)),
+          spawnRate: Math.max(0.38, 0.86 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 3400 + cases * 320, spawnMiniBoss: true,
           story: {
             ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ! ' : '') + 'СБОР ВАКЦИНЫ: пробейся вглубь улицы, собери ' + cases + ' био-контейнера и вынеси их обратно к зоне эвакуации!\nЗАДАНИЕ: ВЫНЕСТИ ' + cases + ' БИО-КЕЙСА.',
@@ -781,7 +782,7 @@
           mapX: chap.anchors[bList[slot % bList.length]][0].x,
           mapY: chap.anchors[bList[slot % bList.length]][0].y,
           target: secs, reward: Math.round(baseCash * 1.20), gems: 2,
-          spawnRate: Math.max(0.48, 1.00 - d * 0.014), maxAlive: Math.min(16, 8 + Math.floor(d * 0.26)),
+          spawnRate: Math.max(0.38, 0.84 - d * 0.014), maxAlive: Math.min(21, 11 + Math.floor(d * 0.36)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 2200, spawnMiniBoss: true,
           story: {
             ru: 'ПОЕЗД МЕТРО В ДВИЖЕНИИ: платформа мчится сквозь туннель — отстреливай запрыгивающих на вагон мутантов ' + secs + ' сек!\nЗАДАНИЕ: УДЕРЖАТЬ ПОЕЗД (' + secs + ' СЕК).',
@@ -790,19 +791,19 @@
         }));
       } else if (mType === 'kills' || mType === 'blitz') {
         const isBlitz = (mType === 'blitz');
-        const goal = Math.min(110, (isBlitz ? 38 : 30) + Math.floor(d * 2.4) + slot * 4);
+        const goal = Math.min(145, (isBlitz ? 48 : 38) + Math.floor(d * 3.1) + slot * 5);
         missions.push(makeM(slot, {
           biome: biome, type: mType, difficulty: Math.min(5, (isBlitz ? 3 : 2) + Math.floor(d / 7)),
           target: goal, reward: Math.round(baseCash * (isBlitz ? 1.15 : 1.0)), gems: (isBlitz || d >= 14) ? 2 : 1,
-          spawnRate: Math.max(0.46, (isBlitz ? 0.90 : 1.06) - d * 0.015), maxAlive: Math.min(18, (isBlitz ? 10 : 8) + Math.floor(d * 0.28)),
+          spawnRate: Math.max(0.35, (isBlitz ? 0.76 : 0.88) - d * 0.015), maxAlive: Math.min(24, (isBlitz ? 13 : 11) + Math.floor(d * 0.42)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 4600, spawnMiniBoss: true,
           story: isBlitz
             ? {
-                ru: 'ШТУРМ ОРДЫ: лавинный прорыв мутантов и двух мини-боссов! Используй бочки с горючим и зачисти ' + goal + ' заражённых!\nЗАДАНИЕ: ШТУРМ (' + goal + ' МУТАНТОВ).',
+                ru: 'ШТУРМ ОРДЫ: лавинный прорыв мутантов и двух мини-боссов! Используй интерактивные объекты улицы и зачисти ' + goal + ' заражённых!\nЗАДАНИЕ: ШТУРМ (' + goal + ' МУТАНТОВ).',
                 en: 'HORDE BLITZ: High-intensity mutant wave assault! Eliminate ' + goal + ' infected!'
               }
             : {
-                ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Крупная орда заняла сектор. Свободно маневрируй и уничтожь всех врагов!\nЗАДАНИЕ: УНИЧТОЖИТЬ ' + goal + ' ЗОМБИ.',
+                ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Плотная орда заняла сектор. Свободно маневрируй и уничтожь всех врагов!\nЗАДАНИЕ: УНИЧТОЖИТЬ ' + goal + ' ЗОМБИ.',
                 en: 'Infected swarm the sector. Clear out ' + goal + ' zombies!'
               }
         }));
@@ -812,7 +813,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: 'convoy', difficulty: Math.min(5, 3 + Math.floor(d / 7)),
           target: pxDist, meters: meters, reward: Math.round(baseCash * 1.22), gems: 2,
-          spawnRate: Math.max(0.50, 1.02 - d * 0.014), maxAlive: Math.min(16, 8 + Math.floor(d * 0.28)),
+          spawnRate: Math.max(0.38, 0.86 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: baseHp, pool: poolMain, arenaWidth: Math.max(4200, pxDist + 650),
           story: {
             ru: 'КОНВОЙ БРОНЕФУРГОНА: расчищай дорогу перед тараном фургона и прикрывай корму ' + meters + ' метров до блокпоста!\nЗАДАНИЕ: ПРОВЕСТИ ФУРГОН (' + meters + ' М).',
@@ -824,7 +825,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: 'blackout_hold', difficulty: Math.min(5, 3 + Math.floor(d / 7)),
           target: secs, reward: Math.round(baseCash * 1.18), gems: 2,
-          spawnRate: Math.max(0.50, 0.98 - d * 0.014), maxAlive: Math.min(16, 8 + Math.floor(d * 0.28)),
+          spawnRate: Math.max(0.38, 0.84 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 4600,
           story: {
             ru: 'НОЧНОЕ ЗАТМЕНИЕ: квартал обесточен! Сражайся при свете наствольного фонаря (двойной набор комбо) ' + secs + ' секунд!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ (' + secs + ' СЕК).',
@@ -837,7 +838,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: mType, difficulty: Math.min(5, 2 + Math.floor(d / 6)),
           target: pxDist, meters: meters, reward: Math.round(baseCash * 1.15), gems: d >= 10 ? 2 : 1,
-          spawnRate: Math.max(0.50, 1.02 - d * 0.015), maxAlive: Math.min(16, 8 + Math.floor(d * 0.30)),
+          spawnRate: Math.max(0.38, 0.86 - d * 0.015), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: +(baseHp * 1.04).toFixed(2), pool: poolMain, arenaWidth: pxDist + 620,
           story: mType === 'rescue'
             ? {
@@ -854,7 +855,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: 'purge_nests', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
           target: nests, reward: Math.round(baseCash * 1.16), gems: d >= 12 ? 2 : 1,
-          spawnRate: Math.max(0.54, 1.08 - d * 0.015), maxAlive: Math.min(15, 8 + Math.floor(d * 0.26)),
+          spawnRate: Math.max(0.42, 0.90 - d * 0.015), maxAlive: Math.min(21, 10 + Math.floor(d * 0.38)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 3800 + nests * 320,
           story: {
             ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Продвигайся по району и уничтожь ' + nests + ' пульсирующих био-кокона вируса!\nЗАДАНИЕ: УНИЧТОЖИТЬ ' + nests + ' БИО-КОКОНА.',
@@ -866,7 +867,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: 'hunt_elites', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
           target: elites, reward: Math.round(baseCash * 1.22), gems: 2,
-          spawnRate: Math.max(0.56, 1.12 - d * 0.015), maxAlive: Math.min(15, 7 + Math.floor(d * 0.25)),
+          spawnRate: Math.max(0.42, 0.92 - d * 0.015), maxAlive: Math.min(20, 10 + Math.floor(d * 0.36)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 3800, spawnMiniBoss: false,
           story: {
             ru: 'В секторе замечены ' + elites + ' особо опасных мини-босса с меткой цели! Ликвидируй каждого!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (' + elites + ' ЦЕЛИ).',
@@ -878,7 +879,7 @@
         missions.push(makeM(slot, {
           biome: biome, type: mType, difficulty: Math.min(5, 3 + Math.floor(d / 9)),
           target: secs, reward: Math.round(baseCash * 1.14), gems: d >= 15 ? 2 : 1,
-          spawnRate: Math.max(0.52, 1.00 - d * 0.015), maxAlive: Math.min(16, 8 + Math.floor(d * 0.28)),
+          spawnRate: Math.max(0.40, 0.85 - d * 0.015), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: +(baseHp * 1.05).toFixed(2), pool: poolMain, arenaWidth: 3600,
           story: {
             ru: 'Защити энергогенератор от волн заражённых в течение ' + secs + ' секунд!\nЗАДАНИЕ: ОБОРОНА ГЕНЕРАТОРА (' + secs + ' СЕК).',
@@ -890,16 +891,16 @@
 
     if (bossId && BOSSES[bossId]) {
       const bBiome = d === 30 ? 'quarantine' : bList[(d + 3) % bList.length];
-      const bQuota = Math.min(110, Math.round(32 + d * 2.4));
+      const bQuota = Math.min(140, Math.round(42 + d * 3.1));
       missions.push(makeM(missions.length, {
         biome: bBiome, type: 'boss', difficulty: 5, isNewThreat: true,
         target: 1, killQuota: bQuota, bossId: bossId,
         reward: Math.round(baseCash * 1.55) + Math.round((BOSSES[bossId].reward || 2500) * 0.35),
         gems: BOSSES[bossId].gems || 8,
-        spawnRate: Math.max(0.56, 1.08 - d * 0.014),
-        maxAlive: Math.min(15, 9 + Math.floor(d * 0.22)),
-        hpScale: +(baseHp * 1.04).toFixed(2),
-        pool: poolMain, arenaWidth: 5800,
+        spawnRate: Math.max(0.42, 0.90 - d * 0.014),
+        maxAlive: Math.min(20, 11 + Math.floor(d * 0.34)),
+        hpScale: +(baseHp * 1.05).toFixed(2),
+        pool: poolMain, arenaWidth: 5800, allowSurge: false,
         story: {
           ru: 'БОСС СЕКТОРА: крупная орда мутантов и их гигантский вожак! Зачисти ' + bQuota + ' заражённых и сокруши босса!\nЗАДАНИЕ: ' + bQuota + ' ЗОМБИ + БОСС.',
           en: 'SECTOR BOSS: Clear ' + bQuota + ' infected and defeat the mutant warlord!'

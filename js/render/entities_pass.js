@@ -205,6 +205,18 @@
           if (global.PropsSystem.dmgBoostTimer > 0) activeBadges.push({ txt: global.I18n.t('badgePower'), bg: '#dc2626', border: '#facc15', textCol: '#fef08a' });
           if (global.PropsSystem.speedTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeSpeed'), bg: '#0284c7', border: '#bae6fd', textCol: '#ffffff' });
           if (global.PropsSystem.shieldTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeShield'), bg: '#d97706', border: '#fef08a', textCol: '#ffffff' });
+          if (p.overdriveTimer > 0) {
+            const langO = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+            activeBadges.push({
+              txt: (langO === 'ru' ? '🔥 ПЕРЕГРУЗКА ' : '🔥 OVERDRIVE ') + Math.ceil(p.overdriveTimer) + (langO === 'ru' ? 'с' : 's'),
+              bg: '#7e22ce', border: '#fde047', textCol: '#fef08a'
+            });
+          } else if ((p.overchargeRounds || 0) > 0) {
+            activeBadges.push({
+              txt: '⚡ +' + p.overchargeRounds,
+              bg: '#b45309', border: '#fef08a', textCol: '#fef9c3'
+            });
+          }
           if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem.bioCases.length > 0) {
             const got = global.PropsSystem.bioCasesCollected || 0;
             const tot = global.PropsSystem.bioCases.length;
@@ -280,11 +292,37 @@
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(p.x - 50, p.y - jumpOff - spriteH - 16, 100 * frac, 6);
         } else if (p.reloading) {
-          const frac = 1 - p.reloadTimer / p.reloadTotal;
-          ctx.fillStyle = 'rgba(0,0,0,0.82)';
-          ctx.fillRect(p.x - 42, p.y - jumpOff - spriteH - 16, 84, 9);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(p.x - 40, p.y - jumpOff - spriteH - 14, 80 * Math.max(0, Math.min(1, frac)), 5);
+          // One-Tap Active Reload Bar with bright Sweet-Spot Bracket (36% - 72%)!
+          const frac = Math.max(0, Math.min(1, 1 - p.reloadTimer / p.reloadTotal));
+          const bw = 96, bh = 12;
+          const bx = p.x - bw * 0.5, by = p.y - jumpOff - spriteH - 18;
+          ctx.save();
+          ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 3;
+          this._roundRectPath(ctx, bx, by, bw, bh, 4);
+          ctx.fill(); ctx.stroke();
+          // Progress fill
+          ctx.fillStyle = p._activeReloadTried ? '#64748b' : '#475569';
+          ctx.fillRect(bx + 2, by + 2, (bw - 4) * frac, bh - 4);
+          // Glowing Active Reload Sweet-Spot Zone [0.36 .. 0.72]
+          if (!p._activeReloadTried) {
+            const zStart = bx + 2 + (bw - 4) * 0.36;
+            const zWidth = (bw - 4) * 0.36;
+            const inZone = frac >= 0.36 && frac <= 0.72;
+            ctx.fillStyle = inZone ? '#fde047' : 'rgba(250, 204, 21, 0.78)';
+            ctx.fillRect(zStart, by + 1.5, zWidth, bh - 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(zStart + zWidth * 0.5 - 1, by + 1, 2, bh - 2);
+          }
+          // Moving slider needle
+          const nx = bx + 2 + (bw - 4) * frac;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 2;
+          ctx.fillRect(nx - 2.5, by - 2, 5, bh + 4);
+          ctx.strokeRect(nx - 2.5, by - 2, 5, bh + 4);
+          ctx.restore();
         }
       }
 
@@ -350,6 +388,23 @@
           ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-2, -2); ctx.lineTo(-8, 4); ctx.moveTo(8, -8); ctx.lineTo(2, -2); ctx.lineTo(8, 4); ctx.stroke();
           ctx.strokeStyle = '#ff2a3c'; ctx.lineWidth = 2.2;
           ctx.stroke();
+          ctx.restore();
+        }
+        if (z.exposedTimer > 0) {
+          ctx.save();
+          const langE = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+          const exTxt = langE === 'ru' ? '⚡ ОТКРЫТ!' : '⚡ EXPOSED!';
+          ctx.font = '900 12.5px "Segoe UI", system-ui, sans-serif';
+          const pw = Math.max(82, ctx.measureText(exTxt).width + 18);
+          const ey = z.y - drawH - jumpOff - (z.isMiniBoss ? 52 : 30) + Math.sin(time * 18) * 3;
+          ctx.fillStyle = 'rgba(8, 47, 73, 0.95)';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.4;
+          this._roundRectPath(ctx, z.x - pw * 0.5, ey - 18, pw, 22, 6);
+          ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(exTxt, z.x, ey - 2.5);
           ctx.restore();
         }
         if (z.isMiniBoss || z.isHuntTarget) {
@@ -521,28 +576,49 @@
         ctx.moveTo(0, -70); ctx.lineTo(0, -146);
         ctx.moveTo(24, -70); ctx.lineTo(56, -138);
         ctx.stroke();
-        ctx.fillStyle = '#4d7c0f'; ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
+        ctx.fillStyle = c.isOverdrive ? '#7e22ce' : '#4d7c0f';
+        ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, -138, 58, Math.PI, 0); ctx.closePath();
         ctx.fill(); ctx.stroke();
       } else {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const grd = ctx.createRadialGradient(0, -38, 6, 0, -38, 62);
-        grd.addColorStop(0, 'rgba(250, 204, 21, ' + (0.48 + Math.sin(time * 7) * 0.16) + ')');
-        grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.16)');
-        grd.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        const grd = ctx.createRadialGradient(0, -38, 6, 0, -38, c.isOverdrive ? 82 : 62);
+        if (c.isOverdrive) {
+          grd.addColorStop(0, 'rgba(232, 121, 249, ' + (0.62 + Math.sin(time * 9) * 0.18) + ')');
+          grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.28)');
+          grd.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        } else {
+          grd.addColorStop(0, 'rgba(250, 204, 21, ' + (0.48 + Math.sin(time * 7) * 0.16) + ')');
+          grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.16)');
+          grd.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        }
         ctx.fillStyle = grd;
-        ctx.beginPath(); ctx.arc(0, -38, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -38, c.isOverdrive ? 82 : 62, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
       const img = this.images.prop_crate;
       if (img) {
         const ratio = img.width / img.height;
-        const dh = 76, dw = dh * ratio;
+        const dh = c.isOverdrive ? 84 : 76, dw = dh * ratio;
         ctx.drawImage(img, -dw * 0.5, -dh, dw, dh);
       }
-      if (c.landed) {
+      if (c.isOverdrive) {
+        const langC = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+        const cLbl = langC === 'ru' ? '⚡ ПЕРЕГРУЗКА' : '⚡ OVERDRIVE';
+        ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
+        const pw = Math.max(106, ctx.measureText(cLbl).width + 18);
+        const py = -120 + Math.sin(time * 7.5) * 4;
+        ctx.fillStyle = 'rgba(59, 7, 100, 0.95)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        this._roundRectPath(ctx, -pw * 0.5, py, pw, 22, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText(cLbl, 0, py + 15.5);
+      } else if (c.landed) {
         // Bouncing walk-over pickup chevron so player knows to walk up & collect!
         const bob = Math.sin(time * 6.5) * 4;
         ctx.fillStyle = '#4ade80';
@@ -1251,6 +1327,180 @@
       ctx.fill();
       ctx.restore();
 
+      ctx.restore();
+    },
+
+    _drawFireStrip(ctx, fz, time) {
+      const hw = fz.halfW || 80;
+      const fade = Math.min(1, fz.life / 1.2);
+      ctx.save();
+      ctx.translate(fz.x, fz.y);
+      ctx.globalAlpha = fade;
+      // Scorched asphalt napalm slick
+      ctx.fillStyle = 'rgba(24, 10, 6, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, hw, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(0, -10, 8, 0, -10, hw * 1.05);
+      glow.addColorStop(0, 'rgba(251, 146, 60, 0.58)');
+      glow.addColorStop(0.6, 'rgba(234, 88, 12, 0.28)');
+      glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(0, -8, hw * 1.05, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dancing comic flame tongues across the strip
+      const tongues = Math.max(5, Math.floor(hw / 22));
+      for (let i = -tongues; i <= tongues; i++) {
+        const ox = (i / tongues) * (hw - 14) + Math.sin(time * 9 + i * 1.7) * 5;
+        const fh = 26 + Math.abs(Math.sin(time * 13 + i * 2.3)) * 28;
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(249, 115, 22, 0.85)' : 'rgba(253, 224, 71, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(ox - 12, 4);
+        ctx.quadraticCurveTo(ox - 5, -fh * 0.6, ox + Math.sin(time * 16 + i) * 5, -fh);
+        ctx.quadraticCurveTo(ox + 6, -fh * 0.6, ox + 12, 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    _drawShockZone(ctx, sz, time) {
+      const hw = sz.halfW || 145;
+      const fade = Math.min(1, sz.life / 0.8);
+      ctx.save();
+      ctx.translate(sz.x, sz.y);
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = 'rgba(12, 74, 110, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, hw, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 2.6;
+      for (let a = 0; a < 4; a++) {
+        ctx.beginPath();
+        const yOff = (a - 1.5) * 5;
+        ctx.moveTo(-hw + 12, yOff);
+        for (let s = 1; s <= 6; s++) {
+          const sx = -hw + 12 + ((hw * 2 - 24) * s) / 6;
+          const sy = yOff + Math.sin(time * 48 + a * 3.1 + s * 2.4) * 11;
+          ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    _drawStreetHazard(ctx, hz, time) {
+      if (!hz || hz.exploded) return;
+      const flash = hz.hitFlash > 0;
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      ctx.save();
+      ctx.translate(hz.x, hz.y);
+
+      if (hz.kind === 'fuel_tank') {
+        this._drawShadow(ctx, 0, 5, 76);
+        const fImg = (flash && this.whiteCache.prop_fuel_tank) ? this.whiteCache.prop_fuel_tank : this.images.prop_fuel_tank;
+        if (fImg && fImg.width) {
+          const dh = 104, dw = dh * (fImg.width / fImg.height);
+          ctx.drawImage(fImg, -dw * 0.5, -dh + 4, dw, dh);
+        } else {
+          ctx.fillStyle = flash ? '#fef08a' : '#dc2626';
+          ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.2;
+          this._roundRectPath(ctx, -64, -68, 128, 54, 22);
+          ctx.fill(); ctx.stroke();
+        }
+      } else if (hz.kind === 'shock_junction') {
+        // Persistent reflective wet street puddle underneath
+        ctx.fillStyle = 'rgba(12, 48, 78, 0.65)';
+        ctx.strokeStyle = hz.triggered ? 'rgba(56, 189, 248, 0.30)' : 'rgba(125, 211, 252, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 144, 18, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        const sImg = (flash && this.whiteCache.prop_shock_box) ? this.whiteCache.prop_shock_box : this.images.prop_shock_box;
+        if (sImg && sImg.width) {
+          ctx.save();
+          if (hz.triggered) ctx.globalAlpha = 0.68;
+          const dh = 122, dw = dh * (sImg.width / sImg.height);
+          ctx.drawImage(sImg, -dw * 0.5, -dh + 4, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = flash ? '#e0f2fe' : (hz.triggered ? '#334155' : '#1e3a5f');
+          ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.4;
+          this._roundRectPath(ctx, -26, -92, 52, 90, 6);
+          ctx.fill(); ctx.stroke();
+        }
+        if (!hz.triggered && Math.sin(time * 14) > -0.2) {
+          ctx.strokeStyle = '#67e8f9';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-10, -22); ctx.lineTo(-20 + Math.sin(time * 40) * 6, -6); ctx.lineTo(-6, 4);
+          ctx.moveTo(10, -20);  ctx.lineTo(20 + Math.cos(time * 36) * 6, -5);  ctx.lineTo(8, 5);
+          ctx.stroke();
+        }
+      } else if (hz.kind === 'alarm_car') {
+        this._drawShadow(ctx, 0, 7, 118);
+        const sirenOn = hz.triggered && hz.alarmTimer > 0;
+        const shakeX = sirenOn ? Math.sin(time * 48) * 2.0 : 0;
+        ctx.translate(shakeX, 0);
+
+        if (sirenOn && Math.sin(time * 18) > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+          ctx.beginPath();
+          ctx.moveTo(104, -46); ctx.lineTo(265, -88); ctx.lineTo(265, 8); ctx.lineTo(104, -22); ctx.closePath();
+          ctx.moveTo(-104, -46); ctx.lineTo(-265, -88); ctx.lineTo(-265, 8); ctx.lineTo(-104, -22); ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const cImg = (flash && this.whiteCache.prop_alarm_car) ? this.whiteCache.prop_alarm_car : this.images.prop_alarm_car;
+        if (cImg && cImg.width) {
+          const dh = 132, dw = dh * (cImg.width / cImg.height);
+          ctx.drawImage(cImg, -dw * 0.5, -dh + 6, dw, dh);
+        } else {
+          ctx.fillStyle = flash ? '#fef08a' : '#2563eb';
+          ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.5;
+          this._roundRectPath(ctx, -94, -48, 188, 38, 10);
+          ctx.fill(); ctx.stroke();
+        }
+
+        // Flashing roof beacon glow!
+        const blink = Math.sin(time * (sirenOn ? 24 : 6)) > 0;
+        if (blink) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const rg = ctx.createRadialGradient(0, -118, 2, 0, -118, sirenOn ? 44 : 20);
+          rg.addColorStop(0, sirenOn ? 'rgba(254, 202, 202, 0.92)' : 'rgba(248, 113, 113, 0.72)');
+          rg.addColorStop(0.5, 'rgba(239, 68, 68, 0.42)');
+          rg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(0, -118, sirenOn ? 44 : 20, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        const tag = sirenOn
+          ? ((lang === 'ru' ? 'ПРИМАНКА ' : 'LURE ') + Math.ceil(hz.alarmTimer) + 's')
+          : (lang === 'ru' ? 'СИГНАЛКА' : 'CAR ALARM');
+        ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+        const tw = Math.max(82, ctx.measureText(tag).width + 16);
+        ctx.fillStyle = sirenOn ? 'rgba(127, 29, 29, 0.95)' : 'rgba(15, 23, 42, 0.90)';
+        ctx.strokeStyle = sirenOn ? '#facc15' : '#60a5fa';
+        ctx.lineWidth = 1.8;
+        this._roundRectPath(ctx, -tw * 0.5, -142, tw, 19, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(tag, 0, -128.5);
+      }
       ctx.restore();
     }
   });

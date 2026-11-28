@@ -36,11 +36,25 @@
 
       this._drawDecalsPass(ctx, eng, camL, camR);
 
-      // 2b. Bubbling toxic acid puddles (camera-culled)
+      // 2b. Bubbling toxic acid puddles, roaring Napalm Fire Strips & Electrified Shock Puddles!
       if (eng.acidPools && eng.acidPools.length) {
         for (let i = 0; i < eng.acidPools.length; i++) {
           const ap = eng.acidPools[i];
           if (ap.x + ap.r >= camL && ap.x - ap.r <= camR) this._drawAcidPool(ctx, ap, eng.time);
+        }
+      }
+      if (eng.fires && eng.fires.length && this._drawFireStrip) {
+        for (let i = 0; i < eng.fires.length; i++) {
+          const fz = eng.fires[i];
+          const hw = fz.halfW || 65;
+          if (fz.x + hw >= camL && fz.x - hw <= camR) this._drawFireStrip(ctx, fz, eng.time);
+        }
+      }
+      if (eng.shockZones && eng.shockZones.length && this._drawShockZone) {
+        for (let i = 0; i < eng.shockZones.length; i++) {
+          const sz = eng.shockZones[i];
+          const hw = sz.halfW || 145;
+          if (sz.x + hw >= camL && sz.x - hw <= camR) this._drawShockZone(ctx, sz, eng.time);
         }
       }
 
@@ -90,6 +104,12 @@
         const b = eng.barrels[i];
         if (b.x >= camL && b.x <= camR) pushR('barrel', b.y, b);
       }
+      if (eng.streetHazards && eng.streetHazards.length) {
+        for (let i = 0; i < eng.streetHazards.length; i++) {
+          const hz = eng.streetHazards[i];
+          if (!hz.exploded && hz.x + 170 >= camL && hz.x - 170 <= camR) pushR('streetHazard', hz.y - 1, hz);
+        }
+      }
       for (let i = 0; i < eng.crates.length; i++) {
         const c = eng.crates[i];
         if (c.x >= camL && c.x <= camR) pushR('crate', c.y, c);
@@ -138,6 +158,7 @@
       for (let i = 0; i < rCount; i++) {
         const r = view[i];
         if (r.kind === 'barrel') this._drawBarrel(ctx, r.ref, eng.time);
+        else if (r.kind === 'streetHazard' && this._drawStreetHazard) this._drawStreetHazard(ctx, r.ref, eng.time);
         else if (r.kind === 'crate') this._drawCrate(ctx, r.ref, eng.time);
         else if (r.kind === 'nest') this._drawBioNest(ctx, r.ref, eng.time);
         else if (r.kind === 'bioCase') this._drawBioCase(ctx, r.ref, eng.time);
