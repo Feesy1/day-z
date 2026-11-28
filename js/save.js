@@ -171,6 +171,28 @@
       return rem;
     },
 
+    getDayStageState(dayNum) {
+      const d = dayNum || this.state.unlockedDay || 1;
+      const all = global.GameData.getDayMissions ? global.GameData.getDayMissions(d) : [];
+      let activeIdx = -1;
+      let clearedCount = 0;
+      for (let i = 0; i < all.length; i++) {
+        if (this.isPinCleared(all[i].missionId)) {
+          clearedCount++;
+        } else if (activeIdx === -1) {
+          activeIdx = i;
+        }
+      }
+      return {
+        day: d,
+        all: all,
+        total: all.length,
+        clearedCount: clearedCount,
+        activeIdx: activeIdx,
+        activeMission: activeIdx >= 0 ? all[activeIdx] : null
+      };
+    },
+
     getSelectedSurvivor() {
       return global.GameData.SURVIVORS.find((s) => s.id === this.state.selectedSurvivor) || global.GameData.SURVIVORS[0];
     },

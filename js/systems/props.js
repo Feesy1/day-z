@@ -405,8 +405,8 @@
       if (!p) return;
       const gy = eng.groundY || eng.laneBottom;
       const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
-      const minX = isTrain ? 460 : 200;
-      const maxX = isTrain ? 1740 : (eng.worldWidth - 200);
+      const minX = isTrain ? 500 : 200;
+      const maxX = isTrain ? 4720 : (eng.worldWidth - 200);
       const cx = Math.max(minX, Math.min(maxX, p.x + p.facing * 150));
       this.crates.push({
         x: cx, y: gy + 2, airY: -320, landed: false,

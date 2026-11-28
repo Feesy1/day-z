@@ -1354,55 +1354,72 @@
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(eng.cameraX - 100, railY - 4, eng.viewWidth + 200, 2);
 
-      // 2. Two Coupled Full-Body Hand-Painted Comic Subway Metro Cars (x = 342..1100 and 1094..1858)!
-      const carXs = [342, 1090];
+      // 2. Six Coupled Full-Body Hand-Painted Comic Subway Metro Cars (x = 360 .. 4868 -> 4,508px long armored train!)
+      const carXs = [360, 1108, 1856, 2604, 3352, 4100];
+      const visLeft = eng.cameraX - 140;
+      const visRight = eng.cameraX + eng.viewWidth + 140;
       ctx.save();
       ctx.translate(0, rattleY);
       if (carImg && carImg.width) {
-        // Dark iron coupling bar & accordion gangway between Car 1 and Car 2 at x = 1100
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(1082, carTopY + 14, 36, carH - 64);
-        ctx.drawImage(carImg, carXs[0], carTopY, carW, carH);
-        ctx.drawImage(carImg, carXs[1], carTopY, carW, carH);
+        for (let ci = 0; ci < carXs.length - 1; ci++) {
+          const jx = carXs[ci] + carW - 28;
+          if (jx + 44 >= visLeft && jx <= visRight) {
+            // Heavy steel coupler & accordion gangway between carriages
+            ctx.fillRect(jx, carTopY + 14, 42, carH - 64);
+          }
+        }
+        for (let ci = 0; ci < carXs.length; ci++) {
+          const cx = carXs[ci];
+          if (cx + carW >= visLeft && cx <= visRight) {
+            ctx.drawImage(carImg, cx, carTopY, carW, carH);
+          }
+        }
       } else {
         ctx.fillStyle = '#334155';
-        ctx.fillRect(350, carTopY, 1500, 210);
+        ctx.fillRect(360, carTopY, 4508, 210);
       }
       ctx.restore();
 
-      // 3. Flying Orange Friction Sparks Shooting Back from All 4 Rail Bogies!
-      const bogieXs = [515, 925, 1265, 1675];
+      // 3. Flying Orange Friction Sparks Shooting Back from All 12 Rail Bogies!
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let b = 0; b < bogieXs.length; b++) {
-        const bx = bogieXs[b];
-        for (let s = 0; s < 3; s++) {
-          const ph = (time * 5.8 + b * 0.41 + s * 0.33) % 1;
-          const sx = bx - 6 - ph * 64;
-          const sy = railY - 3 - Math.sin(ph * Math.PI) * (7 + s * 5);
-          ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.88).toFixed(3) + ')';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx - 14, sy + 2);
-          ctx.stroke();
+      for (let ci = 0; ci < carXs.length; ci++) {
+        const cx = carXs[ci];
+        if (cx + carW < visLeft || cx > visRight) continue;
+        for (let bi = 0; bi < 2; bi++) {
+          const bx = cx + (bi === 0 ? 173 : 583);
+          const bSeed = ci * 2 + bi;
+          for (let s = 0; s < 3; s++) {
+            const ph = (time * 5.8 + bSeed * 0.41 + s * 0.33) % 1;
+            const sx = bx - 6 - ph * 64;
+            const sy = railY - 3 - Math.sin(ph * Math.PI) * (7 + s * 5);
+            ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.88).toFixed(3) + ')';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - 14, sy + 2);
+            ctx.stroke();
+          }
         }
       }
 
       // 4. Warm Lead Locomotive Headlight Cone Cutting into the Dark Tunnel Ahead!
-      const noseX = carXs[1] + carW - 14;
-      const hBeam = ctx.createLinearGradient(noseX, carTopY + 95, noseX + 440, carTopY + 110);
-      hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.44)');
-      hBeam.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
-      hBeam.addColorStop(1, 'rgba(254, 240, 138, 0)');
-      ctx.fillStyle = hBeam;
-      ctx.beginPath();
-      ctx.moveTo(noseX, carTopY + 52);
-      ctx.lineTo(noseX + 440, carTopY - 30);
-      ctx.lineTo(noseX + 440, railY + 8);
-      ctx.lineTo(noseX, carTopY + 150);
-      ctx.closePath();
-      ctx.fill();
+      const noseX = carXs[carXs.length - 1] + carW - 14;
+      if (noseX + 460 >= visLeft && noseX <= visRight) {
+        const hBeam = ctx.createLinearGradient(noseX, carTopY + 95, noseX + 440, carTopY + 110);
+        hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.44)');
+        hBeam.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
+        hBeam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = hBeam;
+        ctx.beginPath();
+        ctx.moveTo(noseX, carTopY + 52);
+        ctx.lineTo(noseX + 440, carTopY - 30);
+        ctx.lineTo(noseX + 440, railY + 8);
+        ctx.lineTo(noseX, carTopY + 150);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
 
       ctx.restore();

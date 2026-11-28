@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v33" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v33" />
+  <link rel="stylesheet" href="./css/style.css?v=v34" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v34" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -150,6 +150,11 @@
 
     <!-- Full-Screen Edge-to-Edge Illustrated 3-Region City Map -->
     <section id="screen-journal" class="overlay screen-worldmap hidden">
+      <!-- Clear Current Day & Sequential Stage Banner at Top of Map -->
+      <button id="wmap-tasks-hint" type="button" class="wmap-stage-banner" title="Нажми, чтобы открыть текущее сюжетное задание">
+        ДЕНЬ 1 • ЭТАП 1 ИЗ 2
+      </button>
+
       <!-- Left Floating Golden Star Medal: DAILY TASKS (Kill 100 / 250 / 500 -> Cash + Gems!) -->
       <button id="btn-daily-tasks" class="zd-map-star-btn" title="Ежедневные задания">
         <span id="daily-tasks-arrow" class="zd-star-arrow hidden">⬆</span>
@@ -794,46 +799,57 @@
       </div>
     </div>
 
-    <!-- Full-Screen 100vw x 100dvh Graphic Novel Comic Cutscene & Mission Story Screen -->
+    <!-- Open Hardcover Graphic-Novel Comic Book Spread («Книжка-комикс День Z») -->
     <div id="modal-comic" class="modal-backdrop comic-cutscene-backdrop hidden">
-      <div id="comic-strip-card" class="comic-strip-card">
-        <div id="comic-frame-1" class="comic-panel-frame panel-anim-1">
-          <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
-          <div class="comic-fs-vignette"></div>
-        </div>
-
-        <div class="comic-strip-header">
-          <div class="comic-head-left">
+      <div id="comic-strip-card" class="comic-strip-card comic-book-shell">
+        <div class="comic-book-header">
+          <div class="comic-book-ribbon">
             <span id="comic-strip-tag" class="comic-strip-tag">ДЕНЬ Z • ХРОНИКА</span>
             <h2 id="comic-strip-title" class="comic-strip-title">НУЛЕВОЙ ЧАС</h2>
           </div>
-          <div class="comic-head-right">
-            <div id="comic-page-pills" class="comic-page-pills hidden">
-              <button id="btn-comic-p1" type="button" class="comic-page-pill active">КАДР 1/2</button>
-              <button id="btn-comic-p2" type="button" class="comic-page-pill">КАДР 2/2</button>
+          <button id="btn-comic-close" type="button" class="zd-brief-close comic-fs-close" aria-label="Close">×</button>
+        </div>
+
+        <div id="comic-book-spread" class="comic-book-spread">
+          <!-- Left Page of Open Comic Book -->
+          <div id="comic-page-left" class="comic-book-page page-left">
+            <div class="comic-page-top">
+              <span id="comic-page-lbl-1" class="comic-page-num">СТРАНИЦА 01</span>
             </div>
-            <button id="btn-comic-skip" type="button" class="btn zd-btn zd-btn-steel btn-sm comic-skip-btn hidden">ПРОПУСТИТЬ ⏭</button>
-            <button id="btn-comic-close" type="button" class="zd-brief-close comic-fs-close hidden" aria-label="Close">×</button>
+            <div id="comic-frame-1" class="comic-panel-frame">
+              <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
+            </div>
+            <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
+          </div>
+
+          <!-- Center Book Spine Crease -->
+          <div class="comic-book-spine" aria-hidden="true"></div>
+
+          <!-- Right Page of Open Comic Book -->
+          <div id="comic-page-right" class="comic-book-page page-right">
+            <div class="comic-page-top">
+              <span id="comic-page-lbl-2" class="comic-page-num">СТРАНИЦА 02</span>
+            </div>
+            <div id="comic-frame-2" class="comic-panel-frame">
+              <img id="comic-panel-img-2" src="./assets/comics/panel_prologue_2.jpg" alt="" draggable="false" />
+            </div>
+            <div id="comic-threat-overlay" class="comic-threat-book-card hidden">
+              <div class="comic-threat-fs-portrait">
+                <img id="comic-threat-fs-img" src="./assets/threats/threat_crawler.png" alt="" draggable="false" />
+              </div>
+              <div class="comic-threat-fs-body">
+                <span id="comic-threat-fs-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
+                <h3 id="comic-threat-fs-name" class="comic-threat-fs-name">ПОЛЗУН</h3>
+                <p id="comic-threat-fs-desc" class="comic-threat-fs-desc">...</p>
+              </div>
+            </div>
+            <div id="comic-panel-cap-2" class="comic-caption-box">Включай полный арсенал!</div>
           </div>
         </div>
 
-        <div id="comic-threat-overlay" class="comic-threat-fs-overlay hidden">
-          <div class="comic-threat-fs-portrait">
-            <img id="comic-threat-fs-img" src="./assets/threats/threat_crawler.png" alt="" draggable="false" />
-          </div>
-          <div class="comic-threat-fs-body">
-            <span id="comic-threat-fs-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
-            <h3 id="comic-threat-fs-name" class="comic-threat-fs-name">ПОЛЗУН</h3>
-            <p id="comic-threat-fs-desc" class="comic-threat-fs-desc">...</p>
-          </div>
-        </div>
-
-        <div class="comic-strip-footer">
-          <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
-          <div class="comic-footer-actions">
-            <button id="btn-comic-back-brief" type="button" class="btn zd-btn zd-btn-steel btn-lg hidden">← К БРИФИНГУ</button>
-            <button id="btn-comic-continue" type="button" class="btn zd-btn zd-btn-red btn-lg comic-next-btn">ПРОДОЛЖИТЬ →</button>
-          </div>
+        <div class="comic-strip-footer comic-book-footer">
+          <button id="btn-comic-back-brief" type="button" class="btn zd-btn zd-btn-steel btn-lg hidden">← НАЗАД</button>
+          <button id="btn-comic-continue" type="button" class="btn zd-btn zd-btn-red btn-lg comic-next-btn">ПРОДОЛЖИТЬ →</button>
         </div>
       </div>
     </div>
@@ -847,34 +863,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v33"></script>
-  <script src="./js/core/events.js?v=v33"></script>
-  <script src="./js/yandex.js?v=v33"></script>
-  <script src="./js/data.js?v=v33"></script>
-  <script src="./js/save.js?v=v33"></script>
-  <script src="./js/audio.js?v=v33"></script>
-  <script src="./js/systems/vfx.js?v=v33"></script>
-  <script src="./js/systems/props.js?v=v33"></script>
-  <script src="./js/systems/combat.js?v=v33"></script>
-  <script src="./js/systems/weapons.js?v=v33"></script>
-  <script src="./js/systems/enemies.js?v=v33"></script>
-  <script src="./js/systems/player.js?v=v33"></script>
-  <script src="./js/vendor/three.min.js?v=v33"></script>
-  <script src="./js/render/spine_webgl.js?v=v33"></script>
-  <script src="./js/render/zd_puppet.js?v=v33"></script>
-  <script src="./js/render/weapons_art.js?v=v33"></script>
-  <script src="./js/render/world_map.js?v=v33"></script>
-  <script src="./js/render/assets_loader.js?v=v33"></script>
-  <script src="./js/render/stage_bg.js?v=v33"></script>
-  <script src="./js/render/entities_pass.js?v=v33"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v33"></script>
-  <script src="./js/renderer.js?v=v33"></script>
-  <script src="./js/engine.js?v=v33"></script>
-  <script src="./js/ui.js?v=v33"></script>
-  <script src="./js/ui/ui_hud.js?v=v33"></script>
-  <script src="./js/ui/ui_map.js?v=v33"></script>
-  <script src="./js/ui/ui_armory.js?v=v33"></script>
-  <script src="./js/ui/ui_modals.js?v=v33"></script>
-  <script src="./js/main.js?v=v33"></script>
+  <script src="./js/i18n.js?v=v34"></script>
+  <script src="./js/core/events.js?v=v34"></script>
+  <script src="./js/yandex.js?v=v34"></script>
+  <script src="./js/data.js?v=v34"></script>
+  <script src="./js/save.js?v=v34"></script>
+  <script src="./js/audio.js?v=v34"></script>
+  <script src="./js/systems/vfx.js?v=v34"></script>
+  <script src="./js/systems/props.js?v=v34"></script>
+  <script src="./js/systems/combat.js?v=v34"></script>
+  <script src="./js/systems/weapons.js?v=v34"></script>
+  <script src="./js/systems/enemies.js?v=v34"></script>
+  <script src="./js/systems/player.js?v=v34"></script>
+  <script src="./js/vendor/three.min.js?v=v34"></script>
+  <script src="./js/render/spine_webgl.js?v=v34"></script>
+  <script src="./js/render/zd_puppet.js?v=v34"></script>
+  <script src="./js/render/weapons_art.js?v=v34"></script>
+  <script src="./js/render/world_map.js?v=v34"></script>
+  <script src="./js/render/assets_loader.js?v=v34"></script>
+  <script src="./js/render/stage_bg.js?v=v34"></script>
+  <script src="./js/render/entities_pass.js?v=v34"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v34"></script>
+  <script src="./js/renderer.js?v=v34"></script>
+  <script src="./js/engine.js?v=v34"></script>
+  <script src="./js/ui.js?v=v34"></script>
+  <script src="./js/ui/ui_hud.js?v=v34"></script>
+  <script src="./js/ui/ui_map.js?v=v34"></script>
+  <script src="./js/ui/ui_armory.js?v=v34"></script>
+  <script src="./js/ui/ui_modals.js?v=v34"></script>
+  <script src="./js/main.js?v=v34"></script>
 </body>
 </html>

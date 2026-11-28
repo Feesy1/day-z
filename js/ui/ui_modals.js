@@ -28,22 +28,29 @@
       const lang = global.I18n.getLang();
       const tagEl = document.getElementById('comic-strip-tag');
       const titleEl = document.getElementById('comic-strip-title');
-      const closeBtn = document.getElementById('btn-comic-close');
+      const lbl1 = document.getElementById('comic-page-lbl-1');
+      const lbl2 = document.getElementById('comic-page-lbl-2');
+      const img1 = document.getElementById('comic-panel-img-1');
+      const img2 = document.getElementById('comic-panel-img-2');
+      const cap1 = document.getElementById('comic-panel-cap-1');
+      const cap2 = document.getElementById('comic-panel-cap-2');
+      const backBtn = document.getElementById('btn-comic-back-brief');
+      const nextBtn = document.getElementById('btn-comic-continue');
       const threatOv = document.getElementById('comic-threat-overlay');
 
       if (tagEl) tagEl.textContent = cfg.tag || (lang === 'ru' ? 'ДЕНЬ Z • ХРОНИКА' : 'Z-DAY • CHRONICLE');
       if (titleEl) titleEl.textContent = cfg.title || 'ЧАС Z';
+      if (lbl1) lbl1.textContent = cfg.pageLbl1 || (lang === 'ru' ? 'СТРАНИЦА 01' : 'PAGE 01');
+      if (lbl2) lbl2.textContent = cfg.pageLbl2 || (lang === 'ru' ? 'СТРАНИЦА 02' : 'PAGE 02');
 
-      const pages = [{ img: cfg.img1 || './assets/comics/panel_prologue_1.jpg', cap: cfg.cap1 || '' }];
-      if (cfg.img2 && !cfg.singlePanel) {
-        pages.push({ img: cfg.img2, cap: cfg.cap2 || '' });
-      }
-      this._comicPages = pages;
-      this._comicPageIdx = 0;
-      this._comicCfg = cfg;
-      this._comicContinueCb = onContinue || null;
-      this._comicCancelCb = cfg.onCancel || null;
+      const p1 = cfg.img1 || './assets/comics/panel_prologue_1.jpg';
+      const p2 = cfg.img2 || p1;
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v34');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v34');
+      if (cap1) cap1.textContent = cfg.cap1 || '';
+      if (cap2) cap2.textContent = cfg.cap2 || '';
 
+      modal.classList.toggle('has-mission-dossier', !!cfg.threat);
       if (threatOv) {
         if (cfg.threat) {
           threatOv.classList.toggle('is-debut', !!cfg.threat.isDebut);
@@ -52,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v33';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v34';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';
@@ -61,74 +68,23 @@
         }
       }
 
-      if (closeBtn) closeBtn.classList.toggle('hidden', !cfg.onCancel);
-      this._stopComicVfxLoop();
-      this.setComicPage(0);
-      modal.classList.remove('hidden');
-    },
-
-    setComicPage(idx) {
-      const pages = this._comicPages || [];
-      if (!pages.length) return;
-      const clamped = Math.max(0, Math.min(pages.length - 1, idx | 0));
-      this._comicPageIdx = clamped;
-      const p = pages[clamped];
-      const cfg = this._comicCfg || {};
-      const lang = global.I18n.getLang();
-
-      const img1 = document.getElementById('comic-panel-img-1');
-      const cap1 = document.getElementById('comic-panel-cap-1');
-      const pillsWrap = document.getElementById('comic-page-pills');
-      const p1Btn = document.getElementById('btn-comic-p1');
-      const p2Btn = document.getElementById('btn-comic-p2');
-      const skipBtn = document.getElementById('btn-comic-skip');
-      const backBtn = document.getElementById('btn-comic-back-brief');
-      const nextBtn = document.getElementById('btn-comic-continue');
-
-      if (img1 && p.img) {
-        img1.classList.remove('kb-active');
-        img1.src = p.img + (p.img.indexOf('?') >= 0 ? '' : '?v=v33');
-        void img1.offsetWidth;
-        img1.classList.add('kb-active');
-      }
-      if (cap1) cap1.textContent = p.cap || '';
-
-      const multi = pages.length > 1;
-      if (pillsWrap) pillsWrap.classList.toggle('hidden', !multi);
-      if (p1Btn) {
-        p1Btn.textContent = lang === 'ru' ? 'КАДР 1/2' : 'PANEL 1/2';
-        p1Btn.classList.toggle('active', clamped === 0);
-      }
-      if (p2Btn) {
-        p2Btn.textContent = lang === 'ru' ? 'КАДР 2/2' : 'PANEL 2/2';
-        p2Btn.classList.toggle('active', clamped === 1);
-      }
-      if (skipBtn) {
-        skipBtn.textContent = lang === 'ru' ? 'ПРОПУСТИТЬ ⏭' : 'SKIP ⏭';
-        skipBtn.classList.toggle('hidden', !(multi && clamped < pages.length - 1));
-      }
+      this._comicContinueCb = onContinue || null;
+      this._comicCancelCb = cfg.onCancel || null;
 
       if (backBtn) {
-        if (multi && clamped > 0) {
-          backBtn.textContent = lang === 'ru' ? '← КАДР 1' : '← PANEL 1';
-          backBtn.classList.remove('hidden');
-        } else if (cfg.onCancel) {
-          backBtn.textContent = cfg.cancelText || (lang === 'ru' ? '← К БРИФИНГУ' : '← BRIEFING');
+        if (cfg.onCancel) {
+          backBtn.textContent = cfg.cancelText || (lang === 'ru' ? '← НАЗАД' : '← BACK');
           backBtn.classList.remove('hidden');
         } else {
           backBtn.classList.add('hidden');
         }
       }
-
       if (nextBtn) {
-        if (multi && clamped < pages.length - 1) {
-          nextBtn.textContent = lang === 'ru'
-            ? ('ДАЛЕЕ (' + (clamped + 1) + '/' + pages.length + ') →')
-            : ('NEXT (' + (clamped + 1) + '/' + pages.length + ') →');
-        } else {
-          nextBtn.textContent = cfg.btnText || (lang === 'ru' ? 'ПРОДОЛЖИТЬ →' : 'CONTINUE →');
-        }
+        nextBtn.textContent = cfg.btnText || (lang === 'ru' ? 'ПРОДОЛЖИТЬ →' : 'CONTINUE →');
       }
+
+      this._stopComicVfxLoop();
+      modal.classList.remove('hidden');
     },
 
     finishComicCutscene() {
@@ -141,11 +97,6 @@
     },
 
     advanceComicPage() {
-      const pages = this._comicPages || [];
-      if (this._comicPageIdx < pages.length - 1) {
-        this.setComicPage(this._comicPageIdx + 1);
-        return;
-      }
       this.finishComicCutscene();
     },
 
@@ -160,6 +111,9 @@
       const locName = stgTitles[lang] || stgTitles.ru;
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
       const rawStory = (m.story && (m.story[lang] || m.story.ru)) || '';
+      const lines = rawStory.split('\n');
+      const narrativePart = lines[0] || rawStory;
+      const objectivePart = lines.slice(1).join(' ') || ('📍 ' + locName);
 
       const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
       const tInfo = m.threatId ? dossiers[m.threatId] : null;
@@ -173,15 +127,20 @@
         desc: tInfo.role[lang] || tInfo.role.ru
       } : null;
 
+      const rewardLine = (lang === 'ru' ? 'НАГРАДА: $' : 'REWARD: $') + (m.reward || 0) + '  •  💎 ' + (m.gems || 1);
+
       this.openComicCutscene({
-        singlePanel: true,
         tag: (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? (' • ЭТАП ' + m.stepTag) : '') + ' • 📍 ' + locName,
         title: storyHeading,
+        pageLbl1: (lang === 'ru' ? 'СЮЖЕТ • ЭТАП ' : 'STORY • STAGE ') + (m.stepTag || '1/1'),
+        pageLbl2: (lang === 'ru' ? 'ДОСЬЕ И ЦЕЛЬ • ' : 'DOSSIER • ') + locName,
         img1: m.comicImg || biome.preview || './assets/bg_zd_street.jpg',
-        cap1: rawStory,
+        cap1: narrativePart,
+        img2: biome.preview || './assets/bg_zd_street.jpg',
+        cap2: objectivePart + '\n' + rewardLine,
         threat: threatCfg,
         btnText: lang === 'ru' ? 'В БОЙ! →' : 'START BATTLE! →',
-        cancelText: lang === 'ru' ? '⚙ ЭКИПИРОВКА И БРИФИНГ' : '⚙ BRIEFING & GEAR',
+        cancelText: lang === 'ru' ? '← К БРИФИНГУ' : '← BRIEFING',
         onCancel: onBackToBriefing || null
       }, onFight);
     },
@@ -233,58 +192,64 @@
     // Complete 20-Panel Graphic Novel Chronicle — distinct, non-repeating comic art across Days 1..30!
     _getDayStorySpec(dayNum, lang) {
       const P = {
-        dawn:     './assets/comics/panel_riverbank_dawn.jpg',
-        lab:      './assets/comics/panel_lab_outbreak.jpg',
-        prison:   './assets/comics/panel_prison_breach.jpg',
-        train:    './assets/comics/panel_subway_train.jpg',
-        bio:      './assets/comics/panel_bio_retrieval.jpg',
-        convoy:   './assets/comics/panel_convoy.jpg',
-        vault:    './assets/comics/panel_boss_vault.jpg',
-        bridge1:  './assets/comics/panel_prologue_1.jpg',
-        bridge2:  './assets/comics/panel_prologue_2.jpg',
-        finale:   './assets/comics/panel_victory_finale.jpg',
-        foundry:  './assets/comics/panel_foundry_forge.jpg',
-        crypt:    './assets/comics/panel_cemetery_crypt.jpg',
-        hospital: './assets/comics/panel_hospital_blackout.jpg',
-        sniper:   './assets/comics/panel_sniper_rooftop.jpg',
-        docks:    './assets/comics/panel_port_docks.jpg',
-        hive:     './assets/comics/panel_matriarch_hive.jpg',
-        warden:   './assets/comics/panel_warden_depot.jpg',
-        butcher:  './assets/comics/panel_butcher_slaughter.jpg',
-        general:  './assets/comics/panel_general_ambush.jpg',
-        reactor:  './assets/comics/panel_reactor_core.jpg'
+        dawn:       './assets/comics/panel_riverbank_dawn.jpg',
+        day1:       './assets/comics/panel_day1_street.jpg',
+        lab:        './assets/comics/panel_lab_outbreak.jpg',
+        plague_doc: './assets/comics/panel_plague_doc.jpg',
+        prison:     './assets/comics/panel_prison_breach.jpg',
+        train:      './assets/comics/panel_subway_train.jpg',
+        bio:        './assets/comics/panel_bio_retrieval.jpg',
+        convoy:     './assets/comics/panel_convoy.jpg',
+        vault:      './assets/comics/panel_boss_vault.jpg',
+        bridge1:    './assets/comics/panel_prologue_1.jpg',
+        bridge2:    './assets/comics/panel_prologue_2.jpg',
+        finale:     './assets/comics/panel_victory_finale.jpg',
+        foundry:    './assets/comics/panel_foundry_forge.jpg',
+        crypt:      './assets/comics/panel_cemetery_crypt.jpg',
+        hospital:   './assets/comics/panel_hospital_blackout.jpg',
+        sniper:     './assets/comics/panel_sniper_rooftop.jpg',
+        docks:      './assets/comics/panel_port_docks.jpg',
+        exec:       './assets/comics/panel_executioner_docks.jpg',
+        fire_chief: './assets/comics/panel_fire_chief.jpg',
+        commando:   './assets/comics/panel_commando_mortar.jpg',
+        tank:       './assets/comics/panel_tank_smash.jpg',
+        hive:       './assets/comics/panel_matriarch_hive.jpg',
+        warden:     './assets/comics/panel_warden_depot.jpg',
+        butcher:    './assets/comics/panel_butcher_slaughter.jpg',
+        general:    './assets/comics/panel_general_ambush.jpg',
+        reactor:    './assets/comics/panel_reactor_core.jpg'
       };
       const RU = {
-        1:  ['ДЕНЬ 1 • ПЕРВЫЙ СИГНАЛ', P.dawn, 'Выбравшись из ледяной реки у руин моста, Алекс пробился к полицейскому ретранслятору Старого города.', P.lab, 'В эфире прорвался женский голос: биолог Виктория заблокирована в комплексе «Геном-Z» с образцами антидота!'],
+        1:  ['ДЕНЬ 1 • ПЕРВЫЙ СИГНАЛ', P.day1, 'Выбравшись на берег Старого города, Алекс расчистил улицу и прорвался к полицейскому ретранслятору.', P.lab, 'В эфире прорвался женский голос: биолог Виктория заблокирована в комплексе «Геном-Z» с образцами антидота!'],
         2:  ['ДЕНЬ 2 • СЛЕД МУТАГЕНА', P.crypt, 'На старом кладбище сожжены первые пульсирующие коконы, а контейнеры с реагентами по одному эвакуированы в штаб.', P.bio, 'Собранные реагенты указывают на тюремный сектор — оттуда уже доносится тяжёлый грохот Командира ОМОН Z!'],
         3:  ['ДЕНЬ 3 • ПРОРЫВ ТЮРЬМЫ', P.convoy, 'Бронефургон прорвался через горящий квартал, доставив боеприпасы к тюремному блоку.', P.prison, 'Командир ОМОН Z пал! Среди его жетонов найден код допуска к секретному бункеру майора Виктора.'],
-        4:  ['ДЕНЬ 4 • СПАСЕНИЕ ВИКТОРИИ', P.hospital, 'Во время ночного затмения отряд с наствольными фонарями зачистил крыло карантина от Сирен-крикуний.', P.sniper, 'Виктория спасена! С крыши она указывает путь к скотобойне, где держит оборону майор Виктор.'],
-        5:  ['ДЕНЬ 5 • КРОВАВАЯ СКОТОБОЙНЯ', P.butcher, 'В ледяном тумане хладокомбината повержен железномасочный Мясник с гигантским тесаком!', P.warden, 'К отряду присоединяется ветеран спецназа майор Виктор — вместе мы вскрываем оружейный архив «Z-0».'],
-        6:  ['ДЕНЬ 6 • ОГНЕННЫЙ КОРИДОР', P.docks, 'У речного терминала улицы кишат заражёнными пожарными, чумными гончими и ползунами.', P.train, 'Сцепка бронированных вагонов метро на полном ходу пробивает путь к южной границе Старого города.'],
-        7:  ['ДЕНЬ 7 • ПЕПЕЛ СТАРОГО ГОРОДА', P.bio, 'Огненный Бригадир пытался сжечь хранилище сыворотки, но шквальный огонь остановил гиганта.', P.lab, 'Виктория синтезировала первый стабилизатор: теперь группа готова спуститься к гнезду Матриарха.'],
-        8:  ['ДЕНЬ 8 • ПЕРЕД ШТУРМОМ УЛЬЯ', P.crypt, 'Все подступы к промзоне очищены от ночных стай чумных гончих и элитных мутантов.', P.sniper, 'Дозор с высотки докладывает: подземный вестибюль перед заводом превращён в гнездо Матриарха!'],
+        4:  ['ДЕНЬ 4 • СПАСЕНИЕ ВИКТОРИИ', P.hospital, 'Во время ночного затмения отряд с наствольными фонарями зачистил крыло карантина от Сирен-крикуний.', P.plague_doc, 'Чумные Хирурги повержены, Виктория спасена и указывает путь к скотобойне майора Виктора!'],
+        5:  ['ДЕНЬ 5 • КРОВАВАЯ СКОТОБОЙНЯ', P.butcher, 'В ледяном тумане хладокомбината повержен железномасочный Мясник с гигантским тесаком!', P.exec, 'К отряду присоединяется ветеран спецназа майор Виктор — вместе мы вскрываем оружейный архив «Z-0».'],
+        6:  ['ДЕНЬ 6 • ОГНЕННЫЙ КОРИДОР', P.exec, 'У речного терминала отбита засада Палачей с бензопилами и чумных гончих.', P.train, 'Длинный состав метро из 6 вагонов на полном ходу пробивает путь к южной границе Старого города.'],
+        7:  ['ДЕНЬ 7 • ПЕПЕЛ СТАРОГО ГОРОДА', P.fire_chief, 'Огненный Бригадир пытался сжечь хранилище сыворотки, но шквальный огонь остановил гиганта.', P.lab, 'Виктория синтезировала первый стабилизатор: теперь группа готова спуститься к гнезду Матриарха.'],
+        8:  ['ДЕНЬ 8 • ПЕРЕД ШТУРМОМ УЛЬЯ', P.commando, 'Все подступы к промзоне очищены от миномётных заслонов Z-Спецназа и элитных мутантов.', P.sniper, 'Дозор с высотки докладывает: подземный вестибюль перед заводом превращён в гнездо Матриарха!'],
         9:  ['ДЕНЬ 9 • РАЙОН II ОТКРЫТ!', P.hive, 'Кислотная Матриарх уничтожена среди разорванных био-коконов! Ворота Промзоны и веток метро распахнуты.', P.bridge1, 'Позади остался разрушенный мост Часа Нуль — впереди гудят литейные цеха корпорации.'],
         10: ['ДЕНЬ 10 • ЖАР ЛИТЕЙНОГО ЦЕХА', P.foundry, 'Над чанами кипящей стали найдены журналы испытаний: у Бегемота Z-0 есть центральное био-ядро в груди.', P.warden, 'Дальнейший путь по рельсовому депо перекрыл бронированный отряд спецназа с титановыми щитами.'],
         11: ['ДЕНЬ 11 • ОХОТА ВО ТЬМЕ', P.hospital, 'В обесточенных технических коридорах лучи фонарей выхватывают прыгунов и крикуний, ускоряющих стаю.', P.lab, 'Виктория расшифровала схему энергосети: главный реактор питает гнездо под Военным портом.'],
-        12: ['ДЕНЬ 12 • ЩИТ КАРАТЕЛЯ', P.prison, 'Бронированный Каратель спецназа держал оборону укреплённого блока, но его щит разлетелся в щепки!', P.convoy, 'Захваченный армейский тягач открывает прямую магистраль через индустриальный сектор.'],
-        13: ['ДЕНЬ 13 • РЕЛЬСЫ В АД', P.train, 'Крыши сцепленных вагонов метро содрогаются от прыжков гончих и искр под колёсными тележками.', P.foundry, 'По одному вынесены три герметичных контейнера с плазменными ячейками из глубины цеха.'],
-        14: ['ДЕНЬ 14 • ГНЕЗДО ПОД ЗАВОДОМ', P.hive, 'В нижних туннелях химкомбината взорваны гигантские споровые коконы, питавшие округу мутагеном.', P.crypt, 'По рации перехвачен приказ: заражённый Генерал Z ведёт колонну гвардии через старый погост к эстакаде!'],
+        12: ['ДЕНЬ 12 • ЩИТ КАРАТЕЛЯ', P.warden, 'Бронированный Каратель спецназа держал оборону укреплённого блока, но его щит разлетелся в щепки!', P.convoy, 'Захваченный армейский тягач открывает прямую магистраль через индустриальный сектор.'],
+        13: ['ДЕНЬ 13 • РЕЛЬСЫ В АД', P.train, 'Крыши шести сцепленных вагонов метро содрогаются от прыжков гончих и искр под колёсными тележками.', P.foundry, 'По одному вынесены три герметичных контейнера с плазменными ячейками из глубины цеха.'],
+        14: ['ДЕНЬ 14 • ГНЕЗДО ПОД ЗАВОДОМ', P.tank, 'В нижних туннелях химкомбината сокрушены Громилы-Танки и взорваны гигантские споровые коконы.', P.commando, 'По рации перехвачен приказ: заражённый Генерал Z ведёт колонну гвардии к эстакаде!'],
         15: ['ДЕНЬ 15 • ЗАСАДА ГЕНЕРАЛА Z', P.general, 'Под проливным дождём и светом алых фальшфейеров отряд принял бой с колонной Генерала Z!', P.sniper, 'Половина пути позади: раненый командир мутантов отступил к морскому побережью Военного порта.'],
         16: ['ДЕНЬ 16 • КОНВОЙ СКВОЗЬ ПЛАМЯ', P.convoy, 'Бронефургон с выжившими протаранил заслоны на горящей эстакаде под прикрытием пулемётного огня.', P.foundry, 'Виктор вскрыл армейский склад крупнокалиберного вооружения в северном цеху.'],
-        17: ['ДЕНЬ 17 • ЛЕДЯНОЙ РУБЕЖ', P.hospital, 'В обесточенных терминалах крио-смеси помогли остановить лавину стремительных бегунов.', P.warden, 'Передовой штурмовой отряд пробивает последнюю баррикаду на границе закрытого Военного порта.'],
+        17: ['ДЕНЬ 17 • ЛЕДЯНОЙ РУБЕЖ', P.hospital, 'В обесточенных терминалах крио-смеси помогли остановить лавину стремительных бегунов.', P.exec, 'Передовой штурмовой отряд пробивает последнюю баррикаду на границе закрытого Военного порта.'],
         18: ['ДЕНЬ 18 • ПАДЕНИЕ ПРОМЗОНЫ', P.butcher, 'Свирепый Мясник-Альфа пал у заводских ворот! Весь Второй район очищен от вожаков орды.', P.bridge2, 'За колючей проволокой ждёт расплата за поражение Часа Нуль — штормовой Военный порт!'],
-        19: ['ДЕНЬ 19 • ШТУРМ ВОЕННОГО ПОРТА', P.docks, 'Портовые причалы встретили отряд штормовым ливнем, светом кранов и стаями чумных гончих.', P.vault, 'Именно здесь, под куполом карантина, скрывается «Объект Z-0: Бегемот», сокрушивший нас в Час Нуль!'],
-        20: ['ДЕНЬ 20 • ЧЁРНЫЕ ЯЩИКИ ДОКОВ', P.bio, 'С затопленного пирса по одному вынесены секретные кейсы с кодами орбитального наведения.', P.sniper, 'Авиация союзников выходит на связь: ещё немного — и мы вскроем внешний периметр купола.'],
-        21: ['ДЕНЬ 21 • СТРАЖ ПРИЧАЛА', P.warden, 'Тяжёлый штурмовой Джаггернаут порта рухнул на мокрый бетон под шквалом бронебойного свинца.', P.train, 'По портовой ветке метро переброшены заряды для подрыва внешних гермоворот.'],
-        22: ['ДЕНЬ 22 • ТЬМА ПОД КУПОЛОМ', P.hospital, 'В подземном госпитале бункера погас свет — бой при свете наствольных фонарях шёл за каждый метр.', P.lab, 'Виктория завершила калибровку бронебойных сердечников: теперь панцирь Z-0 уязвим!'],
+        19: ['ДЕНЬ 19 • ШТУРМ ВОЕННОГО ПОРТА', P.docks, 'Портовые причалы встретили отряд штормовым ливнем, светом кранов и стаями чумных гончих.', P.reactor, 'Именно здесь, под куполом карантина, скрывается «Объект Z-0: Бегемот», сокрушивший нас в Час Нуль!'],
+        20: ['ДЕНЬ 20 • ЧЁРНЫЕ ЯЩИКИ ДОКОВ', P.bio, 'С затопленного пирса по одному вынесены секретные кейсы с кодами орбитального наведения.', P.plague_doc, 'Авиация союзников выходит на связь: ещё немного — и мы вскроем внешний периметр купола.'],
+        21: ['ДЕНЬ 21 • СТРАЖ ПРИЧАЛА', P.prison, 'Тяжёлый штурмовой Джаггернаут порта рухнул на мокрый бетон под шквалом бронебойного свинца.', P.train, 'По портовой ветке метро переброшены заряды для подрыва внешних гермоворот.'],
+        22: ['ДЕНЬ 22 • ТЬМА ПОД КУПОЛОМ', P.hospital, 'В подземном госпитале бункера погас свет — бой при свете наствольных фонарей шёл за каждый метр.', P.lab, 'Виктория завершила калибровку бронебойных сердечников: теперь панцирь Z-0 уязвим!'],
         23: ['ДЕНЬ 23 • ПРОРЫВ ПЕРИМЕТРА', P.convoy, 'Бронефургон на полном ходу протаранил стальные заграждения карантинного сектора порта!', P.docks, 'Сирены пирса ревут: за пробитым шлюзом берегового бункера пробуждается клон серии Z-0!'],
         24: ['ДЕНЬ 24 • КЛОН БЕГЕМОТА ПОВЕРЖЕН!', P.bridge2, 'То, что казалось невозможным на мосту, свершилось: залп пробил ядро младшего клона Бегемота!', P.reactor, 'Но датчики зашкаливают — в центральном зале реактора ревёт сам Пациент Ноль!'],
         25: ['ДЕНЬ 25 • ОГНЕННЫЙ АРСЕНАЛ', P.foundry, 'В подземной кузнице захвачены тяжёлые энергоячейки для рельсотронов и плазменных пушек.', P.bio, 'Последние контейнеры с нейтрализатором по одному доставлены в штаб — всё готово к спуску.'],
-        26: ['ДЕНЬ 26 • КОЛЬЦО СЖИМАЕТСЯ', P.hive, 'Уничтожены главные био-коконы вентиляционных шахт — приток свежих мутантов иссякает.', P.sniper, 'Разведка засекла колонну: Генерал Z стянул остатки гвардии к центральному подъёмнику купола!'],
+        26: ['ДЕНЬ 26 • КОЛЬЦО СЖИМАЕТСЯ', P.hive, 'Уничтожены главные био-коконы вентиляционных шахт — приток свежих мутантов иссякает.', P.commando, 'Разведка засекла колонну: Генерал Z стянул остатки гвардии к центральному подъёмнику купола!'],
         27: ['ДЕНЬ 27 • КОНЕЦ ГЕНЕРАЛА Z', P.general, 'Генерал Z окончательно разгромлен у входа в бронированную шахту Био-Купола!', P.warden, 'Элитная стража повержена — путь к внутренним шлюзам главного реактора открыт.'],
         28: ['ДЕНЬ 28 • ШЛЮЗЫ РЕАКТОРА', P.train, 'Подземный состав пробил внутреннее кольцо лаборатории Z-0 под вой аварийных сирен.', P.reactor, 'Впереди полыхают красные колбы главного реактора — отступать больше некуда!'],
-        29: ['ДЕНЬ 29 • КАНУН РЕШАЮЩЕЙ БИТВЫ', P.bridge1, 'Память возвращает к пылающему мосту Часа Нуль. Стволы проверены, ленты заряжены до отказа.', P.lab, 'Виктория запускает финальный протокол очистки био-ядра. Время вернуть долг Бегемоту Z-0!'],
-        30: ['ДЕНЬ 30 • ПОБЕДА! ГОРОД СПАСЁН!', P.vault, 'Пациент Ноль «Бегемот Z-0» рухнул в дымящиеся руины реактора! Вирусное ядро уничтожено навсегда.', P.finale, 'На рассвете над спасённым городом поднимается солнце. Алекс, Виктория и Виктор выстояли все 30 дней!']
+        29: ['ДЕНЬ 29 • КАНУН РЕШАЮЩЕЙ БИТВЫ', P.bridge1, 'Память возвращает к пылающему мосту Часа Нуль. Стволы проверены, ленты заряжены до отказа.', P.exec, 'Виктория запускает финальный протокол очистки био-ядра. Время вернуть долг Бегемоту Z-0!'],
+        30: ['ДЕНЬ 30 • ПОБЕДА! ГОРОД СПАСЁН!', P.bridge2, 'Пациент Ноль «Бегемот Z-0» рухнул в дымящиеся руины реактора! Вирусное ядро уничтожено навсегда.', P.finale, 'На рассвете над спасённым городом поднимается солнце. Алекс, Виктория и Виктор выстояли все 30 дней!']
       };
       const EN = {
         1:  ['DAY 1 • FIRST SIGNAL', P.dawn, 'Crawling onto the rain-soaked Old Town riverbank, Alex fought through the undead to a police relay.', P.lab, 'A survivor broadcast broke through: biologist Victoria is trapped inside Bio-Lab Z with vaccine data!'],
@@ -658,26 +623,33 @@
         const vicPort = document.getElementById('vic-hero-portrait');
         if (vicPort && surv) vicPort.src = surv.imgPath || surv.portraitPath;
 
-        const remPins = global.SaveManager.getRemainingDayMissions(res.day).length;
+        const stageSt = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(res.day) : null;
+        const nextStage = (!res.dayAdvanced && !res.allCleared && stageSt) ? stageSt.activeMission : null;
         if (res.dayAdvanced || res.allCleared) {
           this._pendingStoryDay = res.day;
         }
         const titleEl = document.getElementById('victory-title');
         if (titleEl) {
           if (res.dayAdvanced || res.allCleared) {
-            titleEl.textContent = (lang === 'ru' ? ('ДЕНЬ ' + res.day + ' ПОЛНОСТЬЮ ЗАЧИЩЕН!') : ('DAY ' + res.day + ' COMPLETE!'));
-          } else {
+            titleEl.textContent = (lang === 'ru' ? ('ДЕНЬ ' + res.day + ' ПОЛНОСТЬЮ ПРОЙДЕН!') : ('DAY ' + res.day + ' COMPLETE!'));
+          } else if (stageSt) {
             titleEl.textContent = (lang === 'ru'
-              ? ('ДЕНЬ ' + res.day + ' • ОСТАЛОСЬ ТОЧЕК: ' + remPins)
-              : ('DAY ' + res.day + ' • TASKS LEFT: ' + remPins));
+              ? ('ДЕНЬ ' + res.day + ' • ЭТАП ' + stageSt.clearedCount + ' ИЗ ' + stageSt.total + ' ПРОЙДЕН!')
+              : ('DAY ' + res.day + ' • STAGE ' + stageSt.clearedCount + '/' + stageSt.total + ' CLEARED!'));
           }
         }
         const nextLbl = document.getElementById('btn-vic-next-lbl');
         if (nextLbl) {
-          if (res.dayAdvanced) {
-            nextLbl.textContent = lang === 'ru' ? ('ПЕРЕЙТИ К ДНЮ ' + res.unlockedDay + ' →') : ('ADVANCE TO DAY ' + res.unlockedDay + ' →');
+          if (nextStage) {
+            nextLbl.textContent = lang === 'ru'
+              ? ('ДАЛЕЕ: ЭТАП ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →')
+              : ('NEXT: STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →');
+          } else if (res.dayAdvanced) {
+            nextLbl.textContent = lang === 'ru'
+              ? ('ДАЛЕЕ: К ДНЮ ' + res.unlockedDay + ' →')
+              : ('NEXT: DAY ' + res.unlockedDay + ' →');
           } else {
-            nextLbl.textContent = lang === 'ru' ? ('НА КАРТУ (ОСТАЛОСЬ: ' + remPins + ') →') : ('BACK TO MAP (' + remPins + ' LEFT) →');
+            nextLbl.textContent = lang === 'ru' ? 'ДАЛЕЕ →' : 'CONTINUE →';
           }
         }
 

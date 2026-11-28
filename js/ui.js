@@ -181,50 +181,23 @@
       }, 'tap');
       this._fastTap('btn-hud-pause', () => this.openPause(), 'tap');
 
-      // Main Menu + Taste-of-Power Prologue + Full-Screen Comic Strip Cutscenes!
+      // Main Menu + Taste-of-Power Prologue + Open Hardcover Comic Book Spread!
       click('btn-comic-continue', () => {
-        if (this.advanceComicPage) this.advanceComicPage();
+        if (this.finishComicCutscene) this.finishComicCutscene();
       }, 'accept');
 
-      click('btn-comic-skip', () => {
-        if (this.finishComicCutscene) this.finishComicCutscene();
-      }, 'tap');
-
-      click('btn-comic-p1', () => {
-        if (this.setComicPage) this.setComicPage(0);
-      }, 'tap');
-      click('btn-comic-p2', () => {
-        if (this.setComicPage) this.setComicPage(1);
-      }, 'tap');
-
-      const comicFrame = document.getElementById('comic-frame-1');
-      if (comicFrame) {
-        comicFrame.addEventListener('click', () => {
-          const pages = this._comicPages || [];
-          if (pages.length > 1 && this._comicPageIdx < pages.length - 1) {
-            this._playUi('tap');
-            this.setComicPage(this._comicPageIdx + 1);
-          }
-        });
-      }
-
-      const closeComicToCancel = () => {
+      const closeComicBook = () => {
         const modal = document.getElementById('modal-comic');
         if (modal) modal.classList.add('hidden');
-        this._comicContinueCb = null;
         const cancelCb = this._comicCancelCb;
+        const contCb = this._comicContinueCb;
         this._comicCancelCb = null;
+        this._comicContinueCb = null;
         if (cancelCb) cancelCb();
+        else if (contCb) contCb();
       };
-      click('btn-comic-close', closeComicToCancel, 'close');
-      click('btn-comic-back-brief', () => {
-        const pages = this._comicPages || [];
-        if (pages.length > 1 && this._comicPageIdx > 0) {
-          this.setComicPage(this._comicPageIdx - 1);
-          return;
-        }
-        closeComicToCancel();
-      }, 'close');
+      click('btn-comic-close', closeComicBook, 'close');
+      click('btn-comic-back-brief', closeComicBook, 'close');
 
       click('btn-play-prologue', () => {
         this.startPrologueSequence();
@@ -256,6 +229,13 @@
       }, 'close');
 
       // Daily Tasks Modal (Map Golden Star Medal!)
+      click('wmap-tasks-hint', () => {
+        const dayNum = global.SaveManager.state.unlockedDay || 1;
+        const stg = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(dayNum) : null;
+        if (stg && stg.activeMission) {
+          this.openMissionBriefing(stg.activeMission);
+        }
+      }, 'tap');
       click('btn-daily-tasks', () => this.openDailyTasksModal(), 'tap');
       click('btn-close-daily-tasks', () => document.getElementById('modal-daily-tasks').classList.add('hidden'), 'close');
       const dtModal = document.getElementById('modal-daily-tasks');
@@ -311,18 +291,6 @@
         } else if (m.mode === 'endless') {
           this.launchMission({ mode: 'endless' });
         } else {
-          const s = global.SaveManager.state;
-          if (!s.seenComics) s.seenComics = {};
-          if (!s.seenComics['pre_' + m.missionId] && this.openMissionFullComic) {
-            s.seenComics['pre_' + m.missionId] = true;
-            global.SaveManager.save();
-            this.openMissionFullComic(m, () => {
-              this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
-            }, () => {
-              document.getElementById('modal-briefing').classList.remove('hidden');
-            });
-            return;
-          }
           this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
         }
       }, 'accept');
@@ -603,7 +571,31 @@
           }
         });
       };
-      click('btn-vic-next', returnToMapAfterVictory);
+
+      const advanceDirectToNextStage = () => {
+        const res = this.lastResult;
+        this.hideAllModals();
+        this.selectedDayIndex = Math.max(0, (global.SaveManager.state.unlockedDay || 1) - 1);
+        this.selectedMissionSlot = 0;
+        global.GameEngine.stopMission();
+        global.YandexSDK.showFullscreenAd(() => {
+          this.showScreen('journal');
+          const curDay = (res && !res.dayAdvanced && !res.allCleared && res.day)
+            ? res.day
+            : (global.SaveManager.state.unlockedDay || 1);
+          const openNextStageBriefing = () => {
+            const stg = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(curDay) : null;
+            if (stg && stg.activeMission) {
+              this.openMissionBriefing(stg.activeMission);
+            }
+          };
+          if (!this._maybeShowCompletedDayComic(openNextStageBriefing)) {
+            openNextStageBriefing();
+          }
+        });
+      };
+
+      click('btn-vic-next', advanceDirectToNextStage);
       click('btn-vic-journal', returnToMapAfterVictory);
       click('btn-vic-armory', () => {
         this.hideAllModals();

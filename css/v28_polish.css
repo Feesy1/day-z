@@ -37,13 +37,14 @@
 }
 .zd-brief-preview {
   position: relative;
-  border: 3px solid #05070c !important;
-  outline: 1.5px solid rgba(251, 191, 36, 0.45);
-  border-radius: 11px !important;
+  border: 3.5px solid #05070c !important;
+  outline: 2.5px solid #f4ead5;
+  border-radius: 10px !important;
   overflow: hidden;
-  max-height: 162px;
+  max-height: 214px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.78), inset 0 0 28px rgba(0, 0, 0, 0.72) !important;
+  background: #090d16;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.84) !important;
   transition: transform 0.12s ease, outline-color 0.12s ease;
 }
 .zd-brief-preview:hover {
@@ -55,29 +56,28 @@
   top: 8px;
   right: 8px;
   z-index: 3;
-  background: linear-gradient(180deg, rgba(185, 28, 28, 0.95) 0%, rgba(127, 29, 29, 0.95) 100%);
-  border: 2px solid #05070c;
-  outline: 1.4px solid rgba(254, 240, 138, 0.85);
-  color: #fef9c3;
-  font-size: 11px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 2.2px solid #05070c;
+  color: #111827;
+  font-size: 11.5px;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   padding: 4px 10px;
   border-radius: 7px;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88);
   transition: transform 0.1s ease, filter 0.1s ease;
 }
 .zd-brief-expand-btn:hover {
-  filter: brightness(1.16);
-  transform: scale(1.05);
+  filter: brightness(1.08);
+  transform: scale(1.04);
 }
 .zd-brief-preview img {
   display: block;
   width: 100%;
-  height: 158px !important;
+  height: 196px !important;
   object-fit: cover !important;
-  object-position: center 38%;
+  object-position: center 34%;
 }
 .zd-brief-preview::after {
   content: '';
@@ -262,7 +262,7 @@
   margin-top: 4px;
 }
 
-/* 3. True Full-Screen (100vw x 100dvh) Edge-to-Edge Graphic Novel Comic Screen! */
+/* 3. Open Hardcover Graphic-Novel Comic Book Spread («Книжка-комикс День Z» — Sharp Native Res, Zero Blurry Stretch!) */
 .zd-brief-foot-row {
   display: flex !important;
   align-items: center !important;
@@ -281,45 +281,140 @@
 #modal-comic.comic-cutscene-backdrop {
   position: fixed !important;
   inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  background: #05070c !important;
+  padding: 12px 16px !important;
+  background: rgba(5, 8, 15, 0.86) !important;
+  backdrop-filter: blur(5px);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   z-index: 120 !important;
-  overflow: hidden !important;
+  overflow-y: auto !important;
 }
-#modal-comic .comic-strip-card {
+#modal-comic.comic-cutscene-backdrop.hidden {
+  display: none !important;
+}
+
+#modal-comic .comic-book-shell {
   position: relative !important;
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  outline: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: #05070c !important;
+  width: min(1100px, 96vw) !important;
+  max-width: 1100px !important;
+  height: auto !important;
+  max-height: 94dvh !important;
+  margin: auto !important;
+  padding: 14px 18px 14px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(180deg, #2b1d19 0%, #17100e 100%) !important;
+  border: 4px solid #05070c !important;
+  outline: 2px solid rgba(217, 119, 6, 0.65) !important;
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.94),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    0 5px 0 #090606 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
   overflow: hidden !important;
 }
-#modal-comic .comic-panel-frame {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
+
+.comic-book-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 0 4px;
+}
+.comic-book-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#modal-comic .comic-strip-tag {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important;
+  border: 2px solid #05070c !important;
+  color: #fef9c3 !important;
+  font-weight: 900 !important;
+  font-size: 12px !important;
+  padding: 4px 11px !important;
+  border-radius: 7px !important;
+  letter-spacing: 0.05em !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.72) !important;
+}
+#modal-comic .comic-strip-title {
   margin: 0 !important;
-  border: none !important;
-  outline: none !important;
-  border-radius: 0 !important;
-  background: #05070c !important;
+  font-size: clamp(17px, 2vw, 24px) !important;
+  font-weight: 900 !important;
+  color: #fde047 !important;
+  text-shadow: 0 2.5px 0 #05070c !important;
+  letter-spacing: 0.03em !important;
+}
+.comic-fs-close {
+  position: static !important;
+  width: 38px !important;
+  height: 38px !important;
+  flex-shrink: 0;
+}
+
+/* Two-Page Open Cream Paper Spread with Stacked Page Edges & Central Spine Crease */
+.comic-book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 16px 1fr;
+  align-items: stretch;
+  background: linear-gradient(90deg, #efe2c6 0%, #fbf4e4 46%, #dfd0b0 50%, #fbf4e4 54%, #efe2c6 100%);
+  border: 3.5px solid #07090e;
+  border-radius: 11px;
+  box-shadow:
+    -4px 0 0 #d6c5a3,
+    -7px 0 0 #090b10,
+    4px 0 0 #d6c5a3,
+    7px 0 0 #090b10,
+    0 8px 24px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  min-height: 0;
+}
+.comic-book-spine {
+  background: linear-gradient(90deg, rgba(28, 19, 12, 0.10) 0%, rgba(28, 19, 12, 0.42) 48%, rgba(10, 7, 5, 0.65) 50%, rgba(28, 19, 12, 0.36) 54%, rgba(28, 19, 12, 0.08) 100%);
+  border-left: 1px solid rgba(15, 10, 6, 0.25);
+  border-right: 1px solid rgba(255, 255, 255, 0.35);
+}
+.comic-book-page {
+  padding: 12px 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.comic-page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.comic-page-num {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #574128;
+  text-transform: uppercase;
+}
+
+#modal-comic .comic-panel-frame {
+  position: relative !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  height: auto !important;
+  border: 3.5px solid #090b10 !important;
+  outline: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+  border-radius: 6px !important;
+  background: #0b0f19 !important;
   overflow: hidden !important;
-  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(15, 12, 8, 0.25), 0 8px 16px rgba(0, 0, 0, 0.38) !important;
   animation: none !important;
   transform: none !important;
   opacity: 1 !important;
-  box-shadow: inset 0 0 0 5px #05070c, inset 0 0 0 8px rgba(248, 250, 252, 0.88) !important;
+  flex-shrink: 0;
 }
 #modal-comic .comic-panel-frame > img {
   position: absolute !important;
@@ -328,132 +423,50 @@
   width: 100% !important;
   height: 100% !important;
   max-height: none !important;
-  aspect-ratio: auto !important;
   object-fit: cover !important;
   object-position: center center !important;
-  transform-origin: center center;
-  will-change: transform;
-}
-.comic-fs-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(5, 7, 12, 0.76) 0%, rgba(5, 7, 12, 0.14) 18%, rgba(5, 7, 12, 0.04) 62%, rgba(5, 7, 12, 0.88) 100%);
-  box-shadow: inset 0 0 0 5px #05070c, inset 0 0 0 8px rgba(248, 250, 252, 0.82);
-}
-#modal-comic .comic-panel-frame > img.kb-active {
-  animation: comicKenBurnsFs 12s ease-out forwards;
-}
-@keyframes comicKenBurnsFs {
-  0%   { transform: scale(1.005) translate3d(0, 0, 0); }
-  100% { transform: scale(1.055) translate3d(-0.8%, -0.5%, 0); }
 }
 
-#modal-comic .comic-strip-header {
-  position: absolute !important;
-  top: max(14px, env(safe-area-inset-top)) !important;
-  left: max(18px, env(safe-area-inset-left)) !important;
-  right: max(18px, env(safe-area-inset-right)) !important;
-  z-index: 6 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px !important;
-  padding: 0 !important;
-  pointer-events: none;
-}
-.comic-head-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  pointer-events: auto;
-  background: rgba(8, 12, 20, 0.86);
-  border: 2.5px solid #05070c;
-  outline: 1.8px solid rgba(250, 204, 21, 0.72);
-  border-radius: 10px;
-  padding: 6px 14px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.88);
-}
-.comic-head-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-.comic-page-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(8, 12, 20, 0.88);
-  border: 2px solid #05070c;
-  outline: 1.5px solid rgba(148, 163, 184, 0.55);
-  padding: 4px;
-  border-radius: 9px;
-}
-.comic-page-pill {
-  background: transparent;
-  border: none;
-  color: #cbd5e1;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  padding: 5px 11px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.comic-page-pill.active {
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-  color: #fffbeb;
-  text-shadow: 0 1.5px 0 #05070c;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
-}
-.comic-skip-btn {
-  height: 36px !important;
-  padding: 0 12px !important;
-  font-size: 12px !important;
-  font-weight: 900 !important;
-}
-.comic-fs-close {
+/* Classic Printed Yellow-Amber Comic Narrator Box on Cream Paper (Ultra-High Ink Readability!) */
+#modal-comic .comic-caption-box {
   position: static !important;
-  width: 40px !important;
-  height: 40px !important;
-  flex-shrink: 0;
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+  border: 2.6px solid #090b10 !important;
+  outline: none !important;
+  border-radius: 7px !important;
+  padding: 9px 13px !important;
+  font-size: clamp(12.8px, 1.25vw, 15px) !important;
+  font-weight: 800 !important;
+  line-height: 1.38 !important;
+  color: #111827 !important;
+  text-shadow: none !important;
+  box-shadow: 3px 3px 0 #090b10 !important;
+  white-space: pre-line;
+  margin-top: auto;
 }
 
-/* Full-Screen Mutant / Elite / Boss Graphic-Novel Dossier Spotlight (Top-Right) */
-.comic-threat-fs-overlay {
-  position: absolute;
-  right: max(20px, env(safe-area-inset-right));
-  top: max(72px, calc(env(safe-area-inset-top) + 58px));
-  width: min(440px, 46vw);
-  z-index: 5;
+/* Mutant / Boss Field Dossier Stamp on Right Page of Mission Comic Book */
+.comic-threat-book-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 15px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, rgba(69, 10, 10, 0.92) 0%, rgba(11, 16, 28, 0.95) 100%);
-  border: 3px solid #05070c;
-  outline: 2px solid rgba(251, 146, 60, 0.85);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.92);
-  pointer-events: none;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #271515 0%, #111827 100%);
+  border: 2.8px solid #090b10;
+  box-shadow: 3px 3px 0 #090b10;
 }
-.comic-threat-fs-overlay.is-debut {
-  background: linear-gradient(135deg, rgba(20, 83, 45, 0.93) 0%, rgba(15, 23, 42, 0.96) 100%);
-  outline-color: #a3e635;
+.comic-threat-book-card.is-debut {
+  background: linear-gradient(135deg, #143623 0%, #0f172a 100%);
 }
 .comic-threat-fs-portrait {
-  width: clamp(78px, 9.5vw, 108px);
-  height: clamp(78px, 9.5vw, 108px);
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: 9px;
   background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.30), rgba(7, 10, 18, 0.98) 74%);
-  border: 2.5px solid #05070c;
-  outline: 1.6px solid rgba(250, 204, 21, 0.68);
+  border: 2.4px solid #05070c;
+  outline: 1.5px solid rgba(250, 204, 21, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -463,7 +476,7 @@
   width: 92%;
   height: 92%;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.90));
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.90));
 }
 .comic-threat-fs-body {
   flex: 1;
@@ -471,108 +484,177 @@
   text-align: left;
 }
 .comic-threat-fs-name {
-  margin: 4px 0 3px;
+  margin: 3px 0 2px;
   font-family: var(--font-ui);
-  font-size: clamp(16px, 1.8vw, 22px);
+  font-size: clamp(14px, 1.45vw, 17.5px);
   font-weight: 900;
   color: #fde047;
-  text-shadow: 0 2.5px 0 #05070c;
+  text-shadow: 0 2px 0 #05070c;
 }
 .comic-threat-fs-desc {
   margin: 0;
-  font-size: clamp(12px, 1.15vw, 14.5px);
+  font-size: clamp(11.5px, 1.05vw, 13px);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.32;
   color: #f1f5f9;
-  text-shadow: 0 1.5px 0 #05070c;
 }
 
-#modal-comic .comic-strip-footer {
-  position: absolute !important;
-  left: max(18px, env(safe-area-inset-left)) !important;
-  right: max(18px, env(safe-area-inset-right)) !important;
-  bottom: max(16px, env(safe-area-inset-bottom)) !important;
-  z-index: 6 !important;
+/* When Mission Dossier sits on Right Page, compact the stage location strip so both fit without scroll! */
+#modal-comic.has-mission-dossier #comic-frame-2 {
+  aspect-ratio: 21 / 8 !important;
+}
+
+#modal-comic .comic-book-footer {
   display: flex !important;
-  align-items: flex-end !important;
-  justify-content: space-between !important;
-  gap: 14px !important;
-}
-#modal-comic .comic-caption-box {
-  position: static !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  background: linear-gradient(180deg, rgba(32, 24, 16, 0.95) 0%, rgba(15, 12, 9, 0.98) 100%) !important;
-  border: 2.8px solid #05070c !important;
-  outline: 2px solid #f59e0b !important;
-  border-radius: 11px !important;
-  padding: 11px 16px !important;
-  font-size: clamp(13.5px, 1.4vw, 17px) !important;
-  font-weight: 800 !important;
-  line-height: 1.38 !important;
-  color: #fef3c7 !important;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.94) !important;
-  white-space: pre-line;
-}
-.comic-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  flex-shrink: 0 !important;
+  padding: 2px 4px 0 !important;
 }
 
-@media (max-width: 760px) {
-  #modal-comic .comic-strip-footer {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 8px !important;
+@media (max-width: 780px) {
+  .comic-book-spread {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
   }
-  .comic-footer-actions {
-    justify-content: flex-end;
-  }
-  .comic-threat-fs-overlay {
-    width: auto;
-    left: 16px;
-    right: 16px;
+  .comic-book-spine {
+    height: 6px;
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid rgba(15, 10, 6, 0.28);
   }
 }
 @media (max-height: 540px) {
-  .comic-head-left {
-    padding: 4px 10px;
-    gap: 8px;
+  #modal-comic.comic-cutscene-backdrop {
+    padding: 6px 10px !important;
   }
-  #modal-comic .comic-strip-title {
-    font-size: 16px !important;
+  #modal-comic .comic-book-shell {
+    padding: 8px 12px !important;
+    gap: 6px !important;
+    width: min(820px, 97vw) !important;
+  }
+  .comic-book-page {
+    padding: 7px 10px 8px;
+    gap: 5px;
+  }
+  .comic-page-top {
+    display: none;
+  }
+  #modal-comic .comic-panel-frame {
+    aspect-ratio: 19 / 9 !important;
+  }
+  #modal-comic.has-mission-dossier #comic-frame-2 {
+    display: none !important;
   }
   #modal-comic .comic-caption-box {
-    padding: 7px 11px !important;
-    font-size: 12.2px !important;
-    line-height: 1.3 !important;
+    padding: 6px 9px !important;
+    font-size: 11.4px !important;
+    line-height: 1.26 !important;
   }
-  .comic-threat-fs-overlay {
-    padding: 7px 10px;
-    top: 58px;
-    right: 14px;
-    width: min(350px, 50vw);
-    gap: 9px;
+  .comic-threat-book-card {
+    padding: 6px 9px;
+    gap: 8px;
   }
   .comic-threat-fs-portrait {
-    width: 60px;
-    height: 60px;
+    width: 52px;
+    height: 52px;
   }
-  .comic-threat-fs-name {
-    font-size: 14px;
-    margin: 2px 0;
-  }
-  .comic-threat-fs-desc {
-    font-size: 11px;
-    line-height: 1.25;
-  }
-  .comic-footer-actions .btn {
-    height: 38px !important;
+  #modal-comic .comic-book-footer .btn {
+    height: 36px !important;
     padding: 0 14px !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
   }
+}
+
+/* Sequential Story Route SVG + Step-by-Step Active / Locked / Cleared Map Pins */
+.wmap-stage-banner {
+  position: absolute;
+  top: max(58px, calc(env(safe-area-inset-top) + 52px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: linear-gradient(180deg, rgba(24, 31, 48, 0.95) 0%, rgba(11, 15, 25, 0.97) 100%);
+  border: 2.5px solid #05070c;
+  outline: 1.8px solid rgba(250, 204, 21, 0.78);
+  border-radius: 999px;
+  padding: 6px 18px;
+  color: #fef08a;
+  font-family: var(--font-ui);
+  font-size: clamp(11.5px, 1.25vw, 14px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.88);
+  text-shadow: 0 2px 0 #05070c;
+  transition: transform 0.12s ease, outline-color 0.12s ease;
+}
+.wmap-stage-banner:hover {
+  transform: translateX(-50%) scale(1.03);
+  outline-color: #fde047;
+}
+.wmap-route-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.zd-map-pin {
+  z-index: 2;
+}
+.zd-pin-step-badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid #05070c;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.88);
+}
+.zd-map-pin.zd-pin-current .zd-pin-step-badge {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #111827;
+}
+.zd-map-pin.zd-pin-locked {
+  opacity: 0.64 !important;
+  filter: grayscale(0.75) brightness(0.78);
+  animation: none !important;
+}
+.zd-map-pin.zd-pin-locked .zd-pin-step-badge {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #05070c;
+}
+.zd-map-pin.zd-pin-cleared {
+  opacity: 0.84 !important;
+  animation: none !important;
+}
+.zd-map-pin.zd-pin-cleared .zd-pin-box {
+  width: 60px !important;
+  height: 60px !important;
+  background: radial-gradient(circle at 50% 52%, rgba(34, 197, 94, 0.36) 0%, rgba(0, 0, 0, 0) 68%) !important;
+}
+.zd-map-pin.zd-pin-cleared .zd-pin-step-badge {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  color: #f0fdf4;
+}
+.zd-map-pin.zd-pin-cleared .zd-pin-sub {
+  background: linear-gradient(180deg, #14532d 0%, #052e16 100%) !important;
+  outline-color: #4ade80 !important;
+  color: #dcfce7 !important;
 }
 
 /* 4. Die-Cut Hand-Inked Comic City Map Badges (NO alien boxy app-icon squares!) */

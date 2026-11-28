@@ -175,7 +175,8 @@
       if (this.mode === 'prologue') {
         this.worldWidth = 3800;
       } else if (this.dayConfig && this.dayConfig.type === 'subway_train') {
-        this.worldWidth = 2200;
+        // Long 6-Car Coupled Metro Express (x = 360 .. 4868 -> 4,508px of continuous armored roof deck!)
+        this.worldWidth = 5240;
       } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
         this.worldWidth = Math.max(3400, this.dayConfig.arenaWidth || 3750);
       } else if (this.mode === 'training' || this.mode === 'endless') {
@@ -232,7 +233,7 @@
 
       this.player = global.PlayerSystem.createPlayer(this);
       if (this.dayConfig && this.dayConfig.type === 'subway_train') {
-        this.player.x = 1100;
+        this.player.x = 2610;
       } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
         this.player.x = 340;
       }
@@ -344,8 +345,8 @@
             t: 1.8,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
             m: lang === 'ru'
-              ? 'Состав набрал ход! Сражайся на крышах двух сцепленных вагонов метро — не дай орде столкнуть тебя!'
-              : 'Metro train at full speed! Fight across the roofs of the coupled subway cars until we reach the station!',
+              ? 'Длинный эшелон из 6 вагонов набрал ход! Мутанты карабкаются на соседние вагоны за кадром — держи крышу состава!'
+              : 'The 6-car metro express is at full speed! Mutants are climbing onto neighbouring cars off-screen — hold the roof!',
             p: './assets/portrait_viktor.jpg?v=v30'
           });
         } else if (mType === 'boss') {

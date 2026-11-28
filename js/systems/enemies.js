@@ -313,8 +313,21 @@
 
     _pickOffscreenX(eng, forcedSide, extraPad) {
       if (eng.dayConfig && eng.dayConfig.type === 'subway_train') {
-        const s = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < 0.54 ? 1 : -1);
-        return s > 0 ? 1865 : 335;
+        // Long 6-Car Train (x = 360..4868): ALWAYS board OFF-CAMERA ('за кадром') onto neighbouring carriages, NEVER in empty air off the outer train ends!
+        const trainMinX = 485;
+        const trainMaxX = 4745;
+        const padT = Math.max(150, extraPad || (165 + Math.random() * 145));
+        const leftOff = eng.cameraX - padT;
+        const rightOff = eng.cameraX + eng.viewWidth + padT;
+        const canLeft = leftOff >= trainMinX;
+        const canRight = rightOff <= trainMaxX;
+        if (canLeft && canRight) {
+          const s = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < 0.52 ? 1 : -1);
+          return s > 0 ? Math.min(trainMaxX, rightOff) : Math.max(trainMinX, leftOff);
+        }
+        if (canRight) return Math.min(trainMaxX, rightOff);
+        if (canLeft) return Math.max(trainMinX, leftOff);
+        return (eng.player && eng.player.x > 2610) ? (trainMinX + 60) : (trainMaxX - 60);
       }
       const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval')) ? 0.70 : 0.52;
       const side = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < preferRight ? 1 : -1);
@@ -381,8 +394,6 @@
       const maxHp = Math.round(def.hp * hpScale);
       const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
       const baseSpeed = def.speed * (0.92 + Math.random() * 0.16);
-      const isTrainBoard = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
-      const boardDir = sx > 1100 ? -1 : 1;
       const cRig = def.isCrawler ? (Math.random() < 0.5 ? 'walker' : 'runner') : null;
       this.zombies.push({
         uid: Math.random().toString(36).slice(2),
@@ -403,9 +414,9 @@
         enrageMult: def.enrageMult || 1.88,
         enraged: false,
         x: sx, y: sy, depthJitter: depthJitter, rankBias: rankBias,
-        vx: isTrainBoard ? (boardDir * 230) : 0,
-        jumpZ: isTrainBoard ? 44 : 0,
-        jumpVz: isTrainBoard ? 255 : 0,
+        vx: 0,
+        jumpZ: 0,
+        jumpVz: 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
@@ -424,7 +435,7 @@
         leaps: !!def.leaps, leapCd: 2.2,
         explodes: !!def.explodes, explodeRadius: def.explodeRadius || 0,
         animTime: Math.random() * 12,
-        hitFlash: 0, flinchTimer: 0, stagger: isTrainBoard ? 0.24 : 0,
+        hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0,
         freezeTimer: 0
       });
@@ -458,9 +469,8 @@
         v = variants[(dayNum + (indexNum || 0)) % variants.length];
       }
       const earlyMult = dayNum <= 2 ? 0.64 : (dayNum === 3 ? 0.80 : 1.0);
-      const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
-      const side = isTrain ? 1 : ((eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1);
-      const sx = isTrain ? 1850 : this._pickOffscreenX(eng, side, 165);
+      const side = (eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1;
+      const sx = this._pickOffscreenX(eng, side, 185);
       const sy = eng.groundY || eng.laneBottom;
       const maxHp = Math.round(v.hp * hpScale * earlyMult);
       const maxArmor = v.armor ? Math.round(v.armor * hpScale * earlyMult) : 0;
@@ -482,7 +492,7 @@
         isMiniBoss: true,
         isHuntTarget: !!isHuntTarget,
         hasShield: false,
-        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: isTrain ? 48 : 0, jumpVz: isTrain ? 240 : 0,
+        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: 0, jumpVz: 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
