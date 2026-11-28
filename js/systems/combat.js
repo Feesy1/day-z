@@ -423,6 +423,7 @@
       z.hp -= dmg;
       z.hitFlash = z.isBoss ? 0.036 : 0.045;
       z.flinchTimer = 0.17;
+      z._hpBarTimer = 2.0;
 
       const hitX = z.x - dir * (z.width * 0.18) + (Math.random() - 0.5) * 16;
       const hitY = (source && source._hitY)
@@ -509,11 +510,12 @@
         }
       }
 
-      // ZERO numeric damage popups — show ONLY crisp comic CRIT ×2! callout!
-      if (isCrit) {
+      // Throttled comic CRIT ×2! callout (prevents pellet/rapid-fire text clouds from hiding enemy animations!)
+      if (isCrit && (!z._lastCritAt || (eng.time - z._lastCritAt) > 0.34) && vfx.texts.length < 5) {
+        z._lastCritAt = eng.time;
         const critLbl = global.I18n.t('critPopup');
         vfx.addText(
-          z.x + (Math.random() - 0.5) * 16,
+          z.x + (Math.random() - 0.5) * 14,
           z.y - z.height - 12,
           critLbl,
           '#fde047',

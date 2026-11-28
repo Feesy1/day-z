@@ -65,9 +65,6 @@
       this.updateTopBar();
       this.updateSoundButtons();
       this.syncTouchVisibility();
-      if (global.JaegerProto && global.JaegerProto.preload) {
-        global.JaegerProto.preload();
-      }
     },
 
     _playUi(kind) {
@@ -282,10 +279,7 @@
               this._playUi('buy');
               this.updateTopBar();
               this._populateRecommendCard(rec);
-              const noKeys = !!this.touchVisible;
-              this.showToast(lang === 'ru'
-                ? (noKeys ? '+1 Авиаудар!' : '+1 Авиаудар (клавиша F)!')
-                : (noKeys ? '+1 Airstrike!' : '+1 Airstrike (key F)!'));
+              this.showToast(lang === 'ru' ? '+Полный ящик патронов!' : '+Full Ammo Crate!');
             } else {
               this._playUi('close');
               this.showToast(global.I18n.t('notEnoughMoney'));
@@ -347,10 +341,6 @@
         syncDevBalances();
         if (devModal) devModal.classList.remove('hidden');
       });
-      click('btn-open-jaeger', () => {
-        if (devModal) devModal.classList.add('hidden');
-        if (global.JaegerProto) global.JaegerProto.start();
-      }, 'accept');
       click('btn-close-dev', () => {
         disarmDevReset();
         if (devModal) devModal.classList.add('hidden');
@@ -447,9 +437,12 @@
       }
       click('btn-open-slots', () => this.openSlotsModal(), 'tap');
       click('btn-close-slots', () => document.getElementById('modal-slots').classList.add('hidden'), 'close');
-      click('btn-spin-cash', () => this._runSlotSpin(false), 'buy');
+      const slModal = document.getElementById('modal-slots');
+      if (slModal) slModal.addEventListener('click', (e) => { if (e.target === slModal) { this._playUi('close'); slModal.classList.add('hidden'); } });
+      click('btn-spin-gems', () => this._runSlotSpin('gems'), 'buy');
+      click('btn-spin-cash', () => this._runSlotSpin('cash'), 'buy');
       click('btn-spin-ad', () => {
-        global.YandexSDK.showRewardedAd(() => this._runSlotSpin(true));
+        global.YandexSDK.showRewardedAd(() => this._runSlotSpin('ad'));
       }, 'accept');
 
       // Armory Tabs
@@ -476,13 +469,7 @@
         });
       });
 
-      // HUD quick buttons (instant pointerdown response so multi-touch works while holding move/fire!)
-      this._fastTap('btn-use-mech', () => global.GameEngine.deployExoMech());
-      this._fastTap('btn-use-airstrike', () => global.GameEngine.callAirstrike());
-      this._fastTap('btn-use-shield', () => global.GameEngine.useShieldPotion());
-      this._fastTap('btn-use-turret', () => global.GameEngine.deployTurret());
-      this._fastTap('btn-use-grenade', () => global.GameEngine.throwGrenade());
-      this._fastTap('btn-use-medkit', () => global.GameEngine.useMedkit());
+      // HUD reload button (instant pointerdown response so multi-touch works while holding move/fire!)
       this._fastTap('btn-use-reload', () => global.GameEngine.triggerReload());
 
       // Pause

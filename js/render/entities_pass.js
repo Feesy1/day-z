@@ -87,7 +87,8 @@
           const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
           global.ZDPuppet.queueHero(survId, {
             x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
-            moving: moving, animDir: p.animDir || 1, jumpZ: jumpOff,
+            moving: moving, moveBlend: p._moveBlend, airBlend: p._airBlend, leanBlend: p._leanBlend,
+            animDir: p.animDir || 1, jumpZ: jumpOff,
             stridePhase: stridePhase, recoil: p.recoilOffset || 0,
             squashX: squashX, squashY: squashY, tilt: tilt,
             weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
@@ -422,33 +423,33 @@
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const sPulse = (time * 1.85 + (z.phaseOffset || 0)) % 1;
-          // Ground sonic speed-aura ring showing the 360px buff radius clearly!
-          ctx.strokeStyle = 'rgba(34, 211, 238, 0.26)';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([12, 10]);
+          // Subtle ground sonic speed-aura ring so road stays visually clean!
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([12, 12]);
           ctx.beginPath();
-          ctx.ellipse(z.x, z.y + 4, 340, 26, 0, 0, Math.PI * 2);
+          ctx.ellipse(z.x, z.y + 4, 340, 24, 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(56, 189, 248, ' + ((1 - sPulse) * 0.72).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + ((1 - sPulse) * 0.55).toFixed(3) + ')';
           ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.arc(z.x, z.y - drawH * 0.74, 22 + sPulse * 110, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         } else if (z.sonicBoost > 0 && !z.isBoss) {
-          // Cyan speed-trail chevrons on allies accelerated by a nearby Sonic Screamer!
+          // Subtle low ankle-level cyan wind-streaks on Screamer-boosted allies (NEVER covers neighboring zombies' faces!)
           ctx.save();
-          const cx = z.x - z.facing * 28;
-          const cy = z.y - drawH * 0.56 + Math.sin(time * 18 + (z.phaseOffset || 0)) * 3;
+          const cx = z.x - z.facing * 24;
+          const cy = z.y - 18 + Math.sin(time * 18 + (z.phaseOffset || 0)) * 2;
           ctx.translate(cx, cy);
           ctx.scale(z.facing || -1, 1);
-          ctx.strokeStyle = '#22d3ee';
-          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.52)';
+          ctx.lineWidth = 2.2;
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(-10, -8); ctx.lineTo(-2, 0); ctx.lineTo(-10, 8);
-          ctx.moveTo(-20, -7); ctx.lineTo(-12, 0); ctx.lineTo(-20, 7);
+          ctx.moveTo(-16, -4); ctx.lineTo(-3, -4);
+          ctx.moveTo(-22, 2);  ctx.lineTo(-7, 2);
           ctx.stroke();
           ctx.restore();
         }
@@ -524,17 +525,21 @@
             ctx.fillRect(z.x - bw / 2 + 1, by - 6, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 4);
           }
           ctx.restore();
-        } else if (!z.isBoss && (z.hp < z.maxHp || z.armor > 0)) {
-          const bw = Math.max(48, z.width * 0.76);
-          const by = z.y - drawH - jumpOff - 12;
-          ctx.fillStyle = 'rgba(0,0,0,0.78)';
-          ctx.fillRect(z.x - bw / 2, by, bw, 7);
+        } else if (!z.isBoss && z._hpBarTimer > 0 && (z.hp < z.maxHp || (z.maxArmor > 0 && z.armor < z.maxArmor))) {
+          // Clean contextual HP/Armor bar: appears ONLY while actively damaging an enemy & fades out cleanly!
+          const bw = Math.max(44, z.width * 0.68);
+          const by = z.y - drawH - jumpOff - 10;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, z._hpBarTimer / 0.35);
+          ctx.fillStyle = 'rgba(0,0,0,0.76)';
+          ctx.fillRect(z.x - bw / 2, by, bw, 6);
           ctx.fillStyle = '#ef4444';
-          ctx.fillRect(z.x - bw / 2 + 1, by + 1, (bw - 2) * Math.max(0, z.hp / z.maxHp), 5);
+          ctx.fillRect(z.x - bw / 2 + 1, by + 1, (bw - 2) * Math.max(0, z.hp / z.maxHp), 4);
           if (z.maxArmor > 0 && z.armor > 0) {
             ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(z.x - bw / 2 + 1, by - 5, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 3.5);
+            ctx.fillRect(z.x - bw / 2 + 1, by - 4.5, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 3);
           }
+          ctx.restore();
         }
       }
     },
@@ -602,6 +607,8 @@
           flipX: flipX,
           isCrawler: !!z.isCrawler,
           moving: (z._isMoving !== undefined) ? !!z._isMoving : (z.stagger <= 0),
+          moveBlend: z._moveBlend,
+          airBlend: z._airBlend,
           stridePhase: stridePhase,
           jumpZ: jumpOff,
           flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,

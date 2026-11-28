@@ -127,12 +127,6 @@
       else if (e.code === 'KeyQ') eng.cycleWeapon(-1);
       else if (e.code === 'KeyE') eng.cycleWeapon(1);
       else if (e.code === 'KeyR') eng.triggerReload();
-      else if (e.code === 'KeyH') eng.useMedkit();
-      else if (e.code === 'KeyG') eng.throwGrenade();
-      else if (e.code === 'KeyT') eng.deployTurret();
-      else if (e.code === 'KeyM') eng.deployExoMech();
-      else if (e.code === 'KeyF') eng.callAirstrike();
-      else if (e.code === 'KeyC') eng.useShieldPotion();
     });
 
     window.addEventListener('keyup', (e) => {
@@ -257,13 +251,6 @@
     };
 
     canvas.addEventListener('pointerdown', (e) => {
-      if (global.JaegerProto && global.JaegerProto.active) {
-        if (e.pointerType !== 'touch' && e.button === 0) {
-          global.AudioEngine.unlock();
-          global.JaegerProto.pointerFire = true;
-        }
-        return;
-      }
       const eng = global.GameEngine;
       if (!eng.active && global.GameUI && global.GameUI.currentScreen === 'journal' && global.WorldMapRenderer) {
         const list = global.GameUI.getActiveDayMissions ? global.GameUI.getActiveDayMissions() : [];
@@ -427,13 +414,7 @@
       if ((!eng.active || eng.paused || eng.ended) && (eng.touchState.left || eng.touchState.right || eng.touchState.fire || eng.pointerShooting)) {
         if (global.resetAllInputs) global.resetAllInputs();
       }
-      if (global.JaegerProto && global.JaegerProto.active) {
-        const jgZoom = Math.max(0.25, viewH / 720);
-        const jgW = viewW / jgZoom;
-        ctx.setTransform(dpr * jgZoom, 0, 0, dpr * jgZoom, 0, 0);
-        global.JaegerProto.update(dt, jgW, 720);
-        global.JaegerProto.render(ctx, jgW, 720);
-      } else if (eng.active) {
+      if (eng.active) {
         ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
         eng.update(dt);
         global.GameRenderer.renderWorld(ctx, worldW, worldH, eng);

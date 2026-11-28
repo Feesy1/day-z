@@ -50,6 +50,8 @@
       cyberDogLevel: 1,
       trainingEndTime: 0,
       trainingTier: 0,
+      cratesOpened: 0,
+      cratePity: 0,
       slotSpinsToday: 0,
       lastSlotDate: '',
       ownedSurvivors: ['alex'],
@@ -96,6 +98,12 @@
       this.state = Object.assign({}, def, data);
       this.state.ownedWeapons = Object.assign({}, def.ownedWeapons, data.ownedWeapons || {});
       this.state.ammo = Object.assign({}, def.ammo, data.ammo || {});
+      // Migrate removed middle M870 'shotgun' cleanly to 'doublebarrel' so old saves never lose value!
+      if (this.state.ownedWeapons.shotgun) {
+        this.state.ownedWeapons.doublebarrel = 1;
+        this.state.ammo.doublebarrel = Math.max(this.state.ammo.doublebarrel || 0, (this.state.ammo.shotgun || 0) + 24);
+        delete this.state.ownedWeapons.shotgun;
+      }
       this.state.upgrades = Object.assign({}, def.upgrades, data.upgrades || {});
       this.state.dayStars = Object.assign({}, data.dayStars || {});
       this.state.missionStars = Object.assign({}, data.missionStars || {});
@@ -110,9 +118,16 @@
       if (!Array.isArray(data.equipped) || !data.equipped.length) {
         this.state.equipped = ['pistol'];
       } else {
-        this.state.equipped = data.equipped.filter((id) => !!this.state.ownedWeapons[id] && !!global.GameData.WEAPON_MAP[id]).slice(0, 4);
+        const mappedEq = data.equipped.map((id) => (id === 'shotgun' ? 'doublebarrel' : id));
+        const dedupEq = [];
+        mappedEq.forEach((id) => {
+          if (!!this.state.ownedWeapons[id] && !!global.GameData.WEAPON_MAP[id] && !dedupEq.includes(id)) dedupEq.push(id);
+        });
+        this.state.equipped = dedupEq.slice(0, 4);
         if (!this.state.equipped.length) this.state.equipped = ['pistol'];
       }
+      this.state.cratesOpened = Math.max(0, Math.floor(Number(this.state.cratesOpened) || 0));
+      this.state.cratePity = Math.max(0, Math.floor(Number(this.state.cratePity) || 0));
       if (!this.state.lastWeaponId || !this.state.equipped.includes(this.state.lastWeaponId)) {
         this.state.lastWeaponId = this.state.equipped[0] || 'pistol';
       }
@@ -235,7 +250,7 @@
 
     buyWeapon(id) {
       const w = global.GameData.WEAPON_MAP[id];
-      if (!w || this.state.ownedWeapons[id]) return false;
+      if (!w || w.currency === 'crate' || this.state.ownedWeapons[id]) return false;
       if (!this.spend(w.price, w.currency || 'cash')) return false;
       this.state.ownedWeapons[id] = 1;
       if (!w.infiniteAmmo) {
@@ -389,30 +404,71 @@
       return { cash: cash, gems: gems, xp: xp, lvUp: lvUp };
     },
 
-    spinSlots(freeFromAd) {
-      const cost = freeFromAd ? 0 : 600;
-      if (cost > 0 && !this.spend(cost, 'cash')) return null;
-      const tr = (k) => (global.I18n && global.I18n.t) ? global.I18n.t(k) : k;
+    getUnownedCrateWeapons() {
+      return (global.GameData.WEAPONS || []).filter((w) => w.exclusiveCrate && !this.state.ownedWeapons[w.id]);
+    },
+
+    openWeaponCrate(payMode) {
+      if (payMode === 'gems') {
+        if (!this.spend(25, 'gems')) return null;
+      } else if (payMode === 'cash') {
+        if (!this.spend(18000, 'cash')) return null;
+      }
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const unowned = this.getUnownedCrateWeapons();
+      this.state.cratesOpened = (this.state.cratesOpened || 0) + 1;
+      this.state.cratePity = (this.state.cratePity || 0) + 1;
+
+      // 28% drop chance per crate OR 100% guaranteed pity on every 4th crate until all 4 exclusives are unlocked!
+      if (unowned.length > 0 && (this.state.cratePity >= 4 || Math.random() < 0.28)) {
+        this.state.cratePity = 0;
+        const winW = unowned[Math.floor(Math.random() * unowned.length)];
+        this.state.ownedWeapons[winW.id] = 1;
+        if (!winW.infiniteAmmo) {
+          this.state.ammo[winW.id] = Math.max(this.state.ammo[winW.id] || 0, winW.startAmmo || winW.magSize * 4);
+        }
+        if (this.state.equipped.length < 4 && !this.state.equipped.includes(winW.id)) {
+          this.state.equipped.push(winW.id);
+        }
+        this.save();
+        const wName = winW.name[lang] || winW.name.ru;
+        return {
+          kind: 'weapon',
+          weaponId: winW.id,
+          big: true,
+          label: lang === 'ru' ? ('★ ЭКСКЛЮЗИВ ПОЛУЧЕН: ' + wName.toUpperCase() + '!') : ('★ EXCLUSIVE UNLOCKED: ' + wName.toUpperCase() + '!')
+        };
+      }
+
       const r = Math.random();
       let res;
-      if (r < 0.08) {
-        this.state.coins += 3500; this.state.gems += 5;
-        res = { reels: [tr('slotReelJackpot'), tr('slotReelJackpot'), tr('slotReelJackpot')], label: tr('slotWinJackpot'), big: true };
-      } else if (r < 0.24) {
-        this.state.gems += 3;
-        res = { reels: [tr('slotReelGem'), tr('slotReelGem'), tr('slotReelGem')], label: tr('slotWinGems'), big: true };
-      } else if (r < 0.40) {
-        this.state.airstrikes += 1;
-        res = { reels: [tr('slotReelAir'), tr('slotReelAir'), tr('slotReelAir')], label: tr('slotWinAir'), big: true };
-      } else if (r < 0.56) {
-        this.state.shieldPotions += 2;
-        res = { reels: [tr('slotReelShd'), tr('slotReelShd'), tr('slotReelShd')], label: tr('slotWinShield'), big: true };
-      } else if (r < 0.76) {
-        this.state.medkits += 2; this.state.grenades += 2;
-        res = { reels: [tr('slotReelMed'), tr('slotReelMed'), tr('slotReelCash')], label: tr('slotWinSupplies'), big: false };
+      if (r < 0.38) {
+        const cashAmt = unowned.length === 0 ? 24000 : 11000;
+        this.state.coins += cashAmt;
+        res = {
+          kind: 'cash',
+          big: unowned.length === 0,
+          label: lang === 'ru' ? ('💰 ВОЕННЫЙ ТРОФЕЙ: +' + cashAmt.toLocaleString('ru-RU') + '$!') : ('💰 BOUNTY CACHE: +$' + cashAmt.toLocaleString('en-US') + '!')
+        };
+      } else if (r < 0.72) {
+        Object.keys(this.state.ownedWeapons).forEach((id) => {
+          const w = global.GameData.WEAPON_MAP[id];
+          if (w && !w.infiniteAmmo) this.state.ammo[id] = (this.state.ammo[id] || 0) + w.ammoPackSize;
+        });
+        this.state.coins += 4500;
+        res = {
+          kind: 'ammo',
+          big: false,
+          label: lang === 'ru' ? '🔫 БОЕКОМПЛЕКТ КО ВСЕМ СТВОЛАМ + 4 500$!' : '🔫 FULL AMMO CRATE + $4,500!'
+        };
       } else {
-        this.state.coins += 850;
-        res = { reels: [tr('slotReelCash'), tr('slotReelCash'), tr('slotReelMed')], label: tr('slotWinCash'), big: false };
+        this.state.gems += 12;
+        this.state.coins += 3000;
+        res = {
+          kind: 'gems',
+          big: true,
+          label: lang === 'ru' ? '💎 КРИСТАЛЬНАЯ КАПСУЛА: +12 💎 и +3 000$!' : '💎 CRYSTAL POD: +12 💎 & +$3,000!'
+        };
       }
       this.save();
       return res;

@@ -324,37 +324,91 @@
       document.getElementById('modal-daily-tasks').classList.remove('hidden');
     },
 
+    _refreshCrateModalUI() {
+      const s = global.SaveManager.state;
+      const lang = global.I18n.getLang();
+      const grid = document.getElementById('crate-exclusives-grid');
+      const exclusives = (global.GameData.WEAPONS || []).filter((w) => w.exclusiveCrate);
+      if (grid) {
+        grid.innerHTML = '';
+        exclusives.forEach((w) => {
+          const owned = !!s.ownedWeapons[w.id];
+          const chip = document.createElement('div');
+          chip.className = 'zd-crate-item' + (owned ? ' is-owned' : '');
+          chip.innerHTML =
+            '<div class="zd-crate-item-art">' + this._weaponArt(w.id) + '</div>' +
+            '<div class="zd-crate-item-name">' + (w.name[lang] || w.name.ru) + '</div>' +
+            '<span class="zd-crate-item-tag">' + (owned ? (lang === 'ru' ? '✓ В АРСЕНАЛЕ' : '✓ OWNED') : (lang === 'ru' ? '★ ЭКСКЛЮЗИВ' : '★ EXCLUSIVE')) + '</span>';
+          grid.appendChild(chip);
+        });
+      }
+      const pityEl = document.getElementById('crate-pity-lbl');
+      if (pityEl) {
+        const unownedCnt = exclusives.filter((w) => !s.ownedWeapons[w.id]).length;
+        if (unownedCnt === 0) {
+          pityEl.textContent = lang === 'ru'
+            ? 'Все 4 эксклюзивных ствола собраны! Удвоенный куш монет в кейсах!'
+            : 'All 4 exclusive weapons unlocked! Double cash bounty active!';
+        } else {
+          const rem = Math.max(1, 4 - (s.cratePity || 0));
+          pityEl.textContent = lang === 'ru'
+            ? ('Шанс эксклюзива 28% • 100% гарант ствола через ' + rem + ' откр.')
+            : ('28% Exclusive chance • 100% guaranteed weapon in ' + rem + ' opens');
+        }
+      }
+      const bGems = document.getElementById('btn-spin-gems');
+      const bCash = document.getElementById('btn-spin-cash');
+      if (bGems) bGems.disabled = (s.gems || 0) < 25 || !!this._crateBusy;
+      if (bCash) bCash.disabled = (s.coins || 0) < 18000 || !!this._crateBusy;
+    },
+
     openSlotsModal() {
-      document.getElementById('slots-result-msg').textContent = global.I18n.t('slotsPrompt');
+      this._crateBusy = false;
+      const artEl = document.getElementById('crate-reveal-art');
+      const msgEl = document.getElementById('slots-result-msg');
+      if (artEl) artEl.innerHTML = '📦';
+      if (msgEl) msgEl.textContent = global.I18n.t('slotsPrompt');
+      this._refreshCrateModalUI();
       document.getElementById('modal-slots').classList.remove('hidden');
     },
 
-    _runSlotSpin(freeFromAd) {
-      const res = global.SaveManager.spinSlots(freeFromAd);
+    _runSlotSpin(payMode) {
+      if (this._crateBusy) return;
+      const res = global.SaveManager.openWeaponCrate(payMode);
       if (!res) {
+        this._playUi('close');
         this.showToast(global.I18n.t('notEnoughMoney'));
         return;
       }
-      const rEls = [0, 1, 2].map((i) => document.getElementById('slot-reel-' + i));
-      const pool = [
-        global.I18n.t('slotReelCash'),
-        global.I18n.t('slotReelGem'),
-        global.I18n.t('slotReelShd'),
-        global.I18n.t('slotReelAir'),
-        global.I18n.t('slotReelMed'),
-        global.I18n.t('slotReelJackpot')
-      ];
+      this._crateBusy = true;
+      this.updateTopBar();
+      this._refreshCrateModalUI();
+
+      const artEl = document.getElementById('crate-reveal-art');
+      const msgEl = document.getElementById('slots-result-msg');
+      const exclusives = (global.GameData.WEAPONS || []).filter((w) => w.exclusiveCrate);
+      const previewCycle = exclusives.map((w) => this._weaponArt(w.id)).concat(['💰', '🔫', '💎']);
       let ticks = 0;
+      if (msgEl) msgEl.textContent = global.I18n.getLang() === 'ru' ? 'Вскрываем замки контейнера...' : 'Unlocking armored seals...';
       const iv = setInterval(() => {
         ticks++;
-        rEls.forEach((el, idx) => {
-          if (el) el.textContent = ticks > 7 + idx * 3 ? res.reels[idx] : pool[Math.floor(Math.random() * pool.length)];
-        });
-        if (ticks >= 16) {
+        if (artEl && ticks < 12) {
+          artEl.innerHTML = previewCycle[ticks % previewCycle.length];
+        }
+        if (ticks >= 12) {
           clearInterval(iv);
-          document.getElementById('slots-result-msg').textContent = res.label;
+          this._crateBusy = false;
+          if (artEl) {
+            if (res.kind === 'weapon' && res.weaponId) artEl.innerHTML = this._weaponArt(res.weaponId);
+            else if (res.kind === 'ammo') artEl.innerHTML = this._icons.ammoPack;
+            else if (res.kind === 'gems') artEl.innerHTML = '💎';
+            else artEl.innerHTML = '💰';
+          }
+          if (msgEl) msgEl.textContent = res.label;
           global.AudioEngine.playVictory();
           this.updateTopBar();
+          this._refreshCrateModalUI();
+          if (this.currentScreen === 'armory') this.renderArmory();
           this.showToast(res.label);
         }
       }, 55);

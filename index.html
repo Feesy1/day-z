@@ -17,9 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v30" />
-  <link rel="stylesheet" href="./css/jaeger_proto.css?v=v30" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v30" />
+  <link rel="stylesheet" href="./css/style.css?v=v31" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v31" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -76,7 +75,6 @@
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
           <button id="btn-open-dev" class="pill-btn dev-pill-btn" title="Панель тестирования (деньги, алмазы, сброс)">ТЕСТ</button>
-          <button id="btn-open-jaeger" class="pill-btn jaeger-pill-btn" title="Прототип боя Егеря с Боссом (Тихоокеанский рубеж)">🤖 ЕГЕРЬ</button>
         </div>
 
         <div class="top-bar-center">
@@ -171,8 +169,8 @@
         </svg>
       </button>
 
-      <button id="btn-open-slots" class="zd-map-slots-btn" title="Испытать удачу">
-        🎰 <span data-i18n="btnSlots">СЛОТЫ</span>
+      <button id="btn-open-slots" class="zd-map-slots-btn" title="Спец-кейс с эксклюзивным оружием">
+        📦 <span data-i18n="btnSlots">КЕЙС Z</span>
       </button>
     </section>
 
@@ -252,9 +250,8 @@
       <div class="panel-shell armory-shell">
         <div class="panel-header">
           <div class="tabs-bar">
-            <button class="tab-btn active" data-tab="weapons" data-i18n="tabWeapons">Оружие (24)</button>
-            <button class="tab-btn" data-tab="upgrades" data-i18n="tabUpgrades">Тренировка</button>
-            <button class="tab-btn" data-tab="supplies" data-i18n="tabSupplies">Снаряжение</button>
+            <button class="tab-btn active" data-tab="weapons" data-i18n="tabWeapons">Оружие (23)</button>
+            <button class="tab-btn" data-tab="upgrades" data-i18n="tabUpgrades">Прокачка и Пёс</button>
             <button class="tab-btn" data-tab="survivors" data-i18n="tabSurvivors">Бойцы</button>
             <button class="tab-btn" data-tab="achieve" data-i18n="tabAchieve">Награды</button>
           </div>
@@ -393,45 +390,6 @@
           </div>
         </div>
 
-        <div class="zd-skills-bar">
-          <button id="btn-use-mech" class="zd-skill-orb sk-mech" title="Экзо-Мех (M)">
-            <img class="sk-orb-img" src="./assets/hud/sk_mech.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skMech">МЕХ</span>
-            <span class="orb-key">M</span>
-            <span id="hud-mech-cores" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-airstrike" class="zd-skill-orb sk-air" title="Авиаудар (F)">
-            <img class="sk-orb-img" src="./assets/hud/sk_air.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skAir">АВИА</span>
-            <span class="orb-key">F</span>
-            <span id="hud-airstrikes" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-shield" class="zd-skill-orb sk-shield" title="Золотой Щит (C)">
-            <img class="sk-orb-img" src="./assets/hud/sk_shield.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skShield">ЩИТ</span>
-            <span class="orb-key">C</span>
-            <span id="hud-shields" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-turret" class="zd-skill-orb sk-turret" title="Турель (T)">
-            <img class="sk-orb-img" src="./assets/hud/sk_turret.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skTurret">ТУРЕЛЬ</span>
-            <span class="orb-key">T</span>
-            <span id="hud-turrets" class="orb-count">1</span>
-          </button>
-          <button id="btn-use-grenade" class="zd-skill-orb sk-grenade" title="Граната (G)">
-            <img class="sk-orb-img" src="./assets/hud/sk_grenade.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skGrenade">ГРАНАТА</span>
-            <span class="orb-key">G</span>
-            <span id="hud-grenades" class="orb-count">3</span>
-          </button>
-          <button id="btn-use-medkit" class="zd-skill-orb sk-medkit" title="Аптечка (H)">
-            <img class="sk-orb-img" src="./assets/hud/sk_medkit.png" alt="" draggable="false" />
-            <span class="orb-lbl" data-i18n="skMedkit">АПТЕЧКА</span>
-            <span class="orb-key">H</span>
-            <span id="hud-medkits" class="orb-count">2</span>
-          </button>
-        </div>
-
         <div class="zd-bottom-right">
           <div class="zd-action-sub">
             <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
@@ -502,72 +460,6 @@
               <polygon points="55,46 58,52 64,55 58,58 55,64 52,58 46,55 52,52" fill="#fef08a" stroke="#05070c" stroke-width="1.8"/>
             </svg>
           </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- STANDALONE PROTOTYPE HUD: «ЕГЕРЬ ПРОТИВ ТИТАНА» (Pacific-Rim Mech vs Kaiju Boss Arena) -->
-    <div id="jaeger-hud" class="jaeger-hud hidden">
-      <div class="jg-top-wrap">
-        <div class="jg-sandbox-bar">
-          <button id="btn-jg-exit" type="button" class="jg-bar-btn jg-bar-exit" title="Вернуться (Esc)">← ВЫХОД</button>
-          <div class="jg-boss-switcher">
-            <button id="btn-jg-prev-boss" type="button" class="jg-bar-btn" title="Предыдущий босс">◀</button>
-            <span id="jg-boss-name-pill" class="jg-boss-pill">ОБЪЕКТ Z-0: БЕГЕМОТ (1/9)</span>
-            <button id="btn-jg-next-boss" type="button" class="jg-bar-btn" title="Следующий босс">▶</button>
-          </div>
-          <button id="btn-jg-cycle-pod" type="button" class="jg-bar-btn jg-bar-pod" title="Сменить обвес на плече Егеря">⚙ КАССЕТА «ГРАД-7»</button>
-          <button id="btn-jg-restart" type="button" class="jg-bar-btn jg-bar-restart" title="Перезапустить дуэль">↺ ЗАНОВО</button>
-        </div>
-
-        <div class="jg-duel-bars">
-          <div class="jg-fighter-card">
-            <div class="jg-card-head">
-              <span class="jg-tag-cyan">🤖 ЕГЕРЬ «АТЛАС-Z»</span>
-              <strong id="jg-mech-hp-txt">1000 / 1000</strong>
-            </div>
-            <div class="jg-bar-track"><div id="jg-mech-hp-fill" class="jg-hp-mech"></div></div>
-          </div>
-          <div class="jg-fighter-card">
-            <div class="jg-card-head">
-              <span class="jg-tag-red">☣ ТИТАН РАЗЛОМА</span>
-              <strong id="jg-boss-hp-txt">6200 [🛡1800]</strong>
-            </div>
-            <div class="jg-bar-track"><div id="jg-boss-hp-fill" class="jg-hp-boss"></div></div>
-            <div class="jg-armor-track"><div id="jg-boss-armor-fill" class="jg-armor-fill"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="jg-banner" class="jg-banner hidden">ТИТАН В ЗАЛИВЕ</div>
-
-      <div class="jg-bottom-dock">
-        <div class="jg-move-pad">
-          <button id="jg-left-btn" type="button" class="jg-arrow-btn" title="Шаг назад / влево (A)">◀</button>
-          <button id="jg-right-btn" type="button" class="jg-arrow-btn" title="Шаг вперёд / вправо (D)">▶</button>
-        </div>
-
-        <div class="jg-mods-row">
-          <button id="btn-jg-mod-pod" type="button" class="jg-mod-btn mod-pod" title="Залп плечевого обвеса (2 / G)">
-            <span class="jg-mod-key">2 / G</span>
-            <span class="jg-mod-ico">🚀</span>
-            <span id="jg-pod-lbl" class="jg-mod-lbl">ЗАЛП ПЛЕЧА</span>
-          </button>
-          <button id="btn-jg-mod-guard" type="button" class="jg-mod-btn mod-guard" title="Гидро-щит / Идеальный отпор (3 / E)">
-            <span class="jg-mod-key">3 / E</span>
-            <span class="jg-mod-ico">🛡️</span>
-            <span id="jg-guard-lbl" class="jg-mod-lbl">СИЛОВОЙ ОТПОР</span>
-          </button>
-          <button id="btn-jg-mod-beam" type="button" class="jg-mod-btn mod-beam on-cd" title="Вихревой луч грудного реактора (4 / F)">
-            <span class="jg-mod-key">4 / F</span>
-            <span class="jg-mod-ico">⚡</span>
-            <span id="jg-beam-lbl" class="jg-mod-lbl">⚡ 35%</span>
-          </button>
-        </div>
-
-        <div class="jg-fire-cluster">
-          <button id="btn-jg-arm-swap" type="button" class="jg-arm-swap-btn" title="Переключить Вулкан-88 / Цепной Меч (1 / Q)">🔫 ВУЛКАН-88</button>
-          <button id="jg-fire-btn" type="button" class="jg-fire-orb" title="Атака главным орудием (Пробел / ЛКМ)">ОГОНЬ</button>
         </div>
       </div>
     </div>
@@ -727,21 +619,24 @@
       </div>
     </div>
 
-    <!-- SLOTS Machine Modal -->
+    <!-- MILITARY EXCLUSIVE WEAPON SUPPLY CRATE MODAL -->
     <div id="modal-slots" class="modal-backdrop hidden">
-      <div class="modal-card zd-slots-card">
+      <div class="modal-card zd-slots-card zd-crate-card">
         <button id="btn-close-slots" class="zd-close-x" aria-label="Close">×</button>
-        <h2 data-i18n="slotsTitle">РУЛЕТКА УДАЧИ</h2>
-        <p class="panel-sub" data-i18n="slotsSub">Выиграй Джекпот +3500$, кристаллы 💎, Авиаудар или Золотой Щит!</p>
-        <div class="zd-reels-row">
-          <div id="slot-reel-0" class="zd-reel" data-i18n="slotReelCash">💰 МОНЕТЫ</div>
-          <div id="slot-reel-1" class="zd-reel" data-i18n="slotReelGem">💎 КРИСТ.</div>
-          <div id="slot-reel-2" class="zd-reel" data-i18n="slotReelAir">✈️ АВИА</div>
+        <h2 data-i18n="slotsTitle">ОРУЖЕЙНЫЙ КЕЙС «АРСЕНАЛ Z»</h2>
+        <p class="panel-sub" data-i18n="slotsSub">Выбивай 4 эксклюзивных ствола (без повторов!), полный боекомплект или крупный куш!</p>
+        <div id="crate-exclusives-grid" class="zd-crate-exclusives"></div>
+        <div id="crate-reveal-stage" class="zd-crate-stage">
+          <div id="crate-reveal-art" class="zd-crate-art">📦</div>
+          <div id="slots-result-msg" class="zd-slots-res" data-i18n="slotsPrompt">Вскрой бронированный контейнер «Арсенал Z»!</div>
+          <small id="crate-pity-lbl" class="zd-crate-pity"></small>
         </div>
-        <div id="slots-result-msg" class="zd-slots-res" data-i18n="slotsPrompt">Испытай удачу!</div>
-        <div class="modal-actions">
-          <button id="btn-spin-cash" class="btn zd-btn zd-btn-amber btn-lg full-width" data-i18n="btnSpinCash">КРУТИТЬ (600$)</button>
-          <button id="btn-spin-ad" class="btn zd-btn zd-btn-green full-width" data-i18n="btnSpinAd">БЕСПЛАТНО (ВИДЕО)</button>
+        <div class="modal-actions zd-crate-actions">
+          <div class="modal-row">
+            <button id="btn-spin-gems" class="btn zd-btn zd-btn-purple btn-lg full-width" data-i18n="btnCrateGems">ОТКРЫТЬ (25 💎)</button>
+            <button id="btn-spin-cash" class="btn zd-btn zd-btn-amber btn-lg full-width" data-i18n="btnSpinCash">ОТКРЫТЬ ($18 000)</button>
+          </div>
+          <button id="btn-spin-ad" class="btn zd-btn zd-btn-green full-width" data-i18n="btnSpinAd">БЕСПЛАТНЫЙ КЕЙС (ВИДЕО)</button>
         </div>
       </div>
     </div>
@@ -805,16 +700,14 @@
           <div class="ctrl-item"><kbd>A D</kbd> / <kbd>◀ ▶</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlShootKey">Пробел / ЛКМ</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
           <div class="ctrl-item"><kbd>1 2 3 4</kbd> / <kbd>Q E</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
-          <div class="ctrl-item"><kbd>R</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
-          <div class="ctrl-item"><kbd>F</kbd> <kbd>C</kbd> <kbd>G</kbd> <kbd>H</kbd> <span data-i18n="ctrlItems">Авиаудар / Щит / Граната / Аптечка</span></div>
+          <div class="ctrl-item"><kbd>R</kbd> <span data-i18n="ctrlReload">Перезарядка / Активный затвор</span></div>
           <div class="ctrl-item"><kbd>Esc</kbd> / <kbd>P</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <div class="controls-grid controls-grid-touch">
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchMoveKey">◀ ▶ (слева)</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchShootKey">Кнопка прицела</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchWeaponKey">Слоты / ⇅</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
-          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Барабан 🔄</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
-          <div class="ctrl-item"><kbd data-i18n="ctrlTouchItemsKey">Пояс сверху</kbd> <span data-i18n="ctrlItems">Авиаудар / Щит / Граната / Аптечка</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Барабан 🔄</kbd> <span data-i18n="ctrlReload">Перезарядка / Активный затвор</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchPauseKey">Кнопка ❚❚</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
@@ -920,35 +813,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v30"></script>
-  <script src="./js/core/events.js?v=v30"></script>
-  <script src="./js/yandex.js?v=v30"></script>
-  <script src="./js/data.js?v=v30"></script>
-  <script src="./js/save.js?v=v30"></script>
-  <script src="./js/audio.js?v=v30"></script>
-  <script src="./js/systems/vfx.js?v=v30"></script>
-  <script src="./js/systems/props.js?v=v30"></script>
-  <script src="./js/systems/combat.js?v=v30"></script>
-  <script src="./js/systems/weapons.js?v=v30"></script>
-  <script src="./js/systems/enemies.js?v=v30"></script>
-  <script src="./js/systems/player.js?v=v30"></script>
-  <script src="./js/vendor/three.min.js?v=v30"></script>
-  <script src="./js/render/spine_webgl.js?v=v30"></script>
-  <script src="./js/render/zd_puppet.js?v=v30"></script>
-  <script src="./js/render/weapons_art.js?v=v30"></script>
-  <script src="./js/render/world_map.js?v=v30"></script>
-  <script src="./js/render/assets_loader.js?v=v30"></script>
-  <script src="./js/render/stage_bg.js?v=v30"></script>
-  <script src="./js/render/entities_pass.js?v=v30"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v30"></script>
-  <script src="./js/renderer.js?v=v30"></script>
-  <script src="./js/engine.js?v=v30"></script>
-  <script src="./js/ui.js?v=v30"></script>
-  <script src="./js/ui/ui_hud.js?v=v30"></script>
-  <script src="./js/ui/ui_map.js?v=v30"></script>
-  <script src="./js/ui/ui_armory.js?v=v30"></script>
-  <script src="./js/ui/ui_modals.js?v=v30"></script>
-  <script src="./js/jaeger_proto.js?v=v30"></script>
-  <script src="./js/main.js?v=v30"></script>
+  <script src="./js/i18n.js?v=v31"></script>
+  <script src="./js/core/events.js?v=v31"></script>
+  <script src="./js/yandex.js?v=v31"></script>
+  <script src="./js/data.js?v=v31"></script>
+  <script src="./js/save.js?v=v31"></script>
+  <script src="./js/audio.js?v=v31"></script>
+  <script src="./js/systems/vfx.js?v=v31"></script>
+  <script src="./js/systems/props.js?v=v31"></script>
+  <script src="./js/systems/combat.js?v=v31"></script>
+  <script src="./js/systems/weapons.js?v=v31"></script>
+  <script src="./js/systems/enemies.js?v=v31"></script>
+  <script src="./js/systems/player.js?v=v31"></script>
+  <script src="./js/vendor/three.min.js?v=v31"></script>
+  <script src="./js/render/spine_webgl.js?v=v31"></script>
+  <script src="./js/render/zd_puppet.js?v=v31"></script>
+  <script src="./js/render/weapons_art.js?v=v31"></script>
+  <script src="./js/render/world_map.js?v=v31"></script>
+  <script src="./js/render/assets_loader.js?v=v31"></script>
+  <script src="./js/render/stage_bg.js?v=v31"></script>
+  <script src="./js/render/entities_pass.js?v=v31"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v31"></script>
+  <script src="./js/renderer.js?v=v31"></script>
+  <script src="./js/engine.js?v=v31"></script>
+  <script src="./js/ui.js?v=v31"></script>
+  <script src="./js/ui/ui_hud.js?v=v31"></script>
+  <script src="./js/ui/ui_map.js?v=v31"></script>
+  <script src="./js/ui/ui_armory.js?v=v31"></script>
+  <script src="./js/ui/ui_modals.js?v=v31"></script>
+  <script src="./js/main.js?v=v31"></script>
 </body>
 </html>

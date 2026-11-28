@@ -242,26 +242,6 @@
       }
 
       const save = global.SaveManager.state;
-      const syncSlot = (btnId, countId, count) => {
-        const b = document.getElementById(btnId);
-        const c = document.getElementById(countId);
-        if (c) c.textContent = String(count);
-        if (b) {
-          b.classList.remove('hidden');
-          b.classList.toggle('orb-empty', count <= 0);
-        }
-      };
-      const curMechCores = eng.mode === 'prologue' ? (eng.prologueMechCores || 0) : (save.mechCores || 0);
-      const curAirstrikes = eng.mode === 'prologue' ? (eng.prologueAirstrikes || 0) : (save.airstrikes || 0);
-      syncSlot('btn-use-mech', 'hud-mech-cores', curMechCores);
-      syncSlot('btn-use-airstrike', 'hud-airstrikes', curAirstrikes);
-      syncSlot('btn-use-shield', 'hud-shields', save.shieldPotions || 0);
-      syncSlot('btn-use-turret', 'hud-turrets', save.turrets || 0);
-      syncSlot('btn-use-grenade', 'hud-grenades', save.grenades || 0);
-      syncSlot('btn-use-medkit', 'hud-medkits', save.medkits || 0);
-      const mechBtn = document.getElementById('btn-use-mech');
-      if (mechBtn) mechBtn.classList.toggle('mech-ready', !p.inMech && curMechCores > 0);
-
       const getWeaponPool = (wid, wObj) => {
         if (wObj.infiniteAmmo) return '∞';
         return (p.trialAmmo && p.trialAmmo[wid] !== undefined) ? p.trialAmmo[wid] : (save.ammo[wid] || 0);

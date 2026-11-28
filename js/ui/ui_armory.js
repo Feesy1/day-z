@@ -47,9 +47,9 @@
       container.classList.toggle('zd-weapons-split', this.armoryTab === 'weapons');
       container.innerHTML = '';
 
+      if (this.armoryTab === 'supplies') this.armoryTab = 'upgrades';
       if (this.armoryTab === 'weapons') this._renderWeaponsTab(container);
       else if (this.armoryTab === 'upgrades') this._renderUpgradesTab(container);
-      else if (this.armoryTab === 'supplies') this._renderSuppliesTab(container);
       else if (this.armoryTab === 'survivors') this._renderSurvivorsTab(container);
       else if (this.armoryTab === 'achieve') this._renderAchieveTab(container);
     },
@@ -113,8 +113,11 @@
       global.GameData.WEAPONS.filter(matchFilter).forEach((w) => {
         const ownedLv = s.ownedWeapons[w.id] || 0;
         const slotIdx = s.equipped.indexOf(w.id);
+        const isCrate = w.currency === 'crate';
         const isGem = w.currency === 'gems';
-        const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price);
+        const priceLabel = isCrate
+          ? (lang === 'ru' ? '📦 КЕЙС Z' : '📦 Z-CRATE')
+          : (isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price));
         const catLabel = w.category ? global.I18n.t('cat_' + w.category) : '';
 
         const row = document.createElement('div');
@@ -127,6 +130,8 @@
           statusHtml = '<span class="zd-wrow-status eq-badge">' + this._icons.check + ' ' + global.I18n.t('btnEquipped', { n: slotIdx + 1 }) + '</span>';
         } else if (ownedLv > 0) {
           statusHtml = '<span class="zd-wrow-status">' + (lang === 'ru' ? 'КУПЛЕНО' : 'OWNED') + '</span>';
+        } else if (isCrate) {
+          statusHtml = '<span class="zd-wrow-status gem-badge">' + priceLabel + '</span>';
         } else {
           statusHtml = '<span class="zd-wrow-status' + (isGem ? ' gem-badge' : '') + '">' + this._icons.lock + ' ' + priceLabel + '</span>';
         }
@@ -166,8 +171,11 @@
       const ownedLv = s.ownedWeapons[w.id] || 0;
       const stats = global.GameData.getWeaponStats(w.id);
       const slotIdx = s.equipped.indexOf(w.id);
+      const isCrate = w.currency === 'crate';
       const isGem = w.currency === 'gems';
-      const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US'));
+      const priceLabel = isCrate
+        ? (lang === 'ru' ? '📦 ЭКСКЛЮЗИВ КЕЙСА Z' : '📦 Z-CRATE EXCLUSIVE')
+        : (isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US')));
 
       const dmgVal = w.pellets > 1 ? stats.damage * w.pellets : stats.damage;
       const critPct = Math.round((0.08 + (w.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
@@ -207,7 +215,17 @@
       }
 
       const actions = detailCol.querySelector('#zd-detail-actions');
-      if (ownedLv === 0) {
+      if (ownedLv === 0 && isCrate) {
+        const crateBtn = document.createElement('button');
+        crateBtn.className = 'btn zd-btn zd-btn-purple full-width';
+        crateBtn.style.gridColumn = 'span 2';
+        crateBtn.textContent = lang === 'ru' ? '📦 ВЫБИТЬ В ОРУЖЕЙНОМ КЕЙСЕ Z' : '📦 UNLOCK IN ARSENAL Z CRATE';
+        crateBtn.addEventListener('click', () => {
+          this._playUi('tap');
+          this.openSlotsModal();
+        });
+        actions.appendChild(crateBtn);
+      } else if (ownedLv === 0) {
         const buyBtn = document.createElement('button');
         buyBtn.className = 'btn zd-btn zd-btn-red full-width';
         buyBtn.style.gridColumn = 'span 2';
@@ -359,69 +377,51 @@
         card.querySelector('.shop-card-actions').appendChild(btn);
         container.appendChild(card);
       });
-    },
 
-    _renderSuppliesTab(container) {
-      const s = global.SaveManager.state;
+      // Permanent Cyber-Hound Companion & Full Military Ammo Pack right inside Upgrades tab (zero consumable bloat!)
       const p = global.GameData.SUPPLY_PRICES;
-      const lang = global.I18n.getLang();
       const dogLv = s.cyberDogLevel || 1;
       const dogUpgCost = global.SaveManager.getCyberDogUpgradePrice();
-      const mechUpgLv = s.upgrades.mech || 0;
-      const mechUpgCost = global.SaveManager.getUpgradePrice('mech');
-      const stripKeys = (str) => this.touchVisible
-        ? String(str || '').replace(/\s*\((?:клавиша\s+[A-Z0-9]+|(?:[Kk]ey\s+)?[A-Z0-9]+(?:\s+[Kk]ey)?)\)/g, '')
-        : str;
-      const items = [
-        { id: 'airstrike', svg: this._icons.airstrike, name: stripKeys(lang === 'ru' ? 'Авиаудар (клавиша F)' : 'Airstrike Drone (F Key)'), desc: lang === 'ru' ? 'Пролёт бомбардировщика с ковровым ударом по всей локации!' : 'Calls a strike plane dropping carpet-bombing missiles!', count: s.airstrikes, price: p.airstrike },
-        { id: 'shieldPotion', svg: this._icons.shield, name: stripKeys(lang === 'ru' ? 'Золотой Щит (клавиша C)' : 'Golden Shield (C Key)'), desc: lang === 'ru' ? '14 секунд блокирует урон от укусов зомби!' : 'Blocks incoming zombie damage for 14 seconds!', count: s.shieldPotions, price: p.shieldPotion },
-        { id: 'medkit', svg: this._icons.medkit, name: global.I18n.t('supplyMedkitName'), desc: stripKeys(global.I18n.t('supplyMedkitDesc')), count: s.medkits, price: p.medkit },
-        { id: 'grenade', svg: this._icons.grenade, name: global.I18n.t('supplyGrenadeName'), desc: stripKeys(global.I18n.t('supplyGrenadeDesc')), count: s.grenades, price: p.grenade },
-        { id: 'turret', img: './assets/turret.png', name: global.I18n.t('supplyTurretName'), desc: stripKeys(global.I18n.t('supplyTurretDesc')), count: s.turrets, price: p.turret },
-        { id: 'ammoPack', svg: this._icons.ammoPack, name: global.I18n.t('supplyAmmoPackName'), desc: global.I18n.t('supplyAmmoPackDesc'), count: null, price: p.ammoPack },
-        { id: 'cyberDog', img: './assets/companion_dog.png', name: lang === 'ru' ? 'Кибер-Пёс Напарник' : 'Cyber-Hound Companion',
+      const extraCards = [
+        {
+          id: 'cyberDog', img: './assets/companion_dog.png',
+          name: lang === 'ru' ? 'Кибер-Пёс Напарник' : 'Cyber-Hound Companion',
           desc: s.hasCyberDog
-            ? (lang === 'ru' ? ('Уровень ' + dogLv + '/5 — кусает и отталкивает зомби!') : ('Level ' + dogLv + '/5 — bites and knocks back zombies!'))
+            ? (lang === 'ru' ? ('Уровень ' + dogLv + '/5 — бегает рядом и рвёт зомби!') : ('Level ' + dogLv + '/5 — fights alongside you!'))
             : (lang === 'ru' ? 'Навсегда бегает рядом с тобой в бою и рвёт зомби!' : 'Permanently fights alongside you in every mission!'),
-          count: s.hasCyberDog ? (global.I18n.t('lvlShort') + dogLv + '/5') : null, ownedForever: s.hasCyberDog, dogLevel: dogLv, dogUpgCost: dogUpgCost, price: p.cyberDog },
-        { id: 'mechCore', img: './assets/portrait_mech.jpg?v=v22', name: global.I18n.t('supplyMechName'), desc: stripKeys(global.I18n.t('supplyMechDesc')), count: s.mechCores, mechUpgLv: mechUpgLv, mechUpgCost: mechUpgCost, price: p.mechCore }
+          ownedForever: s.hasCyberDog, dogLevel: dogLv, dogUpgCost: dogUpgCost, price: p.cyberDog
+        },
+        {
+          id: 'ammoPack', svg: this._icons.ammoPack,
+          name: global.I18n.t('supplyAmmoPackName'),
+          desc: global.I18n.t('supplyAmmoPackDesc'),
+          ownedForever: false, price: p.ammoPack
+        }
       ];
-
-      items.forEach((it) => {
+      extraCards.forEach((it) => {
         const card = document.createElement('div');
         card.className = 'shop-card' + (it.ownedForever ? ' equipped' : '');
         const art = it.img
-          ? '<div class="shop-art-box portrait-box" style="height:92px"><img src="' + it.img + '" alt=""/></div>'
+          ? '<div class="shop-art-box portrait-box" style="height:84px"><img src="' + it.img + '" alt=""/></div>'
           : '<div class="shop-art-box">' + it.svg + '</div>';
-        const tag = it.ownedForever
-          ? '<span class="shop-card-tag tag-equipped">' + it.count + '</span>'
-          : (it.count !== null ? '<span class="shop-card-tag">' + global.I18n.t('inStock', { n: it.count }) + '</span>' : '');
+        const tag = it.ownedForever ? ('<span class="shop-card-tag tag-equipped">' + global.I18n.t('lvlShort') + ' ' + it.dogLevel + '/5</span>') : '';
         card.innerHTML = art +
-          '<div class="shop-card-top">' +
-            '<div class="shop-card-title">' + it.name + '</div>' +
-            tag +
-          '</div>' +
+          '<div class="shop-card-top"><div class="shop-card-title">' + it.name + '</div>' + tag + '</div>' +
           '<p class="shop-card-desc">' + it.desc + '</p>' +
           '<div class="shop-card-actions"></div>';
-
         const act = card.querySelector('.shop-card-actions');
+        const btn = document.createElement('button');
         if (it.id === 'cyberDog' && it.ownedForever) {
-          const uBtn = document.createElement('button');
-          uBtn.className = 'btn zd-btn ' + (it.dogLevel >= 5 ? 'zd-btn-green' : 'zd-btn-amber') + ' btn-sm';
-          uBtn.textContent = it.dogLevel >= 5 ? global.I18n.t('btnMax') : global.I18n.t('btnUpgrade', { p: it.dogUpgCost });
-          uBtn.disabled = it.dogLevel >= 5 || s.coins < it.dogUpgCost;
-          uBtn.addEventListener('click', () => {
+          btn.className = 'btn zd-btn ' + (it.dogLevel >= 5 ? 'zd-btn-green' : 'zd-btn-amber') + ' btn-sm';
+          btn.textContent = it.dogLevel >= 5 ? global.I18n.t('btnMax') : global.I18n.t('btnUpgrade', { p: it.dogUpgCost });
+          btn.disabled = it.dogLevel >= 5 || s.coins < it.dogUpgCost;
+          btn.addEventListener('click', () => {
             if (global.SaveManager.buySupply('cyberDogUpgrade')) {
               this._playUi('buy');
-              this.showToast(it.name + ' ' + global.I18n.t('lvlShort') + global.SaveManager.state.cyberDogLevel + '!');
               this.renderArmory();
-            } else {
-              this._playUi('close');
-            }
+            } else this._playUi('close');
           });
-          act.appendChild(uBtn);
         } else {
-          const btn = document.createElement('button');
           btn.className = 'btn zd-btn zd-btn-red btn-sm';
           btn.textContent = global.I18n.t('btnBuy', { p: '$' + it.price });
           btn.disabled = s.coins < it.price;
@@ -430,12 +430,10 @@
               this._playUi('buy');
               this.showToast(global.I18n.t('purchasedMsg', { name: it.name }));
               this.renderArmory();
-            } else {
-              this._playUi('close');
-            }
+            } else this._playUi('close');
           });
-          act.appendChild(btn);
         }
+        act.appendChild(btn);
         container.appendChild(card);
       });
     },

@@ -189,7 +189,14 @@
       p.x = Math.max(minX, Math.min(maxX, p.x + p.vx * dt));
       p.y = eng.groundY || eng.laneBottom;
 
-      if (Math.abs(p.vx) > 15 && p.jumpZ === 0) {
+      const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
+      const wantMove = isRunningNow ? 1 : 0;
+      const wantAir = (p.jumpZ || 0) > 6 ? 1 : 0;
+      p._moveBlend = (p._moveBlend === undefined ? wantMove : p._moveBlend + (wantMove - p._moveBlend) * Math.min(1, dt * 13.5));
+      p._airBlend = (p._airBlend === undefined ? wantAir : p._airBlend + (wantAir - p._airBlend) * Math.min(1, dt * 15.0));
+      p._leanBlend = (p._leanBlend === undefined ? p.animDir : p._leanBlend + (p.animDir - p._leanBlend) * Math.min(1, dt * 12.0));
+
+      if (isRunningNow) {
         // Lock boot stride cadence to real ground velocity so ZERO moonwalk sliding occurs!
         p.animTime += dt * (Math.abs(p.vx) / 260) * p.animDir;
         if (Math.random() < 0.25) {

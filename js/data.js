@@ -69,10 +69,10 @@
     {
       id: 'doublebarrel', category: 'SHOTGUN',
       name: { ru: 'Обрез «Анаконда»', en: 'Sawed-Off Double' },
-      desc: { ru: 'Двуствольный обрез: 8 крупных картечин в упор с ураганным отбрасыванием!', en: 'Sawed-off double barrel: 8 heavy buckshot pellets with massive knockback!' },
-      price: 40000, currency: 'cash', damage: 29, fireRate: 1.65, magSize: 4, reloadTime: 1.10,
-      range: 430, spread: 0.24, pellets: 8, pierce: 1, knockback: 340, projectileSpeed: 3800,
-      infiniteAmmo: false, startAmmo: 56, ammoPackSize: 24, ammoPrice: 320, color: '#fb923c'
+      desc: { ru: 'Медленный двуствольный монстр: 10 крупных картечин (440 урона в упор!) с чудовищным отбросом!', en: 'Slow, devastating double-barrel: 10 heavy pellets (440 point-blank burst!) with massive knockback!' },
+      price: 38000, currency: 'cash', damage: 44, fireRate: 1.25, magSize: 2, reloadTime: 1.15,
+      range: 440, spread: 0.23, pellets: 10, pierce: 1, knockback: 380, projectileSpeed: 3800,
+      infiniteAmmo: false, startAmmo: 48, ammoPackSize: 24, ammoPrice: 340, color: '#fb923c'
     },
     {
       id: 'mp5', category: 'SMG',
@@ -81,14 +81,6 @@
       price: 50000, currency: 'cash', damage: 38, fireRate: 10.2, magSize: 50, reloadTime: 1.08,
       range: 740, spread: 0.035, pellets: 1, pierce: 1, knockback: 72, projectileSpeed: 4300,
       bonusCrit: 0.15, infiniteAmmo: false, startAmmo: 250, ammoPackSize: 100, ammoPrice: 380, color: '#fde047'
-    },
-    {
-      id: 'shotgun', category: 'SHOTGUN',
-      name: { ru: 'Дробовик М-870', en: 'M870 Pump Shotgun' },
-      desc: { ru: 'Боевой помповый дробовик 12 калибра: 7 картечин и мощное передёргивание цевья.', en: '12-gauge combat pump shotgun: 7 pellets and heavy close-range stopping power.' },
-      price: 55000, currency: 'cash', damage: 34, fireRate: 1.60, magSize: 7, reloadTime: 1.26,
-      range: 470, spread: 0.20, pellets: 7, pierce: 1, knockback: 315, projectileSpeed: 3800,
-      infiniteAmmo: false, startAmmo: 63, ammoPackSize: 28, ammoPrice: 420, color: '#fb923c'
     },
     {
       id: 'ak47', category: 'RIFLE',
@@ -117,10 +109,10 @@
     {
       id: 'spas12', category: 'SHOTGUN',
       name: { ru: 'Дробовик СПАС-12', en: 'SPAS-12 Tactical' },
-      desc: { ru: 'Скорострельный полуавтоматический дробовик на 8 картечин: сметает плотный строй мутантов!', en: 'Semi-auto 8-pellet tactical shotgun obliterating dense mutant waves!' },
-      price: 75000, currency: 'cash', damage: 38, fireRate: 2.10, magSize: 8, reloadTime: 1.30,
-      range: 500, spread: 0.19, pellets: 8, pierce: 1, knockback: 325, projectileSpeed: 3900,
-      infiniteAmmo: false, startAmmo: 72, ammoPackSize: 32, ammoPrice: 680, color: '#fb923c'
+      desc: { ru: 'Скорострельный полуавтомат на 10 патронов: меньший разовый урон (180), но бешеный темп стрельбы!', en: 'Rapid-fire 10-shell semi-auto shotgun: lighter per-shot damage (180) with blistering fire rate!' },
+      price: 72000, currency: 'cash', damage: 30, fireRate: 3.20, magSize: 10, reloadTime: 1.22,
+      range: 500, spread: 0.17, pellets: 6, pierce: 1, knockback: 260, projectileSpeed: 3900,
+      infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 660, color: '#fb923c'
     },
     {
       id: 'crossbow', category: 'EXPLOSIVE',
@@ -195,34 +187,34 @@
       isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 24, ammoPackSize: 12, ammoPrice: 1800, color: '#f97316'
     },
     {
-      id: 'lightsaber', category: 'MELEE',
+      id: 'lightsaber', category: 'MELEE', exclusiveCrate: true,
       name: { ru: 'Световой Клинок', en: 'Plasma Saber' },
-      desc: { ru: 'Энергетический меч без патронов: точный удар разрубает до 5 врагов сквозь щиты и броню!', en: 'Zero-ammo energy blade slicing through armor and cleaving 5 foes!' },
-      price: 200, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
+      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: энергетический меч без патронов разрубает до 5 врагов сквозь щиты и броню!', en: 'CRATE EXCLUSIVE: Zero-ammo energy blade slicing through shields and cleaving 5 foes!' },
+      price: 0, currency: 'crate', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
       range: 134, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
       isMelee: true, meleeStyle: 'lightsaber', bonusCrit: 0.25, infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#38bdf8'
     },
     {
-      id: 'tesla', category: 'ENERGY',
+      id: 'tesla', category: 'ENERGY', exclusiveCrate: true,
       name: { ru: 'Тесла-пушка «Гром»', en: 'Tesla Arc Cannon' },
-      desc: { ru: 'Цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'Chain lightning arcing across 4 mutants through shields and shocking them!' },
-      price: 300, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
+      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'CRATE EXCLUSIVE: Chain lightning arcing across 4 mutants through shields and shocking them!' },
+      price: 0, currency: 'crate', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
       range: 600, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
       isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 1100, color: '#67e8f9'
     },
     {
-      id: 'plasma', category: 'ENERGY',
+      id: 'plasma', category: 'ENERGY', exclusiveCrate: true,
       name: { ru: 'Плазменная пушка Ω', en: 'Omega Plasma Cannon' },
-      desc: { ru: 'Термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'Thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
-      price: 400, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
+      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'CRATE EXCLUSIVE: Thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
+      price: 0, currency: 'crate', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
       range: 1600, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
       isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 1450, color: '#e879f9'
     },
     {
-      id: 'railgun', category: 'ENERGY',
+      id: 'railgun', category: 'ENERGY', exclusiveCrate: true,
       name: { ru: 'Рельсотрон «Титан»', en: 'Titan Railgun' },
-      desc: { ru: 'Гиперзвуковой электромагнитный разряд прошивает 10 врагов через весь экран (+70% по боссам)!', en: 'Electromagnetic hyper-beam piercing 10 foes through all armor (+70% Boss)!' },
-      price: 500, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
+      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: гиперзвуковой электромагнитный разряд прошивает 10 врагов (+70% по боссам)!', en: 'CRATE EXCLUSIVE: Electromagnetic hyper-beam piercing 10 foes (+70% Boss)!' },
+      price: 0, currency: 'crate', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
       range: 1850, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
       isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 1750, color: '#38bdf8'
     }
@@ -277,8 +269,7 @@
     { id: 'hp', nameKey: 'upgHpName', descKey: 'upgHpDesc', maxLevel: 5, basePrice: 700 },
     { id: 'speed', nameKey: 'upgSpeedName', descKey: 'upgSpeedDesc', maxLevel: 5, basePrice: 700 },
     { id: 'crit', nameKey: 'upgCritName', descKey: 'upgCritDesc', maxLevel: 5, basePrice: 850 },
-    { id: 'reload', nameKey: 'upgReloadName', descKey: 'upgReloadDesc', maxLevel: 5, basePrice: 800 },
-    { id: 'mech', nameKey: 'upgMechName', descKey: 'upgMechDesc', maxLevel: 5, basePrice: 1200 }
+    { id: 'reload', nameKey: 'upgReloadName', descKey: 'upgReloadDesc', maxLevel: 5, basePrice: 800 }
   ];
 
   // ============================================================================
@@ -527,7 +518,7 @@
 
   // Selected Non-Boss Missions with Free Single-Run Weapon Trials!
   const TRIAL_SCHEDULE = {
-    '2_1':  'shotgun',
+    '2_1':  'doublebarrel',
     '4_2':  'ak47',
     '6_1':  'm4laser',
     '8_2':  'grenadelauncher',
@@ -619,12 +610,12 @@
           }
         }),
         makeM(1, {
-          biome: 'downtown', type: 'purge_nests', difficulty: 2, trialWeapon: 'shotgun', mapX: 0.24, mapY: 0.73,
+          biome: 'downtown', type: 'purge_nests', difficulty: 2, trialWeapon: 'doublebarrel', mapX: 0.24, mapY: 0.73,
           timeStr: '11:20', target: 3, reward: 1620, gems: 4, spawnRate: 1.06, maxAlive: 9, hpScale: 1.05,
           pool: ['walker', 'runner', 'raider'], arenaWidth: 5800, spawnMiniBoss: false,
           story: {
-            ru: 'СПЕЦ-ВЫДАЧА: дробовик М-870! На кладбище замечены мутанты с вилами и 3 пульсирующих био-кокона — разнеси очаги!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
-            en: 'WEAPON TRIAL: M870 Shotgun! Pitchfork raiders guard 3 pulsing bio-cocoons in the cemetery — destroy them!\nMISSION: DESTROY 3 BIO-NESTS.'
+            ru: 'СПЕЦ-ВЫДАЧА: обрез «Анаконда»! На кладбище замечены мутанты с вилами и 3 пульсирующих био-кокона — разнеси очаги!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
+            en: 'WEAPON TRIAL: Sawed-Off Double! Pitchfork raiders guard 3 pulsing bio-cocoons in the cemetery — destroy them!\nMISSION: DESTROY 3 BIO-NESTS.'
           }
         })
       ];

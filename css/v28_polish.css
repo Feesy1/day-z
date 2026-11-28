@@ -238,3 +238,97 @@
   .zd-map-pin.zd-pin-boss .zd-pin-box { width: 78px !important; height: 78px !important; }
   .zd-map-pin.zd-pin-endless .zd-pin-box { width: 70px !important; height: 70px !important; }
 }
+
+
+/* === v31: Military Exclusive Weapon Crate Modal («Арсенал Z») === */
+.zd-crate-card {
+  max-width: 650px !important;
+  width: min(94vw, 650px) !important;
+  border: 2.5px solid #f59e0b !important;
+  background: linear-gradient(180deg, #131a29 0%, #0b0f19 100%) !important;
+}
+.zd-crate-exclusives {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.zd-crate-item {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.8px solid rgba(56, 189, 248, 0.45);
+  border-radius: 10px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.zd-crate-item.is-owned {
+  border-color: rgba(74, 222, 128, 0.72);
+  background: rgba(20, 83, 45, 0.28);
+}
+.zd-crate-item-art {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zd-crate-item-art svg,
+.zd-crate-item-art img {
+  max-height: 38px;
+  max-width: 100%;
+  width: auto;
+}
+.zd-crate-item-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+.zd-crate-item-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(14, 116, 144, 0.35);
+  color: #67e8f9;
+}
+.zd-crate-item.is-owned .zd-crate-item-tag {
+  background: rgba(22, 163, 74, 0.38);
+  color: #86efac;
+}
+.zd-crate-stage {
+  background: radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.16), rgba(9, 13, 22, 0.96) 72%);
+  border: 2px solid rgba(250, 204, 21, 0.42);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.zd-crate-art {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+}
+.zd-crate-art svg,
+.zd-crate-art img {
+  max-height: 58px;
+  width: auto;
+  filter: drop-shadow(0 4px 10px rgba(250, 204, 21, 0.45));
+}
+.zd-crate-pity {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .zd-crate-exclusives {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

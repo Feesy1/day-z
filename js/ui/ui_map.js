@@ -15,14 +15,12 @@
       const lang = global.I18n.getLang();
       let chosen = null;
 
-      if (preferredRec && preferredRec.kind === 'supply') {
-        chosen = { kind: 'supply', id: 'airstrike' };
-      } else if (preferredRec && preferredRec.kind === 'weapon' && !s.ownedWeapons[preferredRec.id]) {
+      if (preferredRec && preferredRec.kind === 'weapon' && global.GameData.WEAPON_MAP[preferredRec.id] && !s.ownedWeapons[preferredRec.id] && global.GameData.WEAPON_MAP[preferredRec.id].currency !== 'crate') {
         chosen = preferredRec;
       } else {
-        const order = ['deagle', 'uzi', 'mp5', 'doublebarrel', 'shotgun', 'ak47', 'spas12', 'm4laser', 'scar', 'sniper'];
+        const order = ['deagle', 'uzi', 'katana', 'doublebarrel', 'mp5', 'ak47', 'm4laser', 'spas12', 'scar', 'flamer', 'sniper', 'minigun', 'rpg'];
         const nextW = order.find((wid) => !s.ownedWeapons[wid] && global.GameData.WEAPON_MAP[wid]);
-        chosen = nextW ? { kind: 'weapon', id: nextW } : { kind: 'supply', id: 'airstrike' };
+        chosen = nextW ? { kind: 'weapon', id: nextW } : { kind: 'supply', id: 'ammoPack' };
       }
       this.activeRecItem = chosen;
 
@@ -39,9 +37,9 @@
         if (priceEl) priceEl.textContent = pStr;
         if (buyBtn) buyBtn.textContent = lang === 'ru' ? 'КУПИТЬ' : 'BUY';
       } else {
-        const price = global.GameData.SUPPLY_PRICES.airstrike;
-        if (nameEl) nameEl.textContent = lang === 'ru' ? 'Авиаудар I' : 'Air Strike I';
-        if (artEl) artEl.innerHTML = this._icons.airstrike;
+        const price = global.GameData.SUPPLY_PRICES.ammoPack;
+        if (nameEl) nameEl.textContent = lang === 'ru' ? 'Боекомплект' : 'Ammo Crate';
+        if (artEl) artEl.innerHTML = this._icons.ammoPack;
         if (priceEl) priceEl.textContent = '$' + price;
         if (buyBtn) buyBtn.textContent = lang === 'ru' ? 'КУПИТЬ' : 'BUY';
       }

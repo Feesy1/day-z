@@ -366,7 +366,10 @@
     spawnZombie(typeId, hpScale, eng, forcedSide, extraOffscreenPad) {
       const def = global.GameData.ZOMBIES[typeId] || global.GameData.ZOMBIES.walker;
       const sx = this._pickOffscreenX(eng, forcedSide, extraOffscreenPad);
-      const depthJitter = (Math.random() - 0.5) * 14;
+      const slotIdx = this.zombies.length;
+      const depthBands = [-12, 5, -4, 12, -8, 9];
+      const depthJitter = depthBands[slotIdx % depthBands.length] + (Math.random() - 0.5) * 3;
+      const rankBias = (slotIdx % 4) * 13;
       const sy = (eng.groundY || eng.laneBottom) + depthJitter;
       const maxHp = Math.round(def.hp * hpScale);
       const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
@@ -392,7 +395,7 @@
         enragesOnHit: !!def.enragesOnHit,
         enrageMult: def.enrageMult || 1.88,
         enraged: false,
-        x: sx, y: sy, depthJitter: depthJitter,
+        x: sx, y: sy, depthJitter: depthJitter, rankBias: rankBias,
         vx: isTrainBoard ? (boardDir * 230) : 0,
         jumpZ: isTrainBoard ? 44 : 0,
         jumpVz: isTrainBoard ? 255 : 0,
@@ -555,6 +558,7 @@
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
         if (z.hitFlash > 0) z.hitFlash -= dt;
+        if (z._hpBarTimer > 0) z._hpBarTimer = Math.max(0, z._hpBarTimer - dt);
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
         if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
@@ -717,10 +721,29 @@
                 vx: dir * 340, vy: -85, damage: z.damage, radius: 9, life: 2.3
               });
             }
-          } else if (absDx > (targetingLure ? 48 : (z.attackRange - 6))) {
-            z.x += dir * z.speed * slowFactor * dt;
-            z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
-            z._isMoving = true;
+          } else if (absDx > (targetingLure ? 48 : (z.attackRange - 6 + Math.min(26, (z.rankBias || 0) * 0.55)))) {
+            // Check if a front-rank ally in the same depth lane is already stopped right ahead -> form crisp ranks instead of 1-pixel pancake!
+            let blockedAhead = false;
+            let slowCrowd = 1.0;
+            for (let qi = 0; qi < this.zombies.length; qi++) {
+              const oz = this.zombies[qi];
+              if (!oz || oz === z || oz._dead || oz.hp <= 0 || oz.facing !== dir) continue;
+              const fwdGap = (oz.x - z.x) * dir;
+              if (fwdGap > 1 && fwdGap < 50 && Math.abs((oz.depthJitter || 0) - (z.depthJitter || 0)) < 10) {
+                if (!oz._isMoving && absDx <= z.attackRange + 54) {
+                  blockedAhead = true;
+                  break;
+                }
+                slowCrowd = Math.min(slowCrowd, 0.42);
+              }
+            }
+            if (!blockedAhead) {
+              z.x += dir * z.speed * slowFactor * slowCrowd * dt;
+              z.animTime += dt * slowFactor * Math.max(0.65, (z.speed * slowCrowd) / 112);
+              z._isMoving = true;
+            } else {
+              z.animTime += dt * slowFactor * 0.72;
+            }
           } else {
             z.animTime += dt * slowFactor * 0.85;
             const isHeavyGuard = !!(z.hasShield || z.hasPotHelmet || z.armor > 0 || z.type === 'tank' || z.type === 'firefighter');
@@ -751,22 +774,57 @@
 
         z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
         z.y = (eng.groundY || eng.laneBottom) + (z.depthJitter || 0);
+        const wantMove = z._isMoving ? 1 : 0;
+        const wantAir = (z.jumpZ || 0) > 6 ? 1 : 0;
+        z._moveBlend = (z._moveBlend === undefined ? wantMove : z._moveBlend + (wantMove - z._moveBlend) * Math.min(1, dt * 11.5));
+        z._airBlend = (z._airBlend === undefined ? wantAir : z._airBlend + (wantAir - z._airBlend) * Math.min(1, dt * 14.0));
       }
 
+      // Asymmetric 2.5D Horde Formation Solver:
+      // 1) Bosses & Mini-Bosses push regular fodder aside so heavy silhouettes NEVER blur into a blob!
+      // 2) Outward-biased push (75% away from hero, 25% inward) spreads packs into readable ranks without shoving front zombies inside the hero!
+      const px = p ? p.x : 400;
       for (let i = 0; i < this.zombies.length; i++) {
         const a = this.zombies[i];
-        if (a.isBoss || a.isMiniBoss) continue;
+        if (!a || a._dead || a.hp <= 0) continue;
+        const aHeavy = !!(a.isBoss || a.isMiniBoss);
         for (let j = i + 1; j < this.zombies.length; j++) {
           const b = this.zombies[j];
-          if (b.isBoss || b.isMiniBoss) continue;
+          if (!b || b._dead || b.hp <= 0) continue;
+          const bHeavy = !!(b.isBoss || b.isMiniBoss);
+          if (aHeavy && bHeavy) continue;
+
           const dx = b.x - a.x;
-          const minSep = Math.max(58, Math.min(88, (a.width + b.width) * 0.33));
           const absD = Math.abs(dx);
+          const sign = dx === 0 ? ((i % 2 === 0) ? 1 : -1) : (dx > 0 ? 1 : -1);
+
+          if (aHeavy !== bHeavy) {
+            const minBossSep = 74;
+            if (absD < minBossSep) {
+              const push = (minBossSep - absD) * 9.0 * dt;
+              if (aHeavy) b.x = Math.max(-380, Math.min(eng.worldWidth + 380, b.x + sign * push));
+              else a.x = Math.max(-380, Math.min(eng.worldWidth + 380, a.x - sign * push));
+            }
+            continue;
+          }
+
+          const dy = Math.abs((a.depthJitter || 0) - (b.depthJitter || 0));
+          const sameLane = dy < 9.5;
+          const minSep = sameLane
+            ? Math.max(54, Math.min(82, (a.width + b.width) * 0.35))
+            : Math.max(34, Math.min(52, (a.width + b.width) * 0.22));
           if (absD < minSep) {
-            const sign = dx === 0 ? ((i % 2 === 0) ? 1 : -1) : (dx > 0 ? 1 : -1);
-            const push = (minSep - absD) * 6.0 * dt;
-            a.x = Math.max(-380, a.x - sign * push);
-            b.x = Math.min(eng.worldWidth + 380, b.x + sign * push);
+            const totalPush = (minSep - absD) * (sameLane ? 9.5 : 5.5) * dt;
+            const aCloser = Math.abs(a.x - px) < Math.abs(b.x - px);
+            const wA = aCloser ? 0.24 : 0.76;
+            const wB = 1.0 - wA;
+            let nextAx = a.x - sign * totalPush * wA;
+            let nextBx = b.x + sign * totalPush * wB;
+            // Never shove a front-line zombie closer than 54px into the hero's body!
+            if (Math.abs(nextAx - px) < 54 && Math.abs(nextAx - px) < Math.abs(a.x - px)) nextAx = a.x;
+            if (Math.abs(nextBx - px) < 54 && Math.abs(nextBx - px) < Math.abs(b.x - px)) nextBx = b.x;
+            a.x = Math.max(-380, Math.min(eng.worldWidth + 380, nextAx));
+            b.x = Math.max(-380, Math.min(eng.worldWidth + 380, nextBx));
           }
         }
       }

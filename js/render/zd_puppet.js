@@ -408,8 +408,9 @@
     ]
   };
 
-  const _poseScratch = {};
-  function sampleTrack(frames, rawT) {
+  const _poseScratch = {}, _poseAlt = {}, _poseBlend = {};
+  function sampleTrack(frames, rawT, outObj) {
+    const dst = outObj || _poseScratch;
     let t = rawT % 1;
     if (t < 0) t += 1;
     let a = frames[0], b = frames[frames.length - 1];
@@ -423,9 +424,21 @@
     const e = u * u * (3 - 2 * u);
     for (const k in a) {
       if (k === 't') continue;
-      _poseScratch[k] = a[k] + (b[k] - a[k]) * e;
+      dst[k] = a[k] + (b[k] - a[k]) * e;
     }
-    return _poseScratch;
+    return dst;
+  }
+
+  function blendPoses(a, b, t, outObj) {
+    if (t <= 0.001) return a;
+    if (t >= 0.999) return b;
+    const dst = outObj || _poseBlend;
+    for (const k in a) {
+      const av = a[k];
+      const bv = b[k] !== undefined ? b[k] : av;
+      dst[k] = av + (bv - av) * t;
+    }
+    return dst;
   }
 
   const _ikOut = [0, 0];
@@ -1170,14 +1183,21 @@
       rec.root.position.set(sx, sy, 0);
       rec.root.scale.set(flipX * sc * (opts.squashX || 1), sc * (opts.squashY || 1), 1);
 
-      let pose;
-      if (isAir) {
-        pose = { bob: 4.5, torso: 0.16, head: -0.06, thF: 0.78, shF: -1.06, thB: -0.44, shB: -0.60 };
-      } else if (moving) {
-        pose = sampleTrack(TRACKS.hero_run, stride / (Math.PI * 2));
-        if (opts.animDir < 0) pose.torso = -0.05;
-      } else {
-        pose = sampleTrack(TRACKS.hero_idle, (time * 0.65) % 1);
+      const mb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
+      const ab = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
+      const leanSign = (opts.leanBlend !== undefined && opts.leanBlend !== null) ? opts.leanBlend : (opts.animDir || 1);
+
+      const idleP = sampleTrack(TRACKS.hero_idle, (time * 0.65) % 1, _poseScratch);
+      let gndPose = idleP;
+      if (mb > 0.001) {
+        const runP = sampleTrack(TRACKS.hero_run, stride / (Math.PI * 2), _poseAlt);
+        if (leanSign < 0) runP.torso = runP.torso * (1 + leanSign) + (-0.05) * (-leanSign);
+        gndPose = blendPoses(idleP, runP, mb, _poseBlend);
+      }
+      let pose = gndPose;
+      if (ab > 0.001) {
+        const airP = { bob: 4.5, torso: 0.16, head: -0.06, thF: 0.78, shF: -1.06, thB: -0.44, shB: -0.60 };
+        pose = blendPoses(gndPose, airP, ab, _poseAlt);
       }
 
       let torsoLean = player ? pose.torso : 0.0;
@@ -1369,11 +1389,11 @@
           this._poseSkinnedHeroArm(rig, rec.armFM, rec.torsoG, rig.torso.shF, reloadHandX, reloadHandY, -1);
         } else if (ws.meleeSwing) {
           // Visible martial-arts counter-balance near arm on Katana & Lightsaber (100% visible in idle, run & slash!)
-          const strideSw = moving ? Math.sin(stride) * 0.48 : Math.sin(time * 3.0) * 0.08;
+          const strideSw = mb * Math.sin(stride) * 0.48 + (1 - mb) * Math.sin(time * 3.0) * 0.08;
           const slashBack = meleeSwing > 0 ? (-Math.sin((1 - meleeSwing) * Math.PI) * 0.65) : 0;
           this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, -1.36 + strideSw + slashBack, 0.72);
         } else {
-          const swing = moving ? Math.sin(stride) * 0.42 : Math.sin(time * 2.8) * 0.05;
+          const swing = mb * Math.sin(stride) * 0.42 + (1 - mb) * Math.sin(time * 2.8) * 0.05;
           this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, -1.78 + swing, 0.46 + Math.abs(swing) * 0.25);
         }
       } else {
@@ -1449,19 +1469,24 @@
       if (k === 'scientist' && opts.enraged) trackKey = 'runner';
       else if (k === 'warden' && opts.hasArmor === false) trackKey = 'warden_berserk';
       const trackFrames = TRACKS[trackKey + '_walk'] || TRACKS.walker_walk;
-      let pose;
-      if (isAir) {
-        pose = { bob: 5.0, torso: 0.30, head: -0.14, thF: 0.72, shF: -0.90, thB: -0.54, shB: -0.60, aF: 0.38, fF: 0.24, aB: 0.20, fB: 0.32 };
-      } else if (moving) {
-        pose = sampleTrack(trackFrames, stride / (Math.PI * 2));
-      } else {
-        const br = Math.sin(time * 3.0);
-        pose = {
-          bob: br * 0.7, torso: rig.track === 'runner' ? 0.20 : 0.11, head: br * 0.04,
-          thF: 0.20, shF: -0.20, thB: -0.16, shB: -0.14,
-          aF: (rig.track === 'tank' ? -0.70 : (rig.isBossRig ? 0.22 : 0.08)) + br * 0.06, fF: rig.isBossRig ? 0.14 : 0.20,
-          aB: (rig.track === 'tank' ? -0.78 : -0.12) - br * 0.06, fB: 0.18
-        };
+      const zMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
+      const zAb = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
+      const br = Math.sin(time * 3.0);
+      const zIdleP = {
+        bob: br * 0.7, torso: rig.track === 'runner' ? 0.20 : 0.11, head: br * 0.04,
+        thF: 0.20, shF: -0.20, thB: -0.16, shB: -0.14,
+        aF: (rig.track === 'tank' ? -0.70 : (rig.isBossRig ? 0.22 : 0.08)) + br * 0.06, fF: rig.isBossRig ? 0.14 : 0.20,
+        aB: (rig.track === 'tank' ? -0.78 : -0.12) - br * 0.06, fB: 0.18
+      };
+      let zGndP = zIdleP;
+      if (zMb > 0.001) {
+        const zWalkP = sampleTrack(trackFrames, stride / (Math.PI * 2), _poseScratch);
+        zGndP = blendPoses(zIdleP, zWalkP, zMb, _poseBlend);
+      }
+      let pose = zGndP;
+      if (zAb > 0.001) {
+        const zAirP = { bob: 5.0, torso: 0.30, head: -0.14, thF: 0.72, shF: -0.90, thB: -0.54, shB: -0.60, aF: 0.38, fF: 0.24, aB: 0.20, fB: 0.32 };
+        pose = blendPoses(zGndP, zAirP, zAb, _poseAlt);
       }
 
       // Chronological Windup -> Overhead Cleave Slam -> Recovery (atkProg: 0 -> 1)
@@ -1867,14 +1892,15 @@
         braceH = 0.42 * arc;
       }
 
-      // True 4-Phase Canine Rotary Gallop: separated near/far limbs, opposite front/hind drive, spine pitch & double suspension!
+      // True 4-Phase Canine Rotary Gallop with smooth idle <-> gallop blend (zero snap when stopping to bite!)
+      const hMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
       const ph = stride * 1.15;
-      const sNearF = moving ? Math.sin(ph) : 0;
-      const sFarF  = moving ? Math.sin(ph - 1.18) : 0;
-      const sNearH = moving ? -Math.sin(ph + 0.18) : 0;
-      const sFarH  = moving ? -Math.sin(ph - 1.00) : 0;
-      const gallopBob = moving ? (Math.cos(ph * 2 - 0.35) * 3.0 + 2.0) : (pant * 0.9 + biteHop);
-      const spinePitch = moving ? (Math.sin(ph + 0.85) * 0.15) : (biteRot + pant * 0.025);
+      const sNearF = Math.sin(ph);
+      const sFarF  = Math.sin(ph - 1.18);
+      const sNearH = -Math.sin(ph + 0.18);
+      const sFarH  = -Math.sin(ph - 1.00);
+      const gallopBob = (Math.cos(ph * 2 - 0.35) * 3.0 + 2.0) * hMb + (pant * 0.9 + biteHop) * (1 - hMb);
+      const spinePitch = (Math.sin(ph + 0.85) * 0.15) * hMb + (biteRot + pant * 0.025) * (1 - hMb);
 
       rec.pelvis.position.set(lungeX, 41.2 + gallopBob, 0);
       rec.torsoM.rotation.z = spinePitch;
@@ -1882,10 +1908,10 @@
       rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
       rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.legFF.rotation.z = moving ? (sNearF * 0.58 - 0.04) : (-0.10 + slashF + pant * 0.05);
-      rec.legFB.rotation.z = moving ? (sFarF  * 0.52 - 0.04) : (0.10 + slashF * 0.65 - pant * 0.04);
-      rec.legHF.rotation.z = moving ? (sNearH * 0.58 + 0.06) : (0.12 + braceH - pant * 0.04);
-      rec.legHB.rotation.z = moving ? (sFarH  * 0.52 + 0.06) : (-0.08 + braceH * 0.7 + pant * 0.03);
+      rec.legFF.rotation.z = (sNearF * 0.58 - 0.04) * hMb + (-0.10 + slashF + pant * 0.05) * (1 - hMb);
+      rec.legFB.rotation.z = (sFarF  * 0.52 - 0.04) * hMb + (0.10 + slashF * 0.65 - pant * 0.04) * (1 - hMb);
+      rec.legHF.rotation.z = (sNearH * 0.58 + 0.06) * hMb + (0.12 + braceH - pant * 0.04) * (1 - hMb);
+      rec.legHB.rotation.z = (sFarH  * 0.52 + 0.06) * hMb + (-0.08 + braceH * 0.7 + pant * 0.03) * (1 - hMb);
     },
 
     _queueCrawlerZombie(tpl, opts) {
@@ -1966,17 +1992,18 @@
         return;
       }
 
-      // Alternating hand-over-hand legless crawl: claw reaches out (-rot), plants, and drags torso forward (+rot)!
+      // Alternating hand-over-hand legless crawl with smooth idle <-> crawl blend!
+      const cMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
       const cp = stride * 1.15;
-      const reachF = moving ? Math.sin(cp) : Math.sin(time * 3.2) * 0.12;
-      const reachB = moving ? Math.sin(cp + Math.PI) : -Math.sin(time * 3.2) * 0.12;
-      const pullSurge = moving ? Math.abs(Math.cos(cp)) * 1.8 : 0;
+      const reachF = Math.sin(cp) * cMb + Math.sin(time * 3.2) * 0.12 * (1 - cMb);
+      const reachB = Math.sin(cp + Math.PI) * cMb - Math.sin(time * 3.2) * 0.12 * (1 - cMb);
+      const pullSurge = Math.abs(Math.cos(cp)) * 1.8 * cMb;
       const lungeX = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 9.5) : (flinch * 3.5);
       const lungeSwipe = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 0.55) : 0;
 
       rec.pelvis.position.set(lungeX, 9.4 + pullSurge, 0);
-      rec.torsoG.rotation.z = moving ? (Math.sin(cp * 2) * 0.055) : 0.02;
-      rec.headG.rotation.z = -0.06 + (moving ? Math.sin(cp) * 0.065 : Math.sin(time * 3.4) * 0.04) - flinch * 0.18;
+      rec.torsoG.rotation.z = (Math.sin(cp * 2) * 0.055) * cMb + 0.02 * (1 - cMb);
+      rec.headG.rotation.z = -0.06 + (Math.sin(cp) * 0.065 * cMb + Math.sin(time * 3.4) * 0.04 * (1 - cMb)) - flinch * 0.18;
       rec.armFG.rotation.z = 0.04 + reachF * 0.36 + lungeSwipe;
       rec.armBG.rotation.z = 0.06 + reachB * 0.34;
     },
