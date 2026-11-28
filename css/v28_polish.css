@@ -41,31 +41,130 @@
   outline: 1.5px solid rgba(251, 191, 36, 0.45);
   border-radius: 11px !important;
   overflow: hidden;
+  max-height: 162px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.78), inset 0 0 28px rgba(0, 0, 0, 0.72) !important;
+}
+.zd-brief-preview img {
+  display: block;
+  width: 100%;
+  height: 158px !important;
+  object-fit: cover !important;
+  object-position: center 38%;
 }
 .zd-brief-preview::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(5,7,12,0.12) 0%, rgba(5,7,12,0) 45%, rgba(5,7,12,0.68) 100%);
+  background: linear-gradient(180deg, rgba(5,7,12,0.10) 0%, rgba(5,7,12,0) 45%, rgba(5,7,12,0.74) 100%);
   pointer-events: none;
 }
-.zd-brief-title {
-  margin-top: 4px !important;
-  font-size: 21px !important;
+.zd-brief-loc-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  z-index: 2;
+  background: rgba(9, 13, 22, 0.90);
+  border: 1.8px solid #05070c;
+  outline: 1.2px solid rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 900;
   letter-spacing: 0.04em;
+  padding: 2px 9px;
+  border-radius: 6px;
+  text-shadow: 0 1px 0 #05070c;
+}
+.zd-brief-title {
+  margin-top: 2px !important;
+  font-size: 18.5px !important;
+  letter-spacing: 0.03em;
   color: #fde047 !important;
   text-shadow: 0 3px 0 #05070c !important;
 }
 .zd-brief-desc {
-  background: rgba(7, 10, 17, 0.72);
+  background: rgba(7, 10, 17, 0.78);
   border: 2px solid rgba(71, 85, 105, 0.48);
   border-left: 4px solid #f59e0b;
   border-radius: 9px;
-  padding: 9px 12px !important;
+  padding: 7px 11px !important;
   color: #e2e8f0 !important;
-  font-size: 13.5px !important;
-  line-height: 1.42 !important;
+  font-size: 12.8px !important;
+  line-height: 1.36 !important;
+  white-space: pre-line;
+}
+/* Illustrated Mutant / Elite Dossier Strip inside Comic Briefing */
+.zd-brief-threat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(69, 10, 10, 0.62) 0%, rgba(15, 23, 42, 0.92) 100%);
+  border: 2.2px solid #05070c;
+  outline: 1.5px solid rgba(248, 113, 113, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.zd-brief-threat.is-debut {
+  background: linear-gradient(90deg, rgba(124, 45, 18, 0.72) 0%, rgba(20, 83, 45, 0.45) 55%, rgba(15, 23, 42, 0.94) 100%);
+  outline-color: rgba(163, 230, 53, 0.78);
+}
+.zd-threat-portrait-wrap {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.24), rgba(9, 12, 20, 0.96) 75%);
+  border: 2px solid #05070c;
+  outline: 1.2px solid rgba(250, 204, 21, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.zd-threat-portrait-wrap img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+.zd-threat-info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.zd-threat-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.zd-threat-badge {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #991b1b;
+  border: 1.4px solid #05070c;
+  color: #fef08a;
+}
+.zd-brief-threat.is-debut .zd-threat-badge {
+  background: #365314;
+  color: #ecfccb;
+}
+.zd-threat-name {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 1.5px 0 #05070c;
+}
+.zd-threat-desc {
+  font-size: 11.5px;
+  line-height: 1.28;
+  color: #cbd5e1;
+  margin: 0;
 }
 .zd-brief-loadout {
   display: none !important;

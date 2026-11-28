@@ -423,26 +423,35 @@
   };
 
   // ============================================================================
-  // 7 DISTINCT 2.5D COMBAT STAGES ACROSS 3 EVOLVING CITY REGIONS!
+  // 11 DISTINCT 2.5D COMBAT STAGES ACROSS 3 EVOLVING CITY REGIONS!
+  // Indoor stages ('indoor: true') spawn High-Voltage Shock Panels instead of street cars!
   // ============================================================================
   const BIOMES = {
-    suburbs:    { id: 'suburbs',    bg: 'bg_zd_street',   preview: './assets/bg_zd_street.jpg',   tint: null, rain: false, embers: false },
-    highway:    { id: 'highway',    bg: 'bg_zd_prison',   preview: './assets/bg_zd_prison.jpg',   tint: null, rain: false, embers: false },
-    industrial: { id: 'industrial', bg: 'bg_zd_lab',      preview: './assets/bg_zd_lab.jpg',      tint: null, rain: false, embers: false },
-    downtown:   { id: 'downtown',   bg: 'bg_zd_cemetery', preview: './assets/bg_zd_cemetery.jpg', tint: null, rain: true,  embers: false },
-    factory:    { id: 'factory',    bg: 'bg_zd_factory',  preview: './assets/bg_zd_factory.jpg',  tint: null, rain: false, embers: true  },
-    subway:     { id: 'subway',     bg: 'bg_zd_subway',   preview: './assets/bg_zd_subway.jpg',   tint: null, rain: false, embers: false },
-    quarantine: { id: 'quarantine', bg: 'bg_zd_military', preview: './assets/bg_zd_military.jpg', tint: null, rain: true,  embers: true  }
+    suburbs:    { id: 'suburbs',    bg: 'bg_zd_street',    preview: './assets/bg_zd_street.jpg',    tint: null, rain: false, embers: false, indoor: false },
+    highway:    { id: 'highway',    bg: 'bg_zd_prison',    preview: './assets/bg_zd_prison.jpg',    tint: null, rain: false, embers: false, indoor: true  },
+    industrial: { id: 'industrial', bg: 'bg_zd_lab',       preview: './assets/bg_zd_lab.jpg',       tint: null, rain: false, embers: false, indoor: true  },
+    downtown:   { id: 'downtown',   bg: 'bg_zd_cemetery',  preview: './assets/bg_zd_cemetery.jpg',  tint: null, rain: true,  embers: false, indoor: false },
+    slaughter:  { id: 'slaughter',  bg: 'bg_zd_slaughter', preview: './assets/bg_zd_slaughter.jpg', tint: null, rain: false, embers: false, indoor: true  },
+    overpass:   { id: 'overpass',   bg: 'bg_zd_overpass',  preview: './assets/bg_zd_overpass.jpg',  tint: null, rain: false, embers: true,  indoor: false },
+    factory:    { id: 'factory',    bg: 'bg_zd_factory',   preview: './assets/bg_zd_factory.jpg',   tint: null, rain: false, embers: true,  indoor: true  },
+    subway:     { id: 'subway',     bg: 'bg_zd_subway',    preview: './assets/bg_zd_subway.jpg',    tint: null, rain: false, embers: false, indoor: true  },
+    docks:      { id: 'docks',      bg: 'bg_zd_docks',     preview: './assets/bg_zd_docks.jpg',     tint: null, rain: true,  embers: false, indoor: false },
+    quarantine: { id: 'quarantine', bg: 'bg_zd_military',  preview: './assets/bg_zd_military.jpg',  tint: null, rain: true,  embers: true,  indoor: false },
+    reactor:    { id: 'reactor',    bg: 'bg_zd_reactor',   preview: './assets/bg_zd_reactor.jpg',   tint: null, rain: false, embers: true,  indoor: true  }
   };
 
   const STAGE_TITLES = {
-    suburbs:    { ru: 'КРОВАВАЯ УЛИЦА',       en: 'THE BLOOD STREET' },
-    highway:    { ru: 'ТЮРЬМА АДА',           en: 'PRISON CELLBLOCK' },
-    industrial: { ru: 'БИОХИМ-ЛАБОРАТОРИЯ',   en: 'BIOCHEMICAL LAB' },
-    downtown:   { ru: 'ПРОКЛЯТОЕ КЛАДБИЩЕ',   en: 'HAUNTED CEMETERY' },
-    factory:    { ru: 'СТАЛЕЛИТЕЙНЫЙ ЗАВОД',  en: 'MOLTEN FOUNDRY' },
-    subway:     { ru: 'ЗАБРОШЕННОЕ МЕТРО',    en: 'ABANDONED SUBWAY' },
-    quarantine: { ru: 'ВОЕННЫЙ ПОРТ • ДОК',   en: 'MILITARY QUARANTINE PORT' }
+    suburbs:    { ru: 'КРОВАВАЯ УЛИЦА',            en: 'THE BLOOD STREET' },
+    highway:    { ru: 'ТЮРЕМНЫЙ БЛОК',             en: 'PRISON CELLBLOCK' },
+    industrial: { ru: 'БИОХИМ-ЛАБОРАТОРИЯ',        en: 'BIOCHEMICAL LAB' },
+    downtown:   { ru: 'ПРОКЛЯТОЕ КЛАДБИЩЕ',        en: 'HAUNTED CEMETERY' },
+    slaughter:  { ru: 'ЛЕДЯНАЯ СКОТОБОЙНЯ',        en: 'COLD SLAUGHTERHOUSE' },
+    overpass:   { ru: 'КАРАНТИННАЯ ЭСТАКАДА',      en: 'QUARANTINE OVERPASS' },
+    factory:    { ru: 'СТАЛЕЛИТЕЙНЫЙ ЗАВОД',       en: 'MOLTEN FOUNDRY' },
+    subway:     { ru: 'ЗАБРОШЕННОЕ МЕТРО',         en: 'ABANDONED SUBWAY' },
+    docks:      { ru: 'ШТОРМОВОЙ ПИРС ПОРТА',      en: 'STORMY NAVAL PIER' },
+    quarantine: { ru: 'ВОЕННЫЙ БАСТИОН КУПОЛА',    en: 'QUARANTINE BASTION' },
+    reactor:    { ru: 'ЯДРО БИО-РЕАКТОРА Z-0',     en: 'BIO-REACTOR CORE Z-0' }
   };
 
   // 3 Full-Bleed City Map Chapters (unlocking at Day 1, Day 9, and Day 19!)
@@ -450,36 +459,47 @@
     {
       id: 1, minDay: 1, maxDay: 8, mapKey: 'city_map_act1',
       title: { ru: 'РАЙОН I • СТАРЫЙ ГОРОД', en: 'SECTOR I • OLD TOWN' },
-      biomes: ['highway', 'suburbs', 'downtown', 'industrial'],
+      biomes: ['highway', 'suburbs', 'downtown', 'industrial', 'slaughter', 'overpass', 'docks', 'subway'],
       anchors: {
-        highway:    [{ x: 0.24, y: 0.27 }, { x: 0.34, y: 0.35 }], // Prison (Top-Left)
-        suburbs:    [{ x: 0.74, y: 0.26 }, { x: 0.83, y: 0.35 }], // Street (Top-Right)
-        downtown:   [{ x: 0.24, y: 0.73 }, { x: 0.34, y: 0.65 }], // Cemetery (Bottom-Left)
-        industrial: [{ x: 0.75, y: 0.73 }, { x: 0.66, y: 0.65 }]  // Lab (Bottom-Right)
+        highway:    [{ x: 0.24, y: 0.27 }, { x: 0.34, y: 0.35 }],
+        suburbs:    [{ x: 0.74, y: 0.26 }, { x: 0.83, y: 0.35 }],
+        downtown:   [{ x: 0.24, y: 0.73 }, { x: 0.34, y: 0.65 }],
+        industrial: [{ x: 0.75, y: 0.73 }, { x: 0.66, y: 0.65 }],
+        slaughter:  [{ x: 0.31, y: 0.33 }, { x: 0.24, y: 0.27 }],
+        overpass:   [{ x: 0.78, y: 0.31 }, { x: 0.68, y: 0.24 }],
+        docks:      [{ x: 0.82, y: 0.56 }, { x: 0.74, y: 0.26 }],
+        subway:     [{ x: 0.34, y: 0.65 }, { x: 0.64, y: 0.68 }]
       },
       endlessPos:  { x: 0.50, y: 0.51 }
     },
     {
       id: 2, minDay: 9, maxDay: 18, mapKey: 'city_map_act2',
       title: { ru: 'РАЙОН II • ПРОМЗОНА И МЕТРО', en: 'SECTOR II • FOUNDRY & SUBWAY' },
-      biomes: ['factory', 'suburbs', 'subway', 'industrial'],
+      biomes: ['factory', 'overpass', 'subway', 'industrial', 'slaughter', 'highway', 'downtown'],
       anchors: {
-        factory:    [{ x: 0.24, y: 0.29 }, { x: 0.34, y: 0.36 }], // Molten Foundry (Top-Left)
-        suburbs:    [{ x: 0.74, y: 0.28 }, { x: 0.82, y: 0.36 }], // Burning Overpass (Top-Right)
-        subway:     [{ x: 0.24, y: 0.73 }, { x: 0.33, y: 0.66 }], // Subway Yard (Bottom-Left)
-        industrial: [{ x: 0.75, y: 0.72 }, { x: 0.66, y: 0.64 }]  // Chemical Silos (Bottom-Right)
+        factory:    [{ x: 0.24, y: 0.29 }, { x: 0.34, y: 0.36 }],
+        overpass:   [{ x: 0.74, y: 0.28 }, { x: 0.82, y: 0.36 }],
+        suburbs:    [{ x: 0.74, y: 0.28 }, { x: 0.82, y: 0.36 }],
+        subway:     [{ x: 0.24, y: 0.73 }, { x: 0.33, y: 0.66 }],
+        industrial: [{ x: 0.75, y: 0.72 }, { x: 0.66, y: 0.64 }],
+        slaughter:  [{ x: 0.34, y: 0.36 }, { x: 0.24, y: 0.29 }],
+        highway:    [{ x: 0.66, y: 0.64 }, { x: 0.33, y: 0.66 }],
+        downtown:   [{ x: 0.78, y: 0.34 }, { x: 0.68, y: 0.26 }]
       },
       endlessPos:  { x: 0.50, y: 0.50 }
     },
     {
       id: 3, minDay: 19, maxDay: 30, mapKey: 'city_map_act3',
       title: { ru: 'РАЙОН III • ВОЕННЫЙ ПОРТ', en: 'SECTOR III • MILITARY PORT' },
-      biomes: ['quarantine', 'factory', 'subway', 'industrial'],
+      biomes: ['docks', 'quarantine', 'factory', 'subway', 'industrial', 'overpass', 'reactor'],
       anchors: {
-        quarantine: [{ x: 0.25, y: 0.27 }, { x: 0.76, y: 0.71 }], // Naval Dock & Red Bio-Dome
-        factory:    [{ x: 0.73, y: 0.26 }, { x: 0.82, y: 0.36 }], // Bridge / Helipad
-        subway:     [{ x: 0.23, y: 0.73 }, { x: 0.33, y: 0.66 }], // Bunker Hospital
-        industrial: [{ x: 0.66, y: 0.64 }, { x: 0.78, y: 0.73 }]  // Bio-Dome Core
+        docks:      [{ x: 0.25, y: 0.27 }, { x: 0.34, y: 0.35 }],
+        quarantine: [{ x: 0.76, y: 0.71 }, { x: 0.25, y: 0.27 }],
+        factory:    [{ x: 0.73, y: 0.26 }, { x: 0.82, y: 0.36 }],
+        overpass:   [{ x: 0.73, y: 0.26 }, { x: 0.82, y: 0.36 }],
+        subway:     [{ x: 0.23, y: 0.73 }, { x: 0.33, y: 0.66 }],
+        industrial: [{ x: 0.66, y: 0.64 }, { x: 0.33, y: 0.66 }],
+        reactor:    [{ x: 0.78, y: 0.73 }, { x: 0.68, y: 0.66 }]
       },
       endlessPos:  { x: 0.50, y: 0.50 }
     }
@@ -516,390 +536,558 @@
     return { kind: 'weapon', id: 'sniper' };
   }
 
-  // Selected Non-Boss Missions with Free Single-Run Weapon Trials!
-  const TRIAL_SCHEDULE = {
-    '2_1':  'doublebarrel',
-    '4_2':  'ak47',
-    '6_1':  'm4laser',
-    '8_2':  'grenadelauncher',
-    '11_1': 'flamer',
-    '14_2': 'sniper',
-    '17_1': 'cryo',
-    '22_1': 'minigun'
+  // Illustrated Mutant, Elite Mini-Boss & Sector Boss Dossiers for Pre-Mission Comic Briefings!
+  const THREAT_DOSSIERS = {
+    crawler: {
+      img: './assets/threats/threat_crawler.png', kind: 'zombie',
+      name: { ru: 'ПОЛЗУН СТАРОГО ГОРОДА', en: 'LEGLESS CRAWLER' },
+      role: { ru: 'Искалеченный взрывом моста заражённый: незаметно ползёт у самой земли под прицелом и хватает за ноги.', en: 'Maimed bridge survivor crawling low along the pavement beneath high gunfire.' }
+    },
+    scientist: {
+      img: './assets/threats/threat_scientist.png', kind: 'zombie',
+      name: { ru: 'ОЧКАРИК-ЛАБОРАНТ', en: 'ENRAGED LAB SCIENTIST' },
+      role: { ru: 'Сотрудник комплекса «Геном-Z». После первого ранения впадает в Ярость и несётся вперёд с удвоенной скоростью!', en: 'Bio-Lab researcher: enrages on first wound and sprints at nearly double speed!' }
+    },
+    raider: {
+      img: './assets/threats/threat_raider.png', kind: 'zombie',
+      name: { ru: 'МУТАНТ-ЖНЕЦ С ВИЛАМИ', en: 'PITCHFORK RAIDER' },
+      role: { ru: 'Одичавший смотритель кладбища: охраняет био-коконы и совершает резкие горизонтальные выпады вилами.', en: 'Cemetery groundskeeper guarding bio-cocoons with sudden forward pitchfork lunges.' }
+    },
+    firefighter: {
+      img: './assets/threats/threat_firefighter.png', kind: 'zombie',
+      name: { ru: 'ПОЖАРНЫЙ В БРОНЕБОЁВКЕ', en: 'FIREFIGHTER MUTANT' },
+      role: { ru: 'Боец расчёта с моста Часа Нуль: каска держит урон, костюм не горит в пламени, рубит пожарным топором!', en: 'Armored bridge responder: fireproof turnout coat and heavy axe strikes.' }
+    },
+    hound_z: {
+      img: './assets/threats/threat_hound_z.png', kind: 'zombie',
+      name: { ru: 'ГОНЧАЯ ЧУМЫ', en: 'PLAGUE HOUND' },
+      role: { ru: 'Стремительный мутант карантинного периметра: обгоняет толпу, запрыгивает на поезда и терзает технику!', en: 'Lightning-fast mutated war-dog outrunning hordes to maul vehicles and survivors!' }
+    },
+    screamer: {
+      img: './assets/threats/threat_screamer.png', kind: 'zombie',
+      name: { ru: 'СИРЕНА-КРИКУНЬЯ', en: 'SONIC SCREAMER' },
+      role: { ru: 'Пациентка изолятора в смирительной рубашке: звуковой волной ускоряет всех зомби рядом на +45% — убивай первой!', en: 'Asylum patient whose sonic shriek accelerates nearby zombies by +45% — take her down first!' }
+    },
+    hazmat: {
+      img: './assets/threats/threat_hazmat.png', kind: 'zombie',
+      name: { ru: 'ХИМЗАЩИТНИК «Z»', en: 'HAZMAT BIO-TROOPER' },
+      role: { ru: 'Ликвидатор в жёлтом скафандре: неуязвим к огню, а при гибели разливает на полу едкую лужу кислоты!', en: 'Sealed hazmat unit immune to fire; ruptures into a corrosive acid puddle upon death!' }
+    },
+    bucket: {
+      img: './assets/threats/threat_bucket.png', kind: 'zombie',
+      name: { ru: 'ЗОМБИ С КАСТРЮЛЕЙ', en: 'BUCKET-HEAD BRUTE' },
+      role: { ru: 'Крепкий мертвец со стальной кастрюлей на голове: броня гасит пули, пока шлем со звоном не слетит!', en: 'Steel saucepan helmet absorbs frontal bullets until knocked flying!' }
+    },
+    exploder: {
+      img: './assets/threats/threat_exploder.png', kind: 'zombie',
+      name: { ru: 'ПОДРЫВНИК С ДИНАМИТОМ', en: 'TNT EXPLODER' },
+      role: { ru: 'Обвязан шашками взрывчатки: бежит напролом и детонирует у генератора или героя — взрывай на дистанции!', en: 'Strapped with TNT charges — shoot him at range before he detonates at point-blank!' }
+    },
+    leaper: {
+      img: './assets/threats/threat_leaper.png', kind: 'zombie',
+      name: { ru: 'ТУННЕЛЬНЫЙ ПРЫГУН', en: 'TUNNEL LEAPER' },
+      role: { ru: 'Фиолетовый штамм глубокого метро: резко сокращает дистанцию хищным рывком из темноты!', en: 'Deep-metro purple strain closing distance with ferocious sprint bursts!' }
+    },
+    spitter: {
+      img: './assets/threats/threat_spitter.png', kind: 'zombie',
+      name: { ru: 'КИСЛОТНЫЙ ПЛЕВАЛЬЩИК', en: 'ACID SPITTER' },
+      role: { ru: 'Держится за спинами толпы и плюётся навесными сгустками кислоты, прожигающими асфальт!', en: 'Hangs behind the frontline lobbing arcing globs of corrosive bile!' }
+    },
+    riot: {
+      img: './assets/threats/threat_riot.png', kind: 'zombie',
+      name: { ru: 'СПЕЦНАЗ СО ЩИТОМ', en: 'RIOT SHIELD TROOPER' },
+      role: { ru: 'Прикрывает толпу пуленепробиваемым щитом! Сделай шаг назад при его замахе для Контр-Удара или выбей щит!', en: 'Blocks bullets with a ballistic shield — bait his swing to expose him or shatter the shield!' }
+    },
+    tank: {
+      img: './assets/threats/threat_tank.png', kind: 'zombie',
+      name: { ru: 'ГРОМИЛА-ТАНК', en: 'MUTANT TANK BRUTE' },
+      role: { ru: 'Чудовищная гора мышц: медленно продавливает линию огня и наносит сокрушительные удары кулаками!', en: 'Towering muscle-bound colossus soaking heavy gunfire and smashing the frontline!' }
+    },
+    // --- 3 BESPOKE ELITE MINI-BOSSES ---
+    plague_doc: {
+      img: './assets/threats/threat_plague_doc.png', kind: 'elite',
+      name: { ru: 'ЭЛИТА: ЧУМНОЙ ХИРУРГ', en: 'ELITE: PLAGUE SURGEON' },
+      role: { ru: 'Опасный мини-босс в клювовидной маске: кидает веером 3 колбы кислоты и укрывает орду зелёным био-щитом!', en: 'Elite Mini-Boss: lobs a 3-flask acid fan and grants nearby zombies mutagen bio-armor!' }
+    },
+    executioner: {
+      img: './assets/threats/threat_executioner.png', kind: 'elite',
+      name: { ru: 'ЭЛИТА: ПАЛАЧ С БЕНЗОПИЛОЙ', en: 'ELITE: CHAINSAW EXECUTIONER' },
+      role: { ru: 'Мини-босс хладокомбината: раскручивает искрящую бензопилу и несётся в стремительный таран — увернись для контр-удара!', en: 'Elite Mini-Boss: revs his sparking chainsaw into a high-speed rush — dodge to expose him!' }
+    },
+    commando_z: {
+      img: './assets/threats/threat_commando_z.png', kind: 'elite',
+      name: { ru: 'ЭЛИТА: ШТУРМОВИК Z-СПЕЦНАЗА', en: 'ELITE: Z-SPEC-OPS COMMANDO' },
+      role: { ru: 'Бронированный мини-босс: наводит красный лазерный прицел на землю и накрывает точку зажигательной миной!', en: 'Armored Elite: locks a red laser sight onto your position before firing an incendiary mortar!' }
+    },
+    // --- 9 SECTOR BOSSES ---
+    juggernaut: {
+      img: './assets/threats/threat_juggernaut.png', kind: 'boss',
+      name: { ru: 'БОСС: КОМАНДИР ОМОН Z', en: 'BOSS: RIOT JUGGERNAUT' },
+      role: { ru: 'Закованный в сапёрную броню гигант с бетонным молотом: разбегается в таран и сотрясает землю ударом!', en: 'EOD-armored juggernaut wielding a rebar concrete hammer with devastating charge slams!' }
+    },
+    butcher: {
+      img: './assets/threats/threat_butcher.png', kind: 'boss',
+      name: { ru: 'БОСС: МЯСНИК СКОТОБОЙНИ', en: 'BOSS: SLAUGHTERHOUSE BUTCHER' },
+      role: { ru: 'Хозяин ледяного цеха в клёпаной железной маске: рубит гигантским тесаком с разбега!', en: 'Iron-masked terror of the cold meat-locker charging with a massive cleaver!' }
+    },
+    fire_chief: {
+      img: './assets/threats/threat_fire_chief.png', kind: 'boss',
+      name: { ru: 'БОСС: ОГНЕННЫЙ БРИГАДИР', en: 'BOSS: INFERNO FIRE CHIEF' },
+      role: { ru: 'Командир пожарной части в тяжёлой броне: полностью неуязвим к огню и проламывает строй топором!', en: 'Heavily armored fire-immune chief smashing through defenses with a blazing axe!' }
+    },
+    matriarch: {
+      img: './assets/threats/threat_matriarch.png', kind: 'boss',
+      name: { ru: 'БОСС: КИСЛОТНАЯ МАТРИАРХ', en: 'BOSS: TOXIC MATRIARCH' },
+      role: { ru: 'Королева био-улья на границе Промзоны: заливает арену залпами из 4 кислотных снарядов!', en: 'Queen of the subterranean hive unleashing 4-round corrosive acid barrages!' }
+    },
+    warden: {
+      img: './assets/threats/threat_warden.png', kind: 'boss',
+      name: { ru: 'БОСС: КАРАТЕЛЬ СПЕЦНАЗА', en: 'BOSS: IRON WARDEN' },
+      role: { ru: 'Командир охраны депо с титановым щитом и электро-дубинкой: разбей его щит и остерегайся подкрепления!', en: 'Shielded security commander wielding a shock-baton — shatter his shield to break his guard!' }
+    },
+    general_z: {
+      img: './assets/threats/threat_general_z.png', kind: 'boss',
+      name: { ru: 'БОСС: ГЕНЕРАЛ Z', en: 'BOSS: GENERAL Z' },
+      role: { ru: 'Тактический вожак мутантов с энерго-клинком: чередует стремительные штурмовые рывки и залпы!', en: 'Mutant warlord wielding a crimson energy blade, alternating blitz charges and barrages!' }
+    },
+    alpha_butcher: {
+      img: './assets/threats/threat_alpha_butcher.png', kind: 'boss',
+      name: { ru: 'БОСС: МЯСНИК-АЛЬФА', en: 'BOSS: ALPHA BUTCHER' },
+      role: { ru: 'Мутировавший страж ворот Военного порта: бешеная скорость рывка и чудовищный урон тесака!', en: 'Hyper-mutated gatekeeper of the Naval Port with relentless cleaver charges!' }
+    },
+    colossus: {
+      img: './assets/threats/threat_colossus.png', kind: 'boss',
+      name: { ru: 'БОСС: КЛОН БЕГЕМОТА Z-0', en: 'BOSS: BEHEMOTH Z-0 CLONE' },
+      role: { ru: 'Первый боевой образец серии Z-0 из внешнего шлюза реактора: проверь бронебойную мощь своего арсенала!', en: 'Outer-reactor Z-0 prototype armored titan — test your armor-piercing arsenal!' }
+    },
+    overlord: {
+      img: './assets/threats/threat_overlord.png', kind: 'boss',
+      name: { ru: 'ФИНАЛ: ПАЦИЕНТ НОЛЬ «БЕГЕМОТ Z-0»', en: 'FINALE: PATIENT ZERO BEHEMOTH Z-0' },
+      role: { ru: 'Тот самый титан, сокрушивший тебя на мосту в Час Нуль! Призывает свиту, таранит и заливает залпами — уничтожь ядро!', en: 'The supreme monster from Hour Zero! Unstoppable charges, acid barrages, and horde summons!' }
+    }
+  };
+
+  const COMIC_PANELS = {
+    dawn:     './assets/comics/panel_riverbank_dawn.jpg',
+    lab:      './assets/comics/panel_lab_outbreak.jpg',
+    prison:   './assets/comics/panel_prison_breach.jpg',
+    train:    './assets/comics/panel_subway_train.jpg',
+    bio:      './assets/comics/panel_bio_retrieval.jpg',
+    convoy:   './assets/comics/panel_convoy.jpg',
+    vault:    './assets/comics/panel_boss_vault.jpg',
+    bridge1:  './assets/comics/panel_prologue_1.jpg',
+    bridge2:  './assets/comics/panel_prologue_2.jpg',
+    finale:   './assets/comics/panel_victory_finale.jpg',
+    foundry:  './assets/comics/panel_foundry_forge.jpg',
+    crypt:    './assets/comics/panel_cemetery_crypt.jpg',
+    hospital: './assets/comics/panel_hospital_blackout.jpg',
+    sniper:   './assets/comics/panel_sniper_rooftop.jpg',
+    docks:    './assets/comics/panel_port_docks.jpg',
+    hive:     './assets/comics/panel_matriarch_hive.jpg',
+    warden:   './assets/comics/panel_warden_depot.jpg',
+    butcher:  './assets/comics/panel_butcher_slaughter.jpg',
+    general:  './assets/comics/panel_general_ambush.jpg',
+    reactor:  './assets/comics/panel_reactor_core.jpg'
+  };
+
+  // ============================================================================
+  // FULLY AUTHORED 30-DAY STORY CAMPAIGN (Zero duplicate filler, 100% Comic <-> Stage <-> Mutant Synergy!)
+  // ============================================================================
+  const CAMPAIGN_30_DAYS = {
+    1: [
+      { biome: 'suburbs', type: 'kills', target: 18, comic: 'dawn', threat: 'crawler', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker', 'crawler'],
+        title: { ru: 'ВЫХОД НА БЕРЕГ СТАРОГО ГОРОДА', en: 'WASHED ASHORE IN OLD TOWN' },
+        ru: 'После обрушения моста Бегемотом Z-0 река вынесла тебя на окраину Старого города лишь с пистолетом. Пробейся к полицейскому ретранслятору!\nЗАДАНИЕ: УНИЧТОЖИТЬ 18 ЗОМБИ.',
+        en: 'After Behemoth Z-0 collapsed the bridge, the river carried you to Old Town with only a pistol. Fight through to the police radio relay!\nMISSION: KILL 18 ZOMBIES.' }
+    ],
+    2: [
+      { biome: 'industrial', type: 'bio_retrieval', target: 3, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'scientist', 'crawler'],
+        title: { ru: 'СИГНАЛ ВИКТОРИИ • «ГЕНОМ-Z»', en: 'VICTORIA\'S SIGNAL • BIO-LAB Z' },
+        ru: 'По рации отозвалась биолог Виктория: чтобы стабилизировать антидот, вынеси по одному 3 контейнера реагентов из крыла лаборатории!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        en: 'Biologist Victoria answered on the radio: extract 3 reagent cases one by one from the overrun lab wing!\nMISSION: RELAY 3 BIO-CASES.' },
+      { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, pool: ['walker', 'runner', 'raider'],
+        title: { ru: 'СПОРОВЫЕ ОЧАГИ НА ПОГОСТЕ', en: 'SPORE NESTS IN THE CEMETERY' },
+        ru: 'Виктория засекла источник заражения воды на старом кладбище. Возьми выданный обрез «Анаконда» и сожги 3 био-кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
+        en: 'Spore cocoons in the old cemetery are poisoning the district. Take the trial Sawed-Off Shotgun and destroy all 3 bio-nests!\nMISSION: DESTROY 3 BIO-NESTS.' }
+    ],
+    3: [
+      { biome: 'overpass', type: 'convoy', meters: 45, comic: 'convoy', threat: 'firefighter', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'firefighter'],
+        title: { ru: 'ПРОРЫВ БРОНЕФУРГОНА ПО ЭСТАКАДЕ', en: 'ARMORED VAN OVERPASS RUN' },
+        ru: 'Мы нашли штурмовой фургон! Расчищай эстакаду перед тараном 45 метров, чтобы доставить взрывчатку к воротам тюрьмы.\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (45 М).',
+        en: 'Escort the armored ram-van 45 meters across the quarantine overpass to haul breaching charges to the prison!\nMISSION: ESCORT CONVOY VAN (45M).' },
+      { biome: 'subway', type: 'subway_train', target: 45, comic: 'train', threat: 'hound_z', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'hound_z'],
+        title: { ru: 'ОБХОДНОЙ ПУТЬ ПО РЕЛЬСАМ', en: 'SUBWAY FLATBED BYPASS' },
+        ru: 'Ворота тюрьмы заблокированы снаружи — мчимся в обход на крышах вагонов метро! Сбрасывай запрыгивающих с краёв Гончих чумы!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (45 СЕК).',
+        en: 'Bypass the outer prison wall atop speeding metro cars! Repel Plague Hounds leaping onto the roofs for 45s!\nMISSION: HOLD MOVING TRAIN (45S).' },
+      { biome: 'highway', type: 'boss', bossId: 'juggernaut', killQuota: 42, comic: 'prison', threat: 'juggernaut', debut: true, pool: ['walker', 'runner', 'firefighter', 'raider'],
+        title: { ru: 'ШТУРМ ТЮРЕМНОГО БЛОКА', en: 'PRISON CELLBLOCK BREACH' },
+        ru: 'ПЕРВЫЙ БОСС: путь к архиву кодов преградил закованный в броню Командир ОМОН Z с бетонным молотом!\nЗАДАНИЕ: 42 ЗОМБИ + КОМАНДИР ОМОН Z.',
+        en: 'FIRST BOSS: The EOD-armored Riot Juggernaut blocks the prison security archive!\nMISSION: 42 ZOMBIES + RIOT JUGGERNAUT.' }
+    ],
+    4: [
+      { biome: 'downtown', type: 'blackout_hold', target: 45, comic: 'hospital', threat: 'screamer', debut: true, trialWeapon: 'ak47', spawnMiniBoss: false, pool: ['walker', 'runner', 'screamer', 'crawler'],
+        title: { ru: 'ЗАТМЕНИЕ У КАРАНТИННОГО КРЫЛА', en: 'QUARANTINE BLACKOUT' },
+        ru: 'Коды тюрьмы открыли путь к Виктории, но орда перегрызла кабели! Держи периметр во тьме при свете фонаря АК-47!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
+        en: 'The power grid died outside Victoria\'s wing! Hold the dark perimeter with your AK-47 flashlight for 45s!\nMISSION: SURVIVE BLACKOUT 45S.' },
+      { biome: 'industrial', type: 'hunt_elites', target: 2, comic: 'lab', threat: 'plague_doc', debut: true, elite: 'plague_doc', pool: ['walker', 'scientist', 'firefighter'],
+        title: { ru: 'ЛИКВИДАЦИЯ ЧУМНЫХ ХИРУРГОВ', en: 'HUNT THE PLAGUE SURGEONS' },
+        ru: 'Лабораторию удерживают элитные Чумные Хирурги, лечащие стаю мутагеном! Уничтожь обоих вожаков, чтобы снять блокировку дверей!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
+        en: 'Elite Plague Surgeons have locked down Victoria\'s lab and shield the horde — eliminate both marked Elites!\nMISSION: HUNT 2 ELITE TARGETS.' },
+      { biome: 'suburbs', type: 'rescue', meters: 48, comic: 'sniper', threat: 'hazmat', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
+        title: { ru: 'ЭВАКУАЦИЯ ВИКТОРИИ', en: 'ESCORT VICTORIA TO SAFETY' },
+        ru: 'Двери вскрыты — Виктория с нами! Прикрой её с жёстким диском «Генома-Z» на протяжении 48 метров до точки эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (48 М).',
+        en: 'Victoria is free! Protect her and the Genome-Z drive across 48 meters to the extraction pad!\nMISSION: ESCORT SURVIVOR (48M).' }
+    ],
+    5: [
+      { biome: 'suburbs', type: 'bio_retrieval', target: 3, comic: 'bio', threat: 'bucket', debut: true, elite: 'plague_doc', pool: ['walker', 'runner', 'bucket', 'firefighter'],
+        title: { ru: 'КРИО-РЕАГЕНТЫ ДЛЯ ХЛАДОКОМБИНАТА', en: 'CRYO-SERUM RELAY' },
+        ru: 'Виктория вычислила координаты бункера майора Виктора под скотобойней. Собери по одному 3 крио-кейса на подступах!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        en: 'Major Viktor holds out beneath the cold slaughterhouse. Relay 3 cryo-cases one by one from the supply street!\nMISSION: RELAY 3 BIO-CASES.' },
+      { biome: 'slaughter', type: 'defend', target: 45, comic: 'warden', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'exploder', 'crawler'],
+        title: { ru: 'ГЕНЕРАТОР РАЗМОРОЗКИ ШЛЮЗА', en: 'THAWING THE MEAT-LOCKER GATE' },
+        ru: 'Мы внутри ледяной скотобойни! Защищай генератор прогрева гермоворот 45 секунд от подрывников с динамитом!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
+        en: 'Inside the freezing slaughterhouse! Defend the blast-door generator from TNT Exploders for 45 seconds!\nMISSION: DEFEND GENERATOR 45S.' },
+      { biome: 'slaughter', type: 'boss', bossId: 'butcher', killQuota: 52, comic: 'butcher', threat: 'butcher', debut: true, pool: ['walker', 'runner', 'bucket', 'exploder'],
+        title: { ru: 'ХОЗЯИН ЛЕДЯНОЙ СКОТОБОЙНИ', en: 'TERROR OF THE SLAUGHTERHOUSE' },
+        ru: 'БОСС ДНЯ 5: из морозного тумана мясного цеха вышел гигантский Мясник в железной маске! Сокруши его, чтобы прорваться к Виктору!\nЗАДАНИЕ: 52 ЗОМБИ + МЯСНИК СКОТОБОЙНИ.',
+        en: 'DAY 5 BOSS: The iron-masked Slaughterhouse Butcher emerges through the meat-locker frost!\nMISSION: 52 ZOMBIES + BUTCHER.' }
+    ],
+    6: [
+      { biome: 'docks', type: 'hunt_elites', target: 2, comic: 'docks', threat: 'executioner', debut: true, elite: 'executioner', trialWeapon: 'm4laser', pool: ['walker', 'runner', 'firefighter', 'hound_z'],
+        title: { ru: 'ЗАСАДА НА РЕЧНОМ ПРИЧАЛЕ', en: 'RIVER PIER CHAINSAW AMBUSH' },
+        ru: 'Майор Виктор в строю и выдал карабин М4А1! Зачисти речной пирс от двух Палачей с бензопилами, перекрывших баржу снабжения!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
+        en: 'Major Viktor joins us with a trial M4A1! Eliminate 2 Chainsaw Executioners blocking the river supply pier!\nMISSION: HUNT 2 ELITE TARGETS.' },
+      { biome: 'subway', type: 'subway_train', target: 48, comic: 'train', threat: 'leaper', debut: true, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z'],
+        title: { ru: 'БРОНЕПОЕЗД К ЮЖНОЙ ЗАСТАВЕ', en: 'METRO EXPRESS SOUTH' },
+        ru: 'Перебрасываем боеприпасы на юг Старого города по ветке метро! В туннелях появились стремительные фиолетовые Прыгуны!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (48 СЕК).',
+        en: 'Ride the metro express toward the southern cordon while fending off ferocious purple Tunnel Leapers!\nMISSION: HOLD MOVING TRAIN (48S).' }
+    ],
+    7: [
+      { biome: 'overpass', type: 'reach', meters: 58, comic: 'bridge1', threat: 'spitter', debut: true, elite: 'executioner', pool: ['walker', 'runner', 'spitter', 'firefighter', 'bucket'],
+        title: { ru: 'ОГНЕННЫЙ КОРИДОР К ХРАНИЛИЩУ', en: 'BLAZING OVERPASS BREAKTHROUGH' },
+        ru: 'Над горящей эстакадой засели Кислотные Плевальщики! Прорвись 58 метров сквозь кислотный обстрел к хранилищу сыворотки!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 58 МЕТРОВ.',
+        en: 'Acid Spitters rain bile across the burning overpass! Push 58 meters to reach the serum vault!\nMISSION: REACH EXTRACTION (58M).' },
+      { biome: 'industrial', type: 'boss', bossId: 'fire_chief', killQuota: 58, comic: 'lab', threat: 'fire_chief', debut: true, pool: ['walker', 'runner', 'firefighter', 'spitter', 'hazmat'],
+        title: { ru: 'БИТВА ЗА СЫВОРОТКУ «ГЕНОМ-Z»', en: 'DEFENSE OF THE SERUM VAULT' },
+        ru: 'БОСС ДНЯ 7: Огненный Бригадир пробил стену лаборатории, чтобы сжечь хранилище антидота! Не дай гиганту уничтожить штамм!\nЗАДАНИЕ: 58 ЗОМБИ + ОГНЕННЫЙ БРИГАДИР.',
+        en: 'DAY 7 BOSS: The fire-immune Inferno Fire Chief breached the lab to incinerate our serum!\nMISSION: 58 ZOMBIES + FIRE CHIEF.' }
+    ],
+    8: [
+      { biome: 'downtown', type: 'hunt_elites', target: 2, comic: 'sniper', threat: 'commando_z', debut: true, elite: 'commando_z', trialWeapon: 'grenadelauncher', pool: ['walker', 'runner', 'hound_z', 'spitter'],
+        title: { ru: 'ЗАСЛОН СПЕЦНАЗА Z У ПРОМЗОНЫ', en: 'SPEC-OPS Z CORDON' },
+        ru: 'Перед воротами Промзоны высадились заражённые Штурмовики Z-Спецназа с лазерными миномётами! Испытай М-79 и убери обоих!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
+        en: 'Infected Z-Spec-Ops Commandos with laser-guided mortars guard the Sector II gate! Test the M79 and eliminate 2 Elites!\nMISSION: HUNT 2 ELITE TARGETS.' },
+      { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'crypt', threat: 'screamer', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'screamer', 'spitter', 'hazmat'],
+        title: { ru: 'ВСКРЫТИЕ ПОДЗЕМНОГО УЛЬЯ', en: 'BREACHING THE OUTER HIVE' },
+        ru: 'Подземный вестибюль перед заводом зарос 4 пульсирующими коконами под охраной Крикуний. Сожги коконы, чтобы выманить Матриарха!\nЗАДАНИЕ: УНИЧТОЖИТЬ 4 БИО-КОКОНА.',
+        en: 'Destroy 4 pulsing spore cocoons in the outer vestibule to flush out the Toxic Matriarch!\nMISSION: DESTROY 4 BIO-NESTS.' }
+    ],
+    9: [
+      { biome: 'subway', type: 'blitz', target: 62, comic: 'hive', threat: 'leaper', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'leaper', 'spitter', 'hound_z'],
+        title: { ru: 'РОЙ ИЗ ГЛУБИНЫ ТУННЕЛЯ', en: 'SWARM FROM THE HIVE SHAFT' },
+        ru: 'Коконы сожжены — разъярённый рой хлынул из вентиляционной шахты метро! Отрази лавинный штурм перед логовом королевы!\nЗАДАНИЕ: ШТУРМ ОРДЫ (62 МУТАНТА).',
+        en: 'Burning the nests triggered a massive tunnel swarm! Crush 62 mutants pouring out of the hive shaft!\nMISSION: HORDE BLITZ (62 KILLS).' },
+      { biome: 'factory', type: 'boss', bossId: 'matriarch', killQuota: 64, comic: 'foundry', threat: 'matriarch', debut: true, pool: ['walker', 'runner', 'spitter', 'hazmat', 'exploder'],
+        title: { ru: 'ЛОГОВО КИСЛОТНОЙ МАТРИАРХ', en: 'LAIR OF THE TOXIC MATRIARCH' },
+        ru: 'БОСС РАЙОНА I: Кислотная Матриарх преградила вход в сталелитейный цех Промзоны! Победи её, чтобы открыть Район II!\nЗАДАНИЕ: 64 ЗОМБИ + КИСЛОТНАЯ МАТРИАРХ.',
+        en: 'SECTOR BOSS: Slay the Toxic Matriarch at the foundry gates to unlock Sector II!\nMISSION: 64 ZOMBIES + TOXIC MATRIARCH.' }
+    ],
+    10: [
+      { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'hazmat', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hazmat', 'firefighter', 'exploder'],
+        title: { ru: 'ЧЕРТЕЖИ ЯДРА Z-0 В ЛИТЕЙНОЙ', en: 'FOUNDRY Z-0 SCHEMATICS' },
+        ru: 'РАЙОН II ОТКРЫТ! В огненном литейном цеху спрятаны 3 термо-кейса с чертежами нагрудного био-ядра Бегемота Z-0!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        en: 'SECTOR II UNLOCKED! Extract 3 thermal cases holding schematics of Behemoth Z-0\'s chest core from the molten foundry!\nMISSION: RELAY 3 BIO-CASES.' },
+      { biome: 'highway', type: 'reach', meters: 62, comic: 'warden', threat: 'riot', debut: true, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'bucket', 'spitter'],
+        title: { ru: 'ФАЛАНГА ЩИТОНОСЦЕВ ДЕПО', en: 'SHIELD PHALANX BLOCKADE' },
+        ru: 'Коридор охранного блока перекрыл заражённый Спецназ с пуленепробиваемыми щитами! Пробей их строй на 62 метра!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 62 МЕТРА.',
+        en: 'Armored Riot Shield troopers form a wall across the depot corridor — punch through 62 meters!\nMISSION: REACH EXTRACTION (62M).' }
+    ],
+    11: [
+      { biome: 'industrial', type: 'blackout_hold', target: 50, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'flamer', pool: ['walker', 'runner', 'screamer', 'leaper', 'riot'],
+        title: { ru: 'ОБЕСТОЧЕННЫЙ ЭНЕРГОУЗЕЛ', en: 'DARK POWER SUBSTATION' },
+        ru: 'ТЕСТ ОГНЕМЁТА «ИНФЕРНО»! Струя напалма прожигает щиты спецназа насквозь! Продержись 50 сек в темноте тех-блока, пока Виктор чинит рубильник!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 50 СЕК.',
+        en: 'FLAMETHROWER TRIAL! Napalm bypasses riot shields! Hold the dark substation for 50s while Viktor restores power!\nMISSION: SURVIVE BLACKOUT 50S.' },
+      { biome: 'factory', type: 'defend', target: 50, comic: 'lab', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'riot', 'spitter'],
+        title: { ru: 'ЗАПУСК ТУРБИНЫ ПРОМЗОНЫ', en: 'FOUNDRY TURBINE RESTART' },
+        ru: 'Питание подано — защити главный генератор литейного цеха 50 секунд, чтобы открыть бронированные ворота депо Карателя!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 50 СЕК.',
+        en: 'Power is flowing — protect the main foundry generator for 50s to unlock the Iron Warden\'s depot gates!\nMISSION: DEFEND GENERATOR 50S.' }
+    ],
+    12: [
+      { biome: 'overpass', type: 'convoy', meters: 56, comic: 'convoy', threat: 'riot', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hound_z', 'firefighter'],
+        title: { ru: 'ТАРАН УКРЕПЛЁННОГО ПЕРЕЕЗДА', en: 'RAMMING THE DEPOT CHECKPOINT' },
+        ru: 'Ведём тяжёлый бронефургон по заводской эстакаде прямо на баррикады Карателя! Расчищай щитоносцев перед отвалом 56 м!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (56 М).',
+        en: 'Escort the armored ram-van 56m across the industrial overpass to smash the outer depot barricade!\nMISSION: ESCORT CONVOY VAN (56M).' },
+      { biome: 'highway', type: 'boss', bossId: 'warden', killQuota: 70, comic: 'prison', threat: 'warden', debut: true, pool: ['walker', 'runner', 'riot', 'spitter', 'leaper'],
+        title: { ru: 'БАСТИОН КАРАТЕЛЯ СПЕЦНАЗА', en: 'BASTION OF THE IRON WARDEN' },
+        ru: 'БОСС ДНЯ 12: Каратель спецназа с титановым щитом и электро-дубинкой держит оборону депо! Расколи его щит и забери ключи от тягача!\nЗАДАНИЕ: 70 ЗОМБИ + КАРАТЕЛЬ СПЕЦНАЗА.',
+        en: 'DAY 12 BOSS: Shatter the Iron Warden\'s ballistic shield and claim the military transport depot!\nMISSION: 70 ZOMBIES + IRON WARDEN.' }
+    ],
+    13: [
+      { biome: 'subway', type: 'subway_train', target: 52, comic: 'train', threat: 'hound_z', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hound_z', 'leaper', 'exploder'],
+        title: { ru: 'ЭШЕЛОН СКВОЗЬ ИСКРЫ МЕТРО', en: 'SPARKING METRO CONVOY' },
+        ru: 'На захваченном составе мчимся к глубоким плазменным цехам! Удерживай крыши вагонов 52 секунды против стай Гончих и Прыгунов!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (52 СЕК).',
+        en: 'Ride the captured metro train toward the deep plasma works! Hold the car roofs for 52 seconds!\nMISSION: HOLD MOVING TRAIN (52S).' },
+      { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hazmat', 'spitter'],
+        title: { ru: 'ПЛАЗМЕННЫЕ ЯЧЕЙКИ КУЗНИЦЫ', en: 'PLASMA CELL EXTRACTION' },
+        ru: 'Чтобы пробить броню Z-0 в порту, Виктории нужны 3 плазменные ячейки из раскалённого цеха. Остерегайся лазерного прицела спецназа!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        en: 'Extract 3 high-energy plasma cells one by one from the molten forge while dodging laser-guided mortars!\nMISSION: RELAY 3 BIO-CASES.' }
+    ],
+    14: [
+      { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'hive', threat: 'tank', debut: true, elite: 'plague_doc', trialWeapon: 'sniper', pool: ['walker', 'runner', 'tank', 'spitter', 'riot'],
+        title: { ru: 'ГИГАНТЫ В ШАХТАХ ХИМКОМБИНАТА', en: 'BRUTES IN THE CHEMICAL SHAFTS' },
+        ru: 'ТЕСТ ЧЕЙТАК .408! Из глубоких шахт вышли чудовищные Громилы-Танки! Прошивай толпу и щиты снайперкой и разнеси 4 споровых кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 4 БИО-КОКОНА.',
+        en: 'CHEYTAC .408 TRIAL! Massive Mutant Tanks guard 4 spore cocoons in the chemical shafts — pierce through them!\nMISSION: DESTROY 4 BIO-NESTS.' },
+      { biome: 'downtown', type: 'hunt_elites', target: 3, comic: 'crypt', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'tank', 'hound_z', 'screamer'],
+        title: { ru: 'РАЗВЕДДОЗОР ГЕНЕРАЛА Z', en: 'GENERAL Z\'S ADVANCE GUARD' },
+        ru: 'Радиоперехват подтвердился: авангард Генерала Z занял старый погост перед эстакадой! Ликвидируй 3 элитных офицеров колонны!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (3 ЦЕЛИ).',
+        en: 'General Z\'s vanguard has taken the cemetery approach! Eliminate all 3 marked Elite commanders!\nMISSION: HUNT 3 ELITE TARGETS.' }
+    ],
+    15: [
+      { biome: 'overpass', type: 'blitz', target: 76, comic: 'bridge1', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'spitter', 'hound_z'],
+        title: { ru: 'ШТУРМ КОЛОННЫ НА ЭСТАКАДЕ', en: 'HIGHWAY COLUMN CLASH' },
+        ru: 'Под проливным ливнем колонна мутантов пошла на прорыв через эстакаду! Взрывай бензовозы и перебей ударную волну гвардии!\nЗАДАНИЕ: ШТУРМ ОРДЫ (76 МУТАНТОВ).',
+        en: 'General Z\'s main column storms the highway overpass! Use road hazards and wipe out 76 shock mutants!\nMISSION: HORDE BLITZ (76 KILLS).' },
+      { biome: 'overpass', type: 'boss', bossId: 'general_z', killQuota: 78, comic: 'general', threat: 'general_z', debut: true, pool: ['walker', 'runner', 'riot', 'tank', 'spitter'],
+        title: { ru: 'ДУЭЛЬ С ГЕНЕРАЛОМ Z НА МОСТУ', en: 'AMBUSH OF GENERAL Z' },
+        ru: 'БОСС ЭКВАТОРА КАМПАНИИ: сам Генерал Z с багровым энерго-клинком вышел на середину пылающей эстакады! Дай ему решительный бой!\nЗАДАНИЕ: 78 ЗОМБИ + ГЕНЕРАЛ Z.',
+        en: 'MID-CAMPAIGN BOSS: General Z steps onto the burning overpass wielding his crimson energy blade!\nMISSION: 78 ZOMBIES + GENERAL Z.' }
+    ],
+    16: [
+      { biome: 'overpass', type: 'convoy', meters: 64, comic: 'convoy', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'riot', 'tank', 'hound_z'],
+        title: { ru: 'ПОГОНЯ ЗА ОТСТУПИВШИМ ГЕНЕРАЛОМ', en: 'PURSUIT ACROSS THE FLAMES' },
+        ru: 'Раненый Генерал Z отступил к Военному порту! Проведи бронефургон с отрядом 64 метра через пылающую эстакаду вслед за ним!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (64 М).',
+        en: 'Wounded, General Z fled toward the Naval Port! Escort the squad\'s armored van 64m across the blazing highway!\nMISSION: ESCORT CONVOY VAN (64M).' },
+      { biome: 'factory', type: 'rescue', meters: 64, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'firefighter', 'exploder', 'leaper'],
+        title: { ru: 'ОРУЖЕЙНИК СЕВЕРНОГО ЦЕХА', en: 'RESCUE IN THE NORTHERN FORGE' },
+        ru: 'В северном сталелитейном цеху зажата связная с ключами от армейского склада. Проведи её 64 метра до бронелюка эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (64 М).',
+        en: 'Escort the trapped munitions courier 64 meters out of the northern steelworks to unlock heavy ordnance!\nMISSION: ESCORT SURVIVOR (64M).' }
+    ],
+    17: [
+      { biome: 'slaughter', type: 'blackout_hold', target: 54, comic: 'hospital', threat: 'leaper', debut: false, elite: 'plague_doc', trialWeapon: 'cryo', pool: ['walker', 'runner', 'leaper', 'screamer', 'tank'],
+        title: { ru: 'ЛЕДЯНОЙ ТЕРМИНАЛ ВО ТЬМЕ', en: 'SUB-ZERO STORAGE BLACKOUT' },
+        ru: 'ТЕСТ КРИО-ПУШКИ «НОЛЬ»! Поток жидкого азота замораживает даже Громил-Танков! Выдержи 54 сек в тёмном хладокомбинате у границы порта!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 54 СЕК.',
+        en: 'CRYO-GUN TRIAL! Liquid nitrogen freezes even Mutant Tanks solid! Survive 54s inside the dark cold-storage hall!\nMISSION: SURVIVE BLACKOUT 54S.' },
+      { biome: 'slaughter', type: 'hunt_elites', target: 3, comic: 'warden', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'riot', 'bucket', 'exploder'],
+        title: { ru: 'ЗАЧИСТКА СВИТЫ МЯСНИКА-АЛЬФА', en: 'SLAY THE BUTCHER\'S VANGUARD' },
+        ru: 'У заводских ворот к порту бесчинствует стая Мясника-Альфа. Уничтожь 3 элитных карателей, чтобы расчистить плацдарм для штурма ворот!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (3 ЦЕЛИ).',
+        en: 'Eliminate 3 marked Elite enforcers guarding the slaughterhouse gates before facing Alpha Butcher!\nMISSION: HUNT 3 ELITE TARGETS.' }
+    ],
+    18: [
+      { biome: 'subway', type: 'subway_train', target: 55, comic: 'train', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'hound_z', 'leaper'],
+        title: { ru: 'ТАРАННЫЙ ПРОЕЗД ПОД ВОРОТАМИ', en: 'METRO BREACH TO SECTOR III' },
+        ru: 'Разгоняем сцепку вагонов со взрывчаткой по ветке под заводскими воротами! Не дай подрывникам и гончим сорвать прорыв 55 сек!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (55 СЕК).',
+        en: 'Protect the explosives train speeding beneath the Sector II border gates for 55 seconds!\nMISSION: HOLD MOVING TRAIN (55S).' },
+      { biome: 'slaughter', type: 'boss', bossId: 'alpha_butcher', killQuota: 84, comic: 'butcher', threat: 'alpha_butcher', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'screamer'],
+        title: { ru: 'ПАДЕНИЕ СТРАЖА ПРОМЗОНЫ', en: 'FALL OF ALPHA BUTCHER' },
+        ru: 'БОСС РАЙОНА II: свирепый Мясник-Альфа преградил выход к морскому побережью! Сокруши титана, чтобы открыть Военный порт!\nЗАДАНИЕ: 84 ЗОМБИ + МЯСНИК-АЛЬФА.',
+        en: 'SECTOR II BOSS: Defeat the hyper-mutated Alpha Butcher to breach the seawall into the Naval Port!\nMISSION: 84 ZOMBIES + ALPHA BUTCHER.' }
+    ],
+    19: [
+      { biome: 'docks', type: 'reach', meters: 70, comic: 'docks', threat: 'hound_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hound_z', 'riot', 'spitter', 'tank'],
+        title: { ru: 'ВЫСАДКА НА ШТОРМОВОМ ПИРСЕ', en: 'STORMING THE NAVAL PIER' },
+        ru: 'РАЙОН III ОТКРЫТ! Под проливным морским ливнем пробейся 70 метров вдоль кранов и эсминца к внешнему периметру Био-Купола!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 70 МЕТРОВ.',
+        en: 'SECTOR III UNLOCKED! Fight 70 meters along the storm-lashed naval container pier toward the Bio-Dome!\nMISSION: REACH EXTRACTION (70M).' },
+      { biome: 'quarantine', type: 'defend', target: 56, comic: 'vault', threat: 'tank', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'tank', 'hazmat', 'exploder', 'screamer'],
+        title: { ru: 'РАДАР БЕРЕГОВОГО БАСТИОНА', en: 'COASTAL RADAR GENERATOR' },
+        ru: 'Защити генератор портового радара 56 секунд, чтобы засечь глубину подземного реактора, где прячется Бегемот Z-0!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 56 СЕК.',
+        en: 'Defend the coastal radar generator for 56s to pinpoint Behemoth Z-0\'s underground reactor chamber!\nMISSION: DEFEND GENERATOR 56S.' }
+    ],
+    20: [
+      { biome: 'docks', type: 'bio_retrieval', target: 4, comic: 'bio', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'riot', 'hound_z', 'tank'],
+        title: { ru: 'ЧЁРНЫЕ ЯЩИКИ С ЗАТОПЛЕННОГО ДОКА', en: 'PIER TRANSPONDER RELAY' },
+        ru: 'На пирсе разбросаны 4 герметичных кейса с кодами наведения авиации союзников. Вынеси все 4 кейса по очереди под огнём!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
+        en: 'Relay 4 sealed targeting transponder cases one by one across the storm-swept naval pier!\nMISSION: RELAY 4 BIO-CASES.' },
+      { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'sniper', threat: 'plague_doc', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'riot', 'screamer'],
+        title: { ru: 'ОФИЦЕРЫ БИО-ЛАБОРАТОРИИ ПОРТА', en: 'PURGE DOCKYARD BIO-OFFICERS' },
+        ru: 'Три элитных командира блокируют радиочастоту союзной эскадрильи у ангаров порта. Ликвидируй каждую отмеченную цель!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (3 ЦЕЛИ).',
+        en: 'Eliminate 3 marked Elite commanders jamming allied strike frequencies at the port hangars!\nMISSION: HUNT 3 ELITE TARGETS.' }
+    ],
+    21: [
+      { biome: 'subway', type: 'subway_train', target: 58, comic: 'train', threat: 'leaper', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z', 'exploder', 'riot'],
+        title: { ru: 'ДОСТАВКА ДОННЫХ ЗАРЯДОВ ПО МЕТРО', en: 'DEMOLITION TRAIN TO PIER 4' },
+        ru: 'По портовой ветке метро перебрасываем тяжёлые заряды к внешним гермоворотам купола! Держи крыши вагонов 58 секунд!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (58 СЕК).',
+        en: 'Guard the demolition charges aboard the port metro line for 58 seconds!\nMISSION: HOLD MOVING TRAIN (58S).' },
+      { biome: 'docks', type: 'boss', bossId: 'juggernaut', killQuota: 92, comic: 'warden', threat: 'juggernaut', debut: false, pool: ['walker', 'runner', 'riot', 'tank', 'hound_z'],
+        title: { ru: 'БРОНИРОВАННЫЙ СТРАЖ ПРИЧАЛА', en: 'ENFORCER OF THE NAVAL DOCK' },
+        ru: 'БОСС ДНЯ 21: у сходней военного корабля путь преградил портовый Джаггернаут в усиленной сапёрной броне! Смети его с пирса!\nЗАДАНИЕ: 92 ЗОМБИ + ДЖАГГЕРНАУТ ПОРТА.',
+        en: 'DAY 21 BOSS: A heavily reinforced Port Juggernaut blocks the warship pier — bring him down!\nMISSION: 92 ZOMBIES + PORT JUGGERNAUT.' }
+    ],
+    22: [
+      { biome: 'industrial', type: 'blackout_hold', target: 58, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'minigun', pool: ['walker', 'runner', 'screamer', 'leaper', 'tank', 'riot'],
+        title: { ru: 'БУНКЕРНЫЙ ГОСПИТАЛЬ ВО ТЬМЕ', en: 'BUNKER HOSPITAL BLACKOUT' },
+        ru: 'ТЕСТ МИНИГАНА «ВУЛКАН»! Раскрути 6 стволов в кромешной тьме подземного госпиталя (58 сек), пока Виктория калибрует сердечники против Z-0!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 58 СЕК.',
+        en: 'VULCAN MINIGUN TRIAL! Shred the dark bunker horde for 58s while Victoria calibrates anti-Z-0 ammo cores!\nMISSION: SURVIVE BLACKOUT 58S.' },
+      { biome: 'industrial', type: 'bio_retrieval', target: 4, comic: 'lab', threat: 'hazmat', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hazmat', 'spitter', 'tank', 'exploder'],
+        title: { ru: 'ВОЛЬФРАМОВЫЕ СЕРДЕЧНИКИ ПРОТИВ Z-0', en: 'ANTI-Z-0 CORE CALIBRATION' },
+        ru: 'Формула готова! Вынеси по одному 4 кейса с бронебойными сердечниками — теперь панцирь клонов Бегемота Z-0 станет уязвим!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
+        en: 'Extract 4 armor-piercing core cases one by one — Z-0\'s carapace can finally be pierced!\nMISSION: RELAY 4 BIO-CASES.' }
+    ],
+    23: [
+      { biome: 'docks', type: 'convoy', meters: 72, comic: 'convoy', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'tank', 'hound_z', 'spitter'],
+        title: { ru: 'ТАРАН КАРАНТИННОГО ШЛЮЗА ПОРТА', en: 'RAMMING THE BIO-DOME GATE' },
+        ru: 'Заряжаем бронебойные ленты и ведём штурмовой бронефургон 72 метра вдоль пирса на пролом внешнего шлюза Красного Купола!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (72 М).',
+        en: 'Escort the armored ram-truck 72 meters down the pier to smash straight through the outer Bio-Dome airlock!\nMISSION: ESCORT CONVOY VAN (72M).' },
+      { biome: 'quarantine', type: 'blitz', target: 96, comic: 'docks', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'screamer', 'exploder'],
+        title: { ru: 'ТРЕВОГА ВНЕШНЕГО КУПОЛА', en: 'OUTER DOME BREACH ALARM' },
+        ru: 'Шлюз пробит! Сирены ревут на весь порт — сокруши 96 мутантов внутренней охраны перед встречей с первым клоном серии Z-0!\nЗАДАНИЕ: ШТУРМ ОРДЫ (96 МУТАНТОВ).',
+        en: 'The outer airlock is breached! Wipe out 96 inner-perimeter mutants pouring out under blaring sirens!\nMISSION: HORDE BLITZ (96 KILLS).' }
+    ],
+    24: [
+      { biome: 'reactor', type: 'purge_nests', target: 5, comic: 'reactor', threat: 'spitter', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'spitter', 'hazmat', 'tank', 'leaper'],
+        title: { ru: 'ВХОД В ЗАЛ КРАСНЫХ КОЛБ Z-0', en: 'ENTERING THE Z-0 VAT HALL' },
+        ru: 'Мы впервые спустились в багровый зал био-реактора! Уничтожь 5 питающих коконов вдоль красных колб инкубатора!\nЗАДАНИЕ: УНИЧТОЖИТЬ 5 БИО-КОКОНОВ.',
+        en: 'Inside the crimson Z-0 reactor hall! Destroy 5 nutrient bio-cocoons lining the containment vats!\nMISSION: DESTROY 5 BIO-NESTS.' },
+      { biome: 'reactor', type: 'boss', bossId: 'colossus', killQuota: 98, comic: 'bridge2', threat: 'colossus', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'hazmat', 'spitter'],
+        title: { ru: 'ИСПЫТАНИЕ ОГНЁМ: КЛОН БЕГЕМОТА Z-0', en: 'Z-0 BEHEMOTH PROTOTYPE' },
+        ru: 'БОСС ДНЯ 24: из разбитой капсулы вырвался младший Клон Бегемота Z-0! Докажи, что наш новый арсенал пробивает шкуру титана!\nЗАДАНИЕ: 98 ЗОМБИ + КЛОН БЕГЕМОТА Z-0.',
+        en: 'DAY 24 BOSS: A Z-0 Behemoth Clone burst from its vat! Prove our upgraded arsenal can slay a Z-0 titan!\nMISSION: 98 ZOMBIES + BEHEMOTH CLONE.' }
+    ],
+    25: [
+      { biome: 'factory', type: 'bio_retrieval', target: 4, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'firefighter', 'exploder'],
+        title: { ru: 'ТЯЖЁЛЫЕ ЭНЕРГОЯЧЕЙКИ КУЗНИЦЫ', en: 'MUNITIONS FORGE CELLS' },
+        ru: 'Клон повержен, но настоящий Пациент Ноль вдвое мощнее! Собери по одному 4 энергоячейки в подземном оружейном цеху!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
+        en: 'The clone fell, but Patient Zero is twice as strong! Relay 4 heavy power cells from the underground forge!\nMISSION: RELAY 4 BIO-CASES.' },
+      { biome: 'quarantine', type: 'rescue', meters: 74, comic: 'bio', threat: 'riot', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hound_z', 'spitter', 'tank'],
+        title: { ru: 'СПАСЕНИЕ ИНЖЕНЕРА ШАХТЫ РЕАКТОРА', en: 'RESCUE THE REACTOR ENGINEER' },
+        ru: 'Выведи выжившего главного инженера 74 метра через двор бастиона — только он знает код спуска к центральному ядру!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (74 М).',
+        en: 'Escort the chief reactor engineer 74m across the bastion yard to obtain the central lift codes!\nMISSION: ESCORT SURVIVOR (74M).' }
+    ],
+    26: [
+      { biome: 'industrial', type: 'purge_nests', target: 5, comic: 'hive', threat: 'hazmat', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'spitter', 'screamer', 'tank'],
+        title: { ru: 'ЗАЧИСТКА ВЕНТИЛЯЦИОННЫХ ШАХТ', en: 'CHOKING THE VENTILATION HIVE' },
+        ru: 'Перекрой приток подкреплений снизу: сожги все 5 гигантских био-коконов в вентиляционном коллекторе над реактором!\nЗАДАНИЕ: УНИЧТОЖИТЬ 5 БИО-КОКОНОВ.',
+        en: 'Cut off reinforcements from below by destroying 5 giant bio-cocoons in the reactor ventilation shafts!\nMISSION: DESTROY 5 BIO-NESTS.' },
+      { biome: 'docks', type: 'hunt_elites', target: 4, comic: 'sniper', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'tank', 'hound_z', 'spitter'],
+        title: { ru: 'ОФИЦЕРСКАЯ ГВАРДИЯ ГЕНЕРАЛА Z', en: 'GENERAL Z\'S FINAL GUARD' },
+        ru: 'Генерал Z стянул все оставшиеся спецотряды к главному подъёмнику купола! Ликвидируй 4 элитных командиров его гвардии!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (4 ЦЕЛИ).',
+        en: 'General Z rallied his last spec-ops guard before the main elevator — hunt down all 4 Elite commanders!\nMISSION: HUNT 4 ELITE TARGETS.' }
+    ],
+    27: [
+      { biome: 'overpass', type: 'convoy', meters: 76, comic: 'convoy', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'hound_z', 'exploder'],
+        title: { ru: 'ПРОРЫВ К ПОДЪЁМНИКУ БИО-КУПОЛА', en: 'CONVOY TO THE CENTRAL SHAFT' },
+        ru: 'Ведём бронефургон с зарядами нейтрализатора 76 метров по подъездной эстакаде прямо к командному бункеру Генерала Z!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (76 М).',
+        en: 'Escort the neutralizer convoy van 76 meters down the approach ramp to General Z\'s command bunker!\nMISSION: ESCORT CONVOY VAN (76M).' },
+      { biome: 'quarantine', type: 'boss', bossId: 'general_z', killQuota: 108, comic: 'general', threat: 'general_z', debut: false, pool: ['walker', 'runner', 'riot', 'tank', 'spitter', 'screamer'],
+        title: { ru: 'ПОСЛЕДНИЙ РУБЕЖ ГЕНЕРАЛА Z', en: 'FINAL STAND OF GENERAL Z' },
+        ru: 'БОСС ДНЯ 27: Генерал Z дал последний бой у бронированной шахты спуска в реактор! Покончи с командующим орды навсегда!\nЗАДАНИЕ: 108 ЗОМБИ + ГЕНЕРАЛ Z.',
+        en: 'DAY 27 BOSS: Defeat General Z once and for all before the central Bio-Dome reactor shaft!\nMISSION: 108 ZOMBIES + GENERAL Z.' }
+    ],
+    28: [
+      { biome: 'subway', type: 'subway_train', target: 62, comic: 'train', threat: 'leaper', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'leaper', 'hound_z', 'exploder', 'riot'],
+        title: { ru: 'ПОДЗЕМНЫЙ СОСТАВ В ЯДРО Z-0', en: 'SUB-LEVEL REACTOR EXPRESS' },
+        ru: 'Шахта открыта! Спускаемся на бронированном техническом поезде на нижний горизонт комплекса Z-0. Держи вагоны 62 секунды!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (62 СЕК).',
+        en: 'Ride the subterranean armored train into the deepest Z-0 reactor ring — hold the deck for 62 seconds!\nMISSION: HOLD MOVING TRAIN (62S).' },
+      { biome: 'reactor', type: 'blackout_hold', target: 62, comic: 'reactor', threat: 'screamer', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'screamer', 'tank', 'leaper', 'spitter'],
+        title: { ru: 'АВАРИЙНОЕ ЗАТМЕНИЕ У ШЛЮЗОВ ЯДРА', en: 'REACTOR AIRLOCK BLACKOUT' },
+        ru: 'Рёв Пациента Ноль вырубил свет во всём секторе! Продержись 62 секунды при свете багровых колб и наствольного фонаря!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 62 СЕК.',
+        en: 'Patient Zero\'s roar knocked out sector power! Hold the reactor airlocks for 62s by weapon flashlight!\nMISSION: SURVIVE BLACKOUT 62S.' }
+    ],
+    29: [
+      { biome: 'reactor', type: 'defend', target: 64, comic: 'lab', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'tank', 'riot', 'spitter'],
+        title: { ru: 'ЗАПУСК ПРОТОКОЛА ОЧИСТКИ ЯДРА', en: 'ARMING THE BIO-PURGE CORE' },
+        ru: 'Виктория подключила нейтрализатор к главному пульту реактора! Защищай энергоблок 64 секунды от лавины подрывников и танков!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 64 СЕК.',
+        en: 'Victoria wired the neutralizer to the reactor console! Defend the power core for 64s against Tanks and Exploders!\nMISSION: DEFEND GENERATOR 64S.' },
+      { biome: 'reactor', type: 'hunt_elites', target: 4, comic: 'bridge1', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'screamer', 'hazmat'],
+        title: { ru: 'ЛИЧНАЯ СТРАЖА ПАЦИЕНТА НОЛЬ', en: 'PATIENT ZERO\'S PRAETORIANS' },
+        ru: 'Перед внутренними вратами логова вышли 4 элитных стража реактора! Смети их всех — за этой дверью ждёт сам Бегемот Z-0!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (4 ЦЕЛИ).',
+        en: 'Wipe out all 4 Elite Praetorians guarding the inner vault door — Patient Zero awaits beyond!\nMISSION: HUNT 4 ELITE TARGETS.' }
+    ],
+    30: [
+      { biome: 'overpass', type: 'blitz', target: 115, comic: 'bridge2', threat: 'tank', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'tank', 'riot', 'hound_z', 'spitter', 'screamer'],
+        title: { ru: 'ПОСЛЕДНИЙ ВАЛ ОРДЫ КУПОЛА', en: 'FINAL HORDE OF HOUR ZERO' },
+        ru: 'ФИНАЛЬНЫЙ ДЕНЬ 30: вся оставшаяся армия заражённых брошена на защиту ядра! Пробейся сквозь 115 мутантов к главному реактору!\nЗАДАНИЕ: ШТУРМ ОРДЫ (115 МУТАНТОВ).',
+        en: 'FINAL DAY 30: Every remaining mutant throws itself at us! Carve through 115 infected to enter Ground Zero!\nMISSION: HORDE BLITZ (115 KILLS).' },
+      { biome: 'reactor', type: 'boss', bossId: 'overlord', killQuota: 125, comic: 'vault', threat: 'overlord', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'spitter', 'hazmat', 'leaper'],
+        title: { ru: 'ВОЗМЕЗДИЕ ЗА ЧАС НУЛЬ: БЕГЕМОТ Z-0', en: 'RECKONING: PATIENT ZERO BEHEMOTH Z-0' },
+        ru: 'ФИНАЛЬНЫЙ БОСС ИГРЫ: Пациент Ноль «Бегемот Z-0», разорвавший твой Мех в Прологе, ревёт среди алых колб реактора! Уничтожь его навсегда и спаси город!\nЗАДАНИЕ: 125 ЗОМБИ + ПАЦИЕНТ НОЛЬ «БЕГЕМОТ Z-0».',
+        en: 'FINAL BOSS: Patient Zero Behemoth Z-0 — the titan from Hour Zero — roars inside the crimson reactor core! End the plague forever!\nMISSION: 125 ZOMBIES + PATIENT ZERO BEHEMOTH Z-0.' }
+    ]
   };
 
   function getDayMissions(dayNum) {
     const d = Math.max(1, Math.min(30, Math.floor(Number(dayNum) || 1)));
     const chap = getChapterForDay(d);
-    // Steeper zombie durability curve matched to Active Reload, Street Hazards, Domino & Overdrive!
     const baseHp = +(1.04 + Math.max(0, d - 2) * 0.088 + Math.pow(Math.max(0, d - 8), 1.24) * 0.024).toFixed(2);
-    // Tightly calibrated mission payouts so late-game money never overflows!
-    const baseCash = Math.round(1350 + (d - 1) * 95 + Math.pow(d, 1.08) * 14);
+    // Total daily payout calibrated cleanly so 2–3 story pins award generous, balanced progression!
+    const plan = CAMPAIGN_30_DAYS[d] || CAMPAIGN_30_DAYS[1];
+    const pinScale = plan.length <= 2 ? 1.32 : 1.08;
+    const baseCash = Math.round((1350 + (d - 1) * 98 + Math.pow(d, 1.08) * 15) * pinScale);
+    const hours = ['05:40', '09:15', '13:30', '18:10', '22:45'];
 
-    const makeM = (slot, o) => {
-      const anchList = chap.anchors[o.biome] || chap.anchors[chap.biomes[slot % chap.biomes.length]];
+    return plan.map((spec, slot) => {
+      const biome = spec.biome || 'suburbs';
+      const anchList = chap.anchors[biome] || chap.anchors[chap.biomes[slot % chap.biomes.length]];
       const anch = anchList[slot % anchList.length];
-      const stg = STAGE_TITLES[o.biome] || STAGE_TITLES.suburbs;
-      const hours = ['02:05', '05:40', '08:15', '11:35', '15:20', '19:45', '23:15'];
-      const trialW = o.trialWeapon || (o.type !== 'boss' ? TRIAL_SCHEDULE[d + '_' + slot] : null) || null;
-      const defaultArenaW = o.type === 'subway_train'
-        ? 2200
-        : (o.type === 'bio_retrieval'
-          ? 3750
-          : (o.type === 'reach' || o.type === 'rescue' ? Math.max(5800, (o.target || 3200) + 640) : 5800));
+      const stg = STAGE_TITLES[biome] || STAGE_TITLES.suburbs;
+      const isBoss = spec.type === 'boss';
+      const meters = spec.meters || 55;
+      const pxDist = meters * (spec.type === 'convoy' ? 68 : 72);
+      const targetVal = isBoss
+        ? 1
+        : (spec.type === 'convoy' || spec.type === 'reach' || spec.type === 'rescue' ? pxDist : (spec.target || 45));
+
+      let arenaW = 5800;
+      if (spec.type === 'subway_train') arenaW = 2200;
+      else if (spec.type === 'bio_retrieval') arenaW = 3400 + (targetVal || 3) * 320;
+      else if (spec.type === 'convoy' || spec.type === 'reach' || spec.type === 'rescue') arenaW = Math.max(4200, pxDist + 650);
+
+      let rewardCash = Math.round(baseCash * (spec.type === 'blitz' || spec.type === 'hunt_elites' || spec.type === 'convoy' ? 1.18 : 1.08));
+      let rewardGems = d >= 12 ? 3 : 2;
+      if (isBoss && spec.bossId && BOSSES[spec.bossId]) {
+        rewardCash = Math.round(baseCash * 1.48) + Math.round((BOSSES[spec.bossId].reward || 2500) * 0.35);
+        rewardGems = BOSSES[spec.bossId].gems || 12;
+      } else if (d === 1) {
+        rewardCash = 1400;
+        rewardGems = 3;
+      }
+
+      const threatObj = spec.threat ? THREAT_DOSSIERS[spec.threat] : null;
+      const featuredEnemy = (threatObj && threatObj.kind === 'zombie') ? spec.threat : null;
+      const featuredElite = spec.elite || ((threatObj && threatObj.kind === 'elite') ? spec.threat : null);
+      const stepTag = plan.length > 1 ? ((slot + 1) + '/' + plan.length) : '';
+
       return {
         missionId: 'd' + d + '_m' + slot,
         day: d,
         slot: slot,
+        stepTag: stepTag,
         chapterId: chap.id,
-        biome: o.biome,
-        type: o.type,
-        difficulty: o.difficulty || 1,
-        isNewThreat: !!o.isNewThreat,
-        trialWeapon: trialW,
-        spawnMiniBoss: o.spawnMiniBoss !== undefined ? o.spawnMiniBoss : (d >= 2 && o.type !== 'boss' && o.type !== 'hunt_elites' && (slot === 0 || o.type === 'reach' || o.type === 'bio_retrieval' || o.type === 'subway_train')),
-        mapX: o.mapX !== undefined ? o.mapX : anch.x,
-        mapY: o.mapY !== undefined ? o.mapY : anch.y,
-        timeStr: o.timeStr || hours[(d + slot) % hours.length],
-        recommend: o.recommend || pickRecommendedItem(d),
-        target: o.target,
-        killQuota: o.killQuota || (o.type === 'boss' ? Math.round(30 + d * 2.4) : 0),
-        meters: o.meters || Math.round((o.target || 3200) / 85),
-        bossId: o.bossId || null,
-        reward: o.reward,
-        gems: o.gems !== undefined ? o.gems : 3,
-        spawnRate: o.spawnRate,
-        maxAlive: o.maxAlive,
-        hpScale: o.hpScale,
-        pool: o.pool,
-        arenaWidth: o.arenaWidth || defaultArenaW,
-        allowBarrels: o.allowBarrels !== undefined ? o.allowBarrels : (d >= 1 && o.type !== 'subway_train'),
-        allowCrates: o.allowCrates !== undefined ? o.allowCrates : (d >= 2),
-        allowSurge: o.allowSurge !== undefined ? o.allowSurge : (d >= 2 && o.type !== 'boss'),
-        title: o.title || stg,
-        story: o.story
+        biome: biome,
+        type: spec.type,
+        difficulty: isBoss ? 5 : Math.min(5, 1 + Math.floor(d / 6) + (spec.type === 'blitz' || spec.type === 'hunt_elites' ? 1 : 0)),
+        isNewThreat: !!spec.debut || isBoss,
+        isDebut: !!spec.debut,
+        threatId: spec.threat || null,
+        featuredEnemy: featuredEnemy,
+        featuredElite: featuredElite,
+        comicImg: COMIC_PANELS[spec.comic] || BIOMES[biome].preview,
+        storyTitle: spec.title || stg,
+        trialWeapon: spec.trialWeapon || null,
+        spawnMiniBoss: spec.spawnMiniBoss !== undefined
+          ? spec.spawnMiniBoss
+          : (!isBoss && spec.type !== 'hunt_elites' && d >= 4 && (!!featuredElite || slot === 0 || spec.type === 'blitz')),
+        mapX: spec.mapX !== undefined ? spec.mapX : anch.x,
+        mapY: spec.mapY !== undefined ? spec.mapY : anch.y,
+        timeStr: hours[(d + slot) % hours.length],
+        recommend: pickRecommendedItem(d),
+        target: targetVal,
+        killQuota: isBoss ? (spec.killQuota || Math.round(40 + d * 2.8)) : 0,
+        meters: meters,
+        bossId: spec.bossId || null,
+        reward: rewardCash,
+        gems: rewardGems,
+        spawnRate: Math.max(0.36, (spec.type === 'blitz' ? 0.78 : (d === 1 ? 1.26 : 0.96)) - d * 0.016),
+        maxAlive: d === 1 ? 7 : Math.min(23, (spec.type === 'blitz' ? 12 : 10) + Math.floor(d * 0.40)),
+        hpScale: isBoss ? +(baseHp * 1.04).toFixed(2) : baseHp,
+        pool: spec.pool || ['walker', 'runner'],
+        arenaWidth: arenaW,
+        allowBarrels: spec.type !== 'subway_train',
+        allowCrates: spec.allowCrates !== undefined ? spec.allowCrates : (d >= 2),
+        allowSurge: spec.allowSurge !== undefined ? spec.allowSurge : (d >= 2 && !isBoss),
+        title: stg,
+        story: { ru: spec.ru, en: spec.en }
       };
-    };
-
-    // --- DAY 1: Street Awakening (Walkers + Legless Crawlers!) ---
-    if (d === 1) {
-      return [
-        makeM(0, {
-          biome: 'suburbs', type: 'kills', difficulty: 1, mapX: 0.74, mapY: 0.26,
-          timeStr: '05:40', recommend: { kind: 'weapon', id: 'deagle' },
-          target: 18, reward: 1350, gems: 3, spawnRate: 1.28, maxAlive: 7, hpScale: 1.00,
-          pool: ['walker', 'crawler'], arenaWidth: 5800, allowBarrels: true, allowCrates: false, allowSurge: false, spawnMiniBoss: false,
-          story: {
-            ru: 'Течение вынесло тебя на набережную Старого города. Пробейся через первых заражённых и ползунов к радиовышке!\nЗАДАНИЕ: УНИЧТОЖИТЬ 18 ЗОМБИ.',
-            en: 'Washed ashore in Old Town! Fight past the infected and legless crawlers to reach the radio relay!\nMISSION: KILL 18 ZOMBIES.'
-          }
-        })
-      ];
-    }
-
-    // --- DAY 2: Vaccine Retrieval + Mini-Boss Debut + Cemetery Bio-Cocoons w/ Shotgun Trial! ---
-    if (d === 2) {
-      return [
-        makeM(0, {
-          biome: 'industrial', type: 'bio_retrieval', difficulty: 2, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          timeStr: '08:15', target: 3, reward: 1520, gems: 3, spawnRate: 1.08, maxAlive: 9, hpScale: 1.04,
-          pool: ['walker', 'runner', 'scientist', 'crawler'], arenaWidth: 3650, spawnMiniBoss: true,
-          story: {
-            ru: 'НОВЫЙ РЕЖИМ — СБОР ВАКЦИНЫ: пробейся вглубь лаборатории, забери 3 био-кейса и вынеси их обратно к эвакуации! Берегись мини-босса!\nЗАДАНИЕ: СОБРАТЬ И ВЫНЕСТИ 3 БИО-КЕЙСА.',
-            en: 'NEW MODE — VACCINE RETRIEVAL: Collect 3 glowing bio-cases deep in the lab and bring them back to extraction!\nMISSION: RETRIEVE 3 BIO-CASES.'
-          }
-        }),
-        makeM(1, {
-          biome: 'downtown', type: 'purge_nests', difficulty: 2, trialWeapon: 'doublebarrel', mapX: 0.24, mapY: 0.73,
-          timeStr: '11:20', target: 3, reward: 1620, gems: 4, spawnRate: 1.06, maxAlive: 9, hpScale: 1.05,
-          pool: ['walker', 'runner', 'raider'], arenaWidth: 5800, spawnMiniBoss: false,
-          story: {
-            ru: 'СПЕЦ-ВЫДАЧА: обрез «Анаконда»! На кладбище замечены мутанты с вилами и 3 пульсирующих био-кокона — разнеси очаги!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
-            en: 'WEAPON TRIAL: Sawed-Off Double! Pitchfork raiders guard 3 pulsing bio-cocoons in the cemetery — destroy them!\nMISSION: DESTROY 3 BIO-NESTS.'
-          }
-        })
-      ];
-    }
-
-    // --- DAY 3: Armored Convoy + Moving Subway Train + FIRST BOSS (Riot Juggernaut)! ---
-    if (d === 3) {
-      return [
-        makeM(0, {
-          biome: 'suburbs', type: 'convoy', difficulty: 2, isNewThreat: true, mapX: 0.74, mapY: 0.26,
-          target: 3100, meters: 45, reward: 1720, gems: 3, spawnRate: 0.96, maxAlive: 11, hpScale: 1.10,
-          pool: ['walker', 'runner', 'hound_z', 'firefighter'], arenaWidth: 4100, spawnMiniBoss: true,
-          story: {
-            ru: 'КОНВОЙ + ПОЖАРНЫЕ-МУТАНТЫ: проведи бронефургон 45 метров! Заражённые пожарные в касках не горят и рубят топорами!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (45 М).',
-            en: 'CONVOY + FIREFIGHTER MUTANTS: Escort the armored van 45m! Infected firefighters resist fire and swing heavy axes!\nMISSION: ESCORT CONVOY VAN (45M).'
-          }
-        }),
-        makeM(1, {
-          biome: 'subway', type: 'subway_train', difficulty: 3, isNewThreat: true, mapX: 0.34, mapY: 0.65,
-          target: 46, reward: 1800, gems: 4, spawnRate: 0.92, maxAlive: 11, hpScale: 1.10,
-          pool: ['walker', 'runner', 'hound_z', 'leaper'], arenaWidth: 2200, spawnMiniBoss: true,
-          story: {
-            ru: 'НОВЫЙ РЕЖИМ — ПОЕЗД МЕТРО: грузовая платформа несётся сквозь туннель! Сбрасывай запрыгивающих с краёв гончих и бегунов 46 сек!\nЗАДАНИЕ: УДЕРЖАТЬ ПЛАТФОРМУ ПОЕЗДА (46 СЕК).',
-            en: 'NEW MODE — SUBWAY TRAIN: Fight atop a speeding metro flatbed as zombies and hounds leap aboard from both ends for 46s!\nMISSION: HOLD MOVING TRAIN (46S).'
-          }
-        }),
-        makeM(2, {
-          biome: 'highway', type: 'boss', difficulty: 4, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 1, killQuota: 42, bossId: 'juggernaut', reward: 2450, gems: 12, spawnRate: 0.92, maxAlive: 11, hpScale: 1.10,
-          pool: ['walker', 'runner', 'firefighter', 'raider'], arenaWidth: 5800,
-          story: {
-            ru: 'ПЕРВЫЙ БОСС — КОМАНДИР ОМОН Z: бронированный гигант с бетонным молотом перекрыл тюремный двор! Зачисти свиту и сокруши босса!\nЗАДАНИЕ: 42 ЗОМБИ + КОМАНДИР ОМОН Z.',
-            en: 'FIRST BOSS — RIOT JUGGERNAUT: An EOD-armored mutant wielding a concrete rebar hammer blocks the prison yard!\nMISSION: 42 ZOMBIES + BOSS.'
-          }
-        })
-      ];
-    }
-
-    // --- DAY 4: Night Blackout (AK-47 Trial) + Elite Hunt + Escort Victoria! ---
-    if (d === 4) {
-      return [
-        makeM(0, {
-          biome: 'downtown', type: 'blackout_hold', difficulty: 3, isNewThreat: true, trialWeapon: 'ak47', mapX: 0.24, mapY: 0.73,
-          target: 45, reward: 1850, gems: 4, spawnRate: 0.86, maxAlive: 12, hpScale: 1.16,
-          pool: ['walker', 'runner', 'screamer', 'raider', 'crawler'], arenaWidth: 5800, spawnMiniBoss: true,
-          story: {
-            ru: 'НОЧНОЕ ЗАТМЕНИЕ + ТЕСТ АК-47: район обесточен! Свети наствольным фонарём (комбо ×2) и сбивай Сирен-крикуний!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
-            en: 'BLACKOUT + AK-47 TRIAL: Power grid is dead! Sweep the dark with your gun-light (2x Combo) for 45s!\nMISSION: SURVIVE BLACKOUT 45S.'
-          }
-        }),
-        makeM(1, {
-          biome: 'industrial', type: 'hunt_elites', difficulty: 3, isNewThreat: true, mapX: 0.75, mapY: 0.73,
-          target: 2, reward: 1920, gems: 4, spawnRate: 0.90, maxAlive: 11, hpScale: 1.16,
-          pool: ['walker', 'hazmat', 'firefighter', 'scientist'], arenaWidth: 4200, spawnMiniBoss: false,
-          story: {
-            ru: 'ОХОТА НА ЭЛИТУ: в хим-лаборатории засели 2 особо опасных мини-босса и отряд химзащитников! Ликвидируй обе цели!\nЗАДАНИЕ: УНИЧТОЖИТЬ 2 ЭЛИТНЫХ МИНИ-БОССА.',
-            en: 'ELITE HUNT: Track down and eliminate 2 marked mutant mini-bosses inside the bio-lab!\nMISSION: HUNT 2 ELITE TARGETS.'
-          }
-        }),
-        makeM(2, {
-          biome: 'suburbs', type: 'rescue', difficulty: 3, mapX: 0.74, mapY: 0.26,
-          target: 3450, meters: 48, reward: 1880, gems: 4, spawnRate: 0.88, maxAlive: 11, hpScale: 1.16,
-          pool: ['walker', 'runner', 'hound_z', 'raider'], arenaWidth: 4100, spawnMiniBoss: false,
-          story: {
-            ru: 'СПАСЕНИЕ РАЗВЕДЧИЦЫ: прикрой Викторию с данными лаборатории на пути 48 метров к точке эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (48 М).',
-            en: 'SURVIVOR ESCORT: Protect Victoria across 48 meters of overrun street to the extraction point!\nMISSION: ESCORT SURVIVOR (48M).'
-          }
-        })
-      ];
-    }
-
-    // --- DAY 5: Vaccine Retrieval + Generator Defense + DAY 5 BOSS (Slaughterhouse Butcher)! ---
-    if (d === 5) {
-      return [
-        makeM(0, {
-          biome: 'suburbs', type: 'bio_retrieval', difficulty: 3, isNewThreat: true, mapX: 0.74, mapY: 0.26,
-          target: 3, reward: 1980, gems: 4, spawnRate: 0.84, maxAlive: 12, hpScale: 1.24,
-          pool: ['walker', 'runner', 'bucket', 'firefighter', 'exploder'], arenaWidth: 3750, spawnMiniBoss: true,
-          story: {
-            ru: 'СБОР ВАКЦИНЫ (ПО ОДНОМУ): среди орды вышли крепкие зомби с кастрюлями и подрывники! Доставляй био-кейсы по одному назад к точке сбора — после каждой сдачи глубже открывается следующий!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-            en: 'VACCINE RELAY: Carry 3 vaccine cases one by one back to the drop zone — each delivery unlocks the next deeper case!\nMISSION: RELAY 3 BIO-CASES.'
-          }
-        }),
-        makeM(1, {
-          biome: 'industrial', type: 'defend', difficulty: 3, mapX: 0.75, mapY: 0.73,
-          target: 45, reward: 1950, gems: 4, spawnRate: 0.86, maxAlive: 12, hpScale: 1.24,
-          pool: ['walker', 'runner', 'scientist', 'exploder', 'raider', 'crawler'], arenaWidth: 5800, spawnMiniBoss: false,
-          story: {
-            ru: 'ОБОРОНА ГЕНЕРАТОРА: защити энергоблок связи от подрывников с динамитом и ползунов в течение 45 секунд!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
-            en: 'DEFEND GENERATOR: Protect the comms generator from TNT exploders and crawlers for 45 seconds!\nMISSION: DEFEND GENERATOR 45S.'
-          }
-        }),
-        makeM(2, {
-          biome: 'highway', type: 'boss', difficulty: 5, isNewThreat: true, mapX: 0.24, mapY: 0.27,
-          target: 1, killQuota: 54, bossId: 'butcher', reward: 2800, gems: 15, spawnRate: 0.86, maxAlive: 12, hpScale: 1.22,
-          pool: ['walker', 'runner', 'bucket', 'firefighter', 'raider'], arenaWidth: 5800,
-          story: {
-            ru: 'БОСС ДНЯ 5 — МЯСНИК СКОТОБОЙНИ: чудовище в клёпаной железной маске с гигантским тесаком вышло на охоту!\nЗАДАНИЕ: УНИЧТОЖИТЬ 54 ЗОМБИ И МЯСНИКА.',
-            en: 'DAY 5 BOSS — SLAUGHTERHOUSE BUTCHER: The iron-masked cleaver titan stalks the cellblock!\nMISSION: 54 ZOMBIES + BOSS.'
-          }
-        })
-      ];
-    }
-
-    // --- DAYS 6–30: Strictly Unique Mission Modes Per Day + Bosses on Days 7, 9, 12, 15, 18, 21, 24, 27, 30! ---
-    const bList = chap.biomes;
-    const poolMain = d <= 8
-      ? ['walker', 'runner', 'crawler', 'hound_z', 'scientist', 'firefighter', 'raider', 'hazmat', 'screamer', 'bucket', 'exploder']
-      : (d <= 15
-        ? ['walker', 'runner', 'crawler', 'hound_z', 'scientist', 'firefighter', 'raider', 'hazmat', 'screamer', 'leaper', 'bucket', 'spitter', 'exploder', 'riot']
-        : ['walker', 'runner', 'crawler', 'hound_z', 'scientist', 'firefighter', 'raider', 'hazmat', 'screamer', 'leaper', 'bucket', 'spitter', 'exploder', 'riot', 'tank']);
-
-    const bossSchedule = {
-      7: 'fire_chief',
-      9: 'matriarch',
-      12: 'warden',
-      15: 'general_z',
-      18: 'alpha_butcher',
-      21: 'juggernaut',
-      24: 'colossus',
-      27: 'general_z',
-      30: 'overlord'
-    };
-    const bossId = bossSchedule[d] || null;
-    const numRegularPins = bossId ? 2 : ((d % 3 === 0) ? 4 : 3);
-    const missions = [];
-
-    // Ordered rotation of ALL 11 distinct non-boss mission modes — guarantees ZERO duplicate modes on the same day!
-    const allDistinctModes = [
-      'bio_retrieval', 'subway_train', 'convoy', 'blackout_hold',
-      'purge_nests', 'hunt_elites', 'rescue', 'defend', 'reach', 'blitz', 'kills'
-    ];
-    const startOffset = (d * 3) % allDistinctModes.length;
-
-    for (let slot = 0; slot < numRegularPins; slot++) {
-      const mType = allDistinctModes[(startOffset + slot * 2) % allDistinctModes.length];
-      const biome = (mType === 'subway_train') ? 'subway' : bList[(d + slot) % bList.length];
-
-      if (mType === 'bio_retrieval') {
-        const cases = d >= 16 ? 4 : 3;
-        missions.push(makeM(slot, {
-          biome: biome, type: 'bio_retrieval', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
-          target: cases, reward: Math.round(baseCash * 1.18), gems: d >= 12 ? 2 : 1,
-          spawnRate: Math.max(0.38, 0.86 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 3400 + cases * 320, spawnMiniBoss: true,
-          story: {
-            ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ! ' : '') + 'СБОР ВАКЦИНЫ (ПО ОДНОМУ): прорывайся вглубь улицы, забирай био-контейнер, возвращай его на точку сбора и иди ещё дальше за следующим!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ ' + cases + ' БИО-КЕЙСА.',
-            en: 'VACCINE RELAY: Fight deep into the sector and carry ' + cases + ' bio-cases one by one back to extraction!'
-          }
-        }));
-      } else if (mType === 'subway_train') {
-        const secs = Math.min(64, 44 + Math.floor(d * 0.65));
-        missions.push(makeM(slot, {
-          biome: 'subway', type: 'subway_train', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
-          mapX: chap.anchors[bList[slot % bList.length]][0].x,
-          mapY: chap.anchors[bList[slot % bList.length]][0].y,
-          target: secs, reward: Math.round(baseCash * 1.20), gems: 2,
-          spawnRate: Math.max(0.38, 0.84 - d * 0.014), maxAlive: Math.min(21, 11 + Math.floor(d * 0.36)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 2200, spawnMiniBoss: true,
-          story: {
-            ru: 'ПОЕЗД МЕТРО В ДВИЖЕНИИ: состав мчится сквозь туннель — сражайся на крышах длинных сцепленных вагонов метро ' + secs + ' сек!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (' + secs + ' СЕК).',
-            en: 'MOVING SUBWAY TRAIN: Fight across the roofs of coupled speeding metro cars for ' + secs + ' seconds!'
-          }
-        }));
-      } else if (mType === 'kills' || mType === 'blitz') {
-        const isBlitz = (mType === 'blitz');
-        const goal = Math.min(145, (isBlitz ? 48 : 38) + Math.floor(d * 3.1) + slot * 5);
-        missions.push(makeM(slot, {
-          biome: biome, type: mType, difficulty: Math.min(5, (isBlitz ? 3 : 2) + Math.floor(d / 7)),
-          target: goal, reward: Math.round(baseCash * (isBlitz ? 1.15 : 1.0)), gems: (isBlitz || d >= 14) ? 2 : 1,
-          spawnRate: Math.max(0.35, (isBlitz ? 0.76 : 0.88) - d * 0.015), maxAlive: Math.min(24, (isBlitz ? 13 : 11) + Math.floor(d * 0.42)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 4600, spawnMiniBoss: true,
-          story: isBlitz
-            ? {
-                ru: 'ШТУРМ ОРДЫ: лавинный прорыв мутантов и двух мини-боссов! Используй интерактивные объекты улицы и зачисти ' + goal + ' заражённых!\nЗАДАНИЕ: ШТУРМ (' + goal + ' МУТАНТОВ).',
-                en: 'HORDE BLITZ: High-intensity mutant wave assault! Eliminate ' + goal + ' infected!'
-              }
-            : {
-                ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Плотная орда заняла сектор. Свободно маневрируй и уничтожь всех врагов!\nЗАДАНИЕ: УНИЧТОЖИТЬ ' + goal + ' ЗОМБИ.',
-                en: 'Infected swarm the sector. Clear out ' + goal + ' zombies!'
-              }
-        }));
-      } else if (mType === 'convoy') {
-        const meters = Math.round(50 + d * 3.8 + slot * 5);
-        const pxDist = meters * 68;
-        missions.push(makeM(slot, {
-          biome: biome, type: 'convoy', difficulty: Math.min(5, 3 + Math.floor(d / 7)),
-          target: pxDist, meters: meters, reward: Math.round(baseCash * 1.22), gems: 2,
-          spawnRate: Math.max(0.38, 0.86 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: Math.max(4200, pxDist + 650),
-          story: {
-            ru: 'КОНВОЙ БРОНЕФУРГОНА: расчищай дорогу перед тараном фургона и прикрывай корму ' + meters + ' метров до блокпоста!\nЗАДАНИЕ: ПРОВЕСТИ ФУРГОН (' + meters + ' М).',
-            en: 'ARMORED CONVOY: Clear the street ahead of the survivor van for ' + meters + ' meters!'
-          }
-        }));
-      } else if (mType === 'blackout_hold') {
-        const secs = Math.min(70, 42 + Math.floor(d * 0.9));
-        missions.push(makeM(slot, {
-          biome: biome, type: 'blackout_hold', difficulty: Math.min(5, 3 + Math.floor(d / 7)),
-          target: secs, reward: Math.round(baseCash * 1.18), gems: 2,
-          spawnRate: Math.max(0.38, 0.84 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 4600,
-          story: {
-            ru: 'НОЧНОЕ ЗАТМЕНИЕ: квартал обесточен! Сражайся при свете наствольного фонаря (двойной набор комбо) ' + secs + ' секунд!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ (' + secs + ' СЕК).',
-            en: 'BLACKOUT HOLD: Fight in pitch darkness with your tactical gun flashlight (2x Combo) for ' + secs + 's!'
-          }
-        }));
-      } else if (mType === 'reach' || mType === 'rescue') {
-        const meters = Math.round(52 + d * 4.6 + slot * 6);
-        const pxDist = meters * 72;
-        missions.push(makeM(slot, {
-          biome: biome, type: mType, difficulty: Math.min(5, 2 + Math.floor(d / 6)),
-          target: pxDist, meters: meters, reward: Math.round(baseCash * 1.15), gems: d >= 10 ? 2 : 1,
-          spawnRate: Math.max(0.38, 0.86 - d * 0.015), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
-          hpScale: +(baseHp * 1.04).toFixed(2), pool: poolMain, arenaWidth: pxDist + 620,
-          story: mType === 'rescue'
-            ? {
-                ru: 'Проведи выжившего через ' + meters + ' метров заражённого района до точки эвакуации!\nЗАДАНИЕ: КОНВОЙ ВЫЖИВШЕГО (' + meters + ' М).',
-                en: 'Escort the survivor ' + meters + ' meters to extraction!'
-              }
-            : {
-                ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Дальний боевой прорыв через заслоны мутантов к маяку эвакуации!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА ' + meters + ' МЕТРОВ.',
-                en: 'Break through ' + meters + ' meters of undead roadblocks to extraction!'
-              }
-        }));
-      } else if (mType === 'purge_nests') {
-        const nests = Math.min(6, 3 + Math.floor(d / 8));
-        missions.push(makeM(slot, {
-          biome: biome, type: 'purge_nests', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
-          target: nests, reward: Math.round(baseCash * 1.16), gems: d >= 12 ? 2 : 1,
-          spawnRate: Math.max(0.42, 0.90 - d * 0.015), maxAlive: Math.min(21, 10 + Math.floor(d * 0.38)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 3800 + nests * 320,
-          story: {
-            ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ НА МИССИЮ! ' : '') + 'Продвигайся по району и уничтожь ' + nests + ' пульсирующих био-кокона вируса!\nЗАДАНИЕ: УНИЧТОЖИТЬ ' + nests + ' БИО-КОКОНА.',
-            en: 'Advance through the sector and destroy ' + nests + ' pulsing viral bio-nests!'
-          }
-        }));
-      } else if (mType === 'hunt_elites') {
-        const elites = Math.min(4, 2 + Math.floor(d / 10));
-        missions.push(makeM(slot, {
-          biome: biome, type: 'hunt_elites', difficulty: Math.min(5, 3 + Math.floor(d / 8)),
-          target: elites, reward: Math.round(baseCash * 1.22), gems: 2,
-          spawnRate: Math.max(0.42, 0.92 - d * 0.015), maxAlive: Math.min(20, 10 + Math.floor(d * 0.36)),
-          hpScale: baseHp, pool: poolMain, arenaWidth: 3800, spawnMiniBoss: false,
-          story: {
-            ru: 'В секторе замечены ' + elites + ' особо опасных мини-босса с меткой цели! Ликвидируй каждого!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (' + elites + ' ЦЕЛИ).',
-            en: 'Hunt down and eliminate ' + elites + ' marked Elite Mini-Bosses!'
-          }
-        }));
-      } else {
-        const secs = Math.min(72, 42 + Math.floor(d * 1.0));
-        missions.push(makeM(slot, {
-          biome: biome, type: mType, difficulty: Math.min(5, 3 + Math.floor(d / 9)),
-          target: secs, reward: Math.round(baseCash * 1.14), gems: d >= 15 ? 2 : 1,
-          spawnRate: Math.max(0.40, 0.85 - d * 0.015), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
-          hpScale: +(baseHp * 1.05).toFixed(2), pool: poolMain, arenaWidth: 3600,
-          story: {
-            ru: 'Защити энергогенератор от волн заражённых в течение ' + secs + ' секунд!\nЗАДАНИЕ: ОБОРОНА ГЕНЕРАТОРА (' + secs + ' СЕК).',
-            en: 'Defend the power generator for ' + secs + ' seconds!'
-          }
-        }));
-      }
-    }
-
-    if (bossId && BOSSES[bossId]) {
-      const bBiome = d === 30 ? 'quarantine' : bList[(d + 3) % bList.length];
-      const bQuota = Math.min(140, Math.round(42 + d * 3.1));
-      missions.push(makeM(missions.length, {
-        biome: bBiome, type: 'boss', difficulty: 5, isNewThreat: true,
-        target: 1, killQuota: bQuota, bossId: bossId,
-        reward: Math.round(baseCash * 1.55) + Math.round((BOSSES[bossId].reward || 2500) * 0.35),
-        gems: BOSSES[bossId].gems || 8,
-        spawnRate: Math.max(0.42, 0.90 - d * 0.014),
-        maxAlive: Math.min(20, 11 + Math.floor(d * 0.34)),
-        hpScale: +(baseHp * 1.05).toFixed(2),
-        pool: poolMain, arenaWidth: 5800, allowSurge: false,
-        story: {
-          ru: 'БОСС СЕКТОРА: крупная орда мутантов и их гигантский вожак! Зачисти ' + bQuota + ' заражённых и сокруши босса!\nЗАДАНИЕ: ' + bQuota + ' ЗОМБИ + БОСС.',
-          en: 'SECTOR BOSS: Clear ' + bQuota + ' infected and defeat the mutant warlord!'
-        }
-      }));
-    }
-
-    return missions;
+    });
   }
 
   global.GameData = {
@@ -907,6 +1095,7 @@
     WEAPONS: WEAPONS,
     WEAPON_MAP: WEAPON_MAP,
     STAGE_TITLES: STAGE_TITLES,
+    THREAT_DOSSIERS: THREAT_DOSSIERS,
     CITY_CHAPTERS: CITY_CHAPTERS,
     getChapterForDay: getChapterForDay,
     getWeaponStats: getWeaponStats,

@@ -236,10 +236,10 @@
       role: 'zombie', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
       head:      { h: 48, piv: [0.66, 0.85] },
-      torso:     { h: 35, piv: [0.46, 0.86], neck: [-1.7, 25.0], shF: [5.4, 18.4], shB: [-5.8, 18.2], hipF: [-4.2, 4.8], hipB: [4.2, 4.8] },
+      torso:     { h: 35, piv: [0.46, 0.86], neck: [-1.7, 25.0], shF: [7.8, 20.6], shB: [-5.8, 19.6], hipF: [-4.2, 4.8], hipB: [4.2, 4.8] },
       thigh:     { w: 12.4, h: 14.8, piv: [0.50, 0.22], boneLen: 8.4 },
       shin:      { w: 15.2, h: 20.2, piv: [0.62, 0.22], soleDrop: 15.0 },
-      arm_upper: { w: 14.4, h: 7.4,  piv: [0.82, 0.50], boneLen: 8.8 },
+      arm_upper: { w: 15.6, h: 8.6,  piv: [0.80, 0.50], boneLen: 9.2 },
       arm_fore:  { w: 18.2, h: 8.0,  piv: [0.84, 0.50], gripLen: 12.8 },
       blood: '#38bdf8', track: 'screamer'
     },
@@ -254,6 +254,28 @@
       arm_back_1p:   { w: 28.0, h: 20.4, piv: [0.80, 0.24] },
       blood: '#b91c1c', track: 'boss_cleave'
     },
+    plague_doc: {
+      role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+      head:          { h: 48, piv: [0.58, 0.86] },
+      torso:         { h: 40, piv: [0.48, 0.88], neck: [-2.0, 28.5], shF: [4.8, 21.5], shB: [-5.5, 21.5], hipF: [-4.6, 5.2], hipB: [4.6, 5.2] },
+      thigh:         { w: 14.2, h: 18.5, piv: [0.50, 0.22], boneLen: 9.4 },
+      shin:          { w: 17.5, h: 22.0, piv: [0.60, 0.20], soleDrop: 16.8 },
+      arm_weapon_1p: { w: 41.0, h: 32.0, piv: [0.86, 0.22] },
+      arm_back_1p:   { w: 26.5, h: 26.8, piv: [0.76, 0.24] },
+      blood: '#84cc16', track: 'boss_cleave'
+    },
+    commando_z: {
+      role: 'zombie', isBossRig: true, isOnePieceArm: true, hideBackArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+      head:          { h: 46, piv: [0.52, 0.86] },
+      torso:         { h: 40, piv: [0.48, 0.88], neck: [-1.2, 29.0], shF: [6.8, 22.0], shB: [-5.0, 21.5], hipF: [-4.8, 5.0], hipB: [4.8, 5.0] },
+      thigh:         { w: 13.6, h: 18.2, piv: [0.50, 0.22], boneLen: 9.4 },
+      shin:          { w: 17.2, h: 22.4, piv: [0.60, 0.20], soleDrop: 17.0 },
+      arm_weapon_1p: { w: 42.5, h: 32.2, piv: [0.74, 0.24] },
+      arm_back_1p:   { w: 26.0, h: 24.3, piv: [0.78, 0.26] },
+      blood: '#dc2626', track: 'boss_cleave'
+    },
     general_z: {
       role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
       partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
@@ -267,18 +289,18 @@
     },
     hound_z: {
       role: 'hound_z', nativeDir: -1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 96, h: 54, piv: [0.50, 0.62], shF: [-14.0, -5.8], shB: [-15.8, -5.4], hipF: [31.5, -4.8], hipB: [29.5, -4.4] },
-      leg_front: { w: 23, h: 41, piv: [0.74, 0.18] },
-      leg_hind:  { w: 25, h: 43, piv: [0.28, 0.18] },
+      torso:     { w: 96, h: 48, piv: [0.50, 0.62], shF: [-5.8, -3.5], shB: [-9.2, -3.2], hipF: [25.5, -3.2], hipB: [22.0, -2.8] },
+      leg_front: { w: 19.5, h: 40, piv: [0.54, 0.22] },
+      leg_hind:  { w: 18.0, h: 40, piv: [0.56, 0.22] },
       blood: '#dc2626'
     },
     crawler: {
       role: 'crawler', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p'],
-      head:          { h: 33, piv: [0.74, 0.72] },
-      torso:         { w: 58, h: 26, piv: [0.50, 0.62], neck: [-23.5, 4.2], shF: [-7.5, 1.4], shB: [-18.5, 2.2] },
-      arm_weapon_1p: { w: 38, h: 19.4, piv: [0.85, 0.24] },
-      arm_back_1p:   { w: 38, h: 20.8, piv: [0.88, 0.22] },
+      head:          { h: 39, piv: [0.68, 0.72] },
+      torso:         { w: 52, h: 34, piv: [0.50, 0.58], neck: [-20.5, 8.2], shF: [-11.0, 4.2], shB: [-18.5, 5.2] },
+      arm_weapon_1p: { w: 39, h: 16.4, piv: [0.84, 0.44] },
+      arm_back_1p:   { w: 39, h: 16.4, piv: [0.84, 0.44] },
       blood: '#dc2626'
     },
     firefighter: {
@@ -685,7 +707,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v30';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v32';
           }));
         });
         if (cid === 'vika') {
@@ -693,7 +715,7 @@
             const cImg = new Image();
             cImg.onload = () => { loaded.vika.torso_civ = cImg; resolve(); };
             cImg.onerror = () => resolve();
-            cImg.src = './assets/parts/vika/torso_civ.png?v=v30';
+            cImg.src = './assets/parts/vika/torso_civ.png?v=v32';
           }));
         }
       });
@@ -791,20 +813,9 @@
           this._templates.colossus = { id: 'colossus', rig: oTpl.rig, parts: cParts, stumpMat: oTpl.stumpMat };
         }
 
-        // Create crimson-spore Plague Doctor Mini-Boss variant reusing Hazmat parts!
-        if (this._templates.hazmat) {
-          const hTpl = this._templates.hazmat;
-          const pParts = {};
-          Object.keys(hTpl.parts).forEach((p) => {
-            const src = hTpl.parts[p];
-            pParts[p] = {
-              geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xfda4af),
-              backMat: makeMat(src.frontMat.map, 0x9f1239),
-              whiteMat: src.whiteMat
-            };
-          });
-          this._templates.plague_doc = { id: 'plague_doc', rig: hTpl.rig, parts: pParts, stumpMat: hTpl.stumpMat };
+        // Fallback for Plague Surgeon only if dedicated 'plague_doc' parts failed to load
+        if (!this._templates.plague_doc && this._templates.hazmat) {
+          this._templates.plague_doc = this._templates.hazmat;
         }
 
         // Create Inferno Fire Chief Boss variant reusing Firefighter's modular parts with boss cleave track!
@@ -1865,7 +1876,7 @@
       // Dead hound collapses flat onto its side on the asphalt (NEVER 60-90 deg vertical on its tail!)
       if (deadProg > 0) {
         rec.root.rotation.z = -flipX * (0.12 * deadProg);
-        rec.pelvis.position.set(0, 43.5 * (1 - deadProg) + 12.5 * deadProg, 0);
+        rec.pelvis.position.set(0, 34.0 * (1 - deadProg) + 12.5 * deadProg, 0);
         rec.torsoM.rotation.z = 0.08 * deadProg;
         rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
         rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
@@ -1879,39 +1890,38 @@
       }
 
       rec.root.rotation.z = 0;
-      const pant = Math.sin(time * 8.0);
+      const pant = Math.sin(time * 7.0);
       let lungeX = 0, biteRot = 0, slashF = 0, braceH = 0, biteHop = 0;
       if (lunge > 0) {
-        // Ferocious forward jaw-snap & front-claw pounce when biting generator/van/hero!
         const atkP = 1 - lunge;
         const arc = Math.sin(atkP * Math.PI);
-        lungeX = -15.5 * arc;
-        biteHop = 4.8 * arc;
-        biteRot = atkP < 0.42 ? (-0.20 * (atkP / 0.42)) : (0.22 * Math.sin(((atkP - 0.42) / 0.58) * Math.PI));
-        slashF = -0.68 * arc;
-        braceH = 0.42 * arc;
+        lungeX = -14.0 * arc;
+        biteHop = 4.2 * arc;
+        biteRot = atkP < 0.42 ? (-0.18 * (atkP / 0.42)) : (0.20 * Math.sin(((atkP - 0.42) / 0.58) * Math.PI));
+        slashF = -0.58 * arc;
+        braceH = 0.36 * arc;
       }
 
-      // True 4-Phase Canine Rotary Gallop with smooth idle <-> gallop blend (zero snap when stopping to bite!)
+      // Smooth 4-Phase Canine Rotary Gallop with Straight Anatomical Limb Segments (ZERO crooked Z-legs!)
       const hMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
-      const ph = stride * 1.15;
+      const ph = stride;
       const sNearF = Math.sin(ph);
-      const sFarF  = Math.sin(ph - 1.18);
+      const sFarF  = Math.sin(ph - 1.15);
       const sNearH = -Math.sin(ph + 0.18);
-      const sFarH  = -Math.sin(ph - 1.00);
-      const gallopBob = (Math.cos(ph * 2 - 0.35) * 3.0 + 2.0) * hMb + (pant * 0.9 + biteHop) * (1 - hMb);
-      const spinePitch = (Math.sin(ph + 0.85) * 0.15) * hMb + (biteRot + pant * 0.025) * (1 - hMb);
+      const sFarH  = -Math.sin(ph - 0.97);
+      const gallopBob = (Math.cos(ph * 2 - 0.35) * 2.4 + 1.6) * hMb + (pant * 0.65 + biteHop) * (1 - hMb);
+      const spinePitch = (Math.sin(ph + 0.85) * 0.11) * hMb + (biteRot + pant * 0.02) * (1 - hMb);
 
-      rec.pelvis.position.set(lungeX, 41.2 + gallopBob, 0);
+      rec.pelvis.position.set(lungeX, 34.0 + gallopBob, 0);
       rec.torsoM.rotation.z = spinePitch;
       rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
       rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
       rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.legFF.rotation.z = (sNearF * 0.58 - 0.04) * hMb + (-0.10 + slashF + pant * 0.05) * (1 - hMb);
-      rec.legFB.rotation.z = (sFarF  * 0.52 - 0.04) * hMb + (0.10 + slashF * 0.65 - pant * 0.04) * (1 - hMb);
-      rec.legHF.rotation.z = (sNearH * 0.58 + 0.06) * hMb + (0.12 + braceH - pant * 0.04) * (1 - hMb);
-      rec.legHB.rotation.z = (sFarH  * 0.52 + 0.06) * hMb + (-0.08 + braceH * 0.7 + pant * 0.03) * (1 - hMb);
+      rec.legFF.rotation.z = (sNearF * 0.50 - 0.02) * hMb + (-0.06 + slashF + pant * 0.03) * (1 - hMb);
+      rec.legFB.rotation.z = (sFarF  * 0.45 - 0.02) * hMb + (0.06 + slashF * 0.6 - pant * 0.025) * (1 - hMb);
+      rec.legHF.rotation.z = (sNearH * 0.50 + 0.04) * hMb + (0.08 + braceH - pant * 0.025) * (1 - hMb);
+      rec.legHB.rotation.z = (sFarH  * 0.45 + 0.04) * hMb + (-0.06 + braceH * 0.6 + pant * 0.02) * (1 - hMb);
     },
 
     _queueCrawlerZombie(tpl, opts) {
@@ -1984,9 +1994,9 @@
       rec.armFG.visible = !opts.armLost;
 
       if (deadProg > 0) {
-        rec.pelvis.position.set(0, 9.2 * (1 - deadProg) + 5.5 * deadProg, 0);
+        rec.pelvis.position.set(0, 13.5 * (1 - deadProg) + 7.5 * deadProg, 0);
         rec.torsoG.rotation.z = 0.08 * deadProg;
-        rec.headG.rotation.z = 0.22 * deadProg;
+        rec.headG.rotation.z = 0.20 * deadProg;
         rec.armFG.rotation.z = 0.14 * deadProg;
         rec.armBG.rotation.z = 0.18 * deadProg;
         return;
@@ -2001,7 +2011,7 @@
       const lungeX = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 9.5) : (flinch * 3.5);
       const lungeSwipe = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 0.55) : 0;
 
-      rec.pelvis.position.set(lungeX, 9.4 + pullSurge, 0);
+      rec.pelvis.position.set(lungeX, 13.5 + pullSurge, 0);
       rec.torsoG.rotation.z = (Math.sin(cp * 2) * 0.055) * cMb + 0.02 * (1 - cMb);
       rec.headG.rotation.z = -0.06 + (Math.sin(cp) * 0.065 * cMb + Math.sin(time * 3.4) * 0.04 * (1 - cMb)) - flinch * 0.18;
       rec.armFG.rotation.z = 0.04 + reachF * 0.36 + lungeSwipe;

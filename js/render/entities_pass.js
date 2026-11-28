@@ -481,6 +481,65 @@
           ctx.fillText(exTxt, z.x, ey - 2.5);
           ctx.restore();
         }
+        // Dedicated Elite Mini-Boss Telegraphed Ability Overlays!
+        if (z.isMiniBoss && z.eliteState) {
+          ctx.save();
+          if (z.eliteState === 'aim' && z.mortarTargetX !== undefined) {
+            // Commando Z Red Targeting Laser Sight right from launcher barrel + Ground Danger Reticle!
+            const muzX = z.x + z.facing * 62;
+            const muzY = z.y - drawH * 0.36;
+            const tx = z.mortarTargetX;
+            const ty = z.y + 4;
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.88)';
+            ctx.lineWidth = 2.6;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath();
+            ctx.moveTo(muzX, muzY);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const rPulse = 1 + Math.sin(time * 24) * 0.08;
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(tx, ty, 108 * rPulse, 22 * rPulse, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (z.eliteState === 'rev' || z.eliteState === 'rush') {
+            // Chainsaw Executioner Revving Sparks!
+            ctx.globalCompositeOperation = 'lighter';
+            const bladeX = z.x + z.facing * 64;
+            const bladeY = z.y - drawH * 0.48;
+            for (let sp = 0; sp < 4; sp++) {
+              const ang = time * 28 + sp * 1.57;
+              ctx.strokeStyle = sp % 2 === 0 ? '#fde047' : '#fb923c';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(bladeX, bladeY);
+              ctx.lineTo(bladeX + Math.cos(ang) * 24, bladeY + Math.sin(ang) * 16);
+              ctx.stroke();
+            }
+          } else if (z.eliteState === 'brew') {
+            // Plague Surgeon Toxic Bio-Pulse Charge Ring!
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = 'rgba(132, 204, 22, 0.78)';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.ellipse(z.x, z.y + 4, 250 * (0.5 + 0.5 * Math.sin(time * 14)), 28, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (z._bioBuffTimer > 0 && !z.isBoss) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(z.x, z.y + 3, z.width * 0.42, 12, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (z.isMiniBoss || z.isHuntTarget) {
           const bw = Math.max(118, z.width * 0.88);
           const by = z.y - drawH - jumpOff - 16;
@@ -571,8 +630,9 @@
 
     _drawZombie(ctx, z, time) {
       const speedMult = z.freezeTimer > 0 ? 0.35 : 1;
-      const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'hound_z' || z.type === 'screamer';
-      const stridePhase = (z.animTime * (z.gaitSpeed || 1) * (isFast ? 9.6 : 7.4) + (z.phaseOffset || 0)) * speedMult;
+      const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
+      const gaitFreq = z.type === 'hound_z' ? 5.2 : (isFast ? 9.2 : 7.4);
+      const stridePhase = (z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0)) * speedMult;
       const jumpOff = z.jumpZ || 0;
 
       // Contact shadow (for crawlers, center shadow beneath horizontal chest/stomach!)
@@ -648,17 +708,26 @@
       ctx.rotate(sway);
 
       if (!c.landed) {
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-24, -70); ctx.lineTo(-56, -138);
-        ctx.moveTo(0, -70); ctx.lineTo(0, -146);
-        ctx.moveTo(24, -70); ctx.lineTo(56, -138);
-        ctx.stroke();
-        ctx.fillStyle = c.isOverdrive ? '#7e22ce' : '#4d7c0f';
-        ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, -138, 58, Math.PI, 0); ctx.closePath();
-        ctx.fill(); ctx.stroke();
+        const chuteImg = this.images && this.images.prop_parachute;
+        if (chuteImg && (chuteImg.naturalWidth || chuteImg.width)) {
+          const iw = chuteImg.naturalWidth || chuteImg.width;
+          const ih = chuteImg.naturalHeight || chuteImg.height;
+          const cw = 136;
+          const ch = cw * (ih / iw);
+          ctx.drawImage(chuteImg, -cw * 0.5, -68 - ch + 8, cw, ch);
+        } else {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-24, -70); ctx.lineTo(-56, -138);
+          ctx.moveTo(0, -70); ctx.lineTo(0, -146);
+          ctx.moveTo(24, -70); ctx.lineTo(56, -138);
+          ctx.stroke();
+          ctx.fillStyle = c.isOverdrive ? '#7e22ce' : '#4d7c0f';
+          ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, -138, 58, Math.PI, 0); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
       } else {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -1177,37 +1246,19 @@
       ctx.restore();
 
       ctx.translate(0, -28 + bob);
-      // Handle
-      ctx.fillStyle = '#64748b';
-      ctx.strokeStyle = '#07090d';
-      ctx.lineWidth = 3;
-      this._roundRectPath(ctx, -14, -36, 28, 12, 4);
-      ctx.fill(); ctx.stroke();
-
-      // Armored Biohazard Steel Briefcase
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#07090d';
-      ctx.lineWidth = 3.5;
-      this._roundRectPath(ctx, -34, -27, 68, 48, 8);
-      ctx.fill(); ctx.stroke();
-
-      // Yellow hazard corner stripes
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-30, -23, 12, 5);
-      ctx.fillRect(18, -23, 12, 5);
-      ctx.fillRect(-30, 12, 12, 5);
-      ctx.fillRect(18, 12, 12, 5);
-
-      // Inner dark glass window + 3 glowing green Mutagen-Z vaccine vials
-      ctx.fillStyle = '#090d16';
-      this._roundRectPath(ctx, -24, -15, 48, 24, 4);
-      ctx.fill();
-      for (let v = -1; v <= 1; v++) {
-        ctx.fillStyle = '#4ade80';
-        this._roundRectPath(ctx, v * 13 - 4.5, -12, 9, 18, 3);
-        ctx.fill();
-        ctx.fillStyle = '#dcfce7';
-        ctx.fillRect(v * 13 - 2, -10, 3, 12);
+      const bcImg = this.images && this.images.prop_bio_case;
+      if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
+        const iw = bcImg.naturalWidth || bcImg.width;
+        const ih = bcImg.naturalHeight || bcImg.height;
+        const dh = 76;
+        const dw = dh * (iw / ih);
+        ctx.drawImage(bcImg, -dw * 0.5, -dh * 0.56, dw, dh);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#07090d';
+        ctx.lineWidth = 3.5;
+        this._roundRectPath(ctx, -34, -27, 68, 48, 8);
+        ctx.fill(); ctx.stroke();
       }
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';

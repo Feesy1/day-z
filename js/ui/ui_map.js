@@ -54,12 +54,43 @@
       this.activeBriefMission = m;
       const biome = global.GameData.BIOMES[m.biome] || global.GameData.BIOMES.suburbs;
       const stgTitles = global.GameData.STAGE_TITLES[m.biome] || { ru: 'КРОВАВАЯ УЛИЦА', en: 'THE BLOOD STREET' };
+      const locName = stgTitles[lang] || stgTitles.ru;
 
-      document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day;
+      document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? (' • ' + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      document.getElementById('brief-stage-img').src = biome.preview || './assets/bg_zd_street.jpg';
-      document.getElementById('brief-stage-title').textContent = stgTitles[lang] || stgTitles.ru;
+      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v32';
+      const locBadge = document.getElementById('brief-loc-badge');
+      if (locBadge) {
+        locBadge.textContent = '📍 ' + locName;
+        locBadge.classList.remove('hidden');
+      }
+      const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
+      document.getElementById('brief-stage-title').textContent = storyHeading;
       document.getElementById('brief-story-text').textContent = m.story[lang] || m.story.ru;
+
+      // Populate Illustrated Mutant / Elite / Boss Spotlight Card!
+      const threatCard = document.getElementById('brief-threat-card');
+      const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
+      const tInfo = m.threatId ? dossiers[m.threatId] : null;
+      if (threatCard && tInfo) {
+        const isDebut = !!m.isDebut;
+        threatCard.classList.toggle('is-debut', isDebut);
+        threatCard.classList.remove('hidden');
+        const tImg = document.getElementById('brief-threat-img');
+        const tBadge = document.getElementById('brief-threat-badge');
+        const tName = document.getElementById('brief-threat-name');
+        const tDesc = document.getElementById('brief-threat-desc');
+        if (tImg) tImg.src = tInfo.img + '?v=v32';
+        if (tBadge) {
+          tBadge.textContent = isDebut
+            ? (lang === 'ru' ? '☣ НОВАЯ УГРОЗА' : '☣ NEW THREAT')
+            : (lang === 'ru' ? '⚠ В ЭТОМ БОЮ' : '⚠ KEY THREAT');
+        }
+        if (tName) tName.textContent = tInfo.name[lang] || tInfo.name.ru;
+        if (tDesc) tDesc.textContent = tInfo.role[lang] || tInfo.role.ru;
+      } else if (threatCard) {
+        threatCard.classList.add('hidden');
+      }
 
       const trialBanner = document.getElementById('brief-trial-banner');
       if (trialBanner) {
@@ -90,6 +121,8 @@
       this.activeBriefMission = { mode: 'training' };
       const trialBanner = document.getElementById('brief-trial-banner');
       if (trialBanner) trialBanner.classList.add('hidden');
+      const threatCard = document.getElementById('brief-threat-card');
+      if (threatCard) threatCard.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING GROUND';
       document.getElementById('brief-time-lbl').textContent = '';
       document.getElementById('brief-stage-img').src = './assets/bg_zd_street.jpg';
@@ -117,6 +150,8 @@
           : ('★ BEST ENDLESS RECORD: WAVE ' + (s.bestEndlessWave || 0));
         trialBanner.classList.remove('hidden');
       }
+      const threatCard = document.getElementById('brief-threat-card');
+      if (threatCard) threatCard.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'БЕСКОНЕЧНЫЙ РЕЖИМ' : 'ENDLESS SURVIVAL';
       document.getElementById('brief-time-lbl').textContent = lang === 'ru' ? '∞ ВОЛНЫ' : '∞ WAVES';
       document.getElementById('brief-stage-img').src = previewBiome.preview || './assets/bg_zd_street.jpg';
@@ -295,7 +330,7 @@
           pin.style.animationDelay = (idx * 0.22) + 's';
           pin.innerHTML =
             trialTag +
-            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v30" alt="" draggable="false" /></div>' +
+            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v32" alt="" draggable="false" /></div>' +
             '<span class="zd-pin-sub">' + subText + '</span>';
           pin.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -320,7 +355,7 @@
         endPin.style.top = Math.round(endPos.y) + 'px';
         endPin.title = lang === 'ru' ? 'Бесконечные волны (фарм монет с каждого зомби!)' : 'Endless Wave Survival (farm cash per zombie!)';
         endPin.innerHTML =
-          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png?v=v30" alt="" draggable="false" /></div>' +
+          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png?v=v32" alt="" draggable="false" /></div>' +
           '<span class="zd-pin-sub">' + (lang === 'ru' ? 'ВОЛНЫ ∞ • ФАРМ $' : 'WAVES ∞ • FARM $') + '</span>';
         endPin.addEventListener('click', (e) => {
           e.stopPropagation();

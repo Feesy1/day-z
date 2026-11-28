@@ -253,7 +253,40 @@
             ctx.stroke();
           }
           ctx.restore();
-        } else if (bk === 'quarantine') {
+        } else if (bk === 'slaughter') {
+          const cSpr = this._getGlowSprite('125, 211, 252');
+          if (cSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.13 + Math.sin(t * 2.4 + idx) * 0.04;
+            ctx.drawImage(cSpr, bx + 260 - 210, curbY - 120 - 210, 420, 420);
+            ctx.restore();
+          }
+          // Cold meat-locker frost mist drifting low along floor
+          for (let fm = 0; fm < 3; fm++) {
+            const fx = bx + 90 + fm * 170 + Math.sin(t * 0.9 + fm + idx) * 28;
+            const fy = curbY - 10 + (fm % 2) * 14;
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.09)';
+            ctx.beginPath(); ctx.ellipse(fx, fy, 95, 18, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (bk === 'overpass') {
+          const oSpr = this._getGlowSprite('249, 115, 22');
+          if (oSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.18 + Math.sin(t * 4.5 + idx) * 0.06;
+            ctx.drawImage(oSpr, bx + 250 - 200, curbY - 150 - 200, 400, 400);
+            for (let em = 0; em < 4; em++) {
+              const ep = (t * 0.72 + em * 0.25 + idx * 0.19) % 1;
+              const ex = bx + 150 + em * 95 + Math.sin(t * 3.4 + em) * 24 + ep * 36;
+              const ey = curbY - 80 - ep * 195;
+              ctx.globalAlpha = (1 - ep) * 0.85;
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        } else if (bk === 'docks' || bk === 'quarantine') {
           const ang = Math.sin(t * 1.15 + idx) * 0.38;
           ctx.save();
           ctx.translate(bx + 260, 0);
@@ -275,6 +308,24 @@
               ctx.drawImage(rSpr, bx + 430 - 36, curbY - 230 - 36, 72, 72);
               ctx.restore();
             }
+          }
+        } else if (bk === 'reactor') {
+          const rSpr = this._getGlowSprite('239, 68, 68');
+          if (rSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.24 + Math.sin(t * 4.2 + idx) * 0.08;
+            ctx.drawImage(rSpr, bx + 260 - 210, curbY - 165 - 210, 420, 420);
+            for (let rb = 0; rb < 4; rb++) {
+              const bp = (t * (0.50 + rb * 0.09) + rb * 0.23 + idx * 0.17) % 1;
+              const rx = bx + 215 + rb * 24 + Math.sin(t * 3.0 + rb) * 5;
+              const ry = curbY - 80 - bp * 190;
+              ctx.globalAlpha = (1 - bp) * 0.75;
+              ctx.strokeStyle = '#fca5a5';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath(); ctx.arc(rx, ry, 3.5 + (rb % 2) * 2, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.restore();
           }
         }
 
@@ -326,93 +377,77 @@
       const t = time || 0;
       ctx.save();
 
-      // 1. Volumetric Emerald Extraction Pillar + Rising Smoke Plumes
-      const pulse = 0.65 + Math.sin(t * 5.5) * 0.25;
-      const beam = ctx.createLinearGradient(x, Math.max(0, midY - 460), x, midY + 10);
+      // 1. Soft Emerald Extraction Light Beam + Rising Flare Smoke Plumes
+      const pulse = 0.68 + Math.sin(t * 5.2) * 0.22;
+      const beam = ctx.createLinearGradient(x, Math.max(0, midY - 420), x, midY + 12);
       beam.addColorStop(0, 'rgba(34, 197, 94, 0)');
-      beam.addColorStop(0.55, 'rgba(74, 222, 128, ' + (0.18 * pulse).toFixed(3) + ')');
-      beam.addColorStop(1, 'rgba(34, 197, 94, ' + (0.46 * pulse).toFixed(3) + ')');
+      beam.addColorStop(0.58, 'rgba(74, 222, 128, ' + (0.15 * pulse).toFixed(3) + ')');
+      beam.addColorStop(1, 'rgba(34, 197, 94, ' + (0.38 * pulse).toFixed(3) + ')');
       ctx.fillStyle = beam;
       ctx.beginPath();
-      ctx.moveTo(x - 86, Math.max(0, midY - 460));
-      ctx.lineTo(x + 86, Math.max(0, midY - 460));
-      ctx.lineTo(x + 68, midY + 8);
-      ctx.lineTo(x - 68, midY + 8);
+      ctx.moveTo(x - 84, Math.max(0, midY - 420));
+      ctx.lineTo(x + 84, Math.max(0, midY - 420));
+      ctx.lineTo(x + 76, midY + 10);
+      ctx.lineTo(x - 76, midY + 10);
       ctx.closePath();
       ctx.fill();
 
-      // 2. Comic Hazard Extraction Pad painted on the asphalt!
+      // 2. Hand-Painted Zombie-Diary Comic Extraction Pad Sprite (`prop_evac_beacon`)!
       ctx.save();
-      ctx.translate(x, midY + 4);
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(0, 0, 76, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3.5;
-      ctx.setLineDash([14, 10]);
-      ctx.beginPath(); ctx.ellipse(0, 0, 64, 17, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#4ade80';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, 44, 11, 0, 0, Math.PI * 2); ctx.stroke();
-
-      // Twin Military Signal Flares burning on left & right of pad!
-      const flares = [-56, 56];
-      for (let fi = 0; fi < flares.length; fi++) {
-        const fx = flares[fi];
-        ctx.save();
-        ctx.translate(fx, 2);
-        ctx.rotate(fi === 0 ? -0.35 : 0.35);
-        ctx.fillStyle = '#dc2626';
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 2.6;
-        this._roundRectPath(ctx, -11, -5, 22, 10, 3);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(5, -4, 5, 8);
-        ctx.restore();
-
-        // Rising green signal smoke puffs + bright flare core!
-        for (let sm = 0; sm < 5; sm++) {
-          const ph = (t * 0.95 + sm * 0.20 + fi * 0.5) % 1;
-          const sx = fx + Math.sin(t * 4 + sm * 1.7 + fi) * (8 + ph * 14);
-          const sy = -4 - ph * 135;
-          const sr = 8 + ph * 22;
-          ctx.fillStyle = 'rgba(74, 222, 128, ' + ((1 - ph) * 0.44).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
-        }
+      ctx.translate(x, midY + 8);
+      const padImg = this.images && this.images.prop_evac_beacon;
+      if (padImg && (padImg.naturalWidth || padImg.width)) {
+        const iw = padImg.naturalWidth || padImg.width;
+        const ih = padImg.naturalHeight || padImg.height;
+        const dw = 204;
+        const dh = dw * (ih / iw);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, dw * 0.46, dh * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(padImg, -dw * 0.5, -dh * 0.72, dw, dh);
+      }
+      const gSpr = this._getGlowSprite ? this._getGlowSprite('74, 222, 128') : null;
+      if (gSpr) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const fg = ctx.createRadialGradient(fx, -3, 2, fx, -3, 20 + Math.sin(t * 18 + fi) * 4);
-        fg.addColorStop(0, '#ffffff');
-        fg.addColorStop(0.4, '#86efac');
-        fg.addColorStop(1, 'rgba(34, 197, 94, 0)');
-        ctx.fillStyle = fg;
-        ctx.beginPath(); ctx.arc(fx, -3, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.34 * pulse;
+        ctx.drawImage(gSpr, -96, -54, 192, 92);
         ctx.restore();
+      }
+      const flares = [-76, 76];
+      for (let fi = 0; fi < flares.length; fi++) {
+        const fx = flares[fi];
+        for (let sm = 0; sm < 4; sm++) {
+          const ph = (t * 0.88 + sm * 0.25 + fi * 0.5) % 1;
+          const sx = fx + Math.sin(t * 3.6 + sm * 1.7 + fi) * (6 + ph * 12);
+          const sy = -18 - ph * 125;
+          const sr = 7 + ph * 19;
+          ctx.fillStyle = 'rgba(74, 222, 128, ' + ((1 - ph) * 0.38).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.restore();
 
-      // 3. Armored Comic Extraction Banner Sign floating above pad!
-      const signY = midY - 148 + Math.sin(t * 4.5) * 6;
+      // 3. Comic Extraction Callout Tag floating above pad!
+      const signY = midY - 142 + Math.sin(t * 4.5) * 5;
       const lbl = global.I18n.t('evacZone');
       ctx.save();
       ctx.translate(x, signY);
       ctx.fillStyle = '#14532d';
       ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 4;
-      this._roundRectPath(ctx, -78, -19, 156, 34, 8);
+      ctx.lineWidth = 3.8;
+      this._roundRectPath(ctx, -78, -18, 156, 32, 8);
       ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
-      this._roundRectPath(ctx, -74, -15, 148, 26, 6);
+      this._roundRectPath(ctx, -74, -14, 148, 24, 6);
       ctx.stroke();
-      ctx.font = '900 17px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '900 16px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ecfccb';
       ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.2;
       ctx.strokeText(lbl, 0, 4);
       ctx.fillText(lbl, 0, 4);
       ctx.restore();

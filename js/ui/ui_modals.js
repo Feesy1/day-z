@@ -38,13 +38,13 @@
       if (titleEl) titleEl.textContent = cfg.title || 'ЧАС Z';
       if (img1 && cfg.img1) {
         img1.classList.remove('kb-active');
-        img1.src = cfg.img1 + '?v=v30';
+        img1.src = cfg.img1 + '?v=v32';
         void img1.offsetWidth;
         img1.classList.add('kb-active');
       }
       if (img2 && cfg.img2) {
         img2.classList.remove('kb-active');
-        img2.src = cfg.img2 + '?v=v30';
+        img2.src = cfg.img2 + '?v=v32';
         void img2.offsetWidth;
         img2.classList.add('kb-active');
       }

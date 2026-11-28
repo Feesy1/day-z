@@ -20,6 +20,7 @@
       this.lastSpawnByType = {};
       this.miniBossSpawned = false;
       this._secondBlitzMini = false;
+      this._featuredEnemySpawned = false;
       this.surgeTriggered = false;
       this.surgeActiveTimer = 0;
       this.surgeSpawnCd = 0;
@@ -94,6 +95,12 @@
       }
 
       if (eng.mode === 'campaign' && cfg) {
+        // 0. Guaranteed Spotlight Mutant Spawn: ensures the mutant introduced in the Comic Briefing ALWAYS enters early!
+        if (!this._featuredEnemySpawned && cfg.featuredEnemy && global.GameData.ZOMBIES[cfg.featuredEnemy] && eng.elapsed >= 2.2) {
+          this._featuredEnemySpawned = true;
+          this.spawnZombie(cfg.featuredEnemy, cfg.hpScale, eng, 1, 135);
+        }
+
         // 1. Dedicated Sector Boss Spawn (enters once ~45% of the zombie horde quota is cleared or after 16s!)
         const bossQuota = cfg.killQuota || 45;
         if (cfg.type === 'boss' && !eng.bossSpawned && (eng.kills >= Math.floor(bossQuota * 0.45) || eng.elapsed >= 16.0)) {
@@ -423,20 +430,34 @@
       });
     },
 
-    // 7 Distinct Mid-Mission Mini-Bosses / Elite Hunt Targets (Active starting Day 2!)
+    // 3 Exclusive Bespoke Elite Mini-Bosses (Unique Comic Models + Telegraphed Boss-Lite Abilities — NEVER scaled-up fodder!)
     spawnMiniBoss(hpScale, eng, isHuntTarget, indexNum) {
       const variants = [
-        { type: 'juggernaut',  sprite: 'boss_warden',  ru: 'ТЮРЕМНЫЙ БУГАЙ',       en: 'PRISON JUGGERNAUT',    hp: 490, armor: 180, spd: 112, dmg: 24, w: 176, h: 280 },
-        { type: 'firefighter', sprite: 'z_riot',       ru: 'ПОЖАРНЫЙ С ТОПОРОМ',   en: 'AXE FIREMAN',          hp: 480, armor: 140, spd: 126, dmg: 24, w: 170, h: 274, immuneFlame: true },
-        { type: 'warden',      sprite: 'boss_warden',  ru: 'ЗАРАЖЁННЫЙ ОМОН',      en: 'INFECTED SWAT',        hp: 500, armor: 220, spd: 112, dmg: 25, w: 178, h: 282 },
-        { type: 'raider',      sprite: 'z_runner',     ru: 'МУТАНТ-ФЕРМЕР',        en: 'PITCHFORK REAPER',     hp: 460, spd: 146, dmg: 25, w: 168, h: 272 },
-        { type: 'executioner', sprite: 'boss_butcher', ru: 'ПАЛАЧ С БЕНЗОПИЛОЙ',   en: 'CHAINSAW EXECUTIONER', hp: 540, spd: 136, dmg: 27, w: 176, h: 280 },
-        { type: 'butcher',     sprite: 'boss_butcher', ru: 'МЯСНИК-КАРАТЕЛЬ',      en: 'CLEAVER BRUTE',        hp: 550, spd: 118, dmg: 26, w: 175, h: 278 },
-        { type: 'plague_doc',  sprite: 'z_toxic',      ru: 'ЧУМНОЙ ХИРУРГ',        en: 'PLAGUE SURGEON',       hp: 490, spd: 122, dmg: 24, w: 168, h: 268, bioPulse: true }
+        {
+          type: 'executioner', sprite: 'boss_butcher', eliteSkill: 'chainsaw_rush',
+          ru: 'ПАЛАЧ С БЕНЗОПИЛОЙ', en: 'CHAINSAW EXECUTIONER',
+          hp: 540, armor: 80, spd: 132, dmg: 27, w: 178, h: 282, blood: '#b91c1c'
+        },
+        {
+          type: 'plague_doc', sprite: 'z_toxic', eliteSkill: 'plague_alchemist',
+          ru: 'ЧУМНОЙ ХИРУРГ', en: 'PLAGUE SURGEON',
+          hp: 500, armor: 60, spd: 118, dmg: 24, w: 172, h: 274, blood: '#84cc16', immuneFlame: true
+        },
+        {
+          type: 'commando_z', sprite: 'boss_warden', eliteSkill: 'laser_mortar',
+          ru: 'ШТУРМОВИК Z-СПЕЦНАЗА', en: 'Z-SPEC-OPS COMMANDO',
+          hp: 520, armor: 210, spd: 114, dmg: 26, w: 176, h: 278, blood: '#dc2626'
+        }
       ];
       const dayNum = eng.dayConfig ? eng.dayConfig.day : 4;
-      const v = variants[(dayNum + (indexNum || 0)) % variants.length];
-      const earlyMult = dayNum <= 2 ? 0.62 : (dayNum === 3 ? 0.78 : 1.0);
+      let v = null;
+      if (eng.dayConfig && eng.dayConfig.featuredElite && (indexNum === undefined || indexNum <= 1)) {
+        v = variants.find((it) => it.type === eng.dayConfig.featuredElite) || null;
+      }
+      if (!v) {
+        v = variants[(dayNum + (indexNum || 0)) % variants.length];
+      }
+      const earlyMult = dayNum <= 2 ? 0.64 : (dayNum === 3 ? 0.80 : 1.0);
       const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
       const side = isTrain ? 1 : ((eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1);
       const sx = isTrain ? 1850 : this._pickOffscreenX(eng, side, 165);
@@ -449,25 +470,29 @@
       this.zombies.push({
         uid: 'miniboss_' + Date.now() + '_' + Math.random(),
         type: v.type,
+        eliteSkill: v.eliteSkill,
+        eliteState: null,
+        eliteTimer: 0,
+        eliteCd: 2.6,
         immuneFlame: !!v.immuneFlame,
         spriteKey: v.sprite,
         miniTitle: { ru: v.ru, en: v.en },
-        blood: '#991b1b',
+        blood: v.blood || '#991b1b',
         isBoss: false,
         isMiniBoss: true,
         isHuntTarget: !!isHuntTarget,
-        hasShield: !!(v.type === 'warden' && v.armor),
+        hasShield: false,
         x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: isTrain ? 48 : 0, jumpVz: isTrain ? 240 : 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
         baseSpeed: v.spd, speed: v.spd,
         damage: v.dmg,
-        attackRange: 116, attackCd: 1.32,
+        attackRange: 118, attackCd: 1.32,
         attackTimer: 0.45, attackAnim: 0, attackDur: 0.74, strikePending: false,
         width: v.w, height: v.h,
         scaleVar: 1.0, gaitSpeed: 0.92, phaseOffset: 0,
-        reward: Math.round(140 + dayNum * 10),
+        reward: Math.round(150 + dayNum * 10),
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
@@ -636,6 +661,7 @@
         const dy = targetObj.y - z.y;
         const absDx = Math.abs(dx);
         const dir = dx >= 0 ? 1 : -1;
+        if (z._bioBuffTimer > 0) z._bioBuffTimer = Math.max(0, z._bioBuffTimer - dt);
         if (z.sonicBoost > 0) z.sonicBoost = Math.max(0, z.sonicBoost - dt);
         if (z.type === 'screamer') {
           // Sonic Screamer Speed-Aura: accelerates OTHER nearby non-boss zombies (+45% move speed) within 360px!
@@ -656,10 +682,14 @@
 
         if (z.stagger > 0) {
           z.stagger = Math.max(0, z.stagger - dt);
+          if (z.stagger <= 0) z._feralDash = false;
           if (!z.isMiniBoss && !z.isBoss) {
             z.x += z.vx * dt;
             z.vx *= Math.pow(0.04, dt);
             z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
+            z._isMoving = !!z._feralDash;
+            const wm = z._isMoving ? 1 : 0;
+            z._moveBlend = (z._moveBlend === undefined ? wm : z._moveBlend + (wm - z._moveBlend) * Math.min(1, dt * 11.5));
             continue;
           }
         }
@@ -667,26 +697,7 @@
         if (z.isBoss) {
           this._updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng);
         } else if (z.isMiniBoss) {
-          if (z.attackAnim <= 0) z.facing = dir;
-          if (absDx > z.attackRange - 12) {
-            const moveMult = z.attackAnim > 0 ? 0.48 : 1.0;
-            z.x += dir * z.speed * moveMult * slowFactor * dt;
-            z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.80 : 1.15);
-            z._isMoving = true;
-          } else {
-            // Keep heavy combat footwork active between swings so Warden/Butcher NEVER freeze in place!
-            z.animTime += dt * slowFactor * 0.88;
-            if (absDx > 74) {
-              z.x += dir * z.speed * 0.32 * slowFactor * dt;
-              z._isMoving = true;
-            }
-          }
-          if (absDx <= z.attackRange + 8 && z.attackTimer <= 0 && z.attackAnim <= 0) {
-            z.attackDur = 0.72;
-            z.attackAnim = 0.72;
-            z.attackTimer = z.attackCd / slowFactor;
-            z.strikePending = true;
-          }
+          this._updateEliteAI(z, dt, dir, absDx, slowFactor, eng);
         } else {
           z.facing = dir;
 
@@ -704,10 +715,19 @@
               z.jumpVz = 0;
               z.vx = dir * 350;
               z.stagger = 0.26;
+              z._feralDash = true;
+              z._isMoving = true;
               z.animTime += dt * 2.4;
               global.EventBus.emit('enemy:attack', { type: 'leaper' });
               continue;
             }
+          }
+
+          const stopDist = targetingLure ? 48 : (z.attackRange - 6 + Math.min(26, (z.rankBias || 0) * 0.55));
+          if (z._inMeleeRange) {
+            if (absDx > stopDist + 22) z._inMeleeRange = false;
+          } else if (absDx <= stopDist) {
+            z._inMeleeRange = true;
           }
 
           if (z.ranged && absDx < z.attackRange && absDx > 135 && z.x > eng.cameraX + 30 && z.x < eng.cameraX + eng.viewWidth - 30) {
@@ -721,7 +741,7 @@
                 vx: dir * 340, vy: -85, damage: z.damage, radius: 9, life: 2.3
               });
             }
-          } else if (absDx > (targetingLure ? 48 : (z.attackRange - 6 + Math.min(26, (z.rankBias || 0) * 0.55)))) {
+          } else if (!z._inMeleeRange) {
             // Check if a front-rank ally in the same depth lane is already stopped right ahead -> form crisp ranks instead of 1-pixel pancake!
             let blockedAhead = false;
             let slowCrowd = 1.0;
@@ -827,6 +847,162 @@
             b.x = Math.max(-380, Math.min(eng.worldWidth + 380, nextBx));
           }
         }
+      }
+    },
+
+    _updateEliteAI(z, dt, dir, absDx, slowFactor, eng) {
+      const p = eng.player;
+      const combat = global.CombatSystem;
+      const vfx = global.VfxSystem;
+      const lang = global.I18n.getLang();
+      z.eliteCd = (z.eliteCd === undefined ? 2.8 : z.eliteCd - dt);
+      const onScreen = z.x > eng.cameraX - 40 && z.x < eng.cameraX + eng.viewWidth + 40;
+
+      // 1. Chainsaw Executioner: Rev Telegraph -> High-Speed Multi-Slash Chainsaw Rush!
+      if (z.eliteSkill === 'chainsaw_rush') {
+        if (z.eliteState === 'rev') {
+          z.eliteTimer -= dt;
+          z.attackDur = 0.72;
+          z.attackAnim = 0.62;
+          if (z.eliteTimer <= 0) {
+            z.eliteState = 'rush';
+            z.eliteTimer = 0.58;
+            z.rushDir = z.facing;
+            z._rushHitDone = false;
+            global.EventBus.emit('enemy:attack', { type: 'tank' });
+          }
+          return;
+        }
+        if (z.eliteState === 'rush') {
+          z.eliteTimer -= dt;
+          z.x += (z.rushDir || dir) * z.speed * 2.95 * slowFactor * dt;
+          z.animTime += dt * 2.4;
+          z._isMoving = true;
+          z.attackDur = 0.72;
+          z.attackAnim = 0.46;
+          if (!z._rushHitDone && Math.abs(p.x - z.x) <= z.attackRange + 16) {
+            z._rushHitDone = true;
+            global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng);
+            vfx.spawnBurst(p.x, p.y - 95, '#fb923c', 12, true);
+            eng.addShake(6.5, 0.18);
+          }
+          if (z.eliteTimer <= 0) {
+            if (!z._rushHitDone) z.exposedTimer = 1.65;
+            z.eliteState = null;
+            z.eliteCd = 4.6;
+            z.attackAnim = 0.22;
+          }
+          return;
+        }
+        if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx > 125 && absDx < 460) {
+          z.facing = dir;
+          z.eliteState = 'rev';
+          z.eliteTimer = 0.58;
+          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '⚙ РЁВ БЕНЗОПИЛЫ!' : '⚙ CHAINSAW REV!', '#fb923c', true);
+          return;
+        }
+      }
+
+      // 2. Plague Surgeon: Brew Telegraph -> 3-Flask Acid Fan + Ally Bio-Shield Pulse!
+      if (z.eliteSkill === 'plague_alchemist') {
+        if (z.eliteState === 'brew') {
+          z.eliteTimer -= dt;
+          z.attackDur = 0.72;
+          z.attackAnim = 0.58;
+          if (z.eliteTimer <= 0) {
+            z.eliteState = null;
+            z.eliteCd = 4.8;
+            z.attackAnim = 0.28;
+            global.EventBus.emit('enemy:attack', { type: 'spitter' });
+            for (let k = 0; k < 3; k++) {
+              combat.enemyProjectiles.push({
+                x: z.x + z.facing * 36, y: z.y - 118, groundY: p.y,
+                vx: z.facing * (230 + k * 95), vy: -145 - k * 28,
+                damage: Math.round(z.damage * 0.85), radius: 10, life: 2.5
+              });
+            }
+            // Bio-Shield & Mutagen Heal for up to 4 nearby non-boss allies!
+            let buffed = 0;
+            for (let bi = 0; bi < this.zombies.length && buffed < 4; bi++) {
+              const oz = this.zombies[bi];
+              if (oz && oz !== z && !oz.isBoss && oz.hp > 0 && Math.abs(oz.x - z.x) <= 270) {
+                oz.hp = Math.min(oz.maxHp, oz.hp + Math.round(oz.maxHp * 0.30));
+                oz.maxArmor = Math.max(oz.maxArmor || 0, 40);
+                oz.armor = Math.min(oz.maxArmor, (oz.armor || 0) + 40);
+                oz._bioBuffTimer = 5.0;
+                buffed++;
+              }
+            }
+            vfx.spawnRing(z.x, z.y - 40, 220, '#84cc16');
+            vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '☣ МУТАГЕННЫЙ ЗАЛП!' : '☣ MUTAGEN VOLLEY!', '#a3e635', true);
+          }
+          return;
+        }
+        if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx < 540) {
+          z.facing = dir;
+          z.eliteState = 'brew';
+          z.eliteTimer = 0.54;
+          return;
+        }
+      }
+
+      // 3. Z-Spec-Ops Commando: Red Laser Sight Telegraph -> High-Arc Incendiary Mortar!
+      if (z.eliteSkill === 'laser_mortar') {
+        if (z.eliteState === 'aim') {
+          z.eliteTimer -= dt;
+          z.attackDur = 0.72;
+          z.attackAnim = 0.56;
+          if (z.eliteTimer <= 0) {
+            const startX = z.x + z.facing * 52;
+            const startY = z.y - 122;
+            const tx = z.mortarTargetX !== undefined ? z.mortarTargetX : p.x;
+            const tFlight = 0.68;
+            const vx = (tx - startX) / tFlight;
+            const vy = ((p.y - startY) - 0.5 * 280 * tFlight * tFlight) / tFlight;
+            combat.enemyProjectiles.push({
+              x: startX, y: startY, groundY: p.y,
+              vx: vx, vy: vy,
+              damage: Math.round(z.damage * 1.15), radius: 12, life: 1.6,
+              isIncendiaryMortar: true
+            });
+            vfx.spawnBurst(startX, startY, '#fb923c', 10, true);
+            global.EventBus.emit('combat:explosion', { x: startX, y: startY });
+            z.eliteState = null;
+            z.eliteCd = 5.0;
+            z.attackAnim = 0.25;
+          }
+          return;
+        }
+        if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx > 155 && absDx < 620) {
+          z.facing = dir;
+          z.eliteState = 'aim';
+          z.eliteTimer = 0.72;
+          z.mortarTargetX = Math.max(80, Math.min(eng.worldWidth - 80, p.x));
+          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '🎯 ЗАХВАТ ЛАЗЕРОМ!' : '🎯 LASER LOCK!', '#f87171', true);
+          return;
+        }
+      }
+
+      // Standard Elite advancement & heavy melee strike with anti-jitter hysteresis!
+      if (z.attackAnim <= 0) z.facing = dir;
+      if (z._inMeleeRange) {
+        if (absDx > z.attackRange + 14) z._inMeleeRange = false;
+      } else if (absDx <= z.attackRange - 10) {
+        z._inMeleeRange = true;
+      }
+      if (!z._inMeleeRange) {
+        const moveMult = z.attackAnim > 0 ? 0.48 : 1.0;
+        z.x += dir * z.speed * moveMult * slowFactor * dt;
+        z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.80 : 1.10);
+        z._isMoving = true;
+      } else {
+        z.animTime += dt * slowFactor * 0.65;
+      }
+      if (absDx <= z.attackRange + 8 && z.attackTimer <= 0 && z.attackAnim <= 0) {
+        z.attackDur = 0.72;
+        z.attackAnim = 0.72;
+        z.attackTimer = z.attackCd / slowFactor;
+        z.strikePending = true;
       }
     },
 

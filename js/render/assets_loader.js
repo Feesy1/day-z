@@ -15,12 +15,19 @@
     bg_zd_factory: './assets/bg_zd_factory.jpg',
     bg_zd_subway: './assets/bg_zd_subway.jpg',
     bg_zd_military: './assets/bg_zd_military.jpg',
+    bg_zd_slaughter: './assets/bg_zd_slaughter.jpg',
+    bg_zd_overpass: './assets/bg_zd_overpass.jpg',
+    bg_zd_docks: './assets/bg_zd_docks.jpg',
+    bg_zd_reactor: './assets/bg_zd_reactor.jpg',
     turret: './assets/turret.png',
     prop_barrel: './assets/prop_barrel.png',
     prop_fuel_tank: './assets/prop_fuel_tank.png',
     prop_shock_box: './assets/prop_shock_box.png',
     prop_alarm_car: './assets/prop_alarm_car.png',
     prop_crate: './assets/prop_crate.png',
+    prop_parachute: './assets/prop_parachute.png',
+    prop_evac_beacon: './assets/prop_evac_beacon.png',
+    prop_bio_case: './assets/prop_bio_case.png',
     prop_pot: './assets/prop_pot.png',
     prop_generator: './assets/prop_generator.png',
     prop_convoy_van: './assets/prop_convoy_van.png',
@@ -197,7 +204,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v30';
+          img.src = ASSET_MANIFEST[key] + '?v=v32';
         });
       });
 

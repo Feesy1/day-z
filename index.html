@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v31" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v31" />
+  <link rel="stylesheet" href="./css/style.css?v=v32" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v32" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -188,10 +188,23 @@
           <div class="zd-brief-body">
             <div class="zd-brief-preview">
               <img id="brief-stage-img" src="./assets/bg_zd_street.jpg" alt="Stage Preview" />
+              <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
             </div>
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
             <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
             <p id="brief-story-text" class="zd-brief-desc">...</p>
+            <div id="brief-threat-card" class="zd-brief-threat hidden">
+              <div class="zd-threat-portrait-wrap">
+                <img id="brief-threat-img" src="./assets/parts/walker/head.png" alt="" draggable="false" />
+              </div>
+              <div class="zd-threat-info">
+                <div class="zd-threat-top">
+                  <span id="brief-threat-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
+                  <strong id="brief-threat-name" class="zd-threat-name">ПОЛЗУН</strong>
+                </div>
+                <p id="brief-threat-desc" class="zd-threat-desc">...</p>
+              </div>
+            </div>
             <div id="brief-reward-row" class="zd-brief-reward">
               <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
               <div class="zd-brief-reward-vals">
@@ -813,34 +826,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v31"></script>
-  <script src="./js/core/events.js?v=v31"></script>
-  <script src="./js/yandex.js?v=v31"></script>
-  <script src="./js/data.js?v=v31"></script>
-  <script src="./js/save.js?v=v31"></script>
-  <script src="./js/audio.js?v=v31"></script>
-  <script src="./js/systems/vfx.js?v=v31"></script>
-  <script src="./js/systems/props.js?v=v31"></script>
-  <script src="./js/systems/combat.js?v=v31"></script>
-  <script src="./js/systems/weapons.js?v=v31"></script>
-  <script src="./js/systems/enemies.js?v=v31"></script>
-  <script src="./js/systems/player.js?v=v31"></script>
-  <script src="./js/vendor/three.min.js?v=v31"></script>
-  <script src="./js/render/spine_webgl.js?v=v31"></script>
-  <script src="./js/render/zd_puppet.js?v=v31"></script>
-  <script src="./js/render/weapons_art.js?v=v31"></script>
-  <script src="./js/render/world_map.js?v=v31"></script>
-  <script src="./js/render/assets_loader.js?v=v31"></script>
-  <script src="./js/render/stage_bg.js?v=v31"></script>
-  <script src="./js/render/entities_pass.js?v=v31"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v31"></script>
-  <script src="./js/renderer.js?v=v31"></script>
-  <script src="./js/engine.js?v=v31"></script>
-  <script src="./js/ui.js?v=v31"></script>
-  <script src="./js/ui/ui_hud.js?v=v31"></script>
-  <script src="./js/ui/ui_map.js?v=v31"></script>
-  <script src="./js/ui/ui_armory.js?v=v31"></script>
-  <script src="./js/ui/ui_modals.js?v=v31"></script>
-  <script src="./js/main.js?v=v31"></script>
+  <script src="./js/i18n.js?v=v32"></script>
+  <script src="./js/core/events.js?v=v32"></script>
+  <script src="./js/yandex.js?v=v32"></script>
+  <script src="./js/data.js?v=v32"></script>
+  <script src="./js/save.js?v=v32"></script>
+  <script src="./js/audio.js?v=v32"></script>
+  <script src="./js/systems/vfx.js?v=v32"></script>
+  <script src="./js/systems/props.js?v=v32"></script>
+  <script src="./js/systems/combat.js?v=v32"></script>
+  <script src="./js/systems/weapons.js?v=v32"></script>
+  <script src="./js/systems/enemies.js?v=v32"></script>
+  <script src="./js/systems/player.js?v=v32"></script>
+  <script src="./js/vendor/three.min.js?v=v32"></script>
+  <script src="./js/render/spine_webgl.js?v=v32"></script>
+  <script src="./js/render/zd_puppet.js?v=v32"></script>
+  <script src="./js/render/weapons_art.js?v=v32"></script>
+  <script src="./js/render/world_map.js?v=v32"></script>
+  <script src="./js/render/assets_loader.js?v=v32"></script>
+  <script src="./js/render/stage_bg.js?v=v32"></script>
+  <script src="./js/render/entities_pass.js?v=v32"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v32"></script>
+  <script src="./js/renderer.js?v=v32"></script>
+  <script src="./js/engine.js?v=v32"></script>
+  <script src="./js/ui.js?v=v32"></script>
+  <script src="./js/ui/ui_hud.js?v=v32"></script>
+  <script src="./js/ui/ui_map.js?v=v32"></script>
+  <script src="./js/ui/ui_armory.js?v=v32"></script>
+  <script src="./js/ui/ui_modals.js?v=v32"></script>
+  <script src="./js/main.js?v=v32"></script>
 </body>
 </html>

@@ -116,9 +116,13 @@
           });
         }
 
-        // 1b. Curbside Street Hazards (Fuel Tanker & Alarm Car ONLY — awkward mid-road electrical boxes removed!)
-        const hazKinds = ['fuel_tank', 'alarm_car'];
-        const hCount = Math.max(2, Math.min(3, Math.floor(eng.worldWidth / 1500)));
+        // 1b. Environment-Coherent Hazards:
+        // - Outdoor streets/bridges/piers ('suburbs', 'downtown', 'overpass', 'docks', 'quarantine'): parked Alarm Cars & Fuel Tankers!
+        // - Indoor halls/tunnels/labs ('industrial', 'subway', 'highway', 'factory', 'slaughter', 'reactor'): High-Voltage Shock Panels ONLY (NEVER parked street cars indoors!)
+        const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
+        const isIndoor = !!(biomeDef && biomeDef.indoor);
+        const hazKinds = isIndoor ? ['shock_junction'] : ['fuel_tank', 'alarm_car'];
+        const hCount = Math.max(isIndoor ? 1 : 2, Math.min(isIndoor ? 2 : 3, Math.floor(eng.worldWidth / 1550)));
         const dayOff = eng.dayConfig ? (eng.dayConfig.day + (eng.dayConfig.slot || 0)) : 0;
         for (let i = 0; i < hCount; i++) {
           let hx = 720 + ((eng.worldWidth - 1380) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;

@@ -186,9 +186,20 @@
         }
         if (ep.y >= ep.groundY || ep.life <= 0) {
           const py = Math.min(ep.y, eng.laneBottom);
-          vfx.addDecal(ep.x, py, 26, 'acid', 'rgba(132, 255, 46, 0.45)');
-          if (global.PropsSystem) global.PropsSystem.addAcidPool(ep.x, py, 42);
-          vfx.spawnBurst(ep.x, py, '#84ff2e', 8, true);
+          if (ep.isIncendiaryMortar) {
+            this.triggerExplosion(ep.x, py - 10, 125, ep.damage, true, '#f97316', { isExplosive: true }, eng);
+            if (global.PropsSystem && global.PropsSystem.fires) {
+              global.PropsSystem.fires.push({
+                x: ep.x, y: py + 2, halfW: 118,
+                life: 5.2, maxLife: 5.2, tickCd: 0.08,
+                dps: Math.max(18, Math.round(ep.damage * 0.55))
+              });
+            }
+          } else {
+            vfx.addDecal(ep.x, py, 26, 'acid', 'rgba(132, 255, 46, 0.45)');
+            if (global.PropsSystem) global.PropsSystem.addAcidPool(ep.x, py, 42);
+            vfx.spawnBurst(ep.x, py, '#84ff2e', 8, true);
+          }
           this.enemyProjectiles.splice(i, 1);
         }
       }

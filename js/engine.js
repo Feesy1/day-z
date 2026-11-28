@@ -155,14 +155,16 @@
       }
 
       if (this.mode === 'prologue') {
-        this.biomeKey = 'quarantine';
+        this.biomeKey = 'overpass';
       } else if (this.mode === 'training') {
         this.biomeKey = 'suburbs';
       } else if (this.mode === 'endless') {
         const sDay = global.SaveManager ? (global.SaveManager.state.unlockedDay || 1) : 1;
         const availBiomes = sDay >= 19
-          ? ['suburbs', 'highway', 'industrial', 'downtown', 'factory', 'subway', 'quarantine']
-          : (sDay >= 9 ? ['suburbs', 'highway', 'industrial', 'downtown', 'factory', 'subway'] : ['suburbs', 'highway', 'industrial', 'downtown']);
+          ? ['suburbs', 'highway', 'industrial', 'downtown', 'slaughter', 'overpass', 'factory', 'subway', 'docks', 'quarantine', 'reactor']
+          : (sDay >= 9
+            ? ['suburbs', 'highway', 'industrial', 'downtown', 'slaughter', 'overpass', 'factory', 'subway']
+            : ['suburbs', 'highway', 'industrial', 'downtown', 'slaughter', 'overpass']);
         this.biomeKey = options.biome || availBiomes[Math.floor(Math.random() * availBiomes.length)];
       } else {
         this.biomeKey = this.dayConfig ? this.dayConfig.biome : 'suburbs';

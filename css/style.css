@@ -116,11 +116,26 @@ body.lang-en .dayz-logo-hero {
   pointer-events: none;
 }
 .top-bar-inner {
+  position: relative;
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 16px;
+  min-height: 58px;
 }
 .top-bar-left, .top-bar-right, .top-bar-center {
   display: flex; align-items: center; gap: 8px;
+}
+.top-bar-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+@media (max-width: 820px) {
+  .top-bar-center {
+    position: static;
+    transform: none;
+  }
 }
 .top-bar button, .top-bar .currency-pill, .top-bar .zd-day-counter {
   pointer-events: auto;
