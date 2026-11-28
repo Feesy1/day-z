@@ -57,7 +57,31 @@
       this.reset();
       const gy = eng.groundY || eng.laneBottom;
 
-      // 1. Place Exploding Fuel Barrels across the spacious arena!
+      // 0. Viral Bio-Cocoons ('purge_nests') placed FIRST so explosive barrels NEVER spawn next to cocoons!
+      if (eng.dayConfig && eng.dayConfig.type === 'purge_nests') {
+        const nCount = Math.max(2, eng.dayConfig.target || 3);
+        const nestHp = Math.round(280 * (eng.dayConfig.hpScale || 1) * (1 + (eng.dayConfig.day || 1) * 0.06));
+        for (let i = 0; i < nCount; i++) {
+          const nx = 680 + ((eng.worldWidth - 980) / Math.max(1, nCount - 1)) * i;
+          this.nests.push({
+            id: i,
+            x: nx, y: gy + 4,
+            hp: nestHp, maxHp: nestHp,
+            hitFlash: 0, spawnCd: 5.5 + i * 1.4,
+            pulsePhase: i * 1.7,
+            destroyed: false
+          });
+        }
+      }
+
+      const tooCloseToNest = (px) => {
+        for (let ni = 0; ni < this.nests.length; ni++) {
+          if (Math.abs(px - this.nests[ni].x) < 390) return true;
+        }
+        return false;
+      };
+
+      // 1. Place Exploding Fuel Barrels across the spacious arena (strictly >= 390px away from any Bio-Cocoon!)
       const allowBarrels = !eng.dayConfig || eng.dayConfig.allowBarrels !== false;
       if (eng.mode === 'prologue') {
         // Epic Quarantine Bridge Siege: dense fuel barrels, roaring wreckage fires & 2 allied perimeter Auto-Turrets!
@@ -76,32 +100,36 @@
           );
         }
       } else if (allowBarrels) {
-        const count = Math.max(2, Math.min(5, Math.floor(eng.worldWidth / 1150)));
+        const count = Math.max(2, Math.min(4, Math.floor(eng.worldWidth / 1250)));
         for (let i = 0; i < count; i++) {
-          const bx = 440 + ((eng.worldWidth - 880) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 80;
+          let bx = 440 + ((eng.worldWidth - 880) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 80;
           if (Math.abs(bx - eng.player.x) < 220) continue;
+          if (tooCloseToNest(bx)) {
+            bx = (bx + 410 < eng.worldWidth - 280) ? (bx + 410) : (bx - 410);
+          }
+          if (bx < 280 || bx > eng.worldWidth - 280 || tooCloseToNest(bx)) continue;
           this.barrels.push({
             uid: 'barrel_' + i,
             x: bx, y: gy + 2, hp: 42, maxHp: 42, hitFlash: 0, exploded: false
           });
         }
 
-        // 1b. Interactive Line-of-Fire Street Hazards (Fuel Tanker -> Fire Strip, Junction Box -> Shock Puddle, Alarm Car -> Zombie Lure!)
-        const hazKinds = ['fuel_tank', 'shock_junction', 'alarm_car'];
-        const hCount = Math.max(3, Math.min(5, Math.floor(eng.worldWidth / 1050)));
+        // 1b. Curbside Street Hazards (Fuel Tanker & Alarm Car ONLY — awkward mid-road electrical boxes removed!)
+        const hazKinds = ['fuel_tank', 'alarm_car'];
+        const hCount = Math.max(2, Math.min(3, Math.floor(eng.worldWidth / 1500)));
         const dayOff = eng.dayConfig ? (eng.dayConfig.day + (eng.dayConfig.slot || 0)) : 0;
         for (let i = 0; i < hCount; i++) {
-          let hx = 620 + ((eng.worldWidth - 1180) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;
-          if (Math.abs(hx - eng.player.x) < 210) hx += (hx >= eng.player.x ? 190 : -190);
+          let hx = 720 + ((eng.worldWidth - 1380) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;
+          if (Math.abs(hx - eng.player.x) < 230) hx += (hx >= eng.player.x ? 210 : -210);
           hx = Math.max(380, Math.min(eng.worldWidth - 380, hx));
-          // Nudge away from fuel barrels so every prop stays cleanly readable on screen!
           for (let bi = 0; bi < this.barrels.length; bi++) {
-            if (Math.abs(this.barrels[bi].x - hx) < 175) {
-              hx = Math.min(eng.worldWidth - 360, hx + 185);
+            if (Math.abs(this.barrels[bi].x - hx) < 210) {
+              hx = Math.min(eng.worldWidth - 360, hx + 220);
             }
           }
+          if (tooCloseToNest(hx)) continue;
           const kind = hazKinds[(i + dayOff) % hazKinds.length];
-          const maxHp = kind === 'fuel_tank' ? 52 : (kind === 'shock_junction' ? 42 : 36);
+          const maxHp = kind === 'fuel_tank' ? 52 : 36;
           this.streetHazards.push({
             uid: 'haz_' + i,
             kind: kind,
@@ -121,23 +149,6 @@
 
       // 2. Supply Crates parachute in periodically during combat (no pre-spawned clutter at start!)
       this.crateTimer = 36 + Math.random() * 12;
-
-      // 3. Viral Bio-Cocoons ('purge_nests' missions!)
-      if (eng.dayConfig && eng.dayConfig.type === 'purge_nests') {
-        const nCount = Math.max(2, eng.dayConfig.target || 3);
-        const nestHp = Math.round(260 * (eng.dayConfig.hpScale || 1) * (1 + (eng.dayConfig.day || 1) * 0.06));
-        for (let i = 0; i < nCount; i++) {
-          const nx = 680 + ((eng.worldWidth - 980) / Math.max(1, nCount - 1)) * i;
-          this.nests.push({
-            id: i,
-            x: nx, y: gy + 4,
-            hp: nestHp, maxHp: nestHp,
-            hitFlash: 0, spawnCd: 5.5 + i * 1.4,
-            pulsePhase: i * 1.7,
-            destroyed: false
-          });
-        }
-      }
 
       // 3b. Bio-Vaccine Case Retrieval ('bio_retrieval' missions!)
       if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval') {
@@ -209,12 +220,40 @@
       if (nest.hp <= 0) {
         nest.destroyed = true;
         eng.nestsDestroyed = (eng.nestsDestroyed || 0) + 1;
-        vfx.addBloodBurst(nest.x, nest.y - 52, 1, 84, '#e11d48');
-        vfx.spawnBurst(nest.x, nest.y - 56, '#84cc16', 16, true);
-        vfx.spawnGibs(nest.x, nest.y - 54, '#e11d48', 12, 1, eng.laneTop, eng.laneBottom);
-        vfx.addDecal(nest.x, nest.y + 4, 88, 'splat', 'rgba(190, 24, 93, 0.88)');
-        eng.addShake(6, 0.18);
+        vfx.addBloodBurst(nest.x, nest.y - 52, 1, 96, '#e11d48');
+        vfx.spawnBurst(nest.x, nest.y - 56, '#84cc16', 22, true);
+        vfx.spawnGibs(nest.x, nest.y - 54, '#e11d48', 16, 1, eng.laneTop, eng.laneBottom);
+        vfx.addDecal(nest.x, nest.y + 4, 96, 'splat', 'rgba(190, 24, 93, 0.88)');
+        eng.addShake(7.5, 0.22);
         global.EventBus.emit('combat:cocoon_burst', { x: nest.x, y: nest.y });
+
+        // Hatch 3–4 slimy brood zombies bursting straight out of the ruptured Bio-Cocoon!
+        if (global.EnemySystem && global.EnemySystem.spawnZombieAt) {
+          const dayNum = (eng.dayConfig && eng.dayConfig.day) ? eng.dayConfig.day : 2;
+          const hpSc = (eng.dayConfig && eng.dayConfig.hpScale) ? (eng.dayConfig.hpScale * 0.82) : 0.85;
+          const broodTypes = dayNum >= 5
+            ? ['crawler', 'runner', 'spitter', 'walker']
+            : ['crawler', 'runner', 'walker'];
+          const hatchCnt = dayNum >= 6 ? 4 : 3;
+          for (let hi = 0; hi < hatchCnt; hi++) {
+            const side = (hi % 2 === 0) ? -1 : 1;
+            const hx = Math.max(80, Math.min(eng.worldWidth - 80, nest.x + side * (26 + hi * 22)));
+            global.EnemySystem.spawnZombieAt(hx, broodTypes[hi % broodTypes.length], hpSc, eng);
+            const hz = global.EnemySystem.zombies[global.EnemySystem.zombies.length - 1];
+            if (hz) {
+              hz.vx = side * (160 + hi * 35);
+              hz.stagger = 0.22;
+            }
+          }
+          vfx.addText(
+            nest.x,
+            nest.y - 170,
+            global.I18n.getLang() === 'ru' ? '☣ ВЫЛУПИЛАСЬ СТАЯ!' : '☣ BROOD HATCHED!',
+            '#a3e635',
+            true
+          );
+        }
+
         const cashBonus = 240 + (eng.dayConfig ? eng.dayConfig.day * 22 : 60);
         eng.lootCash += cashBonus;
         vfx.addText(nest.x, nest.y - 135, '+' + cashBonus + '$', '#facc15', true);
@@ -361,16 +400,14 @@
       const minX = isTrain ? 460 : 200;
       const maxX = isTrain ? 1740 : (eng.worldWidth - 200);
       const cx = Math.max(minX, Math.min(maxX, p.x + p.facing * 150));
-      const pool = ['flamer', 'minigun', 'tesla', 'grenadelauncher'];
-      const wid = pool[Math.floor(Math.random() * pool.length)];
       this.crates.push({
         x: cx, y: gy + 2, airY: -320, landed: false,
-        isOverdrive: true, weaponId: wid,
+        isOverdrive: false, isTacticalSupply: true,
         hp: 1, maxHp: 1, hitFlash: 0, life: 26
       });
       const lang = global.I18n.getLang();
       global.EventBus.emit('mission:banner', {
-        text: lang === 'ru' ? '⚡ ПРОРЫВ С ДВУХ СТОРОН! СБРОШЕН ЯЩИК «ПЕРЕГРУЗКА»!' : '⚡ FLANK SURGE! OVERDRIVE CRATE DROPPED!'
+        text: lang === 'ru' ? '⚡ ПРОРЫВ С ДВУХ СТОРОН! СБРОШЕН БОЕКОМПЛЕКТ!' : '⚡ FLANK SURGE! MUNITIONS CRATE DROPPED!'
       });
     },
 
@@ -382,15 +419,32 @@
       if (idx !== -1) this.crates.splice(idx, 1);
       const vfx = global.VfxSystem;
       global.EventBus.emit('pickup:collected', { type: 'gem' });
-      if (crate.isOverdrive && global.PlayerSystem && global.PlayerSystem.activateOverdriveWeapon) {
-        vfx.spawnBurst(crate.x, crate.y - 40, '#e879f9', 18, true);
-        global.PlayerSystem.activateOverdriveWeapon(eng, crate.weaponId || 'minigun', 12.0);
+      const p = eng.player;
+      if (crate.isTacticalSupply || crate.isOverdrive) {
+        // Refill ammo for YOUR OWN equipped weapons + heal + shield (NEVER forcibly swaps away player's chosen gun!)
+        vfx.spawnBurst(crate.x, crate.y - 40, '#facc15', 16, true);
+        if (p && p.equipped && global.SaveManager) {
+          p.equipped.forEach((wid) => {
+            const ws = global.GameData.WEAPON_MAP[wid];
+            if (ws && !ws.infiniteAmmo) {
+              const add = Math.max(ws.magSize || 20, ws.ammoPackSize || 30);
+              global.SaveManager.state.ammo[wid] = (global.SaveManager.state.ammo[wid] || 0) + add;
+              p.mags[wid] = ws.magSize;
+            }
+          });
+          p.reloading = false;
+        }
+        const heal = Math.round(p.maxHp * 0.35);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        this.shieldTimer = Math.max(this.shieldTimer, 8.0);
+        const lang = global.I18n.getLang();
+        vfx.addText(p.x, p.y - 224, lang === 'ru' ? 'БОЕЗАПАС + ЩИТ!' : 'AMMO + SHIELD!', '#fde047', true);
+        if (eng.onHudUpdate) eng.onHudUpdate(true);
         return;
       }
       vfx.spawnBurst(crate.x, crate.y - 32, '#f59e0b', 10, false);
 
       // Directly grant the supply effect on walk-over so no second pickup step is needed!
-      const p = eng.player;
       const roll = Math.random();
       if (roll < 0.10) {
         this._launchFreeAirstrike(eng);

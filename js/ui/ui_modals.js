@@ -12,6 +12,129 @@
       }
     },
 
+    _stopComicVfxLoop() {
+      if (this._comicVfxRaf) {
+        cancelAnimationFrame(this._comicVfxRaf);
+        this._comicVfxRaf = null;
+      }
+    },
+
+    _detectComicPanelMood(src) {
+      const s = String(src || '').toLowerCase();
+      if (s.indexOf('lab') !== -1 || s.indexOf('bio') !== -1) return 'bio_fog';
+      if (s.indexOf('train') !== -1) return 'subway_sparks';
+      if (s.indexOf('dawn') !== -1 || s.indexOf('prison') !== -1) return 'police_storm';
+      if (s.indexOf('finale') !== -1) return 'finale_sun';
+      return 'fire_siege'; // bridge1, bridge2, convoy, vault
+    },
+
+    _drawComicPanelVfx(ctx, W, H, mood, t, seed) {
+      ctx.clearRect(0, 0, W, H);
+      if (mood === 'bio_fog') {
+        // Drifting eerie green bio-fog banks + rising luminous mutagen bubbles!
+        for (let i = 0; i < 6; i++) {
+          const ph = (t * 0.16 + i * 0.17 + seed) % 1;
+          const fx = ((ph * (W + 220)) - 110);
+          const fy = H * (0.58 + (i % 3) * 0.14) + Math.sin(t * 1.4 + i * 2) * 10;
+          const rg = ctx.createRadialGradient(fx, fy, 6, fx, fy, 95);
+          rg.addColorStop(0, 'rgba(74, 222, 128, 0.22)');
+          rg.addColorStop(0.55, 'rgba(34, 197, 94, 0.10)');
+          rg.addColorStop(1, 'rgba(20, 83, 45, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(fx, fy, 95, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let b = 0; b < 12; b++) {
+          const bp = (t * (0.34 + (b % 4) * 0.08) + b * 0.13 + seed) % 1;
+          const bx = ((b * 43 + 35) % (W - 40)) + 20 + Math.sin(t * 2.8 + b) * 9;
+          const by = H - bp * (H * 0.85);
+          const br = 2.2 + (b % 3) * 1.4;
+          ctx.fillStyle = 'rgba(163, 230, 53, ' + ((1 - bp) * 0.68).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else if (mood === 'police_storm') {
+        // Alternating Red / Blue police cruiser strobe reflections + diagonal rain + rolling mist!
+        const isRed = Math.sin(t * 9.0 + seed * 2) >= 0;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const sx = isRed ? W * 0.24 : W * 0.76;
+        const sg = ctx.createRadialGradient(sx, H * 0.62, 6, sx, H * 0.62, 155);
+        const col = isRed ? '239, 68, 68' : '59, 130, 246';
+        sg.addColorStop(0, 'rgba(' + col + ', 0.28)');
+        sg.addColorStop(0.6, 'rgba(' + col + ', 0.09)');
+        sg.addColorStop(1, 'rgba(' + col + ', 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.26)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        for (let r = 0; r < 26; r++) {
+          const rx = ((r * 57 + t * 240) % (W + 60)) - 30;
+          const ry = ((r * 83 + t * 480) % (H + 50)) - 25;
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 9, ry + 22);
+        }
+        ctx.stroke();
+      } else if (mood === 'subway_sparks') {
+        // High-speed flying rail sparks & tunnel wind streaks!
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let s = 0; s < 16; s++) {
+          const sp = (t * (1.5 + (s % 4) * 0.35) + s * 0.11) % 1;
+          const sx = W - sp * (W + 80) + 40;
+          const sy = H * 0.76 - Math.sin(sp * Math.PI) * (18 + (s % 5) * 9);
+          ctx.strokeStyle = (s % 2 === 0) ? 'rgba(253, 224, 71, 0.85)' : 'rgba(251, 146, 60, 0.75)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 18, sy + 4); ctx.stroke();
+        }
+        ctx.restore();
+      } else if (mood === 'finale_sun') {
+        // Warm golden sunrise rays & drifting victory embers
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const pulse = 0.16 + Math.sin(t * 2.4) * 0.05;
+        const gg = ctx.createRadialGradient(W * 0.5, H * 0.2, 8, W * 0.5, H * 0.2, W * 0.65);
+        gg.addColorStop(0, 'rgba(254, 240, 138, ' + pulse.toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = gg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      } else {
+        // 'fire_siege': Billowing dark smoke puffs, flickering firelight & rising glowing embers + subtle cruiser flash!
+        for (let sm = 0; sm < 6; sm++) {
+          const ph = (t * 0.24 + sm * 0.17 + seed) % 1;
+          const sx = W * (0.18 + (sm * 0.14)) + Math.sin(t * 1.5 + sm) * 16 + ph * 28;
+          const sy = H * 0.86 - ph * (H * 0.78);
+          const sr = 18 + ph * 38;
+          ctx.fillStyle = 'rgba(15, 20, 30, ' + ((1 - ph) * 0.30).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const flk = 0.18 + Math.sin(t * 13 + seed) * 0.05;
+        const fg = ctx.createLinearGradient(0, H, 0, H * 0.35);
+        fg.addColorStop(0, 'rgba(249, 115, 22, ' + flk.toFixed(3) + ')');
+        fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, H * 0.35, W, H * 0.65);
+
+        for (let em = 0; em < 14; em++) {
+          const ep = (t * (0.48 + (em % 4) * 0.11) + em * 0.09 + seed) % 1;
+          const ex = ((em * 37 + 24) % W) + Math.sin(t * 3.6 + em) * 14 + ep * 24;
+          const ey = H - ep * (H * 0.92);
+          ctx.fillStyle = (em % 3 === 0)
+            ? ('rgba(254, 240, 138, ' + ((1 - ep) * 0.9).toFixed(3) + ')')
+            : ('rgba(251, 146, 60, ' + ((1 - ep) * 0.85).toFixed(3) + ')');
+          ctx.beginPath(); ctx.arc(ex, ey, 1.8 + (em % 2) * 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
     openComicCutscene(cfg, onContinue) {
       const modal = document.getElementById('modal-comic');
       if (!modal) {
@@ -29,14 +152,35 @@
 
       if (tagEl) tagEl.textContent = cfg.tag || (lang === 'ru' ? 'ДЕНЬ Z • ХРОНИКА' : 'Z-DAY • CHRONICLE');
       if (titleEl) titleEl.textContent = cfg.title || 'ЧАС Z';
-      if (img1 && cfg.img1) img1.src = cfg.img1 + '?v=v24';
-      if (img2 && cfg.img2) img2.src = cfg.img2 + '?v=v24';
+      if (img1 && cfg.img1) img1.src = cfg.img1 + '?v=v28';
+      if (img2 && cfg.img2) img2.src = cfg.img2 + '?v=v28';
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
       if (btn) btn.textContent = cfg.btnText || (lang === 'ru' ? 'В БОЙ! →' : 'CONTINUE →');
 
       this._comicContinueCb = onContinue || null;
       modal.classList.remove('hidden');
+
+      // Start live 60fps atmospheric Motion-Comic VFX overlay on both panels!
+      this._stopComicVfxLoop();
+      const c1 = document.getElementById('comic-fx-1');
+      const c2 = document.getElementById('comic-fx-2');
+      const ctx1 = c1 ? c1.getContext('2d') : null;
+      const ctx2 = c2 ? c2.getContext('2d') : null;
+      const mood1 = this._detectComicPanelMood(cfg.img1);
+      const mood2 = this._detectComicPanelMood(cfg.img2);
+      const t0 = performance.now();
+      const stepVfx = (now) => {
+        if (modal.classList.contains('hidden')) {
+          this._comicVfxRaf = null;
+          return;
+        }
+        const t = (now - t0) / 1000;
+        if (ctx1 && c1) this._drawComicPanelVfx(ctx1, c1.width, c1.height, mood1, t, 0.0);
+        if (ctx2 && c2) this._drawComicPanelVfx(ctx2, c2.width, c2.height, mood2, t, 1.7);
+        this._comicVfxRaf = requestAnimationFrame(stepVfx);
+      };
+      this._comicVfxRaf = requestAnimationFrame(stepVfx);
     },
 
     startPrologueSequence() {
@@ -372,60 +516,45 @@
       const canvas = document.getElementById('vic-hero-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const cid = (survId || 'alex').replace('hero_', '').replace('_body', '');
-      if (!this._vicStaticCache) this._vicStaticCache = {};
-      const save = global.SaveManager ? global.SaveManager.state : null;
-      const wid = (save && save.lastWeaponId && save.ownedWeapons[save.lastWeaponId]) ? save.lastWeaponId : ((save && save.equipped && save.equipped[0]) || 'pistol');
+      const raw = (survId || 'alex').replace('hero_', '').replace('_body', '');
+      const cid = (raw === 'vika' || raw === 'viktor') ? raw : 'alex';
+      if (!this._vicPrintCache) this._vicPrintCache = {};
 
-      const drawStaticHeroCard = () => {
+      const drawVictoryPrint = () => {
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
-        const img = this._vicStaticCache[cid];
+        const img = this._vicPrintCache[cid];
         if (!img || !img.naturalWidth) return;
 
-        // Ground shadow under boots
-        const groundY = H - 22;
+        // Warm golden comic backlight behind triumphant survivor vignette
         ctx.save();
-        ctx.translate(W * 0.48, groundY + 2);
-        ctx.scale(1, 0.22);
-        const shGrd = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
-        shGrd.addColorStop(0, 'rgba(5, 7, 12, 0.62)');
-        shGrd.addColorStop(0.65, 'rgba(5, 7, 12, 0.25)');
-        shGrd.addColorStop(1, 'rgba(5, 7, 12, 0)');
-        ctx.fillStyle = shGrd;
+        const bgGlow = ctx.createRadialGradient(W * 0.5, H * 0.52, 10, W * 0.5, H * 0.52, W * 0.48);
+        bgGlow.addColorStop(0, 'rgba(250, 204, 21, 0.34)');
+        bgGlow.addColorStop(0.6, 'rgba(245, 158, 11, 0.10)');
+        bgGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = bgGlow;
         ctx.beginPath();
-        ctx.arc(0, 0, 54, 0, Math.PI * 2);
+        ctx.arc(W * 0.5, H * 0.52, W * 0.48, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Crisp static full-body cartoon chibi survivor + equipped weapon at hip
-        const dh = Math.min(H - 36, 158);
-        const dw = dh * (img.naturalWidth / Math.max(1, img.naturalHeight));
-        const dx = W * 0.46 - dw * 0.5;
-        const dy = groundY - dh + 4;
-        ctx.drawImage(img, dx, dy, dw, dh);
-
-        const weapCanvas = (global.WeaponsArt && global.WeaponsArt.getCanvasTexture) ? global.WeaponsArt.getCanvasTexture(wid) : null;
-        if (weapCanvas) {
-          const ww = 68 * (wid === 'pistol' || wid === 'deagle' || wid === 'uzi' ? 0.72 : 0.98);
-          const wh = ww * (weapCanvas.height / Math.max(1, weapCanvas.width));
-          ctx.save();
-          ctx.translate(W * 0.53, groundY - dh * 0.42);
-          ctx.rotate(-0.18);
-          ctx.drawImage(weapCanvas, -ww * 0.28, -wh * 0.5, ww, wh);
-          ctx.restore();
-        }
+        // Full-body hand-painted comic Victory Print (standing atop crushed zombie skulls/helmets!)
+        const pad = 6;
+        const sc = Math.min((W - pad * 2) / img.naturalWidth, (H - pad * 2) / img.naturalHeight);
+        const dw = img.naturalWidth * sc;
+        const dh = img.naturalHeight * sc;
+        ctx.drawImage(img, (W - dw) * 0.5, H - dh - 4, dw, dh);
       };
 
-      if (!this._vicStaticCache[cid]) {
+      if (!this._vicPrintCache[cid]) {
         const im = new Image();
         im.onload = () => {
-          this._vicStaticCache[cid] = im;
-          drawStaticHeroCard();
+          this._vicPrintCache[cid] = im;
+          drawVictoryPrint();
         };
-        im.src = './assets/hero_' + cid + '.png?v=v25';
+        im.src = './assets/victory_' + cid + '.png?v=v28';
       } else {
-        drawStaticHeroCard();
+        drawVictoryPrint();
       }
     },
 

@@ -285,6 +285,38 @@
           ctx.restore();
         }
 
+        if (!p.inMech && (p.battleGrime || 0) > 0.08) {
+          // Progressive Combat Dirt, Soot & Zombie Blood Splatters accumulating on the survivor during intense fights!
+          const g = Math.min(1, p.battleGrime || 0);
+          const dir = p.facing || 1;
+          const by = p.y - jumpOff - hop * 0.55;
+          ctx.save();
+          ctx.translate(p.x, by);
+          ctx.scale(dir, 1);
+          // Mud & ash smudges on boots and knees
+          ctx.fillStyle = 'rgba(28, 22, 18, ' + (0.28 + g * 0.42).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.ellipse(-8, -14, 11, 5, -0.1, 0, Math.PI * 2);
+          ctx.ellipse(9, -13, 10, 4.5, 0.12, 0, Math.PI * 2);
+          if (g > 0.30) ctx.ellipse(4, -42, 8, 5, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Glossy arterial crimson zombie blood spatters on pants, tactical vest & shoulder!
+          ctx.fillStyle = 'rgba(153, 12, 24, ' + (0.35 + g * 0.52).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(7, -34, 3.8 + g * 2.2, 0, Math.PI * 2);
+          ctx.arc(-5, -54, 3.0 + g * 2.0, 0, Math.PI * 2);
+          if (g > 0.35) {
+            ctx.arc(10, -86, 4.5 + g * 2.4, 0, Math.PI * 2);
+            ctx.arc(3, -94, 2.6 + g * 1.6, 0, Math.PI * 2);
+          }
+          if (g > 0.62) {
+            ctx.arc(-9, -104, 4.2 + g * 2.0, 0, Math.PI * 2);
+            ctx.arc(11, -126, 3.2, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+
         if (p.inMech) {
           const frac = Math.max(0, p.mechTimer / p.mechMaxTime);
           ctx.fillStyle = 'rgba(0,0,0,0.82)';
@@ -292,36 +324,64 @@
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(p.x - 50, p.y - jumpOff - spriteH - 16, 100 * frac, 6);
         } else if (p.reloading) {
-          // One-Tap Active Reload Bar with bright Sweet-Spot Bracket (36% - 72%)!
+          // Stylized Comic Tactical Brass-Clip Active Reload Gauge (36% - 72% Sweet-Spot = Instant + Free Mag!)
           const frac = Math.max(0, Math.min(1, 1 - p.reloadTimer / p.reloadTotal));
-          const bw = 96, bh = 12;
-          const bx = p.x - bw * 0.5, by = p.y - jumpOff - spriteH - 18;
+          const bw = 108, bh = 15;
+          const bx = p.x - bw * 0.5, by = p.y - jumpOff - spriteH - 22;
+          const inZone = !p._activeReloadTried && frac >= 0.36 && frac <= 0.72;
           ctx.save();
-          ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
-          ctx.strokeStyle = '#090b10';
-          ctx.lineWidth = 3;
-          this._roundRectPath(ctx, bx, by, bw, bh, 4);
+          // Skewed comic steel casing
+          ctx.translate(bx + bw * 0.5, by + bh * 0.5);
+          ctx.transform(1, 0, -0.16, 1, 0, 0);
+          ctx.translate(-(bw * 0.5), -(bh * 0.5));
+
+          ctx.fillStyle = '#090d16';
+          ctx.strokeStyle = '#05070c';
+          ctx.lineWidth = 3.5;
+          this._roundRectPath(ctx, -2, -2, bw + 4, bh + 4, 5);
           ctx.fill(); ctx.stroke();
-          // Progress fill
-          ctx.fillStyle = p._activeReloadTried ? '#64748b' : '#475569';
-          ctx.fillRect(bx + 2, by + 2, (bw - 4) * frac, bh - 4);
-          // Glowing Active Reload Sweet-Spot Zone [0.36 .. 0.72]
+
+          ctx.strokeStyle = inZone ? '#38bdf8' : 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 1.5;
+          this._roundRectPath(ctx, 0, 0, bw, bh, 4);
+          ctx.stroke();
+
+          // Segmented brass cartridge progress fill
+          ctx.fillStyle = p._activeReloadTried ? '#475569' : '#ca8a04';
+          ctx.fillRect(2, 2, (bw - 4) * frac, bh - 4);
+
+          // Glowing Cyan-Gold Sweet-Spot Bracket [0.36 .. 0.72]
           if (!p._activeReloadTried) {
-            const zStart = bx + 2 + (bw - 4) * 0.36;
+            const zStart = 2 + (bw - 4) * 0.36;
             const zWidth = (bw - 4) * 0.36;
-            const inZone = frac >= 0.36 && frac <= 0.72;
-            ctx.fillStyle = inZone ? '#fde047' : 'rgba(250, 204, 21, 0.78)';
-            ctx.fillRect(zStart, by + 1.5, zWidth, bh - 3);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(zStart + zWidth * 0.5 - 1, by + 1, 2, bh - 2);
+            ctx.fillStyle = inZone ? 'rgba(56, 189, 248, 0.92)' : 'rgba(250, 204, 21, 0.85)';
+            ctx.fillRect(zStart, 1.5, zWidth, bh - 3);
+            ctx.strokeStyle = '#05070c';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(zStart, 1.5, zWidth, bh - 3);
+            // Tiny [R] chevron above sweet-spot
+            ctx.fillStyle = inZone ? '#bae6fd' : '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(zStart + zWidth * 0.5 - 4, -6);
+            ctx.lineTo(zStart + zWidth * 0.5 + 4, -6);
+            ctx.lineTo(zStart + zWidth * 0.5, -1);
+            ctx.closePath();
+            ctx.fill();
           }
-          // Moving slider needle
-          const nx = bx + 2 + (bw - 4) * frac;
+
+          // Bullet-tick dividers
+          ctx.fillStyle = 'rgba(5, 7, 12, 0.55)';
+          for (let tk = 1; tk < 6; tk++) {
+            ctx.fillRect((bw / 6) * tk, 2, 1.4, bh - 4);
+          }
+
+          // Crisp comic slider bolt needle
+          const nx = 2 + (bw - 4) * frac;
           ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#090b10';
-          ctx.lineWidth = 2;
-          ctx.fillRect(nx - 2.5, by - 2, 5, bh + 4);
-          ctx.strokeRect(nx - 2.5, by - 2, 5, bh + 4);
+          ctx.strokeStyle = '#05070c';
+          ctx.lineWidth = 2.2;
+          ctx.fillRect(nx - 3, -3, 6, bh + 6);
+          ctx.strokeRect(nx - 3, -3, 6, bh + 6);
           ctx.restore();
         }
       }
@@ -960,7 +1020,10 @@
 
     _drawCivilian(ctx, civ, time) {
       this._drawShadow(ctx, civ.x, civ.y + 4, 46);
-      const civId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
+      const rawId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
+      const civId = (rawId === 'vika' && global.ZDPuppet && global.ZDPuppet._templates && global.ZDPuppet._templates.civ_vika)
+        ? 'civ_vika'
+        : rawId;
       if (global.ZDPuppet) {
         global.ZDPuppet.queueHero(civId, {
           x: civ.x, y: civ.y, height: 206, flipX: civ.facing || 1,
@@ -1337,34 +1400,74 @@
       ctx.translate(fz.x, fz.y);
       ctx.globalAlpha = fade;
       // Scorched asphalt napalm slick
-      ctx.fillStyle = 'rgba(24, 10, 6, 0.78)';
+      // Charred scorch bed
+      ctx.fillStyle = 'rgba(18, 8, 6, 0.88)';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, 3, hw, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, hw, 18, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
-      ctx.globalCompositeOperation = 'lighter';
-      const glow = ctx.createRadialGradient(0, -10, 8, 0, -10, hw * 1.05);
-      glow.addColorStop(0, 'rgba(251, 146, 60, 0.58)');
-      glow.addColorStop(0.6, 'rgba(234, 88, 12, 0.28)');
-      glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(0, -8, hw * 1.05, 42, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Rising dark comic smoke puffs above the roaring fire strip
+      for (let sm = 0; sm < 5; sm++) {
+        const ph = (time * 0.55 + sm * 0.21) % 1;
+        const sx = ((sm - 2) * hw * 0.36) + Math.sin(time * 2.5 + sm) * 12;
+        const sy = -22 - ph * 78;
+        const sr = 10 + ph * 20;
+        ctx.fillStyle = 'rgba(15, 20, 30, ' + ((1 - ph) * 0.38).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Dancing comic flame tongues across the strip
-      const tongues = Math.max(5, Math.floor(hw / 22));
+      // 3-Layer Bold Inked Comic Flame Tongues (Dark Ink Outline -> Crimson -> Blaze Orange -> Yellow Core!)
+      const tongues = Math.max(5, Math.floor(hw / 20));
       for (let i = -tongues; i <= tongues; i++) {
-        const ox = (i / tongues) * (hw - 14) + Math.sin(time * 9 + i * 1.7) * 5;
-        const fh = 26 + Math.abs(Math.sin(time * 13 + i * 2.3)) * 28;
-        ctx.fillStyle = (i % 2 === 0) ? 'rgba(249, 115, 22, 0.85)' : 'rgba(253, 224, 71, 0.85)';
+        const edgeFade = 1 - Math.pow(Math.abs(i) / (tongues + 1), 1.6) * 0.45;
+        const ox = (i / tongues) * (hw - 16) + Math.sin(time * 10 + i * 1.7) * 5;
+        const fh = (34 + Math.abs(Math.sin(time * 14 + i * 2.3)) * 36) * edgeFade;
+        const tipSway = Math.sin(time * 18 + i * 1.4) * 7;
+
+        // Outer crimson-orange tongue with thick dark comic ink outline!
+        ctx.fillStyle = (i % 2 === 0) ? '#ea580c' : '#dc2626';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.moveTo(ox - 12, 4);
-        ctx.quadraticCurveTo(ox - 5, -fh * 0.6, ox + Math.sin(time * 16 + i) * 5, -fh);
-        ctx.quadraticCurveTo(ox + 6, -fh * 0.6, ox + 12, 4);
+        ctx.moveTo(ox - 15, 5);
+        ctx.quadraticCurveTo(ox - 12, -fh * 0.55, ox + tipSway, -fh);
+        ctx.quadraticCurveTo(ox + 13, -fh * 0.52, ox + 15, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner bright golden-yellow core tongue
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(ox - 7.5, 4);
+        ctx.quadraticCurveTo(ox - 5, -fh * 0.35, ox + tipSway * 0.6, -fh * 0.62);
+        ctx.quadraticCurveTo(ox + 6, -fh * 0.35, ox + 7.5, 4);
         ctx.closePath();
         ctx.fill();
       }
+
+      // Warm additive bloom + rising embers
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(0, -14, 8, 0, -14, hw * 1.05);
+      glow.addColorStop(0, 'rgba(251, 146, 60, 0.48)');
+      glow.addColorStop(0.6, 'rgba(234, 88, 12, 0.22)');
+      glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(0, -12, hw * 1.05, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let em = 0; em < 6; em++) {
+        const ep = (time * (0.85 + (em % 3) * 0.2) + em * 0.17) % 1;
+        const ex = ((em - 2.5) * hw * 0.30) + Math.sin(time * 5 + em) * 14;
+        const ey = -10 - ep * 85;
+        ctx.fillStyle = 'rgba(254, 240, 138, ' + ((1 - ep) * 0.9).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
       ctx.restore();
     },
 
@@ -1374,23 +1477,29 @@
       ctx.save();
       ctx.translate(sz.x, sz.y);
       ctx.globalAlpha = fade;
-      ctx.fillStyle = 'rgba(12, 74, 110, 0.72)';
+      ctx.fillStyle = 'rgba(8, 47, 73, 0.82)';
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.ellipse(0, 4, hw, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, hw, 19, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = '#67e8f9';
-      ctx.lineWidth = 2.6;
       for (let a = 0; a < 4; a++) {
-        ctx.beginPath();
         const yOff = (a - 1.5) * 5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
         ctx.moveTo(-hw + 12, yOff);
-        for (let s = 1; s <= 6; s++) {
-          const sx = -hw + 12 + ((hw * 2 - 24) * s) / 6;
-          const sy = yOff + Math.sin(time * 48 + a * 3.1 + s * 2.4) * 11;
+        for (let s = 1; s <= 7; s++) {
+          const sx = -hw + 12 + ((hw * 2 - 24) * s) / 7;
+          const sy = yOff + Math.sin(time * 52 + a * 3.1 + s * 2.7) * 13;
           ctx.lineTo(sx, sy);
         }
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
       }
       ctx.restore();

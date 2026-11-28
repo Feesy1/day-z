@@ -263,10 +263,12 @@
       }
       if (global.PropsSystem && global.PropsSystem.nests) {
         const nestsSnap = global.PropsSystem.nests.slice();
+        const isBarSrc = !!(source && source.isBarrel);
         for (let i = 0; i < nestsSnap.length; i++) {
           const ns = nestsSnap[i];
           if (ns && !ns.destroyed && Math.abs(ns.x - x) <= radius) {
-            global.PropsSystem.damageNest(ns, Math.round(damage * 0.8), eng);
+            const nestDmg = isBarSrc ? Math.min(Math.round(ns.maxHp * 0.18), Math.round(damage * 0.35)) : Math.round(damage * 0.8);
+            global.PropsSystem.damageNest(ns, nestDmg, eng);
           }
         }
       }
@@ -459,11 +461,17 @@
           });
         }
       } else {
-        // Directional arterial spray (scaled down on rapid-fire weapons so enemies never disappear behind blood!)
+        // Visceral arterial spray + pavement blood spatters ("месиво" feel!) + close-quarters grime on hero!
         const widRapid = source ? (source.id || source.weaponId || '') : '';
         const isRapid = widRapid === 'mech' || widRapid === 'minigun' || widRapid === 'm249' || widRapid === 'flamer' || widRapid === 'chainsaw' || widRapid === 'uzi';
-        const dropCnt = isRapid ? (isCrit ? 5 : 3) : (isCrit ? 10 : 6);
-        vfx.spawnBloodSpray(hitX + dir * 18, hitY, dir, z.blood, dropCnt, isCrit ? 1.15 : 0.95);
+        const dropCnt = isRapid ? (isCrit ? 7 : 4) : (isCrit ? 14 : 9);
+        vfx.spawnBloodSpray(hitX + dir * 18, hitY, dir, z.blood, dropCnt, isCrit ? 1.28 : 1.08);
+        if (Math.random() < (isCrit ? 0.65 : 0.28)) {
+          vfx.addDecal(z.x + dir * (16 + Math.random() * 28), z.y + 4, 18 + Math.random() * 18, 'splat', z.blood);
+        }
+        if (eng.player && Math.abs(z.x - eng.player.x) < 285) {
+          eng.player.battleGrime = Math.min(1.0, (eng.player.battleGrime || 0) + (z.hp <= 0 ? 0.065 : 0.018));
+        }
       }
 
       // ZERO numeric damage popups — show ONLY crisp comic CRIT ×2! callout!

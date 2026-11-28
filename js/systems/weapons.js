@@ -140,19 +140,31 @@
       const p = eng.player;
       const wid = p.activeWeaponId;
       const ws = global.GameData.getWeaponStats(wid);
+      const prevMag = p.mags[wid] || 0;
       p.reloading = false;
       p._activeReloadTried = false;
+      p.overchargeRounds = 0;
       const totalAvail = this._getReserve(p, wid, ws);
-      p.mags[wid] = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, totalAvail);
-      if (wasPerfect && p.mags[wid] > 0) {
-        p.overchargeRounds = p.mags[wid];
-        global.VfxSystem.spawnRing(p.x, p.y - 105, 115, '#fde047');
-        global.VfxSystem.spawnBurst(p.x + p.facing * 24, p.y - 110, '#fde047', 12, true);
+      const targetMag = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, wasPerfect ? Math.max(ws.magSize, totalAvail) : totalAvail);
+      const addedRounds = Math.max(0, targetMag - prevMag);
+      p.mags[wid] = targetMag;
+
+      if (wasPerfect && targetMag > 0) {
+        // Active Reload Sweet-Spot: instant 0s reload + SAVES AMMO (refunds loaded rounds to reserve, NO damage inflation!)
+        if (!ws.infiniteAmmo && addedRounds > 0) {
+          if (p.trialAmmo && p.trialAmmo[wid] !== undefined) {
+            p.trialAmmo[wid] += addedRounds;
+          } else if (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ammo) {
+            global.SaveManager.state.ammo[wid] = (global.SaveManager.state.ammo[wid] || 0) + addedRounds;
+          }
+        }
+        global.VfxSystem.spawnRing(p.x, p.y - 105, 95, '#38bdf8');
+        global.VfxSystem.spawnBurst(p.x + p.facing * 24, p.y - 110, '#fde047', 10, true);
         global.VfxSystem.addText(
           p.x,
           p.y - 235,
-          global.I18n.getLang() === 'ru' ? 'СУПЕР-ЗАРЯД +32%!' : 'OVERCHARGE +32%!',
-          '#fde047',
+          global.I18n.getLang() === 'ru' ? 'БЫСТРО • ПАТРОНЫ СОХРАНЕНЫ!' : 'INSTANT • FREE MAG!',
+          '#38bdf8',
           true
         );
         global.EventBus.emit('weapon:switched', { slotIndex: p.slotIndex, weaponId: wid });
@@ -226,14 +238,10 @@
         this._consumeOneAmmo(p, wid, ws);
       }
 
-      const isOvercharged = !isOverdrive && (p.overchargeRounds || 0) > 0;
-      if (isOvercharged) {
-        p.overchargeRounds = Math.max(0, p.overchargeRounds - 1);
-      }
-      const shotDmg = isOvercharged ? Math.round(ws.damage * 1.32) : ws.damage;
-      const shotKb = isOvercharged ? Math.round(ws.knockback * 1.35) : ws.knockback;
-      const shotPierce = isOvercharged ? ((ws.pierce || 1) + 1) : (ws.pierce || 1);
-      const shotSource = isOvercharged ? Object.assign({}, ws, { isOvercharged: true }) : ws;
+      const shotDmg = ws.damage;
+      const shotKb = ws.knockback;
+      const shotPierce = ws.pierce || 1;
+      const shotSource = ws;
 
       p.fireCooldown = 1 / ws.fireRate;
       p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;

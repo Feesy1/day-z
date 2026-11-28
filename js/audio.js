@@ -22,6 +22,7 @@
     'zombie_slice_0', 'zombie_slice_1', 'cocoon_burst',
     'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
     'pot_clang', 'explosion_0', 'explosion_1', 'airstrike_jet',
+    'music_menu_grim', 'music_combat_grim', 'music_boss_grim',
     'music_menu', 'music_combat', 'music_boss'
   ];
 
@@ -67,7 +68,7 @@
       const pump = () => {
         if (cursor >= queue.length) return;
         const name = queue[cursor++];
-        fetch('./assets/sfx/' + name + '.mp3?v=v22')
+        fetch('./assets/sfx/' + name + '.mp3?v=v28')
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .then((ab) => {
             if (ab) {
@@ -92,7 +93,7 @@
         this.ctx.decodeAudioData(ab, (decoded) => {
           this.buffers[name] = decoded;
           delete this.rawMp3Bytes[name]; // Free compressed MP3 ArrayBuffer once decoded!
-          if ((name === 'music_menu' || name === 'music_combat' || name === 'music_boss') && this.musicMode !== 'none') {
+          if (name.indexOf('music_') === 0 && this.musicMode !== 'none') {
             this._startMenuLoopIfReady();
           }
         }, () => {
@@ -405,9 +406,21 @@
     },
 
     _getMusicKeyForMode(mode) {
-      if (mode === 'menu') return 'music_menu';
-      if (mode === 'boss') return 'music_boss';
-      if (mode === 'combat') return 'music_combat';
+      // Rotates between the new darker/ominous Grim tracks (played first!) and the preserved classic tracks so neither is lost!
+      const rot = (this._musicVariant || 0) % 3; // 0, 1 -> grim track (2/3 weight), 2 -> classic track (1/3 weight)
+      const preferGrim = rot !== 2;
+      if (mode === 'menu') {
+        if (preferGrim && this.buffers.music_menu_grim) return 'music_menu_grim';
+        return this.buffers.music_menu ? 'music_menu' : (this.buffers.music_menu_grim ? 'music_menu_grim' : null);
+      }
+      if (mode === 'boss') {
+        if (preferGrim && this.buffers.music_boss_grim) return 'music_boss_grim';
+        return this.buffers.music_boss ? 'music_boss' : (this.buffers.music_boss_grim ? 'music_boss_grim' : null);
+      }
+      if (mode === 'combat') {
+        if (preferGrim && this.buffers.music_combat_grim) return 'music_combat_grim';
+        return this.buffers.music_combat ? 'music_combat' : (this.buffers.music_combat_grim ? 'music_combat_grim' : null);
+      }
       return null;
     },
 
@@ -435,6 +448,9 @@
       if (this.musicMode === mode) {
         if (mode !== 'none') this._startMenuLoopIfReady();
         return;
+      }
+      if (mode === 'combat') {
+        this._musicVariant = (this._musicVariant === undefined) ? 0 : (this._musicVariant + 1);
       }
       this.musicMode = mode;
       this._stopMenuLoop();

@@ -48,37 +48,7 @@
     },
 
     _renderBriefLoadoutStrip() {
-      const wrap = document.getElementById('brief-loadout-strip');
-      if (!wrap) return;
-      const s = global.SaveManager.state;
-      const lang = global.I18n.getLang();
-      wrap.innerHTML = '';
-      (s.equipped || []).forEach((wid) => {
-        const w = global.GameData.WEAPON_MAP[wid];
-        if (!w) return;
-        const item = document.createElement('div');
-        item.className = 'brief-gun-chip';
-        const countTxt = w.infiniteAmmo ? '∞' : ('×' + (s.ammo[wid] || 0));
-        item.innerHTML =
-          '<div class="brief-gun-ico">' + this._weaponArt(wid) + '</div>' +
-          '<div class="brief-gun-meta">' +
-            '<span class="brief-gun-name">' + (w.name[lang] || w.name.ru) + '</span>' +
-            '<b class="brief-gun-ammo">' + this._icons.bullets + ' ' + countTxt + '</b>' +
-          '</div>';
-        if (!w.infiniteAmmo) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'comic-ammo-pill';
-          btn.disabled = s.coins < w.ammoPrice;
-          btn.textContent = '+' + w.ammoPackSize + ' ($' + w.ammoPrice + ')';
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.quickBuyAmmo(wid);
-          });
-          item.appendChild(btn);
-        }
-        wrap.appendChild(item);
-      });
+      // Removed per player feedback: keep mission briefing card crisp & uncluttered!
     },
 
     openMissionBriefing(m) {

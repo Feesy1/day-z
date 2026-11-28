@@ -357,8 +357,8 @@
     },
     hound_z: {
       id: 'hound_z', sprite: 'z_runner', labelKey: 'zHound',
-      hp: 78, speed: 262, damage: 17, attackRange: 76, attackCd: 0.60,
-      width: 136, height: 136, reward: 22, blood: '#dc2626',
+      hp: 86, speed: 262, damage: 17, attackRange: 84, attackCd: 0.60,
+      width: 158, height: 162, reward: 22, blood: '#dc2626',
       spawnWeight: 3.9, maxSimultaneous: 5, minGap: 1.8
     },
     firefighter: {

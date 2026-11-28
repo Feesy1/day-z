@@ -17,8 +17,9 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v27" />
-  <link rel="stylesheet" href="./css/jaeger_proto.css?v=v27" />
+  <link rel="stylesheet" href="./css/style.css?v=v28" />
+  <link rel="stylesheet" href="./css/jaeger_proto.css?v=v28" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v28" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -193,7 +194,6 @@
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
             <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
             <p id="brief-story-text" class="zd-brief-desc">...</p>
-            <div id="brief-loadout-strip" class="zd-brief-loadout"></div>
             <div id="brief-reward-row" class="zd-brief-reward">
               <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
               <div class="zd-brief-reward-vals">
@@ -613,13 +613,36 @@
         </div>
 
         <div class="zd-vic-body">
-          <!-- Left Live Animated Chill Hero & Rank Crest Stage -->
+          <!-- Left Triumphant Comic Hero Print & Winged Golden Military Rank Medal -->
           <div class="zd-rank-box">
             <div class="zd-rank-rays"></div>
-            <canvas id="vic-hero-canvas" class="vic-hero-canvas" width="230" height="220"></canvas>
+            <canvas id="vic-hero-canvas" class="vic-hero-canvas" width="240" height="250"></canvas>
             <img id="vic-hero-portrait" class="hidden" src="./assets/hero_alex.png" alt="Hero" />
-            <div class="zd-rank-crest">
-              <small class="zd-rank-lbl" data-i18n="rankLabel">РАНГ</small>
+            <div class="zd-rank-crest winged-medal-crest">
+              <svg class="rank-medal-svg" viewBox="0 0 160 96" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wingGoldG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fef9c3"/>
+                    <stop offset="45%" stop-color="#facc15"/>
+                    <stop offset="100%" stop-color="#b45309"/>
+                  </linearGradient>
+                  <linearGradient id="shieldCoreG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ef4444"/>
+                    <stop offset="55%" stop-color="#991b1b"/>
+                    <stop offset="100%" stop-color="#450a0a"/>
+                  </linearGradient>
+                </defs>
+                <!-- Left & Right Golden Comic Wings -->
+                <path d="M54 34 L8 18 L18 35 L4 38 L20 51 L12 58 L34 64 L54 58 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M106 34 L152 18 L142 35 L156 38 L140 51 L148 58 L126 64 L106 58 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M48 42 L20 32 M46 50 L22 46" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M112 42 L140 32 M114 50 L138 46" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Central Golden Shield + Crimson Enamel Core -->
+                <path d="M80 10 L114 22 L108 62 L80 88 L52 62 L46 22 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4.5" stroke-linejoin="round"/>
+                <path d="M80 18 L105 27 L100 58 L80 79 L60 58 L55 27 Z" fill="url(#shieldCoreG)" stroke="#07090d" stroke-width="3" stroke-linejoin="round"/>
+                <!-- Top Crown Star -->
+                <polygon points="80,4 83.5,12 92,12.8 85.5,18.2 87.6,26.5 80,22 72.4,26.5 74.5,18.2 68,12.8 76.5,12" fill="#fef08a" stroke="#07090d" stroke-width="2.2" stroke-linejoin="round"/>
+              </svg>
               <div id="victory-rank" class="zd-rank-letter">S</div>
             </div>
             <div id="victory-stars" class="result-stars">★★★</div>
@@ -873,10 +896,12 @@
         <div class="comic-panels-grid">
           <div class="comic-panel-frame panel-anim-1">
             <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
+            <canvas id="comic-fx-1" class="comic-fx-canvas" width="480" height="270"></canvas>
             <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
           </div>
           <div class="comic-panel-frame panel-anim-2">
             <img id="comic-panel-img-2" src="./assets/comics/panel_prologue_2.jpg" alt="" draggable="false" />
+            <canvas id="comic-fx-2" class="comic-fx-canvas" width="480" height="270"></canvas>
             <div id="comic-panel-cap-2" class="comic-caption-box">Включай полный арсенал!</div>
           </div>
         </div>
@@ -895,35 +920,35 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v27"></script>
-  <script src="./js/core/events.js?v=v27"></script>
-  <script src="./js/yandex.js?v=v27"></script>
-  <script src="./js/data.js?v=v27"></script>
-  <script src="./js/save.js?v=v27"></script>
-  <script src="./js/audio.js?v=v27"></script>
-  <script src="./js/systems/vfx.js?v=v27"></script>
-  <script src="./js/systems/props.js?v=v27"></script>
-  <script src="./js/systems/combat.js?v=v27"></script>
-  <script src="./js/systems/weapons.js?v=v27"></script>
-  <script src="./js/systems/enemies.js?v=v27"></script>
-  <script src="./js/systems/player.js?v=v27"></script>
-  <script src="./js/vendor/three.min.js?v=v27"></script>
-  <script src="./js/render/spine_webgl.js?v=v27"></script>
-  <script src="./js/render/zd_puppet.js?v=v27"></script>
-  <script src="./js/render/weapons_art.js?v=v27"></script>
-  <script src="./js/render/world_map.js?v=v27"></script>
-  <script src="./js/render/assets_loader.js?v=v27"></script>
-  <script src="./js/render/stage_bg.js?v=v27"></script>
-  <script src="./js/render/entities_pass.js?v=v27"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v27"></script>
-  <script src="./js/renderer.js?v=v27"></script>
-  <script src="./js/engine.js?v=v27"></script>
-  <script src="./js/ui.js?v=v27"></script>
-  <script src="./js/ui/ui_hud.js?v=v27"></script>
-  <script src="./js/ui/ui_map.js?v=v27"></script>
-  <script src="./js/ui/ui_armory.js?v=v27"></script>
-  <script src="./js/ui/ui_modals.js?v=v27"></script>
-  <script src="./js/jaeger_proto.js?v=v27"></script>
-  <script src="./js/main.js?v=v27"></script>
+  <script src="./js/i18n.js?v=v28"></script>
+  <script src="./js/core/events.js?v=v28"></script>
+  <script src="./js/yandex.js?v=v28"></script>
+  <script src="./js/data.js?v=v28"></script>
+  <script src="./js/save.js?v=v28"></script>
+  <script src="./js/audio.js?v=v28"></script>
+  <script src="./js/systems/vfx.js?v=v28"></script>
+  <script src="./js/systems/props.js?v=v28"></script>
+  <script src="./js/systems/combat.js?v=v28"></script>
+  <script src="./js/systems/weapons.js?v=v28"></script>
+  <script src="./js/systems/enemies.js?v=v28"></script>
+  <script src="./js/systems/player.js?v=v28"></script>
+  <script src="./js/vendor/three.min.js?v=v28"></script>
+  <script src="./js/render/spine_webgl.js?v=v28"></script>
+  <script src="./js/render/zd_puppet.js?v=v28"></script>
+  <script src="./js/render/weapons_art.js?v=v28"></script>
+  <script src="./js/render/world_map.js?v=v28"></script>
+  <script src="./js/render/assets_loader.js?v=v28"></script>
+  <script src="./js/render/stage_bg.js?v=v28"></script>
+  <script src="./js/render/entities_pass.js?v=v28"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v28"></script>
+  <script src="./js/renderer.js?v=v28"></script>
+  <script src="./js/engine.js?v=v28"></script>
+  <script src="./js/ui.js?v=v28"></script>
+  <script src="./js/ui/ui_hud.js?v=v28"></script>
+  <script src="./js/ui/ui_map.js?v=v28"></script>
+  <script src="./js/ui/ui_armory.js?v=v28"></script>
+  <script src="./js/ui/ui_modals.js?v=v28"></script>
+  <script src="./js/jaeger_proto.js?v=v28"></script>
+  <script src="./js/main.js?v=v28"></script>
 </body>
 </html>

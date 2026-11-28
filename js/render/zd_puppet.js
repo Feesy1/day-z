@@ -43,11 +43,11 @@
 
   // Exact chunky Zombie Diary 2 chibi proportions in a 100-unit frame (0 = ground asphalt, 100 = top of head)
   const CHAR_RIGS = {
-    // --- 3 PLAYABLE HEROES (Cartoon Chibi Proportions + Zombie-Diary Grunge Shading & Equal Height!) ---
+    // --- 3 PLAYABLE HEROES (Cartoon Chibi Proportions + Un-twisted Near/Far Hips & Distinct Back-Leg Shading!) ---
     alex: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.58, 0.86] },
-      torso:    { h: 34, piv: [0.52, 0.88], neck: [0.8, 26.8], shF: [-8.8, 21.0], shB: [8.2, 19.8], hipF: [3.4, 4.2], hipB: [-3.4, 4.4] },
+      torso:    { h: 34, piv: [0.52, 0.88], neck: [0.8, 26.8], shF: [-8.8, 21.0], shB: [8.2, 19.8], hipF: [-2.4, 4.4], hipB: [2.6, 4.4] },
       thigh:    { w: 13.0, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
       shin:     { w: 16.4, h: 27.0, piv: [0.38, 0.22], soleDrop: 20.2 },
       arm_full: { h: 9.4, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.0 },
@@ -56,7 +56,7 @@
     vika: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.62, 0.86] },
-      torso:    { h: 34, piv: [0.54, 0.88], neck: [1.0, 26.8], shF: [-7.4, 21.0], shB: [8.2, 19.8], hipF: [3.2, 4.2], hipB: [-3.2, 4.4] },
+      torso:    { h: 34, piv: [0.54, 0.88], neck: [1.0, 26.8], shF: [-7.4, 21.0], shB: [8.2, 19.8], hipF: [-2.2, 4.4], hipB: [2.4, 4.4] },
       thigh:    { w: 12.6, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
       shin:     { w: 16.0, h: 27.0, piv: [0.40, 0.22], soleDrop: 20.2 },
       arm_full: { h: 8.8, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 10.6, L2: 11.2 },
@@ -65,7 +65,7 @@
     viktor: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.54, 0.86] },
-      torso:    { h: 35, piv: [0.52, 0.88], neck: [0.6, 27.4], shF: [-9.8, 21.8], shB: [9.0, 20.6], hipF: [3.6, 4.4], hipB: [-3.6, 4.6] },
+      torso:    { h: 35, piv: [0.52, 0.88], neck: [0.6, 27.4], shF: [-9.8, 21.8], shB: [9.0, 20.6], hipF: [-2.6, 4.6], hipB: [2.8, 4.6] },
       thigh:    { w: 13.6, h: 23.2, piv: [0.50, 0.20], boneLen: 12.8 },
       shin:     { w: 16.8, h: 27.4, piv: [0.40, 0.22], soleDrop: 20.6 },
       arm_full: { h: 10.0, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.2 },
@@ -235,8 +235,8 @@
     screamer: {
       role: 'zombie', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 54, piv: [0.44, 0.86] },
-      torso:     { h: 35, piv: [0.50, 0.86], neck: [-1.0, 24.4], shF: [6.4, 18.4], shB: [-6.4, 18.2], hipF: [-4.4, 4.8], hipB: [4.4, 4.8] },
+      head:      { h: 50, piv: [0.53, 0.87] },
+      torso:     { h: 35, piv: [0.50, 0.86], neck: [0.6, 25.0], shF: [6.4, 18.4], shB: [-6.4, 18.2], hipF: [-4.4, 4.8], hipB: [4.4, 4.8] },
       thigh:     { w: 12.4, h: 14.8, piv: [0.50, 0.22], boneLen: 8.4 },
       shin:      { w: 15.2, h: 20.2, piv: [0.62, 0.22], soleDrop: 15.0 },
       arm_upper: { w: 14.4, h: 7.4,  piv: [0.82, 0.50], boneLen: 8.8 },
@@ -267,9 +267,9 @@
     },
     hound_z: {
       role: 'hound_z', nativeDir: -1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 94, h: 56, piv: [0.50, 0.62], shF: [-13.5, -3.2], shB: [-17.5, -2.6], hipF: [28.5, -1.2], hipB: [24.0, -0.8] },
-      leg_front: { w: 22, h: 39, piv: [0.52, 0.18] },
-      leg_hind:  { w: 25, h: 41, piv: [0.50, 0.18] },
+      torso:     { w: 96, h: 54, piv: [0.50, 0.62], shF: [-14.5, -13.8], shB: [-19.5, -12.8], hipF: [39.5, -11.5], hipB: [34.5, -10.8] },
+      leg_front: { w: 23, h: 42, piv: [0.52, 0.16] },
+      leg_hind:  { w: 26, h: 44, piv: [0.50, 0.16] },
       blood: '#dc2626'
     },
     firefighter: {
@@ -312,21 +312,21 @@
   // ============================================================================
   const TRACKS = {
     hero_idle: [
-      { t: 0.00, bob: 0.0,  torso: 0.02, head: -0.02, thF: 0.14, shF: -0.16, thB: -0.12, shB: -0.06 },
-      { t: 0.50, bob: 0.9,  torso: 0.01, head:  0.02, thF: 0.12, shF: -0.13, thB: -0.10, shB: -0.05 },
-      { t: 1.00, bob: 0.0,  torso: 0.02, head: -0.02, thF: 0.14, shF: -0.16, thB: -0.12, shB: -0.06 }
+      { t: 0.00, bob: 0.0,  torso: 0.015, head: -0.015, thF: -0.09, shF: -0.08, thB: 0.13, shB: -0.10 },
+      { t: 0.50, bob: 0.8,  torso: 0.008, head:  0.015, thF: -0.07, shF: -0.06, thB: 0.11, shB: -0.08 },
+      { t: 1.00, bob: 0.0,  torso: 0.015, head: -0.015, thF: -0.09, shF: -0.08, thB: 0.13, shB: -0.10 }
     ],
-    // Upright, crisp, dynamic Zombie Diary 2 run stride (ZERO stiff forward hunch!)
+    // Clean, un-crossed Zombie Diary 2 run cycle: near leg (hipF=-2.4) & far leg (hipB=+2.6) alternate cleanly!
     hero_run: [
-      { t: 0.000, bob:  0.6, torso: 0.035, head: -0.02, thF:  0.54, shF: -0.22, thB: -0.46, shB: -0.46 },
-      { t: 0.125, bob: -1.4, torso: 0.050, head:  0.03, thF:  0.34, shF: -0.38, thB: -0.24, shB: -0.62 },
-      { t: 0.250, bob:  0.8, torso: 0.030, head:  0.01, thF:  0.02, shF: -0.12, thB:  0.22, shB: -0.74 },
-      { t: 0.375, bob:  2.0, torso: 0.020, head: -0.03, thF: -0.34, shF: -0.22, thB:  0.52, shB: -0.34 },
-      { t: 0.500, bob:  0.6, torso: 0.035, head: -0.02, thF: -0.46, shF: -0.46, thB:  0.54, shB: -0.22 },
-      { t: 0.625, bob: -1.4, torso: 0.050, head:  0.03, thF: -0.24, shF: -0.62, thB:  0.34, shB: -0.38 },
-      { t: 0.750, bob:  0.8, torso: 0.030, head:  0.01, thF:  0.22, shF: -0.74, thB:  0.02, shB: -0.12 },
-      { t: 0.875, bob:  2.0, torso: 0.020, head: -0.03, thF:  0.52, shF: -0.34, thB: -0.34, shB: -0.22 },
-      { t: 1.000, bob:  0.6, torso: 0.035, head: -0.02, thF:  0.54, shF: -0.22, thB: -0.46, shB: -0.46 }
+      { t: 0.000, bob:  0.5, torso: 0.030, head: -0.02, thF:  0.46, shF: -0.16, thB: -0.40, shB: -0.38 },
+      { t: 0.125, bob: -1.2, torso: 0.042, head:  0.02, thF:  0.26, shF: -0.30, thB: -0.16, shB: -0.58 },
+      { t: 0.250, bob:  0.7, torso: 0.025, head:  0.01, thF: -0.04, shF: -0.12, thB:  0.20, shB: -0.64 },
+      { t: 0.375, bob:  1.8, torso: 0.018, head: -0.02, thF: -0.32, shF: -0.22, thB:  0.44, shB: -0.26 },
+      { t: 0.500, bob:  0.5, torso: 0.030, head: -0.02, thF: -0.40, shF: -0.38, thB:  0.46, shB: -0.16 },
+      { t: 0.625, bob: -1.2, torso: 0.042, head:  0.02, thF: -0.16, shF: -0.58, thB:  0.26, shB: -0.30 },
+      { t: 0.750, bob:  0.7, torso: 0.025, head:  0.01, thF:  0.20, shF: -0.64, thB: -0.04, shB: -0.12 },
+      { t: 0.875, bob:  1.8, torso: 0.018, head: -0.02, thF:  0.44, shF: -0.26, thB: -0.32, shB: -0.22 },
+      { t: 1.000, bob:  0.5, torso: 0.030, head: -0.02, thF:  0.46, shF: -0.16, thB: -0.40, shB: -0.38 }
     ],
     walker_walk: [
       { t: 0.000, bob:  0.0, torso: 0.15, head: -0.05, thF:  0.44, shF: -0.18, thB: -0.34, shB: -0.26, aF:  0.14, fF:  0.16, aB: -0.10, fB:  0.22 },
@@ -655,9 +655,17 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v26';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v28';
           }));
         });
+        if (cid === 'vika') {
+          tasks.push(new Promise((resolve) => {
+            const cImg = new Image();
+            cImg.onload = () => { loaded.vika.torso_civ = cImg; resolve(); };
+            cImg.onerror = () => resolve();
+            cImg.src = './assets/parts/vika/torso_civ.png?v=v28';
+          }));
+        }
       });
 
       return Promise.all(tasks).then(() => {
@@ -680,12 +688,29 @@
               w: gInfo.w,
               h: gInfo.h,
               frontMat: makeMat(tex, 0xffffff),
-              backMat: makeMat(tex, cid === 'alex' || cid === 'vika' || cid === 'viktor' ? 0xd2daec : 0xb6bfd4),
+              backMat: makeMat(tex, cid === 'alex' || cid === 'vika' || cid === 'viktor' ? 0x9aa6be : 0xb6bfd4),
               whiteMat: makeWhiteFlashMat(tex)
             };
           });
           this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
         });
+
+        // Dedicated slim civilian-jacket Vika template for Hostage Rescue missions (zero bulky flak-vest belly!)
+        if (this._templates.vika && loaded.vika && loaded.vika.torso_civ) {
+          const vTpl = this._templates.vika;
+          const civImg = loaded.vika.torso_civ;
+          const civTex = makeTex(civImg);
+          const gInfo = buildPartGeo(civImg.naturalWidth || civImg.width, civImg.naturalHeight || civImg.height, vTpl.rig.torso);
+          const civParts = Object.assign({}, vTpl.parts, {
+            torso: {
+              geo: gInfo.geo, w: gInfo.w, h: gInfo.h,
+              frontMat: makeMat(civTex, 0xffffff),
+              backMat: makeMat(civTex, 0x9aa6be),
+              whiteMat: makeWhiteFlashMat(civTex)
+            }
+          });
+          this._templates.civ_vika = { id: 'civ_vika', rig: vTpl.rig, parts: civParts, stumpMat: vTpl.stumpMat };
+        }
 
         // Create purple-tinted Leaper modular variant reusing Runner's chunky parts!
         if (this._templates.runner) {
@@ -1138,7 +1163,7 @@
         pose = sampleTrack(TRACKS.hero_idle, (time * 0.65) % 1);
       }
 
-      let torsoLean = pose.torso;
+      let torsoLean = player ? pose.torso : 0.0;
       let lungeX = 0;
       if (wid === 'chainsaw') { torsoLean += 0.08; lungeX = 2.8; }
       else if (ws.meleeSwing && meleeSwing > 0) {
@@ -1786,7 +1811,7 @@
       // Dead hound collapses flat onto its side on the asphalt (NEVER 60-90 deg vertical on its tail!)
       if (deadProg > 0) {
         rec.root.rotation.z = -flipX * (0.12 * deadProg);
-        rec.pelvis.position.set(0, 32.5 * (1 - deadProg) + 10.5 * deadProg, 0);
+        rec.pelvis.position.set(0, 43.5 * (1 - deadProg) + 12.5 * deadProg, 0);
         rec.torsoM.rotation.z = 0.08 * deadProg;
         rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
         rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
@@ -1808,24 +1833,24 @@
         const arc = Math.sin(atkP * Math.PI);
         lungeX = -15.5 * arc;
         biteHop = 4.8 * arc;
-        biteRot = atkP < 0.42 ? (-0.22 * (atkP / 0.42)) : (0.24 * Math.sin(((atkP - 0.42) / 0.58) * Math.PI));
-        slashF = -0.78 * arc;
-        braceH = 0.46 * arc;
+        biteRot = atkP < 0.42 ? (-0.20 * (atkP / 0.42)) : (0.22 * Math.sin(((atkP - 0.42) / 0.58) * Math.PI));
+        slashF = -0.68 * arc;
+        braceH = 0.42 * arc;
       }
 
-      const gallop = moving ? Math.sin(stride * 1.30) : 0;
-      const gallopB = moving ? Math.sin(stride * 1.30 + 0.72) : 0;
-      const bob = moving ? Math.abs(gallop) * 5.4 : (pant * 1.2 + biteHop);
-      rec.pelvis.position.set(lungeX, 32.5 + bob, 0);
-      rec.torsoM.rotation.z = moving ? (-gallop * 0.11) : (biteRot + pant * 0.03);
+      const gallop = moving ? Math.sin(stride * 1.25) : 0;
+      const gallopB = moving ? Math.sin(stride * 1.25 + 0.65) : 0;
+      const bob = moving ? Math.abs(gallop) * 4.8 : (pant * 1.0 + biteHop);
+      rec.pelvis.position.set(lungeX, 43.5 + bob, 0);
+      rec.torsoM.rotation.z = moving ? (-gallop * 0.09) : (biteRot + pant * 0.025);
       rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
       rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
       rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.legFF.rotation.z = moving ? (gallop * 0.68)  : (-0.12 + slashF + pant * 0.06);
-      rec.legFB.rotation.z = moving ? (gallopB * 0.60) : (0.10 + slashF * 0.65 - pant * 0.05);
-      rec.legHF.rotation.z = moving ? (-gallop * 0.64) : (0.14 + braceH - pant * 0.04);
-      rec.legHB.rotation.z = moving ? (-gallopB * 0.56): (-0.08 + braceH * 0.7 + pant * 0.04);
+      rec.legFF.rotation.z = moving ? (gallop * 0.54)  : (-0.10 + slashF + pant * 0.05);
+      rec.legFB.rotation.z = moving ? (gallopB * 0.48) : (0.08 + slashF * 0.65 - pant * 0.04);
+      rec.legHF.rotation.z = moving ? (-gallop * 0.52) : (0.12 + braceH - pant * 0.04);
+      rec.legHB.rotation.z = moving ? (-gallopB * 0.46): (-0.08 + braceH * 0.7 + pant * 0.03);
     },
 
     queueDog(opts) {
