@@ -158,7 +158,7 @@
       // SPACIOUS SCROLLING ARENA IN EVERY MODE (5800px+ so hero NEVER hits an invisible wall mid-fight!)
       const minScrollW = Math.max(5800, (this.viewWidth || 1280) + 3200);
       if (this.mode === 'prologue') {
-        this.worldWidth = Math.max(minScrollW, 5800);
+        this.worldWidth = 3800;
       } else if (this.mode === 'training' || this.mode === 'endless') {
         this.worldWidth = Math.max(minScrollW, 6400);
       } else if (this.dayConfig && this.dayConfig.arenaWidth) {
@@ -195,6 +195,9 @@
       this.revivedOnce = false;
       this.shakeTime = 0;
       this.hurtFlash = 0;
+      this.prologueBossArrivedAt = 0;
+      this._prologueClimaxTimer = 0;
+      this._prologueCataclysmDone = false;
 
       global.VfxSystem.reset();
       global.CombatSystem.reset();
@@ -217,31 +220,31 @@
       const isTouch = !!(global.GameUI && global.GameUI.touchVisible);
       if (this.mode === 'prologue') {
         global.EventBus.emit('mission:banner', {
-          text: lang === 'ru' ? 'ЧАС Z — ПАДЕНИЕ БЛОКПОСТА!' : 'HOUR Z — OUTPOST FALL!'
+          text: lang === 'ru' ? 'ЧАС Z — ПРОРЫВ КАРАНТИННОГО МОСТА!' : 'HOUR Z — QUARANTINE BRIDGE SIEGE!'
         });
         this._radioEvents = [
           {
-            t: 2.35,
+            t: 1.2,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
             m: lang === 'ru'
-              ? (isTouch ? 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом!' : 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом [1–4]!')
-              : (isTouch ? 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun!' : 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun [1–4]!'),
+              ? 'Алекс! Орда прорвала все кордоны — жги из обоих миниганов Экзо-Меха, не дай им смять мост!'
+              : 'Alex! Thousands of infected breached the cordon — unleash the Exo-Mech twin miniguns!',
             p: './assets/portrait_vika.jpg?v=v22'
           },
           {
-            t: 12.2,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            t: 8.6,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
             m: lang === 'ru'
-              ? (isTouch ? 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар!' : 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар [F]!')
-              : (isTouch ? 'Chainsaw Executioner ahead! Call in the Airstrike!' : 'Chainsaw Executioner ahead! Call in the Airstrike [F]!'),
-            p: './assets/portrait_vika.jpg?v=v22'
+              ? 'Прорыв элитных мутантов с обеих сторон! Звено штурмовиков сбрасывает напалм — прикрой фланги!'
+              : 'Elite mutants breaching both flanks! Fighter squadron dropping napalm!',
+            p: './assets/portrait_viktor.jpg?v=v22'
           },
           {
-            t: 25.0,
-            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
+            t: 17.1,
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ (КРИТИЧЕСКАЯ ТРЕВОГА)' : 'RADIO • HQ (CRITICAL ALERT)',
             m: lang === 'ru'
-              ? 'ТРЕВОГА! Титан Разлома крушит опоры моста — держись!'
-              : 'WARNING! Breach Colossus is collapsing the bridge — hold on!',
+              ? 'БОЖЕ... ЭТО ОБЪЕКТ Z-0 «БЕГЕМОТ»! Обычное оружие не берёт его панцирь — уходи с моста!!'
+              : 'MY GOD... IT IS PROJECT Z-0 BEHEMOTH! Standard weapons cannot pierce its carapace — FALL BACK!!',
             p: './assets/portrait_viktor.jpg?v=v22'
           }
         ];
@@ -418,14 +421,41 @@
         if (this.comboTimer <= 0) this.combo = 0;
       }
 
-      global.PlayerSystem.update(step, this);
       if (this.mode === 'prologue' && this.player) {
-        if (this.elapsed < 26.0 && this.player.hp < 42) this.player.hp = 42;
-        if (this.elapsed >= 33.5 || (this.elapsed >= 26.5 && this.player.hp <= 45)) {
-          this.finishPrologue();
+        // Periodic distant bridge artillery tremors & flashes for cinematic warzone immersion!
+        this._prologueShellCd = (this._prologueShellCd === undefined ? 2.4 : this._prologueShellCd - step);
+        if (this._prologueShellCd <= 0 && !this._prologueCataclysmDone) {
+          this._prologueShellCd = 2.6 + Math.random() * 1.8;
+          this.addShake(3.2, 0.14);
+          const rx = this.cameraX + 120 + Math.random() * Math.max(300, this.viewWidth - 240);
+          global.VfxSystem.spawnBurst(rx, (this.groundY || 500) - 180 - Math.random() * 120, '#f97316', 14, true);
+        }
+
+        if (this._prologueCataclysmDone) {
+          this._prologueClimaxTimer -= step;
+          this.hurtFlash = Math.max(this.hurtFlash, 0.85);
+          if (Math.random() < 0.35) {
+            const bx = this.player.x + (Math.random() - 0.5) * 520;
+            global.VfxSystem.spawnBurst(bx, this.player.y - 20 - Math.random() * 80, '#ef4444', 12, true);
+          }
+          if (this._prologueClimaxTimer <= 0) {
+            this.finishPrologue();
+          }
+          return;
+        }
+
+        // Before Behemoth Z-0 arrives, keep hero alive through the massive horde; once Behemoth arrives, defeat is INEVITABLE!
+        if (!this.bossSpawned && this.player.hp < 65) {
+          this.player.hp = 65;
+        }
+        const bossTime = this.prologueBossArrivedAt > 0 ? (this.elapsed - this.prologueBossArrivedAt) : 0;
+        if (this.bossSpawned && (this.player.hp <= 38 || bossTime >= 9.0)) {
+          this.triggerPrologueCataclysm();
           return;
         }
       }
+
+      global.PlayerSystem.update(step, this);
       global.WeaponSystem.updateTurrets(step, this);
       global.EnemySystem.update(step, this);
       global.CombatSystem.update(step, this);
@@ -468,6 +498,45 @@
       else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this.endMission(true);
     },
 
+    triggerPrologueCataclysm() {
+      if (this._prologueCataclysmDone || this.ended) return;
+      this._prologueCataclysmDone = true;
+      this._prologueClimaxTimer = 1.65;
+      const p = this.player;
+      if (p) {
+        p.inMech = false;
+        p.mechTimer = 0;
+        p.hp = 1;
+        p.vx = -220;
+        const boss = this.getActiveBoss();
+        if (boss) {
+          boss.x = p.x + (boss.x >= p.x ? 135 : -135);
+          boss.facing = p.x >= boss.x ? 1 : -1;
+          boss.attackDur = 0.80;
+          boss.attackAnim = 0.36;
+        }
+        for (let k = -2; k <= 2; k++) {
+          const ex = p.x + k * 145;
+          global.VfxSystem.spawnRing(ex, p.y - 24, 260, k === 0 ? '#fef08a' : '#ef4444');
+          global.VfxSystem.spawnBurst(ex, p.y - 55, '#f97316', 24, true);
+          global.VfxSystem.addDecal(ex, p.y + 4, 95, 'scorch');
+        }
+      }
+      this.pointerShooting = false;
+      this.keys = {};
+      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      this.hurtFlash = 1.0;
+      this.addShake(24, 1.6);
+      global.EventBus.emit('combat:explosion', { x: p ? p.x : 0, y: p ? p.y : 0 });
+      global.EventBus.emit('player:hurt', { amount: 999, hp: 1, maxHp: 420 });
+      global.EventBus.emit('mission:banner', {
+        text: global.I18n.getLang() === 'ru'
+          ? '⚠ БЕГЕМОТ Z-0 ОБРУШИЛ МОСТ — БОЕЦ СБРОШЕН!'
+          : '⚠ BEHEMOTH Z-0 COLLAPSED THE BRIDGE!'
+      });
+      if (this.onHudUpdate) this.onHudUpdate(true);
+    },
+
     finishPrologue() {
       if (this.ended) return;
       this.ended = true;
@@ -481,8 +550,8 @@
       global.EventBus.emit('music:mode', { mode: 'none' });
       if (global.SaveManager && !global.SaveManager.state.prologueDone) {
         global.SaveManager.state.prologueDone = true;
-        global.SaveManager.addCoins(250);
-        global.SaveManager.addGems(2);
+        global.SaveManager.addCoins(1500);
+        global.SaveManager.addGems(5);
         global.SaveManager.save();
       }
       if (this.onPrologueEnd) this.onPrologueEnd();

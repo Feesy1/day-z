@@ -8,7 +8,7 @@
       const surv = save.getSelectedSurvivor();
       let equipped = save.state.equipped.slice(0, 4);
 
-      // TASTE-OF-POWER PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): temporary maxed loadout + active Exo-Mech!
+      // EPIC ZERO-HOUR PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): massive bridge siege + Heavy Exo-Mech + inevitable Behemoth Z-0 showdown!
       if (eng.mode === 'prologue') {
         equipped = ['minigun', 'spas12', 'flamer', 'katana'];
         const pAmmo = { minigun: 9999, spas12: 9999, flamer: 9999, katana: 9999 };
@@ -17,11 +17,11 @@
         eng.prologueAirstrikes = 2;
         eng.prologueMechCores = 1;
         return {
-          x: 640, y: gy, vx: 0, vy: 0, facing: 1, animDir: 1,
+          x: 1350, y: gy, vx: 0, vy: 0, facing: 1, animDir: 1,
           jumpZ: 0, jumpVz: 0, jumpCdTimer: 0, landSquash: 0,
           spriteKey: surv.sprite || 'hero_alex_body',
-          hp: 340, maxHp: 340,
-          moveSpeed: heroStats.moveSpeed * 1.06,
+          hp: 420, maxHp: 420,
+          moveSpeed: heroStats.moveSpeed * 1.08,
           dashCooldown: heroStats.dashCooldown,
           dashCdTimer: 0, dashTimer: 0, dashDir: 1,
           invuln: 1.5, animTime: 0,
@@ -30,9 +30,9 @@
           mags: pMags, fireCooldown: 0,
           reloading: false, reloadTimer: 0, reloadTotal: 1,
           muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
-          inMech: true, mechTimer: 11.0, mechMaxTime: 11.0,
-          mechDropOffset: 380, mechRocketCd: 1.2,
-          stats: Object.assign({}, heroStats, { damageMult: 1.35 })
+          inMech: true, mechTimer: 14.5, mechMaxTime: 14.5,
+          mechDropOffset: 420, mechRocketCd: 0.55,
+          stats: Object.assign({}, heroStats, { damageMult: 1.55 })
         };
       }
 

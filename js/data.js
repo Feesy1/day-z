@@ -391,13 +391,13 @@
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
-      hp: 9400, armor: 1600, speed: 110, damage: 50, attackRange: 148, attackCd: 1.18,
-      width: 218, height: 368, reward: 19500, gems: 38, ability: 'cleaveCharge'
+      hp: 10800, armor: 2000, speed: 124, damage: 56, attackRange: 185, attackCd: 1.12,
+      width: 274, height: 462, reward: 19500, gems: 38, ability: 'cleaveCharge'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
-      hp: 11500, armor: 2200, speed: 118, damage: 52, attackRange: 148, attackCd: 1.12,
-      width: 212, height: 358, reward: 25000, gems: 50, ability: 'hybrid'
+      hp: 14500, armor: 2800, speed: 128, damage: 62, attackRange: 192, attackCd: 1.05,
+      width: 284, height: 476, reward: 25000, gems: 50, ability: 'hybrid'
     }
   };
 

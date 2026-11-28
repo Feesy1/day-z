@@ -72,13 +72,13 @@
       blood: '#dc2626'
     },
 
-    // --- MODULAR HEAVY EXO-MECH & CYBER-HOUND COMPANION (ZERO Ghost Pixels / Double-Layer Leg Gaps!) ---
+    // --- MODULAR HEAVY EXO-MECH & CYBER-HOUND COMPANION (Near leg in front of hip socket, far leg behind torso!) ---
     mech: {
       role: 'mech', nativeDir: 1, partsList: ['torso', 'arm_fore', 'thigh', 'shin'],
-      torso:    { h: 65, piv: [0.48, 0.88], shF: [-5.5, 25.5], shB: [9.5, 26.0], hipF: [4.6, 5.2], hipB: [-4.6, 5.6] },
+      torso:    { h: 65, piv: [0.48, 0.88], shF: [-5.5, 25.5], shB: [9.5, 26.0], hipF: [-2.4, 8.2], hipB: [5.2, 7.6] },
       arm_fore: { w: 58.0, h: 23.6, piv: [0.15, 0.44] },
-      thigh:    { w: 14.5, h: 22.0, piv: [0.50, 0.18], boneLen: 13.5 },
-      shin:     { w: 23.5, h: 25.5, piv: [0.46, 0.18], soleDrop: 19.6 }
+      thigh:    { w: 15.2, h: 23.0, piv: [0.48, 0.19], boneLen: 14.0 },
+      shin:     { w: 24.0, h: 26.2, piv: [0.46, 0.19], soleDrop: 20.2 }
     },
     dog: {
       role: 'dog', nativeDir: 1, partsList: ['torso', 'leg_front', 'leg_hind'],
@@ -200,12 +200,12 @@
     overlord: {
       role: 'zombie', isBossRig: true, nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 45, piv: [0.46, 0.84] },
-      torso:     { h: 43, piv: [0.48, 0.84], neck: [-2.2, 29.5], shF: [8.5, 22.5], shB: [-8.0, 22.5], hipF: [-5.0, 5.0], hipB: [5.0, 5.0] },
-      thigh:     { w: 14.8, h: 17.5, piv: [0.50, 0.22], boneLen: 9.2 },
-      shin:      { w: 19.0, h: 22.5, piv: [0.58, 0.22], soleDrop: 17.0 },
-      arm_upper: { w: 21.0, h: 15.2, piv: [0.76, 0.50], boneLen: 12.6 },
-      arm_fore:  { w: 34.0, h: 15.8, piv: [0.91, 0.50], gripLen: 24.0 },
+      head:      { h: 34, piv: [0.74, 0.78] },
+      torso:     { h: 46, piv: [0.50, 0.86], neck: [-6.2, 33.8], shF: [12.0, 26.8], shB: [-8.6, 26.8], hipF: [-4.4, 4.8], hipB: [4.8, 4.8] },
+      thigh:     { w: 13.8, h: 24.5, piv: [0.52, 0.18], boneLen: 15.2 },
+      shin:      { w: 19.2, h: 27.5, piv: [0.56, 0.18], soleDrop: 21.2 },
+      arm_upper: { w: 26.5, h: 13.5, piv: [0.80, 0.34], boneLen: 18.8 },
+      arm_fore:  { w: 38.0, h: 18.8, piv: [0.88, 0.38], gripLen: 28.0 },
       blood: '#ef4444', track: 'boss_cleave'
     },
     matriarch: {
@@ -618,7 +618,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v17';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v23';
           }));
         });
       });
@@ -683,7 +683,7 @@
           this._templates.alpha_butcher = { id: 'alpha_butcher', rig: bTpl.rig, parts: aParts, stumpMat: bTpl.stumpMat };
         }
 
-        // Create golden-obsidian Siege Colossus Boss variant reusing Overlord's horned titan parts!
+        // Create Project Z-0 Behemoth Boss variant using natural full-detail biohazard colors!
         if (this._templates.overlord) {
           const oTpl = this._templates.overlord;
           const cParts = {};
@@ -691,8 +691,8 @@
             const src = oTpl.parts[p];
             cParts[p] = {
               geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xfde68a),
-              backMat: makeMat(src.frontMat.map, 0xb45309),
+              frontMat: makeMat(src.frontMat.map, 0xffffff),
+              backMat: makeMat(src.frontMat.map, 0xa8b2c4),
               whiteMat: src.whiteMat
             };
           });
@@ -1592,12 +1592,13 @@
       const sy = sp.viewH - opts.y;
       const baseOrd = ((opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq))) * 30);
 
+      // Far leg (+1/+2) & far gun (+4) behind torso (+10); Near leg (+13/+14) IN FRONT of side hip socket!
       setOrd(rec.shinBM,  baseOrd + 1);
       setOrd(rec.thighBM, baseOrd + 2);
       setOrd(rec.gunBM,   baseOrd + 4);
-      setOrd(rec.shinFM,  baseOrd + 8);
-      setOrd(rec.thighFM, baseOrd + 9);
-      setOrd(rec.torsoM,  baseOrd + 12);
+      setOrd(rec.torsoM,  baseOrd + 10);
+      setOrd(rec.shinFM,  baseOrd + 13);
+      setOrd(rec.thighFM, baseOrd + 14);
       setOrd(rec.gunFM,   baseOrd + 18);
 
       rec.root.position.set(sx, sy, 0);

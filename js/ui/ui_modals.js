@@ -29,8 +29,8 @@
 
       if (tagEl) tagEl.textContent = cfg.tag || (lang === 'ru' ? 'ДЕНЬ Z • ХРОНИКА' : 'Z-DAY • CHRONICLE');
       if (titleEl) titleEl.textContent = cfg.title || 'ЧАС Z';
-      if (img1 && cfg.img1) img1.src = cfg.img1 + '?v=v17';
-      if (img2 && cfg.img2) img2.src = cfg.img2 + '?v=v17';
+      if (img1 && cfg.img1) img1.src = cfg.img1 + '?v=v23';
+      if (img2 && cfg.img2) img2.src = cfg.img2 + '?v=v23';
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
       if (btn) btn.textContent = cfg.btnText || (lang === 'ru' ? 'В БОЙ! →' : 'CONTINUE →');
@@ -43,16 +43,16 @@
       const lang = global.I18n.getLang();
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ЧАС НУЛЬ' : 'Z-DAY • ZERO HOUR',
-        title: lang === 'ru' ? 'ПАДЕНИЕ БЛОКПОСТА' : 'FALL OF THE OUTPOST',
+        title: lang === 'ru' ? 'ОСАДА КАРАНТИННОГО МОСТА' : 'SIEGE OF THE QUARANTINE BRIDGE',
         img1: './assets/comics/panel_prologue_1.jpg',
         cap1: lang === 'ru'
-          ? '00:04. Карантинный мост рухнул под натиском тысяч заражённых. Оборона периметра трещит по швам!'
-          : '00:04. The quarantine bridge gave way under thousands of infected!',
+          ? '00:04. Тысячи заражённых смели внешний периметр! Карантинный мост пылает под натиском бесконечной орды.'
+          : '00:04. Thousands of infected overran the perimeter! The quarantine bridge burns under an endless horde.',
         img2: './assets/comics/panel_convoy.jpg',
         cap2: lang === 'ru'
-          ? 'Алекс перехватывает Экзо-Мех, Миниган «Вулкан» и Катану — удержи мост и дай конвою уйти!'
-          : 'Alex commandeers an Exo-Mech, Vulcan Minigun & Katana — hold the bridge!',
-        btnText: lang === 'ru' ? 'ВКЛЮЧИТЬ ПОЛНЫЙ АРСЕНАЛ! →' : 'UNLEASH FULL ARSENAL! →'
+          ? 'Алекс десантируется в штурмовом Экзо-Мехе с Миниганом «Вулкан» и Огнемётом, чтобы задержать прорыв ценой всего!'
+          : 'Alex drops in a Heavy Combat Exo-Mech with Vulcan Minigun & Flamethrower to hold the bridge!',
+        btnText: lang === 'ru' ? 'ПРИНЯТЬ УДАР ОРДЫ! →' : 'HOLD THE BRIDGE! →'
       }, () => {
         this.launchMission({ mode: 'prologue' });
       });
@@ -61,19 +61,25 @@
     handlePrologueComplete() {
       const lang = global.I18n.getLang();
       this.mapChapterId = null;
+      const hadAutoDaily = this._autoDailyShown;
+      this._autoDailyShown = true;
       this.showScreen('journal');
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ДЕНЬ 1' : 'Z-DAY • DAY 1',
-        title: lang === 'ru' ? 'НОВЫЙ ОТСЧЁТ' : 'A NEW COUNTDOWN',
+        title: lang === 'ru' ? 'ПОРАЖЕНИЕ НА МОСТУ' : 'FALL INTO THE ABYSS',
         img1: './assets/comics/panel_prologue_2.jpg',
         cap1: lang === 'ru'
-          ? 'Титан Разлома обрушил пролёт моста! Экзо-Мех разбит вдребезги, тяжёлый боекомплект поглотила река...'
-          : 'The Breach Colossus shattered the bridge span! The Exo-Mech is wrecked...',
+          ? 'Чудовищный «Объект Z-0: Бегемот» оказался неуязвим для обычных пуль — одним сокрушительным ударом он разорвал Экзо-Мех и обрушил мост!'
+          : 'The colossal Project Z-0 Behemoth shrugged off gunfire, ripping the Exo-Mech apart and collapsing the bridge!',
         img2: './assets/comics/panel_boss_vault.jpg',
         cap2: lang === 'ru'
-          ? 'Но ты выжил с верным пистолетом в кобуре (+$250 и +2 💎). Пробейся через 3 района города и сокруши улей!'
-          : 'You survived with your trusty sidearm. Fight across 3 city districts and crush the hive!',
-        btnText: lang === 'ru' ? 'НА КАРТУ ГОРОДА →' : 'TO CITY MAP →'
+          ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +5 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
+          : 'Washed ashore in Old Town with only your sidearm (+1,500$ & +5 Gems). Build an arsenal across 30 Days and slay Behemoth Z-0!',
+        btnText: lang === 'ru' ? 'НАЧАТЬ ПУТЬ МЕСТИ →' : 'BEGIN DAY 1 →'
+      }, () => {
+        if (!hadAutoDaily && global.SaveManager.canClaimDaily()) {
+          this.openDailyRewardModal();
+        }
       });
     },
 

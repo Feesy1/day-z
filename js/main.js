@@ -497,7 +497,9 @@
     // 5. Show Menu & notify Yandex LoadingAPI.ready() after 1 rendered frame at 100%
     requestAnimationFrame(() => {
       setTimeout(() => {
-        global.GameUI.showScreen('menu');
+        if (global.GameUI.currentScreen === 'loading') {
+          global.GameUI.showScreen('menu');
+        }
         global.YandexSDK.signalLoadingReady();
       }, 90);
     });

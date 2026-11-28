@@ -335,6 +335,28 @@
         else if (z.isMiniBoss) dmg = Math.min(dmg, Math.max(55, Math.round(z.maxHp * 0.22)));
       }
 
+      // Story Prologue Antagonist ("ОБЪЕКТ Z-0: БЕГЕМОТ") is an unstoppable bio-juggernaut you CANNOT kill in Prologue!
+      if (z.prologueUnkillable) {
+        dmg = Math.max(1, Math.round(dmg * 0.06));
+        const minAllowedHp = Math.round(z.maxHp * 0.86);
+        z.hp = Math.max(minAllowedHp, z.hp - dmg);
+        z.hitFlash = 0.03;
+        z._armorWarnCd = (z._armorWarnCd || 0) - 1;
+        if (z._armorWarnCd <= 0) {
+          z._armorWarnCd = 14;
+          vfx.addText(
+            z.x,
+            z.y - z.height - 14,
+            global.I18n.getLang() === 'ru' ? 'БРОНЯ Z-0 НЕУЯЗВИМА!' : 'Z-0 ARMOR IMPENETRABLE!',
+            '#fb923c',
+            true
+          );
+        }
+        vfx.spawnBurst(z.x - dir * 48, z.y - z.height * 0.55, '#fbbf24', 5, true);
+        if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+        return;
+      }
+
       z.hp -= dmg;
       z.hitFlash = z.isBoss ? 0.036 : 0.045;
       z.flinchTimer = 0.17;

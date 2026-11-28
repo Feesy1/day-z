@@ -47,7 +47,23 @@
 
       // 1. Place Exploding Fuel Barrels across the spacious arena!
       const allowBarrels = !eng.dayConfig || eng.dayConfig.allowBarrels !== false;
-      if (allowBarrels) {
+      if (eng.mode === 'prologue') {
+        // Epic Quarantine Bridge Siege: dense fuel barrels, roaring wreckage fires & 2 allied perimeter Auto-Turrets!
+        const barXs = [620, 880, 1120, 1620, 1880, 2180, 2520, 2860, 3220];
+        for (let i = 0; i < barXs.length; i++) {
+          this.barrels.push({ uid: 'pbar_' + i, x: barXs[i], y: gy + 2, hp: 36, maxHp: 36, hitFlash: 0, exploded: false });
+        }
+        const fireXs = [520, 1020, 1740, 2320, 2980];
+        for (let i = 0; i < fireXs.length; i++) {
+          this.fires.push({ x: fireXs[i], y: gy + 2, life: 99, maxLife: 99 });
+        }
+        if (global.WeaponSystem && global.WeaponSystem.turrets) {
+          global.WeaponSystem.turrets.push(
+            { x: 1090, y: gy, facing: -1, life: 16.5, maxLife: 18, fireCd: 0.08, muzzleFlash: 0, recoil: 0, damage: 34 },
+            { x: 1610, y: gy, facing: 1,  life: 16.5, maxLife: 18, fireCd: 0.12, muzzleFlash: 0, recoil: 0, damage: 34 }
+          );
+        }
+      } else if (allowBarrels) {
         const count = Math.max(2, Math.min(7, Math.floor(eng.worldWidth / 950)));
         for (let i = 0; i < count; i++) {
           const bx = 420 + ((eng.worldWidth - 840) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 90;

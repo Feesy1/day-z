@@ -237,7 +237,20 @@
       // 11. Off-screen zombie warnings
       this._drawEdgeIndicators(ctx, w, eng);
 
-      // 12. Fury Overdrive glow + Zombie Diary 2 Blood-Splatter Screen Border on Damage / Low HP!
+      // 12. Fury Overdrive / Prologue Cataclysm Flash + Zombie Diary 2 Blood-Splatter Screen Border on Damage / Low HP!
+      if (eng.mode === 'prologue' && eng._prologueCataclysmDone) {
+        const prog = Math.max(0, Math.min(1, 1 - (eng._prologueClimaxTimer || 0) / 1.65));
+        const flashA = prog < 0.25 ? (prog / 0.25) * 0.55 : (prog > 0.72 ? ((prog - 0.72) / 0.28) * 0.88 : 0.22);
+        ctx.fillStyle = prog > 0.72 ? ('rgba(7, 9, 15, ' + flashA.toFixed(3) + ')') : ('rgba(239, 68, 68, ' + flashA.toFixed(3) + ')');
+        ctx.fillRect(0, 0, w, h);
+      } else if (eng.mode === 'prologue' && eng.bossSpawned) {
+        const klaxon = 0.08 + Math.max(0, Math.sin(eng.time * 5.5)) * 0.14;
+        const kg = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.70);
+        kg.addColorStop(0, 'rgba(0,0,0,0)');
+        kg.addColorStop(1, 'rgba(220, 38, 38, ' + klaxon.toFixed(3) + ')');
+        ctx.fillStyle = kg;
+        ctx.fillRect(0, 0, w, h);
+      }
       if (eng.furyTimer > 0) {
         const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.68);
         g.addColorStop(0, 'rgba(0,0,0,0)');

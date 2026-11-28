@@ -16,6 +16,7 @@
       this.spawnTimer = 0.45;
       this.day1Spawned = 0;
       this.initialBurstDone = false;
+      this._prologueSwarmInit = false;
       this.lastSpawnByType = {};
       this.miniBossSpawned = false;
       this.huntSpawnedCount = 0;
@@ -150,25 +151,65 @@
           }
         }
       } else if (eng.mode === 'prologue') {
-        // TASTE-OF-POWER PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): action-packed horde + Chainsaw Executioner at 12s + Breach Colossus at 25s!
+        // EPIC 3-ACT ZERO-HOUR BRIDGE SIEGE ("ПАДЕНИЕ БЛОКПОСТА"):
+        // Act 1 (0s-8.5s): Immediate massive swarm from BOTH sides (28 simultaneous rabid zombies + barrel explosions!)
+        // Act 2 (8.5s-17s): Twin Elite Mini-Boss Breach + Squadron Carpet-Bombing Airstrike!
+        // Act 3 (17s+): Colossal Unkillable Bio-Behemoth Z-0 storms the bridge and overwhelms the hero!
         const t = eng.elapsed;
-        if (!this.miniBossSpawned && t >= 12.0) {
-          this.miniBossSpawned = true;
-          this.spawnMiniBoss(0.95, eng, false, 1);
+        if (!this._prologueSwarmInit) {
+          this._prologueSwarmInit = true;
+          const openerTypes = ['runner', 'walker', 'hound_z', 'runner', 'walker', 'exploder', 'runner', 'hound_z'];
+          for (let i = 0; i < 16; i++) {
+            const side = (i % 2 === 0) ? 1 : -1;
+            const dist = 290 + Math.floor(i / 2) * 68 + Math.random() * 30;
+            const sx = Math.max(80, Math.min(eng.worldWidth - 80, eng.player.x + side * dist));
+            this.spawnZombieAt(sx, openerTypes[i % openerTypes.length], 0.72, eng);
+          }
+          eng.addShake(12, 0.38);
+          global.EventBus.emit('combat:explosion', { x: eng.player.x, y: eng.player.y });
         }
-        if (!eng.bossSpawned && t >= 25.0) {
+        if (!this.miniBossSpawned && t >= 8.5) {
+          this.miniBossSpawned = true;
+          this.spawnMiniBoss(0.90, eng, false, 1);
+          this.spawnMiniBoss(0.90, eng, false, 2);
+          if (global.PropsSystem && global.PropsSystem._launchFreeAirstrike) {
+            global.PropsSystem._launchFreeAirstrike(eng);
+          }
+        }
+        if (!eng.bossSpawned && t >= 17.0) {
           eng.bossSpawned = true;
-          this.spawnBoss('colossus', 1.15, eng);
-          global.EventBus.emit('mission:banner', { text: global.I18n.getLang() === 'ru' ? '⚠ ТИТАН РАЗЛОМА ПРОРВАЛ ПЕРИМЕТР!' : '⚠ BREACH COLOSSUS!' });
+          this.spawnBoss('colossus', 3.5, eng);
+          const boss = this.zombies[this.zombies.length - 1];
+          if (boss) {
+            boss.prologueUnkillable = true;
+            boss.x = Math.min(eng.worldWidth - 180, eng.player.x + 470);
+            boss.facing = -1;
+            boss.speed = 168;
+            boss.damage = 95;
+            boss.attackRange = 205;
+            boss.abilityCd = 1.1;
+          }
+          // Blast shockwave on Behemoth Z-0 arrival!
+          eng.prologueBossArrivedAt = t;
+          eng.addShake(16, 0.55);
+          global.VfxSystem.spawnRing(eng.player.x + 360, eng.groundY - 24, 340, '#ef4444');
+          global.EventBus.emit('combat:explosion', { x: eng.player.x + 360, y: eng.groundY });
+          global.EventBus.emit('mission:banner', {
+            text: global.I18n.getLang() === 'ru' ? '⚠ ОБЪЕКТ Z-0: БЕГЕМОТ ПРОРВАЛ БЛОКАДУ!' : '⚠ PROJECT Z-0: BEHEMOTH BREACHED!'
+          });
           global.EventBus.emit('enemy:boss_spawned', { bossId: 'colossus' });
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
         this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0 && this.zombies.length < 15) {
-          const pool = t < 10 ? ['walker', 'runner', 'hound_z', 'exploder'] : ['walker', 'runner', 'hound_z', 'hazmat', 'screamer', 'exploder', 'bucket'];
-          const tid = this._pickWeightedZombie(pool, t);
-          this.spawnZombie(tid, 0.85, eng, null);
-          this.spawnTimer = 0.52 + Math.random() * 0.25;
+        const maxHorde = eng.bossSpawned ? 22 : 30;
+        if (this.spawnTimer <= 0 && this.zombies.length < maxHorde) {
+          const pool = t < 8 ? ['walker', 'runner', 'hound_z', 'exploder'] : ['walker', 'runner', 'hound_z', 'hazmat', 'screamer', 'exploder', 'leaper'];
+          // Spawn in pairs so the bridge feels like a true apocalyptic flood!
+          for (let b = 0; b < 2 && this.zombies.length < maxHorde; b++) {
+            const tid = pool[Math.floor(Math.random() * pool.length)];
+            this.spawnZombie(tid, 0.72, eng, (b === 0 ? 1 : (Math.random() < 0.65 ? 1 : -1)));
+          }
+          this.spawnTimer = eng.bossSpawned ? 0.36 : 0.22;
         }
       } else if (eng.mode === 'training') {
         const t = eng.elapsed;
@@ -364,12 +405,38 @@
     _triggerHeavyCleaveStrike(z, eng, dmgMult) {
       const p = eng.player;
       const strikeX = z.x + z.facing * (z.width * 0.44);
-      // Zero fake red crescent slash VFX — the physical cleaver / shock-baton / claws strike directly!
-      global.VfxSystem.spawnRing(strikeX + z.facing * 24, z.y - 8, z.isBoss ? 105 : 74, '#fb923c');
-      global.VfxSystem.spawnDust(strikeX + z.facing * 24, z.y + 4, 0, 14);
-      eng.addShake(z.isBoss ? 9.5 : 5.5, 0.20);
+      const isColossus = (z.type === 'colossus' || z.type === 'overlord');
+      global.VfxSystem.spawnRing(strikeX + z.facing * 24, z.y - 8, isColossus ? 185 : (z.isBoss ? 105 : 74), isColossus ? '#ef4444' : '#fb923c');
+      global.VfxSystem.spawnDust(strikeX + z.facing * 24, z.y + 4, 0, isColossus ? 24 : 14);
+      eng.addShake(isColossus ? 14.5 : (z.isBoss ? 9.5 : 5.5), isColossus ? 0.28 : 0.20);
       global.EventBus.emit('enemy:attack', { type: 'tank' });
-      if (Math.abs(p.x - z.x) <= z.attackRange + 36) {
+
+      // In Prologue, Behemoth Z-0's colossal smash rips the Exo-Mech armor straight off the hero!
+      if (z.prologueUnkillable && Math.abs(p.x - z.x) <= z.attackRange + 85) {
+        if (p.inMech) {
+          p.inMech = false;
+          p.mechTimer = 0;
+          eng.prologueMechCores = 0;
+          p.maxHp = 150;
+          p.hp = Math.min(p.hp, 150);
+          p.invuln = 0.5;
+          global.VfxSystem.spawnRing(p.x, p.y - 90, 240, '#f97316');
+          global.VfxSystem.spawnBurst(p.x, p.y - 110, '#fde047', 28, true);
+          global.EventBus.emit('combat:explosion', { x: p.x, y: p.y - 80 });
+          global.EventBus.emit('mission:banner', {
+            text: global.I18n.getLang() === 'ru' ? '⚠ БЕГЕМОТ Z-0 РАЗОРВАЛ ЭКЗО-МЕХ!' : '⚠ BEHEMOTH Z-0 SHATTERED YOUR EXO-MECH!'
+          });
+          if (eng.onHudUpdate) eng.onHudUpdate(true);
+          return;
+        }
+        z._prologueSlams = (z._prologueSlams || 0) + 1;
+        if (z._prologueSlams >= 2 && eng.triggerPrologueCataclysm) {
+          eng.triggerPrologueCataclysm();
+          return;
+        }
+      }
+
+      if (Math.abs(p.x - z.x) <= z.attackRange + (isColossus ? 56 : 36)) {
         global.PlayerSystem.damagePlayer(Math.round(z.damage * (dmgMult || 1)), eng);
       }
     },
@@ -627,6 +694,14 @@
         const moveMult = z.attackAnim > 0 ? 0.42 : 1.0;
         z.x += dir * z.speed * moveMult * slowFactor * dt;
         z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.65 : 1.0);
+        if (z.type === 'colossus' || z.type === 'overlord') {
+          z._stompCd = (z._stompCd || 0) - dt;
+          if (z._stompCd <= 0) {
+            z._stompCd = 0.52;
+            eng.addShake(3.4, 0.09);
+            global.VfxSystem.spawnDust(z.x, z.y + 4, 0, 10);
+          }
+        }
       } else {
         z.animTime += dt * slowFactor * 0.55;
         if (absDx > 82) z.x += dir * z.speed * 0.28 * slowFactor * dt;

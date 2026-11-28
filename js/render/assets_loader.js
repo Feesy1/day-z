@@ -116,7 +116,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v22';
+          img.src = ASSET_MANIFEST[key] + '?v=v23';
         });
       });
 
