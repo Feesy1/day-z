@@ -64,6 +64,16 @@
         locBadge.textContent = '📍 ' + locName;
         locBadge.classList.remove('hidden');
       }
+      const expandBtn = document.getElementById('btn-expand-brief-comic');
+      if (expandBtn) {
+        expandBtn.textContent = lang === 'ru' ? '⛶ КОМИКС НА ВЕСЬ ЭКРАН' : '⛶ FULLSCREEN COMIC';
+        expandBtn.classList.remove('hidden');
+      }
+      const footComicBtn = document.getElementById('btn-brief-comic');
+      if (footComicBtn) {
+        footComicBtn.textContent = lang === 'ru' ? '📖 КОМИКС' : '📖 COMIC';
+        footComicBtn.classList.remove('hidden');
+      }
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
       document.getElementById('brief-stage-title').textContent = storyHeading;
       document.getElementById('brief-story-text').textContent = m.story[lang] || m.story.ru;
@@ -123,6 +133,10 @@
       if (trialBanner) trialBanner.classList.add('hidden');
       const threatCard = document.getElementById('brief-threat-card');
       if (threatCard) threatCard.classList.add('hidden');
+      const expandBtn = document.getElementById('btn-expand-brief-comic');
+      if (expandBtn) expandBtn.classList.add('hidden');
+      const footComicBtn = document.getElementById('btn-brief-comic');
+      if (footComicBtn) footComicBtn.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING GROUND';
       document.getElementById('brief-time-lbl').textContent = '';
       document.getElementById('brief-stage-img').src = './assets/bg_zd_street.jpg';
@@ -152,6 +166,10 @@
       }
       const threatCard = document.getElementById('brief-threat-card');
       if (threatCard) threatCard.classList.add('hidden');
+      const expandBtn = document.getElementById('btn-expand-brief-comic');
+      if (expandBtn) expandBtn.classList.add('hidden');
+      const footComicBtn = document.getElementById('btn-brief-comic');
+      if (footComicBtn) footComicBtn.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'БЕСКОНЕЧНЫЙ РЕЖИМ' : 'ENDLESS SURVIVAL';
       document.getElementById('brief-time-lbl').textContent = lang === 'ru' ? '∞ ВОЛНЫ' : '∞ WAVES';
       document.getElementById('brief-stage-img').src = previewBiome.preview || './assets/bg_zd_street.jpg';
@@ -335,6 +353,19 @@
           pin.addEventListener('click', (e) => {
             e.stopPropagation();
             this._playUi('tap');
+            const st = global.SaveManager.state;
+            if (!st.seenComics) st.seenComics = {};
+            if (!st.seenComics['pre_' + m.missionId] && this.openMissionFullComic) {
+              st.seenComics['pre_' + m.missionId] = true;
+              global.SaveManager.save();
+              this.activeBriefMission = m;
+              this.openMissionFullComic(m, () => {
+                this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+              }, () => {
+                this.openMissionBriefing(m);
+              });
+              return;
+            }
             this.openMissionBriefing(m);
           });
           sectorsLayer.appendChild(pin);

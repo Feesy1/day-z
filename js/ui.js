@@ -181,14 +181,50 @@
       }, 'tap');
       this._fastTap('btn-hud-pause', () => this.openPause(), 'tap');
 
-      // Main Menu + Taste-of-Power Prologue + Comic Strip Cutscenes!
+      // Main Menu + Taste-of-Power Prologue + Full-Screen Comic Strip Cutscenes!
       click('btn-comic-continue', () => {
+        if (this.advanceComicPage) this.advanceComicPage();
+      }, 'accept');
+
+      click('btn-comic-skip', () => {
+        if (this.finishComicCutscene) this.finishComicCutscene();
+      }, 'tap');
+
+      click('btn-comic-p1', () => {
+        if (this.setComicPage) this.setComicPage(0);
+      }, 'tap');
+      click('btn-comic-p2', () => {
+        if (this.setComicPage) this.setComicPage(1);
+      }, 'tap');
+
+      const comicFrame = document.getElementById('comic-frame-1');
+      if (comicFrame) {
+        comicFrame.addEventListener('click', () => {
+          const pages = this._comicPages || [];
+          if (pages.length > 1 && this._comicPageIdx < pages.length - 1) {
+            this._playUi('tap');
+            this.setComicPage(this._comicPageIdx + 1);
+          }
+        });
+      }
+
+      const closeComicToCancel = () => {
         const modal = document.getElementById('modal-comic');
         if (modal) modal.classList.add('hidden');
-        const cb = this._comicContinueCb;
         this._comicContinueCb = null;
-        if (cb) cb();
-      }, 'accept');
+        const cancelCb = this._comicCancelCb;
+        this._comicCancelCb = null;
+        if (cancelCb) cancelCb();
+      };
+      click('btn-comic-close', closeComicToCancel, 'close');
+      click('btn-comic-back-brief', () => {
+        const pages = this._comicPages || [];
+        if (pages.length > 1 && this._comicPageIdx > 0) {
+          this.setComicPage(this._comicPageIdx - 1);
+          return;
+        }
+        closeComicToCancel();
+      }, 'close');
 
       click('btn-play-prologue', () => {
         this.startPrologueSequence();
@@ -242,6 +278,30 @@
       const brModal = document.getElementById('modal-briefing');
       if (brModal) brModal.addEventListener('click', (e) => { if (e.target === brModal) { this._playUi('close'); brModal.classList.add('hidden'); } });
 
+      const openBriefingComicFullscreen = () => {
+        const m = this.activeBriefMission;
+        if (!m || !m.day || !this.openMissionFullComic) return;
+        document.getElementById('modal-briefing').classList.add('hidden');
+        this.openMissionFullComic(m, () => {
+          const s = global.SaveManager.state;
+          if (!s.seenComics) s.seenComics = {};
+          s.seenComics['pre_' + m.missionId] = true;
+          global.SaveManager.save();
+          this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+        }, () => {
+          document.getElementById('modal-briefing').classList.remove('hidden');
+        });
+      };
+      const prevBox = document.getElementById('brief-preview-box');
+      if (prevBox) {
+        prevBox.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._playUi('tap');
+          openBriefingComicFullscreen();
+        });
+      }
+      click('btn-brief-comic', openBriefingComicFullscreen, 'tap');
+
       click('btn-accept-mission', () => {
         document.getElementById('modal-briefing').classList.add('hidden');
         const m = this.activeBriefMission;
@@ -251,6 +311,18 @@
         } else if (m.mode === 'endless') {
           this.launchMission({ mode: 'endless' });
         } else {
+          const s = global.SaveManager.state;
+          if (!s.seenComics) s.seenComics = {};
+          if (!s.seenComics['pre_' + m.missionId] && this.openMissionFullComic) {
+            s.seenComics['pre_' + m.missionId] = true;
+            global.SaveManager.save();
+            this.openMissionFullComic(m, () => {
+              this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+            }, () => {
+              document.getElementById('modal-briefing').classList.remove('hidden');
+            });
+            return;
+          }
           this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
         }
       }, 'accept');

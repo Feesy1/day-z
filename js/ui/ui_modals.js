@@ -28,33 +28,162 @@
       const lang = global.I18n.getLang();
       const tagEl = document.getElementById('comic-strip-tag');
       const titleEl = document.getElementById('comic-strip-title');
-      const img1 = document.getElementById('comic-panel-img-1');
-      const img2 = document.getElementById('comic-panel-img-2');
-      const cap1 = document.getElementById('comic-panel-cap-1');
-      const cap2 = document.getElementById('comic-panel-cap-2');
-      const btn = document.getElementById('btn-comic-continue');
+      const closeBtn = document.getElementById('btn-comic-close');
+      const threatOv = document.getElementById('comic-threat-overlay');
 
       if (tagEl) tagEl.textContent = cfg.tag || (lang === 'ru' ? 'ДЕНЬ Z • ХРОНИКА' : 'Z-DAY • CHRONICLE');
       if (titleEl) titleEl.textContent = cfg.title || 'ЧАС Z';
-      if (img1 && cfg.img1) {
+
+      const pages = [{ img: cfg.img1 || './assets/comics/panel_prologue_1.jpg', cap: cfg.cap1 || '' }];
+      if (cfg.img2 && !cfg.singlePanel) {
+        pages.push({ img: cfg.img2, cap: cfg.cap2 || '' });
+      }
+      this._comicPages = pages;
+      this._comicPageIdx = 0;
+      this._comicCfg = cfg;
+      this._comicContinueCb = onContinue || null;
+      this._comicCancelCb = cfg.onCancel || null;
+
+      if (threatOv) {
+        if (cfg.threat) {
+          threatOv.classList.toggle('is-debut', !!cfg.threat.isDebut);
+          threatOv.classList.remove('hidden');
+          const tImg = document.getElementById('comic-threat-fs-img');
+          const tBdg = document.getElementById('comic-threat-fs-badge');
+          const tNm = document.getElementById('comic-threat-fs-name');
+          const tDs = document.getElementById('comic-threat-fs-desc');
+          if (tImg) tImg.src = cfg.threat.img + '?v=v33';
+          if (tBdg) tBdg.textContent = cfg.threat.badge || '';
+          if (tNm) tNm.textContent = cfg.threat.name || '';
+          if (tDs) tDs.textContent = cfg.threat.desc || '';
+        } else {
+          threatOv.classList.add('hidden');
+        }
+      }
+
+      if (closeBtn) closeBtn.classList.toggle('hidden', !cfg.onCancel);
+      this._stopComicVfxLoop();
+      this.setComicPage(0);
+      modal.classList.remove('hidden');
+    },
+
+    setComicPage(idx) {
+      const pages = this._comicPages || [];
+      if (!pages.length) return;
+      const clamped = Math.max(0, Math.min(pages.length - 1, idx | 0));
+      this._comicPageIdx = clamped;
+      const p = pages[clamped];
+      const cfg = this._comicCfg || {};
+      const lang = global.I18n.getLang();
+
+      const img1 = document.getElementById('comic-panel-img-1');
+      const cap1 = document.getElementById('comic-panel-cap-1');
+      const pillsWrap = document.getElementById('comic-page-pills');
+      const p1Btn = document.getElementById('btn-comic-p1');
+      const p2Btn = document.getElementById('btn-comic-p2');
+      const skipBtn = document.getElementById('btn-comic-skip');
+      const backBtn = document.getElementById('btn-comic-back-brief');
+      const nextBtn = document.getElementById('btn-comic-continue');
+
+      if (img1 && p.img) {
         img1.classList.remove('kb-active');
-        img1.src = cfg.img1 + '?v=v32';
+        img1.src = p.img + (p.img.indexOf('?') >= 0 ? '' : '?v=v33');
         void img1.offsetWidth;
         img1.classList.add('kb-active');
       }
-      if (img2 && cfg.img2) {
-        img2.classList.remove('kb-active');
-        img2.src = cfg.img2 + '?v=v32';
-        void img2.offsetWidth;
-        img2.classList.add('kb-active');
-      }
-      if (cap1) cap1.textContent = cfg.cap1 || '';
-      if (cap2) cap2.textContent = cfg.cap2 || '';
-      if (btn) btn.textContent = cfg.btnText || (lang === 'ru' ? 'В БОЙ! →' : 'CONTINUE →');
+      if (cap1) cap1.textContent = p.cap || '';
 
-      this._comicContinueCb = onContinue || null;
-      this._stopComicVfxLoop();
-      modal.classList.remove('hidden');
+      const multi = pages.length > 1;
+      if (pillsWrap) pillsWrap.classList.toggle('hidden', !multi);
+      if (p1Btn) {
+        p1Btn.textContent = lang === 'ru' ? 'КАДР 1/2' : 'PANEL 1/2';
+        p1Btn.classList.toggle('active', clamped === 0);
+      }
+      if (p2Btn) {
+        p2Btn.textContent = lang === 'ru' ? 'КАДР 2/2' : 'PANEL 2/2';
+        p2Btn.classList.toggle('active', clamped === 1);
+      }
+      if (skipBtn) {
+        skipBtn.textContent = lang === 'ru' ? 'ПРОПУСТИТЬ ⏭' : 'SKIP ⏭';
+        skipBtn.classList.toggle('hidden', !(multi && clamped < pages.length - 1));
+      }
+
+      if (backBtn) {
+        if (multi && clamped > 0) {
+          backBtn.textContent = lang === 'ru' ? '← КАДР 1' : '← PANEL 1';
+          backBtn.classList.remove('hidden');
+        } else if (cfg.onCancel) {
+          backBtn.textContent = cfg.cancelText || (lang === 'ru' ? '← К БРИФИНГУ' : '← BRIEFING');
+          backBtn.classList.remove('hidden');
+        } else {
+          backBtn.classList.add('hidden');
+        }
+      }
+
+      if (nextBtn) {
+        if (multi && clamped < pages.length - 1) {
+          nextBtn.textContent = lang === 'ru'
+            ? ('ДАЛЕЕ (' + (clamped + 1) + '/' + pages.length + ') →')
+            : ('NEXT (' + (clamped + 1) + '/' + pages.length + ') →');
+        } else {
+          nextBtn.textContent = cfg.btnText || (lang === 'ru' ? 'ПРОДОЛЖИТЬ →' : 'CONTINUE →');
+        }
+      }
+    },
+
+    finishComicCutscene() {
+      const modal = document.getElementById('modal-comic');
+      if (modal) modal.classList.add('hidden');
+      this._comicCancelCb = null;
+      const cb = this._comicContinueCb;
+      this._comicContinueCb = null;
+      if (cb) cb();
+    },
+
+    advanceComicPage() {
+      const pages = this._comicPages || [];
+      if (this._comicPageIdx < pages.length - 1) {
+        this.setComicPage(this._comicPageIdx + 1);
+        return;
+      }
+      this.finishComicCutscene();
+    },
+
+    openMissionFullComic(m, onFight, onBackToBriefing) {
+      if (!m || !m.day) {
+        if (onFight) onFight();
+        return;
+      }
+      const lang = global.I18n.getLang();
+      const biome = global.GameData.BIOMES[m.biome] || global.GameData.BIOMES.suburbs;
+      const stgTitles = global.GameData.STAGE_TITLES[m.biome] || { ru: 'КРОВАВАЯ УЛИЦА', en: 'THE BLOOD STREET' };
+      const locName = stgTitles[lang] || stgTitles.ru;
+      const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
+      const rawStory = (m.story && (m.story[lang] || m.story.ru)) || '';
+
+      const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
+      const tInfo = m.threatId ? dossiers[m.threatId] : null;
+      const threatCfg = tInfo ? {
+        isDebut: !!m.isDebut,
+        img: tInfo.img,
+        badge: m.isDebut
+          ? (lang === 'ru' ? '☣ НОВАЯ УГРОЗА В СЕКТОРЕ!' : '☣ NEW MUTANT THREAT!')
+          : (lang === 'ru' ? '⚠ ГЛАВНАЯ УГРОЗА МИССИИ' : '⚠ KEY MISSION THREAT'),
+        name: tInfo.name[lang] || tInfo.name.ru,
+        desc: tInfo.role[lang] || tInfo.role.ru
+      } : null;
+
+      this.openComicCutscene({
+        singlePanel: true,
+        tag: (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? (' • ЭТАП ' + m.stepTag) : '') + ' • 📍 ' + locName,
+        title: storyHeading,
+        img1: m.comicImg || biome.preview || './assets/bg_zd_street.jpg',
+        cap1: rawStory,
+        threat: threatCfg,
+        btnText: lang === 'ru' ? 'В БОЙ! →' : 'START BATTLE! →',
+        cancelText: lang === 'ru' ? '⚙ ЭКИПИРОВКА И БРИФИНГ' : '⚙ BRIEFING & GEAR',
+        onCancel: onBackToBriefing || null
+      }, onFight);
     },
 
     startPrologueSequence() {

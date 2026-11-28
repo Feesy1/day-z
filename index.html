@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v32" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v32" />
+  <link rel="stylesheet" href="./css/style.css?v=v33" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v33" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -186,9 +186,10 @@
           </div>
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-body">
-            <div class="zd-brief-preview">
+            <div id="brief-preview-box" class="zd-brief-preview" title="Нажми, чтобы раскрыть комикс на весь экран">
               <img id="brief-stage-img" src="./assets/bg_zd_street.jpg" alt="Stage Preview" />
               <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
+              <button id="btn-expand-brief-comic" type="button" class="zd-brief-expand-btn">⛶ НА ВЕСЬ ЭКРАН</button>
             </div>
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
             <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
@@ -214,7 +215,8 @@
             </div>
           </div>
           <div class="zd-hazard-strip"></div>
-          <div class="zd-brief-foot">
+          <div class="zd-brief-foot zd-brief-foot-row">
+            <button id="btn-brief-comic" type="button" class="btn zd-btn zd-btn-amber zd-brief-comic-btn">📖 КОМИКС</button>
             <button id="btn-accept-mission" class="zd-accept-btn">В БОЙ!</button>
           </div>
         </div>
@@ -792,27 +794,46 @@
       </div>
     </div>
 
-    <!-- Live 2-Panel Comic Cutscene Modal -->
+    <!-- Full-Screen 100vw x 100dvh Graphic Novel Comic Cutscene & Mission Story Screen -->
     <div id="modal-comic" class="modal-backdrop comic-cutscene-backdrop hidden">
-      <div class="comic-strip-card">
+      <div id="comic-strip-card" class="comic-strip-card">
+        <div id="comic-frame-1" class="comic-panel-frame panel-anim-1">
+          <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
+          <div class="comic-fs-vignette"></div>
+        </div>
+
         <div class="comic-strip-header">
-          <span id="comic-strip-tag" class="comic-strip-tag">ДЕНЬ Z • ХРОНИКА</span>
-          <h2 id="comic-strip-title" class="comic-strip-title">НУЛЕВОЙ ЧАС</h2>
-        </div>
-        <div class="comic-panels-grid">
-          <div class="comic-panel-frame panel-anim-1">
-            <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
-            <canvas id="comic-fx-1" class="comic-fx-canvas" width="480" height="270"></canvas>
-            <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
+          <div class="comic-head-left">
+            <span id="comic-strip-tag" class="comic-strip-tag">ДЕНЬ Z • ХРОНИКА</span>
+            <h2 id="comic-strip-title" class="comic-strip-title">НУЛЕВОЙ ЧАС</h2>
           </div>
-          <div class="comic-panel-frame panel-anim-2">
-            <img id="comic-panel-img-2" src="./assets/comics/panel_prologue_2.jpg" alt="" draggable="false" />
-            <canvas id="comic-fx-2" class="comic-fx-canvas" width="480" height="270"></canvas>
-            <div id="comic-panel-cap-2" class="comic-caption-box">Включай полный арсенал!</div>
+          <div class="comic-head-right">
+            <div id="comic-page-pills" class="comic-page-pills hidden">
+              <button id="btn-comic-p1" type="button" class="comic-page-pill active">КАДР 1/2</button>
+              <button id="btn-comic-p2" type="button" class="comic-page-pill">КАДР 2/2</button>
+            </div>
+            <button id="btn-comic-skip" type="button" class="btn zd-btn zd-btn-steel btn-sm comic-skip-btn hidden">ПРОПУСТИТЬ ⏭</button>
+            <button id="btn-comic-close" type="button" class="zd-brief-close comic-fs-close hidden" aria-label="Close">×</button>
           </div>
         </div>
+
+        <div id="comic-threat-overlay" class="comic-threat-fs-overlay hidden">
+          <div class="comic-threat-fs-portrait">
+            <img id="comic-threat-fs-img" src="./assets/threats/threat_crawler.png" alt="" draggable="false" />
+          </div>
+          <div class="comic-threat-fs-body">
+            <span id="comic-threat-fs-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
+            <h3 id="comic-threat-fs-name" class="comic-threat-fs-name">ПОЛЗУН</h3>
+            <p id="comic-threat-fs-desc" class="comic-threat-fs-desc">...</p>
+          </div>
+        </div>
+
         <div class="comic-strip-footer">
-          <button id="btn-comic-continue" type="button" class="btn zd-btn zd-btn-red btn-lg comic-next-btn">ПРОДОЛЖИТЬ →</button>
+          <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
+          <div class="comic-footer-actions">
+            <button id="btn-comic-back-brief" type="button" class="btn zd-btn zd-btn-steel btn-lg hidden">← К БРИФИНГУ</button>
+            <button id="btn-comic-continue" type="button" class="btn zd-btn zd-btn-red btn-lg comic-next-btn">ПРОДОЛЖИТЬ →</button>
+          </div>
         </div>
       </div>
     </div>
@@ -826,34 +847,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v32"></script>
-  <script src="./js/core/events.js?v=v32"></script>
-  <script src="./js/yandex.js?v=v32"></script>
-  <script src="./js/data.js?v=v32"></script>
-  <script src="./js/save.js?v=v32"></script>
-  <script src="./js/audio.js?v=v32"></script>
-  <script src="./js/systems/vfx.js?v=v32"></script>
-  <script src="./js/systems/props.js?v=v32"></script>
-  <script src="./js/systems/combat.js?v=v32"></script>
-  <script src="./js/systems/weapons.js?v=v32"></script>
-  <script src="./js/systems/enemies.js?v=v32"></script>
-  <script src="./js/systems/player.js?v=v32"></script>
-  <script src="./js/vendor/three.min.js?v=v32"></script>
-  <script src="./js/render/spine_webgl.js?v=v32"></script>
-  <script src="./js/render/zd_puppet.js?v=v32"></script>
-  <script src="./js/render/weapons_art.js?v=v32"></script>
-  <script src="./js/render/world_map.js?v=v32"></script>
-  <script src="./js/render/assets_loader.js?v=v32"></script>
-  <script src="./js/render/stage_bg.js?v=v32"></script>
-  <script src="./js/render/entities_pass.js?v=v32"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v32"></script>
-  <script src="./js/renderer.js?v=v32"></script>
-  <script src="./js/engine.js?v=v32"></script>
-  <script src="./js/ui.js?v=v32"></script>
-  <script src="./js/ui/ui_hud.js?v=v32"></script>
-  <script src="./js/ui/ui_map.js?v=v32"></script>
-  <script src="./js/ui/ui_armory.js?v=v32"></script>
-  <script src="./js/ui/ui_modals.js?v=v32"></script>
-  <script src="./js/main.js?v=v32"></script>
+  <script src="./js/i18n.js?v=v33"></script>
+  <script src="./js/core/events.js?v=v33"></script>
+  <script src="./js/yandex.js?v=v33"></script>
+  <script src="./js/data.js?v=v33"></script>
+  <script src="./js/save.js?v=v33"></script>
+  <script src="./js/audio.js?v=v33"></script>
+  <script src="./js/systems/vfx.js?v=v33"></script>
+  <script src="./js/systems/props.js?v=v33"></script>
+  <script src="./js/systems/combat.js?v=v33"></script>
+  <script src="./js/systems/weapons.js?v=v33"></script>
+  <script src="./js/systems/enemies.js?v=v33"></script>
+  <script src="./js/systems/player.js?v=v33"></script>
+  <script src="./js/vendor/three.min.js?v=v33"></script>
+  <script src="./js/render/spine_webgl.js?v=v33"></script>
+  <script src="./js/render/zd_puppet.js?v=v33"></script>
+  <script src="./js/render/weapons_art.js?v=v33"></script>
+  <script src="./js/render/world_map.js?v=v33"></script>
+  <script src="./js/render/assets_loader.js?v=v33"></script>
+  <script src="./js/render/stage_bg.js?v=v33"></script>
+  <script src="./js/render/entities_pass.js?v=v33"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v33"></script>
+  <script src="./js/renderer.js?v=v33"></script>
+  <script src="./js/engine.js?v=v33"></script>
+  <script src="./js/ui.js?v=v33"></script>
+  <script src="./js/ui/ui_hud.js?v=v33"></script>
+  <script src="./js/ui/ui_map.js?v=v33"></script>
+  <script src="./js/ui/ui_armory.js?v=v33"></script>
+  <script src="./js/ui/ui_modals.js?v=v33"></script>
+  <script src="./js/main.js?v=v33"></script>
 </body>
 </html>
