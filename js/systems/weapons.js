@@ -238,6 +238,7 @@
         this._consumeOneAmmo(p, wid, ws);
       }
 
+      const isOvercharged = false;
       const shotDmg = ws.damage;
       const shotKb = ws.knockback;
       const shotPierce = ws.pierce || 1;
