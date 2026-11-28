@@ -45,8 +45,8 @@
 
       const p1 = cfg.img1 || './assets/comics/panel_prologue_1.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v34');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v34');
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v35');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v35');
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -59,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v34';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v35';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';
@@ -177,7 +177,7 @@
         cap1: lang === 'ru'
           ? 'Чудовищный «Объект Z-0: Бегемот» оказался неуязвим для обычных пуль — одним сокрушительным ударом он разорвал Экзо-Мех и обрушил мост!'
           : 'The colossal Project Z-0 Behemoth shrugged off gunfire, ripping the Exo-Mech apart and collapsing the bridge!',
-        img2: './assets/comics/panel_boss_vault.jpg',
+        img2: './assets/comics/panel_riverbank_dawn.jpg',
         cap2: lang === 'ru'
           ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +5 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
           : 'Washed ashore in Old Town with only your sidearm (+1,500$ & +5 Gems). Build an arsenal across 30 Days and slay Behemoth Z-0!',

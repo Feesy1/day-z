@@ -72,13 +72,13 @@
       blood: '#dc2626'
     },
 
-    // --- MODULAR HEAVY EXO-MECH & CYBER-HOUND COMPANION (Near leg in front of hip socket, far leg behind torso!) ---
+    // --- MODULAR HEAVY EXO-MECH & CYBER-HOUND COMPANION (Wide Dreadnought A-Stance & Dual-Piston Cannons!) ---
     mech: {
       role: 'mech', nativeDir: 1, partsList: ['torso', 'arm_fore', 'thigh', 'shin'],
-      torso:    { h: 65, piv: [0.48, 0.88], shF: [-5.5, 25.5], shB: [9.5, 26.0], hipF: [-2.4, 8.2], hipB: [5.2, 7.6] },
+      torso:    { h: 65, piv: [0.48, 0.88], shF: [-5.5, 25.5], shB: [9.5, 26.0], hipF: [-6.8, 8.8], hipB: [7.8, 8.2] },
       arm_fore: { w: 58.0, h: 23.6, piv: [0.15, 0.44] },
-      thigh:    { w: 15.2, h: 23.0, piv: [0.48, 0.19], boneLen: 14.0 },
-      shin:     { w: 24.0, h: 26.2, piv: [0.46, 0.19], soleDrop: 20.2 }
+      thigh:    { w: 16.4, h: 23.6, piv: [0.48, 0.19], boneLen: 14.2 },
+      shin:     { w: 25.2, h: 26.8, piv: [0.46, 0.19], soleDrop: 20.6 }
     },
     dog: {
       role: 'dog', nativeDir: 1, partsList: ['torso', 'leg_front', 'leg_hind'],
@@ -198,15 +198,16 @@
       blood: '#b91c1c', track: 'warden_shield'
     },
     overlord: {
-      role: 'zombie', isBossRig: true, nativeDir: -1,
-      partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 34, piv: [0.74, 0.78] },
-      torso:     { h: 46, piv: [0.50, 0.86], neck: [-6.2, 33.8], shF: [12.0, 26.8], shB: [-8.6, 26.8], hipF: [-4.4, 4.8], hipB: [4.8, 4.8] },
-      thigh:     { w: 13.8, h: 24.5, piv: [0.52, 0.18], boneLen: 15.2 },
-      shin:      { w: 19.2, h: 27.5, piv: [0.56, 0.18], soleDrop: 21.2 },
-      arm_upper: { w: 26.5, h: 13.5, piv: [0.80, 0.34], boneLen: 18.8 },
-      arm_fore:  { w: 38.0, h: 18.8, piv: [0.88, 0.38], gripLen: 28.0 },
-      blood: '#ef4444', track: 'boss_cleave'
+      role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'arm_fore', 'thigh', 'shin'],
+      head:          { h: 29.5, piv: [0.74, 0.80] },
+      torso:         { h: 46.5, piv: [0.50, 0.86], neck: [-5.6, 31.8], shF: [11.2, 26.8], shB: [-8.8, 26.4], hipF: [-6.8, 6.2], hipB: [6.8, 6.2] },
+      thigh:         { w: 22.8, h: 29.5, piv: [0.52, 0.16], boneLen: 19.2 },
+      shin:          { w: 26.8, h: 31.5, piv: [0.58, 0.17], soleDrop: 24.8 },
+      arm_weapon_1p: { w: 49.5, h: 25.5, piv: [0.84, 0.30] },
+      arm_back_1p:   { w: 46.0, h: 26.0, piv: [0.83, 0.28] },
+      arm_fore:      { w: 38.0, h: 18.8, piv: [0.88, 0.38] },
+      blood: '#ef4444', track: 'hulk_titan'
     },
     matriarch: {
       role: 'zombie', isBossRig: true, nativeDir: -1,
@@ -427,6 +428,14 @@
       { t: 0.500, bob:  0.8, torso: 0.16, head: -0.06, thF: -0.38, shF: -0.32, thB:  0.46, shB: -0.22, aF: -0.18, fF:  0.06, aB:  0.14, fB:  0.18 },
       { t: 0.750, bob: -1.6, torso: 0.21, head: -0.02, thF:  0.12, shF: -0.56, thB:  0.10, shB: -0.28, aF:  0.04, fF:  0.12, aB: -0.18, fB:  0.22 },
       { t: 1.000, bob:  0.2, torso: 0.18, head: -0.08, thF:  0.46, shF: -0.22, thB: -0.38, shB: -0.32, aF:  0.12, fF:  0.08, aB: -0.34, fB:  0.24 }
+    ],
+    // Colossal Hulk-Proportioned Behemoth Z-0 Stride (Wide heavy stomps + deep gorilla arm swing!)
+    hulk_titan_walk: [
+      { t: 0.000, bob:  0.4, torso: 0.15, head: -0.06, thF:  0.44, shF: -0.24, thB: -0.36, shB: -0.28, aF: -0.30, fF:  0.0, aB:  0.04, fB:  0.0 },
+      { t: 0.250, bob: -2.4, torso: 0.20, head:  0.03, thF:  0.08, shF: -0.24, thB:  0.10, shB: -0.52, aF: -0.12, fF:  0.0, aB: -0.10, fB:  0.0 },
+      { t: 0.500, bob:  0.8, torso: 0.14, head: -0.05, thF: -0.36, shF: -0.28, thB:  0.44, shB: -0.24, aF:  0.04, fF:  0.0, aB: -0.30, fB:  0.0 },
+      { t: 0.750, bob: -2.4, torso: 0.19, head:  0.03, thF:  0.10, shF: -0.52, thB:  0.08, shB: -0.24, aF: -0.10, fF:  0.0, aB: -0.12, fB:  0.0 },
+      { t: 1.000, bob:  0.4, torso: 0.15, head: -0.06, thF:  0.44, shF: -0.24, thB: -0.36, shB: -0.28, aF: -0.30, fF:  0.0, aB:  0.04, fB:  0.0 }
     ]
   };
 
@@ -707,7 +716,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v32';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v35';
           }));
         });
         if (cid === 'vika') {
@@ -1482,12 +1491,20 @@
       const trackFrames = TRACKS[trackKey + '_walk'] || TRACKS.walker_walk;
       const zMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
       const zAb = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
-      const br = Math.sin(time * 3.0);
+      const isHulk = (rig.track === 'hulk_titan');
+      const br = Math.sin(time * (isHulk ? 2.4 : 3.0));
       const zIdleP = {
-        bob: br * 0.7, torso: rig.track === 'runner' ? 0.20 : 0.11, head: br * 0.04,
-        thF: 0.20, shF: -0.20, thB: -0.16, shB: -0.14,
-        aF: (rig.track === 'tank' ? -0.70 : (rig.isBossRig ? 0.22 : 0.08)) + br * 0.06, fF: rig.isBossRig ? 0.14 : 0.20,
-        aB: (rig.track === 'tank' ? -0.78 : -0.12) - br * 0.06, fB: 0.18
+        bob: br * (isHulk ? 1.15 : 0.7),
+        torso: isHulk ? (0.15 + br * 0.025) : (rig.track === 'runner' ? 0.20 : 0.11),
+        head: br * 0.04,
+        thF: isHulk ? 0.34 : 0.20,
+        shF: isHulk ? -0.30 : -0.20,
+        thB: isHulk ? -0.30 : -0.16,
+        shB: isHulk ? -0.22 : -0.14,
+        aF: (rig.track === 'tank' ? -0.70 : (isHulk ? -0.22 : (rig.isBossRig ? 0.22 : 0.08))) + br * 0.06,
+        fF: rig.isBossRig ? 0.14 : 0.20,
+        aB: (rig.track === 'tank' ? -0.78 : (isHulk ? -0.08 : -0.12)) - br * 0.06,
+        fB: 0.18
       };
       let zGndP = zIdleP;
       if (zMb > 0.001) {
@@ -1509,22 +1526,22 @@
         const ampDown = rig.isOnePieceArm ? 1.56 : (isHeavy ? 1.42 : 1.08);
         const ampRec = rig.isOnePieceArm ? 0.68 : (isHeavy ? 0.64 : 0.50);
         if (atkProg < 0.45) {
-          // Phase 1: Raise cleaver / shock-baton HIGH overhead in front of helmet!
+          // Phase 1: Raise cleaver / shock-baton / BOTH Hulk arms HIGH overhead!
           const u = atkProg / 0.45;
           const e = 1 - Math.pow(1 - u, 2);
           atkTorso = -0.18 * e;
           atkArmF  = ampUp * e;
           atkForeF = (isHeavy ? 0.62 : 0.36) * e;
-          atkArmB  = -0.20 * e;
+          atkArmB  = (isHulk ? ampUp * 0.86 : -0.20) * e;
           lungeStep = -2.5 * e;
         } else if (atkProg < 0.74) {
-          // Phase 2: Crash blade / shock-baton all the way DOWN & lunge forward into hero!
+          // Phase 2: Crash blade / TWO-FISTED HULK SMASH all the way DOWN & lunge forward into hero!
           const u = (atkProg - 0.45) / 0.29;
           const e = 1 - Math.pow(1 - u, 3);
           atkTorso = -0.18 + 0.50 * e;
           atkArmF  = ampUp - ampDown * e;
           atkForeF = (isHeavy ? 0.62 : 0.36) - (isHeavy ? 1.18 : 0.60) * e;
-          atkArmB  = -0.20 + 0.42 * e;
+          atkArmB  = isHulk ? (ampUp * 0.86 - ampDown * 0.88 * e) : (-0.20 + 0.42 * e);
           lungeStep = -2.5 + (isHeavy ? 17.5 : 11.0) * e;
         } else {
           // Phase 3: Recover cleanly to stance
@@ -1532,7 +1549,7 @@
           atkTorso = 0.32 * rem;
           atkArmF  = -ampRec * rem;
           atkForeF = -(isHeavy ? 0.56 : 0.24) * rem;
-          atkArmB  = 0.22 * rem;
+          atkArmB  = (isHulk ? -ampRec * 0.88 : 0.22) * rem;
           lungeStep = (isHeavy ? 15.0 : 8.5) * rem;
         }
       }
@@ -1800,19 +1817,52 @@
       rec.root.position.set(sx, sy, 0);
       rec.root.scale.set(flipX * sc, sc, 1);
 
-      let thF = 0.14, shF = -0.14, thB = -0.12, shB = -0.06, bob = Math.sin(time * 2.5) * 0.6, lean = 0.02;
-      if (moving) {
-        const s = Math.sin(stride);
-        const c = Math.cos(stride);
-        thF = s * 0.42;
-        shF = c > 0 ? (-0.14 - c * 0.44) : -0.12;
-        thB = -s * 0.42;
-        shB = -c > 0 ? (-0.14 + c * 0.44) : -0.12;
-        bob = Math.abs(s) * 1.8;
-        lean = 0.045;
-      }
+      // Smooth Move & Fire Hydraulic Blends (ZERO instant snapping, WIDE Dreadnought A-Stance — NEVER crossed knees!)
+      const mb = (opts.moveBlend !== undefined && opts.moveBlend !== null)
+        ? Math.max(0, Math.min(1, opts.moveBlend))
+        : (moving ? 1 : 0);
+      const isFiringNow = !!(recoil > 0.12 || (opts.player && opts.player.fireCooldown > 0 && !opts.player.reloading));
+      const prevT = rec._lastAnimT || time;
+      const dtM = Math.max(0.004, Math.min(0.05, time - prevT));
+      rec._lastAnimT = time;
+      const targetFb = isFiringNow ? 1 : 0;
+      rec._fireBlend = (rec._fireBlend === undefined)
+        ? targetFb
+        : (rec._fireBlend + (targetFb - rec._fireBlend) * Math.min(1, dtM * (isFiringNow ? 18.0 : 9.5)));
+      const fb = rec._fireBlend;
+
+      // 1. Wide Planted Dreadnought Idle Power-Stance:
+      //    - Far/Lead leg (B) steps BOLDLY FORWARD (+0.36) with bent hydraulic knee (-0.34)
+      //    - Near/Anchor leg (F) plants FIRMLY BACK (-0.30) pushing into the pavement!
+      const idleBreath = Math.sin(time * 2.3);
+      const idleScan = Math.sin(time * 1.45);
+      const thF_idle = -0.21 - fb * 0.05 + idleBreath * 0.02;
+      const shF_idle = -0.06 - fb * 0.06 - idleBreath * 0.025;
+      const thB_idle =  0.34 + fb * 0.06 - idleBreath * 0.02;
+      const shB_idle = -0.32 - fb * 0.06 + idleBreath * 0.025;
+      const bob_idle = idleBreath * 1.1 - fb * 1.8;
+      const lean_idle = 0.035 + fb * 0.075 + idleScan * 0.022 * (1 - fb);
+
+      // 2. Heavy Hydraulic Stomp Stride (wide piston gait + impact knee compression on each footstep!)
+      const s = Math.sin(stride);
+      const c = Math.cos(stride);
+      const stompImpact = Math.pow(Math.abs(c), 3);
+      const thF_walk = s * 0.50;
+      const shF_walk = c > 0 ? (-0.16 - c * 0.50) : (-0.14 - stompImpact * 0.12);
+      const thB_walk = -s * 0.50;
+      const shB_walk = -c > 0 ? (-0.16 + c * 0.50) : (-0.14 - stompImpact * 0.12);
+      const bob_walk = Math.abs(s) * 2.4 - stompImpact * 1.6;
+      const lean_walk = 0.075 + fb * 0.045 + s * 0.028;
+
+      const thF = thF_idle + (thF_walk - thF_idle) * mb;
+      const shF = shF_idle + (shF_walk - shF_idle) * mb;
+      const thB = thB_idle + (thB_walk - thB_idle) * mb;
+      const shB = shB_idle + (shB_walk - shB_idle) * mb;
+      const bob = bob_idle + (bob_walk - bob_idle) * mb;
+      const lean = lean_idle + (lean_walk - lean_idle) * mb;
+
       const minSole = this._calcMinSoleY(rig, thF, shF, thB, shB, 1);
-      rec.pelvis.position.set(0, -minSole + Math.max(0, bob * 0.4), 0);
+      rec.pelvis.position.set(0, -minSole + bob * 0.45, 0);
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
       rec.thighFG.rotation.z = thF;
@@ -1820,13 +1870,23 @@
       rec.thighBG.rotation.z = thB;
       rec.shinBG.rotation.z  = shB;
 
-      const kick = Math.min(3.8, recoil * 0.45);
-      const vib = recoil > 0 ? Math.sin(time * 90) * 0.85 : 0;
-      rec.torsoG.rotation.z = -lean + kick * 0.012;
-      rec.gunFM.position.set(rig.torso.shF[0] - kick, rig.torso.shF[1] + vib, 0);
-      rec.gunFM.rotation.z = recoil > 0 ? Math.cos(time * 80) * 0.025 : 0;
-      rec.gunBM.position.set(rig.torso.shB[0] - kick * 0.85, rig.torso.shB[1] - vib * 0.8, 0);
-      rec.gunBM.rotation.z = recoil > 0 ? -Math.cos(time * 80) * 0.02 : 0;
+      // 3. Alternating Dual-Vulcan Pneumatic Recoil Pistons (180-deg out-of-phase autocannon strokes + idle servo sweep!)
+      const altCycle = Math.sin(time * 38.0);
+      const pistonF = fb * (2.4 + altCycle * 2.8) + Math.min(2.2, recoil * 0.25);
+      const pistonB = fb * (2.4 - altCycle * 2.8) + Math.min(2.2, recoil * 0.25);
+      const vib = fb * Math.cos(time * 76.0) * 0.75;
+      const carrySway = mb * Math.sin(stride) * 0.065;
+      const servoSweepF = (1 - fb) * (1 - mb * 0.6) * Math.sin(time * 1.85) * 0.038;
+      const servoSweepB = (1 - fb) * (1 - mb * 0.6) * Math.cos(time * 1.85) * 0.032;
+
+      rec.torsoG.position.set(-fb * 1.2, Math.sin(stride * 2) * mb * 0.45, 0);
+      rec.torsoG.rotation.z = -lean + (fb * Math.sin(time * 38.0) * 0.014);
+
+      rec.gunFM.position.set(rig.torso.shF[0] - pistonF, rig.torso.shF[1] + vib - carrySway * 8, 0);
+      rec.gunFM.rotation.z = servoSweepF - carrySway + fb * (0.022 + altCycle * 0.028);
+
+      rec.gunBM.position.set(rig.torso.shB[0] - pistonB, rig.torso.shB[1] - vib + carrySway * 6, 0);
+      rec.gunBM.rotation.z = servoSweepB + carrySway * 0.8 + fb * (0.018 - altCycle * 0.026);
     },
 
     _queueHoundZombie(tpl, opts) {

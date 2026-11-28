@@ -58,7 +58,7 @@
 
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v34';
+      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v35';
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = '📍 ' + locName;
@@ -407,7 +407,7 @@
           pin.innerHTML =
             trialTag +
             stepLbl +
-            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v34" alt="" draggable="false" /></div>' +
+            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v35" alt="" draggable="false" /></div>' +
             '<span class="zd-pin-sub">' + subText + '</span>';
           pin.addEventListener('click', (e) => {
             e.stopPropagation();

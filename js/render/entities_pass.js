@@ -81,7 +81,8 @@
         if (p.inMech) {
           global.ZDPuppet.queueMech({
             x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
-            moving: moving, stridePhase: stridePhase, recoil: p.recoilOffset || 0, time: eng.time
+            moving: moving, moveBlend: p._moveBlend, stridePhase: stridePhase,
+            recoil: p.recoilOffset || 0, player: p, time: eng.time
           });
         } else {
           const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
