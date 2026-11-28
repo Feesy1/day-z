@@ -16,7 +16,7 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v19" />
+  <link rel="stylesheet" href="./css/style.css?v=v20" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -51,7 +51,22 @@
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 11H8.83l4.58-4.59L12 5l-7 7 7 7 1.41-1.41L8.83 13H19z"/></svg>
           </button>
           <button id="btn-top-achieve" class="zd-top-red-ico" title="Достижения (Награды)">
-            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fef08a" stroke="#090b10" stroke-width="1.4" d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+            <svg viewBox="0 0 32 32" width="24" height="24">
+              <defs>
+                <linearGradient id="cupGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fef9c3"/>
+                  <stop offset="45%" stop-color="#facc15"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <path d="M8 7H4.5C3.4 7 2.5 7.9 2.5 9v1.5c0 3.4 2.4 6.2 5.7 6.8M24 7h3.5c1.1 0 2 .9 2 2v1.5c0 3.4-2.4 6.2-5.7 6.8" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M8 5h16v6.5c0 4.6-3.4 8.4-8 8.9-4.6-.5-8-4.3-8-8.9V5z" fill="url(#cupGold)" stroke="#07090d" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="7" y="4" width="18" height="3.2" rx="1.5" fill="#fef08a" stroke="#07090d" stroke-width="1.8"/>
+              <polygon points="16,8.4 17.4,11.3 20.6,11.7 18.2,13.9 18.8,17 16,15.4 13.2,17 13.8,13.9 11.4,11.7 14.6,11.3" fill="#ffffff" stroke="#78350f" stroke-width="0.9"/>
+              <rect x="13.8" y="20" width="4.4" height="4.8" fill="#eab308" stroke="#07090d" stroke-width="1.8"/>
+              <path d="M9.5 24.8h13l1.5 3.7H8z" fill="#78350f" stroke="#07090d" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="10.5" y="25.4" width="11" height="1.6" rx="0.8" fill="#fde047"/>
+            </svg>
             <span id="top-ach-dot" class="top-ico-dot hidden">!</span>
           </button>
           <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки">
@@ -115,31 +130,16 @@
                 <span data-i18n="btnEndless">ВЫЖИВАНИЕ (ВОЛНЫ)</span>
               </button>
             </div>
-            <div class="menu-row">
+            <div class="menu-row menu-row-sub">
               <button id="btn-play-prologue" class="btn zd-btn zd-btn-steel">
                 <span data-i18n="btnPrologue">🎬 ПРОЛОГ: ЧАС Z</span>
               </button>
               <button id="btn-daily-bonus" class="btn zd-btn zd-btn-green">
                 <span data-i18n="btnDaily">БОНУС ДНЯ</span>
               </button>
-              <button id="btn-open-controls" class="btn zd-btn zd-btn-steel" style="grid-column: 1 / -1;">
+              <button id="btn-open-controls" class="btn zd-btn zd-btn-steel">
                 <span data-i18n="btnControls">УПРАВЛЕНИЕ</span>
               </button>
-            </div>
-          </div>
-
-          <div class="menu-stats-strip">
-            <div class="stat-chip">
-              <span class="stat-label" data-i18n="statDay">День</span>
-              <strong id="menu-max-day">1 / 30</strong>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label" data-i18n="statEndless">Рекорд волн</span>
-              <strong id="menu-best-endless">0</strong>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label" data-i18n="statSurvivor">Боец</span>
-              <strong id="menu-survivor-name">Алекс</strong>
             </div>
           </div>
         </div>
@@ -154,14 +154,11 @@
         <img class="zd-pin-medallion" src="./assets/pins/pin_daily.png" alt="Задания" draggable="false" />
       </button>
 
-      <!-- Top-Center City Region Chapter Switcher (Old Town -> Foundry & Subway -> Military Port!) -->
-      <div id="wmap-chapter-tabs" class="wmap-chapter-tabs"></div>
-
-      <!-- Interactive Detailed Story Pins + Blue '$' Training Pin + Purple '∞' Endless Waves Pin -->
+      <!-- Interactive Detailed Story Pins + Purple '∞' Endless Waves Pin -->
       <div id="wmap-sectors-layer" class="wmap-sectors-layer"></div>
 
-      <!-- Subtle Day Tasks Progress Pill at top-left under Star -->
-      <div id="wmap-tasks-hint" class="wmap-tasks-hint">Осталось заданий дня: 1</div>
+      <!-- Compact Bottom-Center City Region Switcher (Zero top-of-map overlap!) -->
+      <div id="wmap-chapter-tabs" class="wmap-chapter-tabs"></div>
 
       <!-- Bottom-Left Red Return Button & Bottom-Right Lucky Slots Button -->
       <button id="btn-wmap-back" class="zd-map-return-btn" title="В главное меню">
@@ -278,7 +275,7 @@
         <div class="zd-hud-tl">
           <div class="zd-hero-row">
             <div class="zd-portrait-hex">
-              <img id="hud-avatar" src="./assets/portrait_alex.jpg" alt="Hero" />
+              <img id="hud-avatar" src="./assets/portrait_alex.jpg?v=v20" alt="Hero" />
               <span class="zd-rivet"></span>
               <span class="zd-blue-tab"></span>
             </div>
@@ -311,9 +308,6 @@
                 <button id="btn-hud-sound" class="zd-mini-icon-btn" title="Sound">
                   <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
                 </button>
-                <button id="btn-hud-touch-toggle" class="zd-mini-icon-btn" title="Toggle Touch Pad">
-                  <svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="6" width="20" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h4M8 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16.5" cy="11" r="1.2" fill="currentColor"/><circle cx="18.5" cy="13" r="1.2" fill="currentColor"/></svg>
-                </button>
               </div>
             </div>
           </div>
@@ -329,54 +323,6 @@
               <span id="hud-day-label" class="zd-day-tag">ДЕНЬ 1</span>
               <strong id="hud-objective-text" class="zd-obj-val">0 / 10</strong>
             </div>
-          </div>
-        </div>
-
-        <div id="hud-weapons" class="zd-hud-weapons"></div>
-      </div>
-
-      <div id="hud-boss-bar" class="hud-boss-bar hidden">
-        <div id="hud-boss-name" class="boss-name">БОСС</div>
-        <div class="boss-hp-track">
-          <div id="hud-boss-fill" class="boss-hp-fill"></div>
-        </div>
-      </div>
-
-      <div id="hud-banner" class="hud-banner hidden">ДЕНЬ 1</div>
-
-      <!-- Live Tactical Radio Intercept Pill -->
-      <div id="hud-radio" class="hud-radio-pill hidden">
-        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg" alt="" />
-        <div class="hud-radio-body">
-          <span id="hud-radio-sender" class="hud-radio-sender">РАЦИЯ • ШТАБ</span>
-          <p id="hud-radio-text" class="hud-radio-text">Периметр прорван!</p>
-        </div>
-      </div>
-
-      <div class="zd-hud-bottom">
-        <div class="zd-bottom-left">
-          <div class="zd-combo-stack">
-            <div id="hud-combo-wrap" class="zd-combo-text hidden">
-              <span id="hud-combo">3</span>
-              <small data-i18n="hudComboWord">КОМБО</small>
-            </div>
-            <div id="hud-boost-wrap" class="zd-boost-pill hidden">
-              <b id="hud-boost">МОЩЬ</b>
-            </div>
-          </div>
-          <div class="zd-move-arrows">
-            <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)">
-              <svg viewBox="0 0 64 64" width="100%" height="100%">
-                <defs><linearGradient id="blueGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
-                <path d="M52 10 L12 32 L52 54 Q57 56 57 50 L57 14 Q57 8 52 10 Z" fill="url(#blueGradL)" stroke="#93c5fd" stroke-width="3.5" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)">
-              <svg viewBox="0 0 64 64" width="100%" height="100%">
-                <defs><linearGradient id="blueGradR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
-                <path d="M12 10 L52 32 L12 54 Q7 56 7 50 L7 14 Q7 8 12 10 Z" fill="url(#blueGradR)" stroke="#93c5fd" stroke-width="3.5" stroke-linejoin="round"/>
-              </svg>
-            </button>
           </div>
         </div>
 
@@ -419,18 +365,139 @@
           </button>
         </div>
 
+        <div id="hud-weapons" class="zd-hud-weapons"></div>
+      </div>
+
+      <div id="hud-boss-bar" class="hud-boss-bar hidden">
+        <div id="hud-boss-name" class="boss-name">БОСС</div>
+        <div class="boss-hp-track">
+          <div id="hud-boss-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <div id="hud-banner" class="hud-banner hidden">ДЕНЬ 1</div>
+
+      <!-- Live Tactical Radio Intercept Pill -->
+      <div id="hud-radio" class="hud-radio-pill hidden">
+        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg" alt="" />
+        <div class="hud-radio-body">
+          <span id="hud-radio-sender" class="hud-radio-sender">РАЦИЯ • ШТАБ</span>
+          <p id="hud-radio-text" class="hud-radio-text">Периметр прорван!</p>
+        </div>
+      </div>
+
+      <div class="zd-hud-bottom">
+        <div class="zd-bottom-left">
+          <div class="zd-combo-stack">
+            <div id="hud-combo-wrap" class="zd-combo-text hidden">
+              <span id="hud-combo">3</span>
+              <small data-i18n="hudComboWord">КОМБО</small>
+            </div>
+            <div id="hud-boost-wrap" class="zd-boost-pill hidden">
+              <b id="hud-boost">МОЩЬ</b>
+            </div>
+          </div>
+          <div class="zd-move-arrows">
+            <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)">
+              <svg viewBox="0 0 84 84" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="padPlateL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
+                  <linearGradient id="chevGlowL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#c2410c"/></linearGradient>
+                </defs>
+                <polygon points="20,7 69,7 78,16 78,68 69,77 20,77 6,42" fill="url(#padPlateL)" stroke="#05070c" stroke-width="4.5" stroke-linejoin="round"/>
+                <polygon points="22,12 66,12 73,19 73,65 66,72 22,72 11,42" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2"/>
+                <circle cx="66" cy="18" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
+                <circle cx="66" cy="66" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
+                <path d="M51 21 L25 42 L51 63 L51 50 L39 42 L51 34 Z" fill="url(#chevGlowL)" stroke="#05070c" stroke-width="3.6" stroke-linejoin="round"/>
+                <path d="M64 26 L46 42 L64 58" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+              </svg>
+            </button>
+            <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)">
+              <svg viewBox="0 0 84 84" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="padPlateR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
+                  <linearGradient id="chevGlowR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#c2410c"/></linearGradient>
+                </defs>
+                <polygon points="64,7 15,7 6,16 6,68 15,77 64,77 78,42" fill="url(#padPlateR)" stroke="#05070c" stroke-width="4.5" stroke-linejoin="round"/>
+                <polygon points="62,12 18,12 11,19 11,65 18,72 62,72 73,42" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2"/>
+                <circle cx="18" cy="18" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
+                <circle cx="18" cy="66" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
+                <path d="M33 21 L59 42 L33 63 L33 50 L45 42 L33 34 Z" fill="url(#chevGlowR)" stroke="#05070c" stroke-width="3.6" stroke-linejoin="round"/>
+                <path d="M20 26 L38 42 L20 58" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <div class="zd-bottom-right">
           <div class="zd-action-sub">
             <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.34-5.66L20 9m0-5v5h-5"/></svg>
+              <svg viewBox="0 0 72 72" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="rldRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
+                  <linearGradient id="rldBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+                </defs>
+                <circle cx="36" cy="36" r="32" fill="url(#rldRim)" stroke="#05070c" stroke-width="4.5"/>
+                <circle cx="36" cy="36" r="27.5" fill="none" stroke="#f59e0b" stroke-width="2.4" opacity="0.85"/>
+                <!-- Stylized 6-Chamber Revolver Cylinder -->
+                <circle cx="36" cy="36" r="12.5" fill="url(#rldBrass)" stroke="#05070c" stroke-width="2.6"/>
+                <circle cx="36" cy="28.5" r="2.5" fill="#090d16"/>
+                <circle cx="42.5" cy="32.2" r="2.5" fill="#090d16"/>
+                <circle cx="42.5" cy="39.8" r="2.5" fill="#090d16"/>
+                <circle cx="36" cy="43.5" r="2.5" fill="#090d16"/>
+                <circle cx="29.5" cy="39.8" r="2.5" fill="#090d16"/>
+                <circle cx="29.5" cy="32.2" r="2.5" fill="#090d16"/>
+                <circle cx="36" cy="36" r="2.2" fill="#78350f"/>
+                <!-- Bold Twin Comic Cycling Arrows -->
+                <path d="M17 29 A20 20 0 0 1 52 22" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                <polygon points="56,26 47,26 53,16" fill="#fef08a" stroke="#05070c" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M55 43 A20 20 0 0 1 20 50" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                <polygon points="16,46 25,46 19,56" fill="#fef08a" stroke="#05070c" stroke-width="1.5" stroke-linejoin="round"/>
+              </svg>
               <span id="hud-ammo-badge" class="zd-reload-badge">∞</span>
             </button>
             <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+              <svg viewBox="0 0 72 72" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="swCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+                </defs>
+                <circle cx="36" cy="36" r="32" fill="#151c2c" stroke="#05070c" stroke-width="4.5"/>
+                <circle cx="36" cy="36" r="26" fill="url(#swCore)" stroke="#bae6fd" stroke-width="2.4"/>
+                <path d="M20 30 H46 L40 22 M52 42 H26 L32 50" fill="none" stroke="#05070c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20 30 H46 L40 22 M52 42 H26 L32 50" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
             </button>
           </div>
           <button id="touch-fire-btn" class="zd-fire-orb" aria-label="Fire" title="Fire (Space / LMB)">
-            <svg viewBox="0 0 36 36" width="36" height="36"><circle cx="18" cy="18" r="11" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/><path d="M18 3v8M18 25v8M3 18h8M25 18h8" stroke="rgba(255,255,255,0.85)" stroke-width="2.5" stroke-linecap="round"/><circle cx="18" cy="18" r="3" fill="#fff"/></svg>
+            <svg viewBox="0 0 110 110" width="100%" height="100%">
+              <defs>
+                <radialGradient id="fireCoreG" cx="38%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#fda4af"/>
+                  <stop offset="32%" stop-color="#ef4444"/>
+                  <stop offset="75%" stop-color="#991b1b"/>
+                  <stop offset="100%" stop-color="#450a0a"/>
+                </radialGradient>
+                <linearGradient id="fireBezelG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#475569"/>
+                  <stop offset="55%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#090d16"/>
+                </linearGradient>
+              </defs>
+              <circle cx="55" cy="55" r="50" fill="url(#fireBezelG)" stroke="#05070c" stroke-width="5"/>
+              <circle cx="55" cy="55" r="41" fill="url(#fireCoreG)" stroke="#05070c" stroke-width="4"/>
+              <path d="M26 36 A34 34 0 0 1 84 36" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="5" stroke-linecap="round"/>
+              <!-- 4 Armored Rim Rivets -->
+              <circle cx="55" cy="9.5" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
+              <circle cx="55" cy="100.5" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
+              <circle cx="9.5" cy="55" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
+              <circle cx="100.5" cy="55" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
+              <!-- Bold Comic Tactical Reticle + Center Muzzle Star -->
+              <circle cx="55" cy="55" r="20" fill="none" stroke="#05070c" stroke-width="6.5"/>
+              <circle cx="55" cy="55" r="20" fill="none" stroke="#fef08a" stroke-width="3.4"/>
+              <path d="M55 24v13M55 73v13M24 55h13M73 55h13" stroke="#05070c" stroke-width="7" stroke-linecap="round"/>
+              <path d="M55 24v13M55 73v13M24 55h13M73 55h13" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
+              <polygon points="55,46 58,52 64,55 58,58 55,64 52,58 46,55 52,52" fill="#fef08a" stroke="#05070c" stroke-width="1.8"/>
+            </svg>
           </button>
         </div>
       </div>
@@ -751,34 +818,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v19"></script>
-  <script src="./js/core/events.js?v=v19"></script>
-  <script src="./js/yandex.js?v=v19"></script>
-  <script src="./js/data.js?v=v19"></script>
-  <script src="./js/save.js?v=v19"></script>
-  <script src="./js/audio.js?v=v19"></script>
-  <script src="./js/systems/vfx.js?v=v19"></script>
-  <script src="./js/systems/props.js?v=v19"></script>
-  <script src="./js/systems/combat.js?v=v19"></script>
-  <script src="./js/systems/weapons.js?v=v19"></script>
-  <script src="./js/systems/enemies.js?v=v19"></script>
-  <script src="./js/systems/player.js?v=v19"></script>
-  <script src="./js/vendor/three.min.js?v=v19"></script>
-  <script src="./js/render/spine_webgl.js?v=v19"></script>
-  <script src="./js/render/zd_puppet.js?v=v19"></script>
-  <script src="./js/render/weapons_art.js?v=v19"></script>
-  <script src="./js/render/world_map.js?v=v19"></script>
-  <script src="./js/render/assets_loader.js?v=v19"></script>
-  <script src="./js/render/stage_bg.js?v=v19"></script>
-  <script src="./js/render/entities_pass.js?v=v19"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v19"></script>
-  <script src="./js/renderer.js?v=v19"></script>
-  <script src="./js/engine.js?v=v19"></script>
-  <script src="./js/ui.js?v=v19"></script>
-  <script src="./js/ui/ui_hud.js?v=v19"></script>
-  <script src="./js/ui/ui_map.js?v=v19"></script>
-  <script src="./js/ui/ui_armory.js?v=v19"></script>
-  <script src="./js/ui/ui_modals.js?v=v19"></script>
-  <script src="./js/main.js?v=v19"></script>
+  <script src="./js/i18n.js?v=v20"></script>
+  <script src="./js/core/events.js?v=v20"></script>
+  <script src="./js/yandex.js?v=v20"></script>
+  <script src="./js/data.js?v=v20"></script>
+  <script src="./js/save.js?v=v20"></script>
+  <script src="./js/audio.js?v=v20"></script>
+  <script src="./js/systems/vfx.js?v=v20"></script>
+  <script src="./js/systems/props.js?v=v20"></script>
+  <script src="./js/systems/combat.js?v=v20"></script>
+  <script src="./js/systems/weapons.js?v=v20"></script>
+  <script src="./js/systems/enemies.js?v=v20"></script>
+  <script src="./js/systems/player.js?v=v20"></script>
+  <script src="./js/vendor/three.min.js?v=v20"></script>
+  <script src="./js/render/spine_webgl.js?v=v20"></script>
+  <script src="./js/render/zd_puppet.js?v=v20"></script>
+  <script src="./js/render/weapons_art.js?v=v20"></script>
+  <script src="./js/render/world_map.js?v=v20"></script>
+  <script src="./js/render/assets_loader.js?v=v20"></script>
+  <script src="./js/render/stage_bg.js?v=v20"></script>
+  <script src="./js/render/entities_pass.js?v=v20"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v20"></script>
+  <script src="./js/renderer.js?v=v20"></script>
+  <script src="./js/engine.js?v=v20"></script>
+  <script src="./js/ui.js?v=v20"></script>
+  <script src="./js/ui/ui_hud.js?v=v20"></script>
+  <script src="./js/ui/ui_map.js?v=v20"></script>
+  <script src="./js/ui/ui_armory.js?v=v20"></script>
+  <script src="./js/ui/ui_modals.js?v=v20"></script>
+  <script src="./js/main.js?v=v20"></script>
 </body>
 </html>

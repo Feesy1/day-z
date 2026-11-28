@@ -188,7 +188,12 @@
         global.WorldMapRenderer.triggerRadarSweep();
       }
 
-      // Render Top-Center City Region Chapter Tabs (District I / II / III)
+      // Render Compact Bottom-Center City Region Switcher (District I / II / III — never covers top map!)
+      const compactNames = {
+        1: { ru: 'I • Старый город', en: 'I • Old Town' },
+        2: { ru: 'II • Промзона', en: 'II • Foundry' },
+        3: { ru: 'III • Военный порт', en: 'III • Naval Port' }
+      };
       const chapBar = document.getElementById('wmap-chapter-tabs');
       if (chapBar && global.GameData && global.GameData.CITY_CHAPTERS) {
         chapBar.innerHTML = '';
@@ -199,10 +204,10 @@
           btn.className = 'wmap-chap-btn'
             + (ch.id === this.mapChapterId ? ' active' : '')
             + (!unlocked ? ' locked' : '');
-          const shortTitle = ch.title[lang] || ch.title.ru;
+          const cname = compactNames[ch.id] ? (compactNames[ch.id][lang] || compactNames[ch.id].ru) : (ch.title[lang] || ch.title.ru);
           btn.textContent = unlocked
-            ? shortTitle
-            : ('🔒 ' + shortTitle + (lang === 'ru' ? (' (Д' + ch.minDay + ')') : (' (D' + ch.minDay + ')')));
+            ? cname
+            : ('🔒 ' + cname + (lang === 'ru' ? (' (Д' + ch.minDay + ')') : (' (D' + ch.minDay + ')')));
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!unlocked) {

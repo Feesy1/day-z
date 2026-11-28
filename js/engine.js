@@ -95,15 +95,11 @@
         this.worldWidth = w + 360;
         this.evacX = this.worldWidth - 180;
       }
-      const isNarrow = w <= 740;
-      const isShortPhone = !!(hasTouch || (typeof window !== 'undefined' && window.innerHeight <= 620));
-      if (isNarrow) {
-        this.groundY = Math.max(220, Math.min(h - 190, Math.floor(h * 0.74)));
-      } else if (isShortPhone) {
-        // Keep hero & zombies walking cleanly ABOVE the enlarged bottom skill bar on smartphones!
-        this.groundY = Math.max(210, Math.min(h - 134, Math.floor(h * 0.715)));
+      // Keep hero, zombies & barrels grounded squarely on the painted floor across ALL screens!
+      if (w <= 620 && h > w) {
+        this.groundY = Math.max(250, Math.min(h - 140, Math.floor(h * 0.82)));
       } else {
-        this.groundY = Math.max(250, Math.min(h - 90, Math.floor(h * 0.865)));
+        this.groundY = Math.max(250, Math.min(h - 72, Math.floor(h * 0.865)));
       }
       this.laneTop = this.groundY;
       this.laneBottom = this.groundY;

@@ -585,9 +585,11 @@
       });
 
       const topBar = document.getElementById('top-bar');
+      const topCenter = topBar ? topBar.querySelector('.top-bar-center') : null;
       const hud = document.getElementById('hud');
       const backBtn = document.getElementById('btn-back');
       const shopBtn = document.getElementById('btn-top-shop');
+      document.body.dataset.screen = name;
 
       if (name === 'game') {
         topBar.classList.add('hidden');
@@ -596,7 +598,8 @@
         hud.classList.add('hidden');
         topBar.classList.remove('hidden');
         backBtn.classList.toggle('hidden', name !== 'armory');
-        if (shopBtn) shopBtn.classList.toggle('hidden', name === 'armory');
+        if (topCenter) topCenter.classList.toggle('hidden', name === 'menu');
+        if (shopBtn) shopBtn.classList.toggle('hidden', name === 'armory' || name === 'menu');
         const target = document.getElementById('screen-' + name);
         if (target) target.classList.remove('hidden');
         if (name === 'menu' || name === 'journal' || name === 'armory') {
@@ -687,9 +690,12 @@
     renderMenu() {
       const s = global.SaveManager.state;
       const surv = global.SaveManager.getSelectedSurvivor();
-      document.getElementById('menu-max-day').textContent = s.unlockedDay + ' / ' + global.GameData.DAYS.length;
-      document.getElementById('menu-best-endless').textContent = String(s.bestEndlessWave || 0);
-      document.getElementById('menu-survivor-name').textContent = global.I18n.t(surv.nameKey).split(' ')[0] + ' • ' + global.I18n.t('lvlShort') + (s.heroLevel || 1);
+      const maxDayEl = document.getElementById('menu-max-day');
+      const bestEndEl = document.getElementById('menu-best-endless');
+      const survNameEl = document.getElementById('menu-survivor-name');
+      if (maxDayEl) maxDayEl.textContent = s.unlockedDay + ' / ' + global.GameData.DAYS.length;
+      if (bestEndEl) bestEndEl.textContent = String(s.bestEndlessWave || 0);
+      if (survNameEl) survNameEl.textContent = global.I18n.t(surv.nameKey).split(' ')[0] + ' • ' + global.I18n.t('lvlShort') + (s.heroLevel || 1);
 
       const dailyBtn = document.getElementById('btn-daily-bonus');
       if (dailyBtn) {

@@ -11,10 +11,16 @@
   //     Act 3 (Days 19–30): Military Quarantine Port (Naval Dock, Helipads, Bunker, Bio-Dome)
   // ============================================================================
 
-  function computeCoverRect(imgW, imgH, viewW, viewH) {
+  function computeCityRect(imgW, imgH, viewW, viewH) {
     const iw = Math.max(1, imgW || 1600);
     const ih = Math.max(1, imgH || 896);
-    const scale = Math.max(viewW / iw, viewH / ih);
+    const viewAspect = viewW / Math.max(1, viewH);
+    const imgAspect = iw / ih;
+    // On ultra-wide phones (e.g. 21.6:9), use gentle 92% width / ~96% height framing:
+    // shows ALL watchtowers, roofs, cemetery gates & bio-vats while keeping side outskirts minimal and natural!
+    const scale = viewAspect > imgAspect
+      ? Math.max((viewH / ih), (viewW * 0.92) / iw)
+      : Math.max(viewW / iw, viewH / ih);
     const drawW = iw * scale;
     const drawH = ih * scale;
     const ox = (viewW - drawW) * 0.5;
@@ -25,9 +31,10 @@
   function mapPtClamped(rect, nx, ny, viewW, viewH) {
     const rawX = rect.ox + nx * rect.w;
     const rawY = rect.oy + ny * rect.h;
-    const padX = Math.min(76, viewW * 0.08);
-    const topSafe = 128;
-    const botSafe = 62;
+    const padX = Math.min(86, viewW * 0.08);
+    // Keep pin foot low enough that its 95px-tall shield medallion never touches floating top-bar buttons!
+    const topSafe = Math.max(142, Math.round(viewH * 0.32));
+    const botSafe = Math.max(76, Math.round(viewH * 0.15));
     return {
       x: Math.max(padX, Math.min(viewW - padX, rawX)),
       y: Math.max(topSafe, Math.min(viewH - botSafe, rawY))
@@ -94,9 +101,74 @@
       const chap = this.getActiveChapter();
       const img = this._getMapImage(chap);
       const rect = (img && (img.naturalWidth || img.width))
-        ? computeCoverRect(img.naturalWidth || img.width, img.naturalHeight || img.height, w, h)
-        : computeCoverRect(1600, 896, w, h);
+        ? computeCityRect(img.naturalWidth || img.width, img.naturalHeight || img.height, w, h)
+        : computeCityRect(1600, 896, w, h);
       return mapPtClamped(rect, nx, ny, w, h);
+    },
+
+    _getSeamlessMapCanvas(mapKey, img, w, h) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.max(2, Math.round(w * dpr));
+      const ph = Math.max(2, Math.round(h * dpr));
+      const cacheKey = mapKey + '_' + pw + 'x' + ph;
+      if (this._seamlessCache && this._seamlessCache.key === cacheKey) {
+        return this._seamlessCache.canvas;
+      }
+
+      const iw = img.naturalWidth || img.width || 1600;
+      const ih = img.naturalHeight || img.height || 896;
+      const rect = computeCityRect(iw, ih, w, h);
+
+      const out = document.createElement('canvas');
+      out.width = pw;
+      out.height = ph;
+      const octx = out.getContext('2d');
+      octx.scale(dpr, dpr);
+
+      if (rect.ox > 2) {
+        // Ultra-wide screen (e.g. 21.6:9 phone): fill side outskirts with rich atmospheric continuation of the city (ZERO black void!)
+        const covScale = Math.max(w / iw, h / ih) * 1.04;
+        const cw = iw * covScale;
+        const ch = ih * covScale;
+        const cx = (w - cw) * 0.5;
+        const cy = (h - ch) * 0.5;
+        octx.save();
+        try {
+          octx.filter = 'blur(13px) brightness(0.54) saturate(0.88)';
+        } catch (_) {}
+        octx.drawImage(img, cx, cy, cw, ch);
+        octx.restore();
+
+        // Subtle atmospheric night-haze tint over extended outskirts
+        octx.fillStyle = 'rgba(13, 18, 30, 0.28)';
+        octx.fillRect(0, 0, w, h);
+
+        // Draw crisp 100% uncropped city map with smooth feathered side edges so there is ZERO hard seam!
+        const fg = document.createElement('canvas');
+        fg.width = pw;
+        fg.height = ph;
+        const fctx = fg.getContext('2d');
+        fctx.scale(dpr, dpr);
+        fctx.drawImage(img, rect.ox, rect.oy, rect.w, rect.h);
+
+        const feather = Math.min(72, Math.max(36, rect.ox * 0.65));
+        fctx.globalCompositeOperation = 'destination-in';
+        const maskG = fctx.createLinearGradient(rect.ox, 0, rect.ox + rect.w, 0);
+        const stopL = Math.min(0.2, feather / Math.max(1, rect.w));
+        maskG.addColorStop(0, 'rgba(0,0,0,0)');
+        maskG.addColorStop(stopL, 'rgba(0,0,0,1)');
+        maskG.addColorStop(1 - stopL, 'rgba(0,0,0,1)');
+        maskG.addColorStop(1, 'rgba(0,0,0,0)');
+        fctx.fillStyle = maskG;
+        fctx.fillRect(rect.ox - 2, 0, rect.w + 4, h);
+
+        octx.drawImage(fg, 0, 0, w, h);
+      } else {
+        octx.drawImage(img, rect.ox, rect.oy, rect.w, rect.h);
+      }
+
+      this._seamlessCache = { key: cacheKey, canvas: out };
+      return out;
     },
 
     findMissionAt(px, py, w, h, missions) {
@@ -115,20 +187,21 @@
     },
 
     render(ctx, w, h, time) {
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = '#111827';
       ctx.fillRect(0, 0, w, h);
 
       const chap = this.getActiveChapter();
       const img = this._getMapImage(chap);
       const rect = (img && (img.naturalWidth || img.width))
-        ? computeCoverRect(img.naturalWidth || img.width, img.naturalHeight || img.height, w, h)
-        : computeCoverRect(1600, 896, w, h);
+        ? computeCityRect(img.naturalWidth || img.width, img.naturalHeight || img.height, w, h)
+        : computeCityRect(1600, 896, w, h);
       this._lastRect = rect;
       const sc = Math.max(0.7, Math.min(1.3, w / 1280));
 
-      // 1. 100% Full-Screen Edge-to-Edge Illustrated City Map!
+      // 1. Full Uncropped Illustrated City Map + Seamless Outskirts Extension!
       if (img && (img.naturalWidth || img.width)) {
-        ctx.drawImage(img, rect.ox, rect.oy, rect.w, rect.h);
+        const baked = this._getSeamlessMapCanvas(chap.mapKey || ('act' + chap.id), img, w, h);
+        ctx.drawImage(baked, 0, 0, w, h);
       }
 
       // Subtle atmospheric edge vignette so top/bottom HUD controls pop crisply against full-screen art

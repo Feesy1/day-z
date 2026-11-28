@@ -261,6 +261,7 @@
       if (swBtn) swBtn.classList.toggle('hidden', p.inMech || p.equipped.length <= 1);
 
       const wrap = document.getElementById('hud-weapons');
+      if (wrap) wrap.classList.toggle('many-weapons', p.equipped.length >= 3);
       if (forceRebuild || wrap.children.length !== p.equipped.length) {
         wrap.innerHTML = '';
         p.equipped.forEach((wid, idx) => {
