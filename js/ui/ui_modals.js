@@ -383,6 +383,7 @@
 
     openPause() {
       if (!global.GameEngine.active || global.GameEngine.ended) return;
+      if (global.resetAllInputs) global.resetAllInputs();
       global.GameEngine.setPaused(true);
       document.getElementById('modal-pause').classList.remove('hidden');
     },

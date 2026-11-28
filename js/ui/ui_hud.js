@@ -283,20 +283,19 @@
             '</div>';
           const ammoStrip = btn.querySelector('.zd-wslot-ammo');
           if (canBuyAmmo && ammoStrip) {
-            ammoStrip.addEventListener('click', (e) => {
-              e.stopPropagation();
+            this._fastTap(ammoStrip, () => {
               if (p.slotIndex !== idx) global.GameEngine.selectWeaponSlot(idx);
               this.quickBuyAmmo(wid);
-            });
+            }, null);
           }
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
+          this._fastTap(btn, () => {
             if (!p.inMech && p.slotIndex === idx && canBuyAmmo) {
               this.quickBuyAmmo(wid);
             } else {
+              this._playUi('tap');
               global.GameEngine.selectWeaponSlot(idx);
             }
-          });
+          }, null);
           wrap.appendChild(btn);
         });
       }

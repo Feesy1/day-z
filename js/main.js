@@ -130,6 +130,117 @@
       eng.cycleWeapon(e.deltaY > 0 ? 1 : -1);
     }, { passive: true });
 
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    const hudRoot = document.getElementById('hud');
+    if (hudRoot) hudRoot.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    let hasHardwareTouch = false;
+    const touchOriginMap = new Map();
+    let mouseHoldKey = null;
+
+    const leftBtn = document.getElementById('touch-left-btn');
+    const rightBtn = document.getElementById('touch-right-btn');
+    const fireBtn = document.getElementById('touch-fire-btn');
+    const switchBtn = document.getElementById('touch-switch-btn');
+
+    const syncHoldVisuals = () => {
+      const ts = global.GameEngine.touchState;
+      if (leftBtn) leftBtn.classList.toggle('pressed', !!ts.left);
+      if (rightBtn) rightBtn.classList.toggle('pressed', !!ts.right);
+      if (fireBtn) fireBtn.classList.toggle('pressed', !!ts.fire);
+    };
+
+    const resetAllInputs = () => {
+      const eng = global.GameEngine;
+      eng.keys = {};
+      touchOriginMap.clear();
+      mouseHoldKey = null;
+      eng.pointerShooting = false;
+      eng.touchState.left = false;
+      eng.touchState.right = false;
+      eng.touchState.up = false;
+      eng.touchState.down = false;
+      eng.touchState.fire = false;
+      syncHoldVisuals();
+      if (switchBtn) switchBtn.classList.remove('pressed');
+    };
+    global.resetAllInputs = resetAllInputs;
+
+    // Live hardware TouchEvent.touches reconciliation:
+    // Computes left/right/fire strictly from fingers physically on the glass right now!
+    const syncHardwareTouches = (touchList) => {
+      const eng = global.GameEngine;
+      if (!eng.active || eng.paused || eng.ended || !touchList || touchList.length === 0) {
+        touchOriginMap.clear();
+        if (!mouseHoldKey) {
+          eng.touchState.left = false;
+          eng.touchState.right = false;
+          eng.touchState.fire = false;
+        }
+        eng.pointerShooting = false;
+        syncHoldVisuals();
+        return;
+      }
+
+      const activeIds = new Set();
+      for (let i = 0; i < touchList.length; i++) {
+        activeIds.add(touchList[i].identifier);
+      }
+      touchOriginMap.forEach((_, id) => {
+        if (!activeIds.has(id)) touchOriginMap.delete(id);
+      });
+
+      const lRect = leftBtn ? leftBtn.getBoundingClientRect() : null;
+      const rRect = rightBtn ? rightBtn.getBoundingClientRect() : null;
+      const fRect = fireBtn ? fireBtn.getBoundingClientRect() : null;
+      const midLR = (lRect && rRect && lRect.width > 0 && rRect.width > 0)
+        ? (lRect.right + rRect.left) * 0.5
+        : null;
+
+      let wantLeft = mouseHoldKey === 'left';
+      let wantRight = mouseHoldKey === 'right';
+      let wantFire = mouseHoldKey === 'fire';
+
+      for (let i = 0; i < touchList.length; i++) {
+        const t = touchList[i];
+        const tx = t.clientX;
+        const ty = t.clientY;
+        const origin = touchOriginMap.get(t.identifier);
+
+        // 1. Fire orb hit check (generous +20px pad, plus +72px thumb drift if touch started on Fire)
+        if (fRect && fRect.width > 0) {
+          const inFireDirect = tx >= fRect.left - 20 && tx <= fRect.right + 20 && ty >= fRect.top - 20 && ty <= fRect.bottom + 20;
+          const inFireDrift = origin === 'fire' && tx >= fRect.left - 72 && tx <= fRect.right + 72 && ty >= fRect.top - 72 && ty <= fRect.bottom + 72;
+          if (inFireDirect || inFireDrift) {
+            wantFire = true;
+            continue;
+          }
+        }
+
+        // 2. D-Pad Left / Right check (supports seamless thumb sliding between ◀ and ▶, and instant release off-pad!)
+        if (lRect && lRect.width > 0 && rRect && rRect.width > 0) {
+          const dpadTop = Math.min(lRect.top, rRect.top) - (origin === 'left' || origin === 'right' ? 42 : 18);
+          const dpadBot = Math.max(lRect.bottom, rRect.bottom) + 24;
+          const dpadLeft = lRect.left - 24;
+          const dpadRight = rRect.right + 28;
+          if (ty >= dpadTop && ty <= dpadBot && tx >= dpadLeft && tx <= dpadRight) {
+            if (midLR !== null && tx < midLR) {
+              wantLeft = true;
+            } else {
+              wantRight = true;
+            }
+          }
+        }
+      }
+
+      if (wantLeft && !eng.touchState.left) eng.lastMoveDir = -1;
+      if (wantRight && !eng.touchState.right) eng.lastMoveDir = 1;
+      eng.touchState.left = wantLeft;
+      eng.touchState.right = wantRight;
+      eng.touchState.fire = wantFire;
+      syncHoldVisuals();
+    };
+
     canvas.addEventListener('pointerdown', (e) => {
       const eng = global.GameEngine;
       if (!eng.active && global.GameUI && global.GameUI.currentScreen === 'journal' && global.WorldMapRenderer) {
@@ -144,7 +255,7 @@
         return;
       }
       if (!eng.active || eng.paused || eng.ended) return;
-      if (e.pointerType === 'touch') {
+      if (e.pointerType === 'touch' || hasHardwareTouch) {
         if (!global.GameUI.touchVisible) {
           global.GameUI.touchVisible = true;
           global.GameUI.syncTouchVisibility();
@@ -158,103 +269,116 @@
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (global.GameEngine.pointerShooting && e.pointerType !== 'touch') {
+      if (global.GameEngine.pointerShooting && e.pointerType === 'mouse' && !hasHardwareTouch) {
         global.GameEngine.pointerScreenX = e.clientX / (worldZoom || 1);
       }
     });
 
-    // Anti-stick multi-touch hold registry (prevents stuck walk/fire on iOS Safari & Android!)
-    const holdEntries = [];
-    const clearAllTouchHolds = () => {
-      for (let i = 0; i < holdEntries.length; i++) {
-        const h = holdEntries[i];
-        h.pointers.clear();
-        h.btn.classList.remove('pressed');
-        global.GameEngine.touchState[h.key] = false;
-      }
+    const releaseMouseHold = () => {
       global.GameEngine.pointerShooting = false;
-    };
-
-    const releasePointerEverywhere = (pointerId) => {
-      if (pointerId === undefined || pointerId === null) return;
-      for (let i = 0; i < holdEntries.length; i++) {
-        const h = holdEntries[i];
-        if (h.pointers.delete(pointerId) && h.pointers.size === 0) {
-          h.btn.classList.remove('pressed');
-          global.GameEngine.touchState[h.key] = false;
-        }
+      if (mouseHoldKey) {
+        global.GameEngine.touchState[mouseHoldKey] = false;
+        mouseHoldKey = null;
+        syncHoldVisuals();
       }
     };
 
     window.addEventListener('pointerup', (e) => {
-      global.GameEngine.pointerShooting = false;
-      releasePointerEverywhere(e.pointerId);
+      if (e.pointerType === 'mouse' || !hasHardwareTouch) releaseMouseHold();
     });
     window.addEventListener('pointercancel', (e) => {
-      global.GameEngine.pointerShooting = false;
-      releasePointerEverywhere(e.pointerId);
+      if (e.pointerType === 'mouse' || !hasHardwareTouch) releaseMouseHold();
     });
-    window.addEventListener('touchend', (e) => {
-      if (!e.touches || e.touches.length === 0) {
-        clearAllTouchHolds();
+
+    const onWindowTouchSync = (e) => {
+      hasHardwareTouch = true;
+      if (global.GameEngine.active || touchOriginMap.size > 0 || global.GameEngine.touchState.left || global.GameEngine.touchState.right || global.GameEngine.touchState.fire) {
+        syncHardwareTouches(e.touches);
       }
-    }, { passive: true });
+    };
+    window.addEventListener('touchstart', onWindowTouchSync, { passive: true });
+    window.addEventListener('touchmove', onWindowTouchSync, { passive: true });
+    window.addEventListener('touchend', onWindowTouchSync, { passive: true });
     window.addEventListener('touchcancel', () => {
-      clearAllTouchHolds();
+      touchOriginMap.clear();
+      syncHardwareTouches(null);
     }, { passive: true });
-    window.addEventListener('blur', () => {
-      global.GameEngine.keys = {};
-      clearAllTouchHolds();
-    });
+
+    window.addEventListener('blur', resetAllInputs);
+    window.addEventListener('pagehide', resetAllInputs);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        global.GameEngine.keys = {};
-        clearAllTouchHolds();
-      }
+      if (document.hidden) resetAllInputs();
     });
 
-    function bindHoldButton(id, key) {
-      const btn = document.getElementById(id);
+    function bindHoldButton(btn, key) {
       if (!btn) return;
-      const pointers = new Set();
-      holdEntries.push({ btn: btn, key: key, pointers: pointers });
-
-      btn.addEventListener('pointerdown', (e) => {
+      btn.addEventListener('touchstart', (e) => {
+        hasHardwareTouch = true;
         e.preventDefault();
         e.stopPropagation();
         global.AudioEngine.unlock();
-        pointers.add(e.pointerId);
+        if (e.changedTouches) {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            touchOriginMap.set(e.changedTouches[i].identifier, key);
+          }
+        }
         if (key === 'left') global.GameEngine.lastMoveDir = -1;
         else if (key === 'right') global.GameEngine.lastMoveDir = 1;
-        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-        btn.classList.add('pressed');
-        global.GameEngine.touchState[key] = true;
-      });
-      const release = (e) => {
-        pointers.delete(e.pointerId);
-        if (pointers.size === 0) {
-          btn.classList.remove('pressed');
-          global.GameEngine.touchState[key] = false;
-        }
-      };
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('lostpointercapture', release);
-    }
+        syncHardwareTouches(e.touches);
+      }, { passive: false });
 
-    bindHoldButton('touch-left-btn', 'left');
-    bindHoldButton('touch-right-btn', 'right');
-    bindHoldButton('touch-fire-btn', 'fire');
+      btn.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        syncHardwareTouches(e.touches);
+      }, { passive: false });
 
-    const switchBtn = document.getElementById('touch-switch-btn');
-    if (switchBtn) {
-      switchBtn.addEventListener('pointerdown', (e) => {
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        syncHardwareTouches(e.touches);
+      }, { passive: false });
+
+      btn.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        syncHardwareTouches(e.touches);
+      }, { passive: false });
+
+      // Desktop mouse fallback
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || hasHardwareTouch) return;
         e.preventDefault();
         e.stopPropagation();
+        global.AudioEngine.unlock();
+        mouseHoldKey = key;
+        if (key === 'left') global.GameEngine.lastMoveDir = -1;
+        else if (key === 'right') global.GameEngine.lastMoveDir = 1;
+        global.GameEngine.touchState[key] = true;
+        syncHoldVisuals();
+      });
+    }
+
+    bindHoldButton(leftBtn, 'left');
+    bindHoldButton(rightBtn, 'right');
+    bindHoldButton(fireBtn, 'fire');
+
+    if (switchBtn) {
+      let lastSwitchAt = 0;
+      const triggerSwitch = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        const now = performance.now();
+        if (now - lastSwitchAt < 180) return;
+        lastSwitchAt = now;
         global.AudioEngine.unlock();
         switchBtn.classList.add('pressed');
         global.GameEngine.cycleWeapon(1);
         setTimeout(() => switchBtn.classList.remove('pressed'), 140);
+      };
+      switchBtn.addEventListener('touchstart', triggerSwitch, { passive: false });
+      switchBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        triggerSwitch(e);
       });
     }
   }
@@ -277,6 +401,9 @@
     try {
       const dpr = getOptimalDpr();
       const eng = global.GameEngine;
+      if ((!eng.active || eng.paused || eng.ended) && (eng.touchState.left || eng.touchState.right || eng.touchState.fire || eng.pointerShooting)) {
+        if (global.resetAllInputs) global.resetAllInputs();
+      }
       if (eng.active) {
         ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
         eng.update(dt);

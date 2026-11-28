@@ -96,12 +96,12 @@
         this.evacX = this.worldWidth - 180;
       }
       const isNarrow = w <= 740;
-      const isShortPhone = !!(hasTouch || (typeof window !== 'undefined' && window.innerHeight <= 540));
+      const isShortPhone = !!(hasTouch || (typeof window !== 'undefined' && window.innerHeight <= 620));
       if (isNarrow) {
-        this.groundY = Math.max(220, Math.min(h - 185, Math.floor(h * 0.75)));
+        this.groundY = Math.max(220, Math.min(h - 190, Math.floor(h * 0.74)));
       } else if (isShortPhone) {
-        // Keep hero & zombies walking cleanly ABOVE the bottom skill bar on landscape smartphones!
-        this.groundY = Math.max(220, Math.min(h - 118, Math.floor(h * 0.755)));
+        // Keep hero & zombies walking cleanly ABOVE the enlarged bottom skill bar on smartphones!
+        this.groundY = Math.max(210, Math.min(h - 134, Math.floor(h * 0.715)));
       } else {
         this.groundY = Math.max(250, Math.min(h - 90, Math.floor(h * 0.865)));
       }
@@ -113,6 +113,20 @@
       const zs = global.EnemySystem.zombies;
       for (let i = 0; i < zs.length; i++) {
         zs[i].y = this.groundY + (zs[i].depthJitter || 0);
+      }
+      if (this.active && global.PropsSystem) {
+        const syncArr = (arr) => {
+          if (!arr) return;
+          for (let i = 0; i < arr.length; i++) arr[i].y = this.groundY;
+        };
+        syncArr(global.PropsSystem.barrels);
+        syncArr(global.PropsSystem.crates);
+        syncArr(global.PropsSystem.nests);
+        syncArr(global.PropsSystem.civilians);
+        if (global.PropsSystem.generator) global.PropsSystem.generator.y = this.groundY;
+        if (global.PropsSystem.convoyVan) global.PropsSystem.convoyVan.y = this.groundY;
+        if (global.PropsSystem.companion) global.PropsSystem.companion.y = this.groundY;
+        if (global.WeaponSystem && global.WeaponSystem.turrets) syncArr(global.WeaponSystem.turrets);
       }
     },
 
@@ -311,6 +325,7 @@
       this.pointerShooting = false;
       this.keys = {};
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (global.resetAllInputs) global.resetAllInputs();
       if (global.PropsSystem) global.PropsSystem.reset();
       global.YandexSDK.gameplayStop();
       global.EventBus.emit('music:mode', { mode: 'none' });
@@ -320,6 +335,8 @@
       if (!this.active || this.ended) return;
       this.paused = !!p;
       if (this.paused) {
+        this.keys = {};
+        if (global.resetAllInputs) global.resetAllInputs();
         global.YandexSDK.gameplayStop();
         global.EventBus.emit('music:mode', { mode: 'none' });
       } else {
@@ -461,6 +478,7 @@
       this.pointerShooting = false;
       this.keys = {};
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (global.resetAllInputs) global.resetAllInputs();
       if (global.PropsSystem) global.PropsSystem.reset();
       global.YandexSDK.gameplayStop();
       global.EventBus.emit('music:mode', { mode: 'none' });
@@ -482,7 +500,9 @@
       this.ended = true;
       this._victoryBannerShown = false;
       this.pointerShooting = false;
+      this.keys = {};
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (global.resetAllInputs) global.resetAllInputs();
       if (this.onHudUpdate) this.onHudUpdate(true);
       global.YandexSDK.gameplayStop();
       global.EventBus.emit('music:mode', { mode: 'none' });

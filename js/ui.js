@@ -73,6 +73,32 @@
       else global.AudioEngine.playUiClick();
     },
 
+    _fastTap(elOrId, fn, soundKind) {
+      const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+      if (!el) return;
+      let lastFireAt = 0;
+      const run = (e) => {
+        const now = performance.now();
+        if (now - lastFireAt < 320) {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          return;
+        }
+        lastFireAt = now;
+        if (soundKind !== null) this._playUi(soundKind || 'tap');
+        fn(e);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        run(e);
+      });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        run(e);
+      });
+    },
+
     _bindButtons() {
       const click = (id, fn, soundKind) => {
         const el = document.getElementById(id);
@@ -139,7 +165,7 @@
         this.updateSoundButtons();
       };
       click('btn-sound', toggleSound, 'tap');
-      click('btn-hud-sound', toggleSound, 'tap');
+      this._fastTap('btn-hud-sound', toggleSound, 'tap');
       click('btn-music', () => {
         const next = !global.AudioEngine.isMusicOff();
         global.AudioEngine.setMusicOff(next);
@@ -148,12 +174,12 @@
         this.updateSoundButtons();
       }, 'tap');
 
-      click('btn-hud-touch-toggle', () => {
+      this._fastTap('btn-hud-touch-toggle', () => {
         this._touchToggledManually = true;
         this.touchVisible = !this.touchVisible;
         this.syncTouchVisibility();
       }, 'tap');
-      click('btn-hud-pause', () => this.openPause(), 'tap');
+      this._fastTap('btn-hud-pause', () => this.openPause(), 'tap');
 
       // Main Menu + Taste-of-Power Prologue + Comic Strip Cutscenes!
       click('btn-comic-continue', () => {
@@ -440,14 +466,14 @@
         });
       });
 
-      // HUD quick buttons
-      click('btn-use-mech', () => global.GameEngine.deployExoMech());
-      click('btn-use-airstrike', () => global.GameEngine.callAirstrike());
-      click('btn-use-shield', () => global.GameEngine.useShieldPotion());
-      click('btn-use-turret', () => global.GameEngine.deployTurret());
-      click('btn-use-grenade', () => global.GameEngine.throwGrenade());
-      click('btn-use-medkit', () => global.GameEngine.useMedkit());
-      click('btn-use-reload', () => global.GameEngine.triggerReload());
+      // HUD quick buttons (instant pointerdown response so multi-touch works while holding move/fire!)
+      this._fastTap('btn-use-mech', () => global.GameEngine.deployExoMech());
+      this._fastTap('btn-use-airstrike', () => global.GameEngine.callAirstrike());
+      this._fastTap('btn-use-shield', () => global.GameEngine.useShieldPotion());
+      this._fastTap('btn-use-turret', () => global.GameEngine.deployTurret());
+      this._fastTap('btn-use-grenade', () => global.GameEngine.throwGrenade());
+      this._fastTap('btn-use-medkit', () => global.GameEngine.useMedkit());
+      this._fastTap('btn-use-reload', () => global.GameEngine.triggerReload());
 
       // Pause
       click('btn-resume', () => this.closePause());
@@ -549,6 +575,7 @@
     },
 
     showScreen(name) {
+      if (global.resetAllInputs) global.resetAllInputs();
       this.currentScreen = name;
       this.hideAllModals();
 
@@ -640,6 +667,7 @@
       }
       const hud = document.getElementById('hud');
       if (hud) hud.classList.toggle('desktop-clean', !this.touchVisible);
+      document.body.classList.toggle('touch-ui', !!this.touchVisible);
       const swBtn = document.getElementById('touch-switch-btn');
       if (swBtn) swBtn.classList.toggle('hidden', !this.touchVisible);
       const wv = global.computeWorldViewport
