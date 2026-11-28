@@ -135,13 +135,20 @@
               remove = true;
               break;
             } else {
-              this.damageZombie(z, b.damage, b.knockback, b.vx >= 0 ? 1 : -1, false, b, eng);
+              const bHitDir = b.vx >= 0 ? 1 : -1;
+              const shieldBlocksBullet = !!(z.hasShield && z.armor > 0 && bHitDir !== z.facing && !(z.exposedTimer > 0) && !b.isFlame);
+              this.damageZombie(z, b.damage, b.knockback, bHitDir, false, b, eng);
               if (b.isSniperBullet && vfx.spawnMachRing) vfx.spawnMachRing(z.x, b.y);
               if (b.isCrossbow) {
                 this.triggerExplosion(z.x, b.y, b.splashRadius || 95, Math.round(b.damage * 0.58), false, '#fb923c', b, eng);
               }
               if ((b.weaponId === 'shotgun' || b.weaponId === 'spas12' || b.weaponId === 'doublebarrel') && Math.abs(z.x - eng.player.x) < 175) {
                 eng.hitstop = Math.max(eng.hitstop, 0.02);
+              }
+              if (shieldBlocksBullet) {
+                b.pierceLeft = 0;
+                remove = true;
+                break;
               }
               b.pierceLeft -= 1;
               if (b.pierceLeft <= 0) {
@@ -252,13 +259,38 @@
       vfx.addDecal(x, Math.min(eng.laneBottom, Math.max(eng.laneTop, y + 20)), radius * 0.50, 'scorch');
 
       const blastTargets = zombies.slice();
+      // Collect intact Riot Shield zombies inside the blast so they shield allies standing directly behind them!
+      const shieldCover = [];
+      for (let i = 0; i < blastTargets.length; i++) {
+        const sz = blastTargets[i];
+        if (sz && !sz._dead && sz.hp > 0 && sz.hasShield && sz.armor > 0 && Math.abs(sz.x - x) <= radius) {
+          shieldCover.push(sz);
+        }
+      }
       for (let i = 0; i < blastTargets.length; i++) {
         const z = blastTargets[i];
         if (!z || z._dead || z.hp <= 0) continue;
         const dist = Math.abs(z.x - x);
         if (dist <= radius) {
+          let blockedByShield = false;
+          for (let si = 0; si < shieldCover.length; si++) {
+            const sz = shieldCover[si];
+            if (sz === z) continue;
+            // Blast originates in front of sz's shield, and z stands further behind sz in the shield's blast shadow!
+            const blastInFront = (x - sz.x) * sz.facing >= -24;
+            const behindDist = (z.x - sz.x) * (-sz.facing);
+            if (blastInFront && behindDist > 12 && dist > Math.abs(sz.x - x)) {
+              blockedByShield = true;
+              break;
+            }
+          }
+          if (blockedByShield) {
+            vfx.spawnBurst(z.x, z.y - z.height * 0.5, '#7dd3fc', 4, true);
+            continue;
+          }
           const falloff = 1 - (dist / radius) * 0.42;
-          this.damageZombie(z, Math.round(damage * falloff), 390, z.x >= x ? 1 : -1, true, source, eng);
+          const blastDir = z.x === x ? (-z.facing || 1) : (z.x > x ? 1 : -1);
+          this.damageZombie(z, Math.round(damage * falloff), 390, blastDir, true, source, eng);
         }
       }
       if (global.PropsSystem && global.PropsSystem.nests) {
@@ -306,10 +338,12 @@
         dmg = Math.round(dmg * 1.75);
         z.stagger = Math.max(z.stagger || 0, z.isBoss ? 0.10 : 0.26);
       }
-      const bypassShield = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
+      const bypassPot = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
+      // Intact Riot Shield MUST be broken first before bullets/pierce/explosions hurt the shield bearer or allies behind him!
+      const bypassRiotShield = counterHit || (source && (source.isFlame || source.isTesla || source.meleeStyle === 'lightsaber'));
 
       // 1. Bucket-Head Metal Saucepan Helmet (Day 5 signature mechanic!)
-      if (z.hasPotHelmet && z.armor > 0 && !bypassShield) {
+      if (z.hasPotHelmet && z.armor > 0 && !bypassPot) {
         hitArmor = true;
         hitPot = true;
         const absorbed = Math.min(z.armor, Math.round(dmg * 0.78));
@@ -320,11 +354,11 @@
           z.potLost = true;
           vfx.spawnFlyingPot(z.x, z.y - z.height * 0.86, eng.groundY || eng.laneBottom, dir);
         }
-      } else if (z.hasShield && z.armor > 0 && hittingFront && !bypassShield) {
+      } else if (z.hasShield && z.armor > 0 && hittingFront && !bypassRiotShield) {
         hitArmor = true;
-        const absorbed = Math.min(z.armor, Math.round(dmg * 0.85));
+        const absorbed = Math.min(z.armor, Math.round(dmg * 0.90));
         z.armor -= absorbed;
-        dmg = Math.max(2, Math.round(dmg * 0.15));
+        dmg = Math.max(2, Math.round(dmg * 0.10));
         if (z.armor <= 0 && !z.shieldLost) {
           z.shieldLost = true;
           z.hasShield = false;
@@ -336,7 +370,7 @@
           z.stagger = 0.25;
           z.vx = dir * 180;
         }
-      } else if (z.armor > 0 && !bypassShield) {
+      } else if (z.armor > 0 && !bypassPot) {
         hitArmor = true;
         const absorbed = Math.min(z.armor, Math.round(dmg * 0.65));
         z.armor -= absorbed;
@@ -469,8 +503,9 @@
         if (Math.random() < (isCrit ? 0.65 : 0.28)) {
           vfx.addDecal(z.x + dir * (16 + Math.random() * 28), z.y + 4, 18 + Math.random() * 18, 'splat', z.blood);
         }
-        if (eng.player && Math.abs(z.x - eng.player.x) < 285) {
-          eng.player.battleGrime = Math.min(1.0, (eng.player.battleGrime || 0) + (z.hp <= 0 ? 0.065 : 0.018));
+        if (eng.player && Math.abs(z.x - eng.player.x) < 235) {
+          // Point-blank slaughter splashes crisp comic blood droplets onto the camera screen edges!
+          eng.screenSplatter = Math.min(0.75, (eng.screenSplatter || 0) + (z.hp <= 0 ? 0.22 : 0.05));
         }
       }
 

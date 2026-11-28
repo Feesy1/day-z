@@ -297,7 +297,7 @@
           pin.style.animationDelay = (idx * 0.22) + 's';
           pin.innerHTML =
             trialTag +
-            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '" alt="" draggable="false" /></div>' +
+            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v30" alt="" draggable="false" /></div>' +
             '<span class="zd-pin-sub">' + subText + '</span>';
           pin.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -322,7 +322,7 @@
         endPin.style.top = Math.round(endPos.y) + 'px';
         endPin.title = lang === 'ru' ? 'Бесконечные волны (фарм монет с каждого зомби!)' : 'Endless Wave Survival (farm cash per zombie!)';
         endPin.innerHTML =
-          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png" alt="" draggable="false" /></div>' +
+          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png?v=v30" alt="" draggable="false" /></div>' +
           '<span class="zd-pin-sub">' + (lang === 'ru' ? 'ВОЛНЫ ∞ • ФАРМ $' : 'WAVES ∞ • FARM $') + '</span>';
         endPin.addEventListener('click', (e) => {
           e.stopPropagation();

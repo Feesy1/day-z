@@ -168,14 +168,15 @@
         } else if (cfg.type === 'bio_retrieval') {
           const totalC = Math.max(1, cfg.target || 3);
           const gotC = (global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0;
-          if (gotC >= totalC) {
+          const carrying = !!(global.PropsSystem && global.PropsSystem.carryingBioCase);
+          if (carrying) {
             const dz = (global.PropsSystem && global.PropsSystem.bioDropZoneX) || 300;
             const remM = Math.max(0, Math.ceil(Math.max(0, p.x - dz) / 72));
-            objTxt.textContent = (lang === 'ru' ? '◀ К эвакуации: ' : '◀ Extract: ') + remM + (lang === 'ru' ? ' м' : 'm');
-            progFill.style.width = '92%';
+            objTxt.textContent = (lang === 'ru' ? '◀ Сдай кейс: ' : '◀ Deliver: ') + remM + (lang === 'ru' ? ' м' : 'm');
+            progFill.style.width = Math.min(96, ((gotC + 0.6) / totalC) * 100) + '%';
           } else {
-            objTxt.textContent = (lang === 'ru' ? 'Био-кейсы: ' : 'Bio-Cases: ') + gotC + ' / ' + totalC;
-            progFill.style.width = Math.min(85, (gotC / totalC) * 80) + '%';
+            objTxt.textContent = (lang === 'ru' ? '▶ Кейс ' : '▶ Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
+            progFill.style.width = Math.min(95, (gotC / totalC) * 100) + '%';
           }
         } else if (cfg.type === 'convoy') {
           const van = global.PropsSystem && global.PropsSystem.convoyVan;

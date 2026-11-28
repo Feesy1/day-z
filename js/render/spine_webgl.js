@@ -50,14 +50,15 @@
       this.canvas = document.createElement('canvas');
       this.canvas.width = 1280;
       this.canvas.height = 720;
+      const isMob = !!(global.__IS_MOBILE_DEVICE__ || (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice()));
       try {
         this.renderer = new T.WebGLRenderer({
           canvas: this.canvas,
           alpha: true,
-          antialias: true,
+          antialias: !isMob,
           depth: false,
           stencil: false,
-          powerPreference: 'high-performance'
+          powerPreference: isMob ? 'default' : 'high-performance'
         });
       } catch (e) {
         console.warn('[SpineWebGL] WebGL unavailable:', e);
@@ -82,7 +83,9 @@
     resize(w, h) {
       if (!this.renderer) return;
       const zoom = global.__WORLD_ZOOM__ || 1;
-      const dpr = Math.max(0.85, Math.min((global.devicePixelRatio || 1) * zoom, 2.0));
+      const isMob = !!(global.__IS_MOBILE_DEVICE__ || (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice()));
+      const maxDpr = isMob ? 1.18 : 2.0;
+      const dpr = Math.max(0.80, Math.min((global.devicePixelRatio || 1) * zoom, maxDpr));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;
@@ -121,7 +124,7 @@
             if (onProgress) onProgress(done / total);
             if (done >= total) resolve();
           };
-          img.src = './assets/weapons/' + wid + '.png?v=v26';
+          img.src = './assets/weapons/' + wid + '.png?v=v30';
         });
       });
     },

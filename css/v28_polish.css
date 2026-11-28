@@ -78,27 +78,43 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-/* 2. Victory Triumphant Hero Print & Winged Golden Military Rank Crest */
+/* 2. Victory Triumphant Hero Print & Winged Golden Military Rank Crest (Strictly Clipped Warm Halo — ZERO Overflow Rays!) */
 .zd-rank-box {
   position: relative;
-  overflow: visible !important;
+  overflow: hidden !important;
+  background: radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.24), rgba(22, 18, 30, 0.95) 68%, #0c0f19 100%) !important;
+}
+.zd-rank-rays {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: radial-gradient(circle at 50% 44%, rgba(254, 240, 138, 0.36) 0%, rgba(245, 158, 11, 0.15) 45%, rgba(12, 15, 25, 0) 74%) !important;
+  animation: vicSpotlightBreath 3.2s ease-in-out infinite !important;
+  pointer-events: none;
+}
+@keyframes vicSpotlightBreath {
+  0%, 100% { opacity: 0.78; transform: scale(0.96); }
+  50% { opacity: 1.0; transform: scale(1.04); }
 }
 .vic-hero-canvas {
-  width: 224px !important;
-  height: 236px !important;
+  width: 214px !important;
+  height: 222px !important;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.88));
 }
 .zd-rank-crest.winged-medal-crest {
   position: relative;
-  width: 128px !important;
-  height: 78px !important;
+  z-index: 3;
+  width: 124px !important;
+  height: 74px !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: -16px;
+  margin-top: -18px;
   filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.92));
 }
 .zd-rank-crest.winged-medal-crest .rank-medal-svg {
@@ -119,60 +135,106 @@
   margin-top: 4px;
 }
 
-/* 3. Motion-Comic Animated Overlay Canvas Inside Both Story Comic Panels */
+/* 3. Pure Graphic-Novel Ken Burns Story Comic Panels (ZERO crude procedural Canvas particles/lines!) */
 .comic-panel-frame {
   position: relative;
+  overflow: hidden !important;
 }
 .comic-fx-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
+  display: none !important;
+}
+.comic-panel-frame img {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  pointer-events: none;
-  z-index: 2;
+  object-fit: cover;
+  transform-origin: center center;
+  will-change: transform;
+}
+.comic-panel-frame.panel-anim-1 img.kb-active {
+  animation: comicKenBurns1 11s ease-out forwards;
+}
+.comic-panel-frame.panel-anim-2 img.kb-active {
+  animation: comicKenBurns2 11s ease-out forwards;
+}
+@keyframes comicKenBurns1 {
+  0%   { transform: scale(1.01) translate3d(0, 0, 0); }
+  100% { transform: scale(1.075) translate3d(-1.2%, -0.8%, 0); }
+}
+@keyframes comicKenBurns2 {
+  0%   { transform: scale(1.065) translate3d(1.2%, -0.6%, 0); }
+  100% { transform: scale(1.005) translate3d(0, 0, 0); }
 }
 .comic-caption-box {
   position: relative;
   z-index: 3;
 }
 
-/* 4. Gritty Inked Comic City Map Pin Styling (blends seamlessly into city_map_act1/2/3!) */
+/* 4. Die-Cut Hand-Inked Comic City Map Badges (NO alien boxy app-icon squares!) */
 .zd-map-pin .zd-pin-box {
   position: relative;
-  background: radial-gradient(circle at 50% 42%, rgba(30, 24, 20, 0.88), rgba(9, 11, 16, 0.96)) !important;
-  border: 3px solid #07090d !important;
-  outline: 2px solid #d97706 !important;
-  border-radius: 14px !important;
-  box-shadow: 0 6px 0 #07090d, 0 10px 18px rgba(0, 0, 0, 0.88), inset 0 0 10px rgba(0, 0, 0, 0.75) !important;
+  width: 78px !important;
+  height: 78px !important;
+  background: radial-gradient(circle at 50% 52%, rgba(251, 191, 36, 0.28) 0%, rgba(0, 0, 0, 0) 68%) !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .zd-map-pin .zd-pin-box::after {
-  content: '';
-  position: absolute;
-  bottom: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 9px solid transparent;
-  border-right: 9px solid transparent;
-  border-top: 11px solid #07090d;
+  display: none !important;
 }
 .zd-map-pin.zd-pin-boss .zd-pin-box {
-  outline-color: #facc15 !important;
-  box-shadow: 0 6px 0 #07090d, 0 0 20px rgba(250, 204, 21, 0.55) !important;
+  width: 92px !important;
+  height: 92px !important;
+  background: radial-gradient(circle at 50% 52%, rgba(239, 68, 68, 0.44) 0%, rgba(250, 204, 21, 0.18) 42%, rgba(0, 0, 0, 0) 70%) !important;
+}
+.zd-map-pin.zd-pin-endless .zd-pin-box {
+  width: 82px !important;
+  height: 82px !important;
+  background: radial-gradient(circle at 50% 52%, rgba(168, 85, 247, 0.38) 0%, rgba(0, 0, 0, 0) 68%) !important;
 }
 .zd-map-pin .zd-pin-medallion {
-  filter: contrast(1.08) saturate(0.92) sepia(0.10) !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 3px 0 #05070c) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.90)) !important;
+  transition: transform 0.14s ease !important;
+}
+.zd-map-pin:hover .zd-pin-medallion {
+  transform: scale(1.08);
 }
 .zd-map-pin .zd-pin-sub {
-  margin-top: 6px !important;
-  background: linear-gradient(180deg, #271f18 0%, #120f0c 100%) !important;
-  border: 2px solid #07090d !important;
-  outline: 1.5px solid rgba(217, 119, 6, 0.72) !important;
+  margin-top: -2px !important;
+  background: linear-gradient(180deg, #292018 0%, #110d0a 100%) !important;
+  border: 2.2px solid #05070c !important;
+  outline: 1.5px solid rgba(245, 158, 11, 0.78) !important;
   color: #fef3c7 !important;
-  border-radius: 6px !important;
+  border-radius: 5px !important;
+  transform: skewX(-8deg);
   font-weight: 900 !important;
   letter-spacing: 0.04em;
   text-shadow: 0 2px 0 #05070c !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85) !important;
+}
+.zd-map-pin.zd-pin-boss .zd-pin-sub {
+  background: linear-gradient(180deg, #7f1d1d 0%, #3b0707 100%) !important;
+  outline-color: #facc15 !important;
+  color: #fef08a !important;
+}
+.zd-map-pin.zd-pin-endless .zd-pin-sub {
+  background: linear-gradient(180deg, #4c1d95 0%, #1e1b4b 100%) !important;
+  outline-color: #c084fc !important;
+  color: #f3e8ff !important;
+}
+@media (max-width: 640px) {
+  .zd-map-pin .zd-pin-box { width: 66px !important; height: 66px !important; }
+  .zd-map-pin.zd-pin-boss .zd-pin-box { width: 78px !important; height: 78px !important; }
+  .zd-map-pin.zd-pin-endless .zd-pin-box { width: 70px !important; height: 70px !important; }
 }

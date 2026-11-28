@@ -165,10 +165,11 @@
 
       const backpedaling = mx !== 0 && (mx * p.facing < 0);
       const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
+      const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
       // Authentic Zombie Diary 2 weapon weight feel: pistol/SMG nimble, Minigun/RPG heavier!
       const wid = p.activeWeaponId;
       const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
-      const baseSpd = (p.inMech ? p.moveSpeed * 0.86 : p.moveSpeed * weightMult * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
+      const baseSpd = (p.inMech ? p.moveSpeed * 0.86 : p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
       // Snappy arcade movement: forward ~288, backpedal ~214 (Walkers 122 kiteable; Runners 238 catch you!)
       const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
 

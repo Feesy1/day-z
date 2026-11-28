@@ -91,6 +91,18 @@
     get companion() { return global.PropsSystem ? global.PropsSystem.companion : null; },
     get tutorial() { return global.PropsSystem ? global.PropsSystem.tutorial : null; },
 
+    _computeGroundY(w, h) {
+      const isSubwayCars = !!(this.active && this.dayConfig && this.dayConfig.type === 'subway_train');
+      if (isSubwayCars) {
+        // Elevate roof walkway to ~59.6% Y so two full coupled comic metro cars + bogie wheels + rails + sparks fit 100% on screen!
+        return Math.max(195, Math.min(h - 155, Math.floor(h * 0.596)));
+      }
+      if (w <= 620 && h > w) {
+        return Math.max(250, Math.min(h - 140, Math.floor(h * 0.82)));
+      }
+      return Math.max(250, Math.min(h - 72, Math.floor(h * 0.865)));
+    },
+
     setViewport(w, h, hasTouch) {
       this.viewWidth = w;
       this.viewHeight = h;
@@ -98,12 +110,8 @@
         this.worldWidth = w + 360;
         this.evacX = this.worldWidth - 180;
       }
-      // Keep hero, zombies & barrels grounded squarely on the painted floor across ALL screens!
-      if (w <= 620 && h > w) {
-        this.groundY = Math.max(250, Math.min(h - 140, Math.floor(h * 0.82)));
-      } else {
-        this.groundY = Math.max(250, Math.min(h - 72, Math.floor(h * 0.865)));
-      }
+      // Keep hero, zombies & barrels grounded squarely on the painted floor (or metro car roofs!) across ALL screens!
+      this.groundY = this._computeGroundY(w, h);
       this.laneTop = this.groundY;
       this.laneBottom = this.groundY;
       if (this.player) {
@@ -182,6 +190,9 @@
       this.active = true;
       this.paused = false;
       this.ended = false;
+      this.groundY = this._computeGroundY(this.viewWidth || 1280, this.viewHeight || 720);
+      this.laneTop = this.groundY;
+      this.laneBottom = this.groundY;
       this.time = 0;
       this.elapsed = 0;
       this.hitstop = 0;
@@ -207,6 +218,7 @@
       this.revivedOnce = false;
       this.shakeTime = 0;
       this.hurtFlash = 0;
+      this.screenSplatter = 0;
       this.prologueBossArrivedAt = 0;
       this._prologueClimaxTimer = 0;
       this._prologueCataclysmDone = false;
@@ -321,18 +333,18 @@
             t: 2.1,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
             m: lang === 'ru'
-              ? 'Пробивайся вправо за зелёными био-кейсами, а затем вынеси их обратно к фургону эвакуации!'
-              : 'Push right to grab the glowing green bio-cases, then bring them back left to extraction!',
-            p: './assets/portrait_vika.jpg?v=v24'
+              ? 'Забирай био-кейсы ПО ОДНОМУ: отнеси первый контейнер назад к точке сбора, и откроется следующий ещё глубже!'
+              : 'Extract bio-cases ONE BY ONE: deliver the first case back left to unlock the next deeper beacon!',
+            p: './assets/portrait_vika.jpg?v=v30'
           });
         } else if (mType === 'subway_train') {
           this._radioEvents.push({
             t: 1.8,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
             m: lang === 'ru'
-              ? 'Платформа набрала ход! Заражённые прыгают на сцепку с обоих краёв вагона — держись до станции!'
-              : 'Flatbed at full speed! Mutants are leaping aboard from both ends — hold until the station!',
-            p: './assets/portrait_viktor.jpg?v=v24'
+              ? 'Состав набрал ход! Сражайся на крышах двух сцепленных вагонов метро — не дай орде столкнуть тебя!'
+              : 'Metro train at full speed! Fight across the roofs of the coupled subway cars until we reach the station!',
+            p: './assets/portrait_viktor.jpg?v=v30'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -425,6 +437,7 @@
       this.elapsed += step;
       if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - step);
       if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - step * 2.6);
+      if (this.screenSplatter > 0) this.screenSplatter = Math.max(0, this.screenSplatter - step * 0.52);
       if (this.furyTimer > 0) this.furyTimer = Math.max(0, this.furyTimer - step);
       if (this.blackoutTimer > 0 && this.blackoutTimer < 9000) {
         this.blackoutTimer = Math.max(0, this.blackoutTimer - step);

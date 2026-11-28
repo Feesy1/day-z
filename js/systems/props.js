@@ -9,6 +9,7 @@
     nests: [],
     bioCases: [],
     bioCasesCollected: 0,
+    carryingBioCase: false,
     bioCasesDelivered: false,
     bioDropZoneX: 320,
     acidPools: [],
@@ -34,6 +35,7 @@
       this.nests = [];
       this.bioCases = [];
       this.bioCasesCollected = 0;
+      this.carryingBioCase = false;
       this.bioCasesDelivered = false;
       this.bioDropZoneX = 320;
       this.acidPools = [];
@@ -150,16 +152,18 @@
       // 2. Supply Crates parachute in periodically during combat (no pre-spawned clutter at start!)
       this.crateTimer = 36 + Math.random() * 12;
 
-      // 3b. Bio-Vaccine Case Retrieval ('bio_retrieval' missions!)
+      // 3b. Bio-Vaccine Case 1-by-1 Relay Extraction ('bio_retrieval' missions: unlock ONE deeper case after each return!)
       if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval') {
         const cCount = Math.max(2, eng.dayConfig.target || 3);
         this.bioDropZoneX = 300;
+        this.carryingBioCase = false;
         for (let i = 0; i < cCount; i++) {
-          const cx = 1080 + ((eng.worldWidth - 1420) / Math.max(1, cCount - 1)) * i;
+          const cx = 1120 + ((eng.worldWidth - 1480) / Math.max(1, cCount - 1)) * i;
           this.bioCases.push({
             id: i,
             x: cx,
             y: gy + 2,
+            unlocked: (i === 0),
             collected: false,
             pulsePhase: i * 1.4
           });
@@ -646,46 +650,60 @@
         if (sz.life <= 0) this.shockZones.splice(i, 1);
       }
 
-      // Update Bio-Vaccine Retrieval Cases + Return-to-Dropzone Delivery!
+      // Update Bio-Vaccine 1-by-1 Relay Extraction: collect active case -> return to Drop Zone -> unlock next deeper case!
       if (this.bioCases.length > 0 && !this.bioCasesDelivered) {
         const totalC = this.bioCases.length;
+        const lang = global.I18n.getLang();
         for (let i = 0; i < totalC; i++) {
           const bc = this.bioCases[i];
           bc.y = gy + 2;
-          if (!bc.collected && Math.abs(p.x - bc.x) < 72) {
+          if (!this.carryingBioCase && bc.unlocked && !bc.collected && Math.abs(p.x - bc.x) < 76) {
             bc.collected = true;
-            this.bioCasesCollected += 1;
-            eng.bioCasesCollected = this.bioCasesCollected;
+            this.carryingBioCase = true;
             global.EventBus.emit('pickup:collected', { type: 'gem' });
             global.VfxSystem.spawnRing(bc.x, bc.y - 36, 115, '#4ade80');
             global.VfxSystem.spawnBurst(bc.x, bc.y - 36, '#86efac', 16, true);
-            const lang = global.I18n.getLang();
-            if (this.bioCasesCollected >= totalC) {
-              global.EventBus.emit('mission:banner', {
-                text: lang === 'ru'
-                  ? '✓ ВСЕ БИО-КЕЙСЫ СОБРАНЫ — ВЫНОСИ НАЗАД К ТОЧКЕ ЭВАКУАЦИИ (◀)!'
-                  : '✓ ALL BIO-CASES SECURED — RETURN LEFT TO EXTRACTION (◀)!'
-              });
-              global.EventBus.emit('mission:radio', {
-                sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
-                text: lang === 'ru'
-                  ? 'Все образцы у тебя! Прорывайся назад к фургону эвакуации в начале улицы!'
-                  : 'You have all vaccine samples! Fight your way back left to the extraction van!',
-                portrait: './assets/portrait_vika.jpg?v=v24'
-              });
-              // Spawn an intercept surge ahead of the return path!
-              global.EnemySystem.spawnZombie('runner', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng, -1, 140);
-              global.EnemySystem.spawnZombie('raider', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng, -1, 210);
-            } else {
-              global.EventBus.emit('mission:banner', {
-                text: (lang === 'ru' ? 'БИО-КЕЙС ПОЛУЧЕН (' : 'BIO-CASE SECURED (') + this.bioCasesCollected + '/' + totalC + ')!'
-              });
-            }
+            global.EventBus.emit('mission:banner', {
+              text: lang === 'ru'
+                ? ('🧪 КЕЙС #' + (i + 1) + ' ВЗЯТ! НЕСИ НАЗАД К ТОЧКЕ СБОРА (◀)!')
+                : ('🧪 CASE #' + (i + 1) + ' TAKEN! CARRY BACK TO DROP ZONE (◀)!')
+            });
+            // Intercept ambush from left on the return leg!
+            const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
+            global.EnemySystem.spawnZombie('runner', hpSc, eng, -1, 145);
+            if (i >= 1) global.EnemySystem.spawnZombie('raider', hpSc, eng, -1, 220);
             if (eng.onHudUpdate) eng.onHudUpdate(true);
+            break;
           }
         }
-        if (this.bioCasesCollected >= totalC && p.x <= this.bioDropZoneX + 95) {
-          this.bioCasesDelivered = true;
+        if (this.carryingBioCase && p.x <= this.bioDropZoneX + 98) {
+          this.carryingBioCase = false;
+          this.bioCasesCollected += 1;
+          eng.bioCasesCollected = this.bioCasesCollected;
+          global.EventBus.emit('pickup:collected', { type: 'gem' });
+          global.VfxSystem.spawnRing(this.bioDropZoneX, gy - 28, 140, '#4ade80');
+          global.VfxSystem.spawnBurst(this.bioDropZoneX, gy - 44, '#fef08a', 18, true);
+          if (this.bioCasesCollected >= totalC) {
+            this.bioCasesDelivered = true;
+          } else {
+            const nextCase = this.bioCases[this.bioCasesCollected];
+            if (nextCase) nextCase.unlocked = true;
+            global.EventBus.emit('mission:banner', {
+              text: lang === 'ru'
+                ? ('✓ СДАНО (' + this.bioCasesCollected + '/' + totalC + ')! СЛЕДУЮЩИЙ КЕЙС ОТКРЫТ ДАЛЬШЕ ВПЕРЕДИ (▶)!')
+                : ('✓ DELIVERED (' + this.bioCasesCollected + '/' + totalC + ')! NEXT CASE UNLOCKED DEEPER AHEAD (▶)!')
+            });
+            global.EventBus.emit('mission:radio', {
+              sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+              text: lang === 'ru'
+                ? ('Образец #' + this.bioCasesCollected + ' принят! Засёкся сигнал следующего био-кейса ещё дальше в глубине улицы!')
+                : ('Sample #' + this.bioCasesCollected + ' secured! Next bio-case beacon active deeper down the street!'),
+              portrait: './assets/portrait_vika.jpg?v=v30'
+            });
+            const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
+            global.EnemySystem.spawnZombie('runner', hpSc, eng, 1, 150);
+          }
+          if (eng.onHudUpdate) eng.onHudUpdate(true);
         }
       }
 

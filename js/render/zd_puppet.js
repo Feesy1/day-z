@@ -235,13 +235,13 @@
     screamer: {
       role: 'zombie', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 50, piv: [0.53, 0.87] },
-      torso:     { h: 35, piv: [0.50, 0.86], neck: [0.6, 25.0], shF: [6.4, 18.4], shB: [-6.4, 18.2], hipF: [-4.4, 4.8], hipB: [4.4, 4.8] },
+      head:      { h: 48, piv: [0.66, 0.85] },
+      torso:     { h: 35, piv: [0.46, 0.86], neck: [-1.7, 25.0], shF: [5.4, 18.4], shB: [-5.8, 18.2], hipF: [-4.2, 4.8], hipB: [4.2, 4.8] },
       thigh:     { w: 12.4, h: 14.8, piv: [0.50, 0.22], boneLen: 8.4 },
       shin:      { w: 15.2, h: 20.2, piv: [0.62, 0.22], soleDrop: 15.0 },
       arm_upper: { w: 14.4, h: 7.4,  piv: [0.82, 0.50], boneLen: 8.8 },
       arm_fore:  { w: 18.2, h: 8.0,  piv: [0.84, 0.50], gripLen: 12.8 },
-      blood: '#38bdf8', track: 'runner'
+      blood: '#38bdf8', track: 'screamer'
     },
     executioner: {
       role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
@@ -267,9 +267,18 @@
     },
     hound_z: {
       role: 'hound_z', nativeDir: -1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 96, h: 54, piv: [0.50, 0.62], shF: [-14.5, -13.8], shB: [-19.5, -12.8], hipF: [39.5, -11.5], hipB: [34.5, -10.8] },
-      leg_front: { w: 23, h: 42, piv: [0.52, 0.16] },
-      leg_hind:  { w: 26, h: 44, piv: [0.50, 0.16] },
+      torso:     { w: 96, h: 54, piv: [0.50, 0.62], shF: [-14.0, -5.8], shB: [-15.8, -5.4], hipF: [31.5, -4.8], hipB: [29.5, -4.4] },
+      leg_front: { w: 23, h: 41, piv: [0.74, 0.18] },
+      leg_hind:  { w: 25, h: 43, piv: [0.28, 0.18] },
+      blood: '#dc2626'
+    },
+    crawler: {
+      role: 'crawler', nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p'],
+      head:          { h: 33, piv: [0.74, 0.72] },
+      torso:         { w: 58, h: 26, piv: [0.50, 0.62], neck: [-23.5, 4.2], shF: [-7.5, 1.4], shB: [-18.5, 2.2] },
+      arm_weapon_1p: { w: 38, h: 19.4, piv: [0.85, 0.24] },
+      arm_back_1p:   { w: 38, h: 20.8, piv: [0.88, 0.22] },
       blood: '#dc2626'
     },
     firefighter: {
@@ -336,6 +345,14 @@
       { t: 0.680, bob: -1.3, torso: 0.19, head:  0.06, thF: -0.18, shF: -0.40, thB:  0.20, shB: -0.30, aF: -0.02, fF:  0.18, aB:  0.08, fB:  0.12 },
       { t: 0.850, bob:  0.6, torso: 0.14, head:  0.02, thF:  0.16, shF: -0.54, thB: -0.08, shB: -0.14, aF:  0.10, fF:  0.16, aB: -0.06, fB:  0.20 },
       { t: 1.000, bob:  0.0, torso: 0.15, head: -0.05, thF:  0.44, shF: -0.18, thB: -0.34, shB: -0.26, aF:  0.14, fF:  0.16, aB: -0.10, fB:  0.22 }
+    ],
+    // Straitjacket Sonic Screamer fast sprint: keeps collar & skull base locked 1:1 with zero neck drift!
+    screamer_walk: [
+      { t: 0.000, bob:  0.3, torso: 0.11, head: -0.02, thF:  0.54, shF: -0.24, thB: -0.46, shB: -0.46, aF:  0.14, fF:  0.22, aB: -0.14, fB:  0.26 },
+      { t: 0.250, bob: -1.0, torso: 0.13, head:  0.02, thF:  0.04, shF: -0.16, thB:  0.20, shB: -0.78, aF: -0.06, fF:  0.26, aB:  0.10, fB:  0.20 },
+      { t: 0.500, bob:  0.3, torso: 0.11, head: -0.02, thF: -0.46, shF: -0.46, thB:  0.54, shB: -0.24, aF: -0.14, fF:  0.26, aB:  0.14, fB:  0.22 },
+      { t: 0.750, bob: -1.0, torso: 0.13, head:  0.02, thF:  0.20, shF: -0.78, thB:  0.04, shB: -0.16, aF:  0.10, fF:  0.20, aB: -0.06, fB:  0.26 },
+      { t: 1.000, bob:  0.3, torso: 0.11, head: -0.02, thF:  0.54, shF: -0.24, thB: -0.46, shB: -0.46, aF:  0.14, fF:  0.22, aB: -0.14, fB:  0.26 }
     ],
     // Smooth, fluid fast-zombie sprint (no frantic leg twitching!)
     runner_walk: [
@@ -655,7 +672,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v28';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v30';
           }));
         });
         if (cid === 'vika') {
@@ -663,7 +680,7 @@
             const cImg = new Image();
             cImg.onload = () => { loaded.vika.torso_civ = cImg; resolve(); };
             cImg.onerror = () => resolve();
-            cImg.src = './assets/parts/vika/torso_civ.png?v=v28';
+            cImg.src = './assets/parts/vika/torso_civ.png?v=v30';
           }));
         }
       });
@@ -794,8 +811,8 @@
           this._templates.fire_chief = { id: 'fire_chief', rig: fcRig, parts: fcParts, stumpMat: fTpl.stumpMat };
         }
 
-        // Alias 'crawler' template to 'walker' rig (crawling posture is driven dynamically via opts.isCrawler!)
-        if (this._templates.walker) {
+        // Only fall back to 'walker' if dedicated legless 'crawler' parts failed to load
+        if (!this._templates.crawler && this._templates.walker) {
           this._templates.crawler = this._templates.walker;
         }
 
@@ -822,7 +839,7 @@
     hasZombie(typeKey) {
       if (!this.ready) return false;
       const k = this._resolveZombieKey(typeKey);
-      return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z'));
+      return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z' || this._templates[k].rig.role === 'crawler'));
     },
 
     hasMech() {
@@ -1371,9 +1388,17 @@
     queueZombie(typeKey, opts) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
+      if ((opts && opts.isCrawler) && this._templates.crawler) {
+        this._queueCrawlerZombie(this._templates.crawler, opts);
+        return;
+      }
       const k = this._resolveZombieKey(typeKey);
       const tpl = this._templates[k];
       if (!tpl) return;
+      if (tpl.rig.role === 'crawler') {
+        this._queueCrawlerZombie(tpl, opts);
+        return;
+      }
       if (tpl.rig.role === 'hound_z') {
         this._queueHoundZombie(tpl, opts);
         return;
@@ -1547,7 +1572,11 @@
 
       rec.headG.visible = !headless;
       if (!headless) {
-        rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * pose.head + dir * flinch * 0.24;
+        if (k === 'screamer') {
+          rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * pose.head + dir * flinch * 0.14;
+        } else {
+          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * pose.head + dir * flinch * 0.24;
+        }
       }
 
       const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
@@ -1838,19 +1867,118 @@
         braceH = 0.42 * arc;
       }
 
-      const gallop = moving ? Math.sin(stride * 1.25) : 0;
-      const gallopB = moving ? Math.sin(stride * 1.25 + 0.65) : 0;
-      const bob = moving ? Math.abs(gallop) * 4.8 : (pant * 1.0 + biteHop);
-      rec.pelvis.position.set(lungeX, 43.5 + bob, 0);
-      rec.torsoM.rotation.z = moving ? (-gallop * 0.09) : (biteRot + pant * 0.025);
+      // True 4-Phase Canine Rotary Gallop: separated near/far limbs, opposite front/hind drive, spine pitch & double suspension!
+      const ph = stride * 1.15;
+      const sNearF = moving ? Math.sin(ph) : 0;
+      const sFarF  = moving ? Math.sin(ph - 1.18) : 0;
+      const sNearH = moving ? -Math.sin(ph + 0.18) : 0;
+      const sFarH  = moving ? -Math.sin(ph - 1.00) : 0;
+      const gallopBob = moving ? (Math.cos(ph * 2 - 0.35) * 3.0 + 2.0) : (pant * 0.9 + biteHop);
+      const spinePitch = moving ? (Math.sin(ph + 0.85) * 0.15) : (biteRot + pant * 0.025);
+
+      rec.pelvis.position.set(lungeX, 41.2 + gallopBob, 0);
+      rec.torsoM.rotation.z = spinePitch;
       rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
       rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
       rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.legFF.rotation.z = moving ? (gallop * 0.54)  : (-0.10 + slashF + pant * 0.05);
-      rec.legFB.rotation.z = moving ? (gallopB * 0.48) : (0.08 + slashF * 0.65 - pant * 0.04);
-      rec.legHF.rotation.z = moving ? (-gallop * 0.52) : (0.12 + braceH - pant * 0.04);
-      rec.legHB.rotation.z = moving ? (-gallopB * 0.46): (-0.08 + braceH * 0.7 + pant * 0.03);
+      rec.legFF.rotation.z = moving ? (sNearF * 0.58 - 0.04) : (-0.10 + slashF + pant * 0.05);
+      rec.legFB.rotation.z = moving ? (sFarF  * 0.52 - 0.04) : (0.10 + slashF * 0.65 - pant * 0.04);
+      rec.legHF.rotation.z = moving ? (sNearH * 0.58 + 0.06) : (0.12 + braceH - pant * 0.04);
+      rec.legHB.rotation.z = moving ? (sFarH  * 0.52 + 0.06) : (-0.08 + braceH * 0.7 + pant * 0.03);
+    },
+
+    _queueCrawlerZombie(tpl, opts) {
+      const sp = global.SpineWebGL;
+      const rig = tpl.rig;
+      const P = tpl.parts;
+      const rec = this._acquire('zdp_crawler', () => {
+        const T = global.THREE;
+        const root = new T.Group();
+        const pelvis = new T.Group();
+        root.add(pelvis);
+
+        const torsoG = new T.Group();
+        const torsoM = new T.Mesh(P.torso.geo, P.torso.frontMat); torsoM.frustumCulled = false;
+        torsoG.add(torsoM);
+
+        const armBG = new T.Group();
+        armBG.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
+        const armBM = new T.Mesh(P.arm_back_1p.geo, P.arm_back_1p.backMat); armBM.frustumCulled = false;
+        armBG.add(armBM);
+        torsoG.add(armBG);
+
+        const headG = new T.Group();
+        headG.position.set(rig.torso.neck[0], rig.torso.neck[1], 0);
+        const headM = new T.Mesh(P.head.geo, P.head.frontMat); headM.frustumCulled = false;
+        headG.add(headM);
+        torsoG.add(headG);
+
+        const armFG = new T.Group();
+        armFG.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
+        const armFM = new T.Mesh(P.arm_weapon_1p.geo, P.arm_weapon_1p.frontMat); armFM.frustumCulled = false;
+        armFG.add(armFM);
+        torsoG.add(armFG);
+
+        pelvis.add(torsoG);
+        return {
+          root: root, pelvis: pelvis, torsoG: torsoG, torsoM: torsoM,
+          headG: headG, headM: headM, armBG: armBG, armBM: armBM, armFG: armFG, armFM: armFM
+        };
+      });
+      if (!rec) return;
+
+      const sc = ((opts.height || 198) * (opts.scaleVar || 1)) / 100.0;
+      const flipX = opts.flipX || 1;
+      const moving = !!opts.moving;
+      const stride = opts.stridePhase || 0;
+      const time = opts.time || 0;
+      const lunge = opts.attackLunge || 0;
+      const flinch = opts.flinch || 0;
+      const deadProg = opts.collapseRot ? Math.min(1, opts.collapseRot / 1.46) : 0;
+
+      const sx = opts.x - (sp._cameraX || 0);
+      const sy = sp.viewH - opts.y;
+      const baseOrd = ((opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq))) * 30);
+      setOrd(rec.armBM,  baseOrd + 2);
+      setOrd(rec.torsoM, baseOrd + 8);
+      setOrd(rec.headM,  baseOrd + 12);
+      setOrd(rec.armFM,  baseOrd + 16);
+
+      const useW = !!opts.useWhite;
+      rec.torsoM.material = useW ? P.torso.whiteMat : P.torso.frontMat;
+      rec.headM.material  = useW ? P.head.whiteMat  : P.head.frontMat;
+      rec.armFM.material  = useW ? P.arm_weapon_1p.whiteMat : P.arm_weapon_1p.frontMat;
+      rec.armBM.material  = useW ? P.arm_back_1p.whiteMat   : P.arm_back_1p.backMat;
+
+      rec.root.position.set(sx, sy, 0);
+      rec.root.scale.set(flipX * sc, sc, 1);
+      rec.root.rotation.z = 0;
+      rec.headG.visible = !opts.headless;
+      rec.armFG.visible = !opts.armLost;
+
+      if (deadProg > 0) {
+        rec.pelvis.position.set(0, 9.2 * (1 - deadProg) + 5.5 * deadProg, 0);
+        rec.torsoG.rotation.z = 0.08 * deadProg;
+        rec.headG.rotation.z = 0.22 * deadProg;
+        rec.armFG.rotation.z = 0.14 * deadProg;
+        rec.armBG.rotation.z = 0.18 * deadProg;
+        return;
+      }
+
+      // Alternating hand-over-hand legless crawl: claw reaches out (-rot), plants, and drags torso forward (+rot)!
+      const cp = stride * 1.15;
+      const reachF = moving ? Math.sin(cp) : Math.sin(time * 3.2) * 0.12;
+      const reachB = moving ? Math.sin(cp + Math.PI) : -Math.sin(time * 3.2) * 0.12;
+      const pullSurge = moving ? Math.abs(Math.cos(cp)) * 1.8 : 0;
+      const lungeX = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 9.5) : (flinch * 3.5);
+      const lungeSwipe = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 0.55) : 0;
+
+      rec.pelvis.position.set(lungeX, 9.4 + pullSurge, 0);
+      rec.torsoG.rotation.z = moving ? (Math.sin(cp * 2) * 0.055) : 0.02;
+      rec.headG.rotation.z = -0.06 + (moving ? Math.sin(cp) * 0.065 : Math.sin(time * 3.4) * 0.04) - flinch * 0.18;
+      rec.armFG.rotation.z = 0.04 + reachF * 0.36 + lungeSwipe;
+      rec.armBG.rotation.z = 0.06 + reachB * 0.34;
     },
 
     queueDog(opts) {
@@ -1894,9 +2022,9 @@
       rec.root.position.set(sx, sy, 0);
       rec.root.scale.set(flipX * sc, sc, 1);
 
-      const gallop = moving ? Math.sin(stride) : 0;
-      const bob = moving ? Math.abs(gallop) * 5.0 : Math.sin(time * 4.0) * 0.8;
-      const pitch = moving ? (gallop * 0.09) : (lunge * 0.18);
+      const phD = stride * 1.10;
+      const bob = moving ? (Math.cos(phD * 2 - 0.35) * 2.8 + 1.8) : Math.sin(time * 4.0) * 0.8;
+      const pitch = moving ? (-Math.sin(phD + 0.85) * 0.13) : (lunge * 0.18);
       rec.pelvis.position.set(lunge * 8.0, 36.5 + bob, 0);
       rec.torsoM.rotation.z = pitch;
 
@@ -1905,10 +2033,10 @@
       rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
 
-      rec.legFF.rotation.z = moving ? Math.sin(stride) * 0.58 : 0.08;
-      rec.legFB.rotation.z = moving ? Math.sin(stride + 0.6) * 0.52 : -0.08;
-      rec.legHF.rotation.z = moving ? -Math.sin(stride) * 0.56 : -0.10;
-      rec.legHB.rotation.z = moving ? -Math.sin(stride + 0.6) * 0.50 : 0.06;
+      rec.legFF.rotation.z = moving ? Math.sin(phD) * 0.56 : 0.08;
+      rec.legFB.rotation.z = moving ? Math.sin(phD - 1.15) * 0.50 : -0.08;
+      rec.legHF.rotation.z = moving ? -Math.sin(phD + 0.18) * 0.56 : -0.10;
+      rec.legHB.rotation.z = moving ? -Math.sin(phD - 0.97) * 0.50 : 0.06;
     }
   };
 

@@ -123,7 +123,7 @@
       if (eng.bioCases && eng.bioCases.length) {
         for (let i = 0; i < eng.bioCases.length; i++) {
           const bc = eng.bioCases[i];
-          if (!bc.collected && bc.x + 90 >= camL && bc.x - 90 <= camR) pushR('bioCase', bc.y + 1, bc);
+          if (!bc.collected && bc.unlocked !== false && bc.x + 90 >= camL && bc.x - 90 <= camR) pushR('bioCase', bc.y + 1, bc);
         }
       }
       if (eng.generator && eng.generator.x + 160 >= camL && eng.generator.x - 160 <= camR) pushR('generator', eng.generator.y - 2, eng.generator);
@@ -291,15 +291,16 @@
         ctx.fillRect(0, 0, w, h);
       }
       if (eng.furyTimer > 0) {
-        const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.68);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(255, 80, 20, 0.25)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 95, 30, 0.34)';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(0, 0, w, h);
+        ctx.restore();
       }
 
       const hpRatio = eng.player.hp / eng.player.maxHp;
-      const bloodIntensity = Math.max(eng.hurtFlash * 0.85, (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0);
+      const lowHpBlood = (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0;
+      const bloodIntensity = Math.max(eng.hurtFlash * 0.85, lowHpBlood, (eng.screenSplatter || 0) * 0.65);
       if (bloodIntensity > 0.04) {
         this._drawScreenBloodSplatter(ctx, w, h, Math.min(1, bloodIntensity));
       }

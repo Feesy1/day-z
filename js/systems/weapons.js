@@ -302,8 +302,16 @@
       } else if (ws.isTesla) {
         this._fireTeslaArc(muzzleX, muzzleY, Object.assign({}, shotSource, { damage: shotDmg, knockback: shotKb }), eng);
       } else if (ws.isRailgun || ws.isPlasma) {
-        // Dedicated Sci-Fi Energy Weapons ONLY (M4A1 is now a true ballistic assault rifle!)
-        const beamLen = effRange;
+        // Dedicated Sci-Fi Energy Weapons ONLY — clamped dynamically if an intact Riot Shield blocks the line of fire!
+        let beamLen = effRange;
+        for (let zi = 0; zi < zombies.length; zi++) {
+          const z = zombies[zi];
+          if (!z || z._dead || z.hp <= 0) continue;
+          if (z.hasShield && z.armor > 0 && p.facing !== z.facing && !(z.exposedTimer > 0)) {
+            const dShield = (z.x - muzzleX) * p.facing;
+            if (dShield >= -20 && dShield < beamLen) beamLen = Math.max(12, dShield);
+          }
+        }
         const endX = Math.max(20, Math.min(eng.worldWidth - 20, muzzleX + p.facing * beamLen));
         const isRail = !!ws.isRailgun;
         vfx.addBeam({
@@ -315,7 +323,7 @@
           life: isRail ? 0.50 : 0.24,
           maxLife: isRail ? 0.50 : 0.24
         });
-        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, beamLen, shotDmg, isRail ? 10 : 8, shotKb, shotSource, eng);
+        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, effRange, shotDmg, isRail ? 10 : 8, shotKb, shotSource, eng);
       } else if (ws.isSniper) {
         // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
         // (ZERO blue/cyan sci-fi laser beam!)
@@ -465,9 +473,10 @@
         const frontEdgeDx = centerDx - z.width * 0.24;
         // Strict point-accurate blade contact: ONLY enemies directly in front within physical blade reach!
         if (centerDx >= -6 && frontEdgeDx <= bladeReach) {
+          const shieldWall = !!(z.hasShield && z.armor > 0 && p.facing !== z.facing && !(z.exposedTimer > 0) && ws.meleeStyle !== 'lightsaber');
           combat.damageZombie(z, ws.damage, ws.knockback, p.facing, false, Object.assign({}, ws, { _hitY: strikeY }), eng);
           hits++;
-          if (hits >= ws.pierce) break;
+          if (shieldWall || hits >= ws.pierce) break;
         }
       }
       if (hits > 0 && isBladeSwing) {
@@ -547,12 +556,15 @@
         } else if (t.kind === 'zombie') {
           const z = t.ref;
           if (!z || z._dead || z.hp <= 0) continue;
+          // Intact Riot Shield blocks ALL piercing rounds from passing through to zombies behind him!
+          const shieldBlocksPierce = !!(z.hasShield && z.armor > 0 && dir !== z.facing && !(z.exposedTimer > 0));
           const hitY = Math.max(z.y - z.height * 0.86, Math.min(z.y - z.height * 0.24, startY));
           combat.damageZombie(z, damage, knockback, dir, false, Object.assign({}, source, { _hitY: hitY }), eng);
           const wid = source ? (source.id || source.weaponId) : '';
           if ((wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') && Math.abs(z.x - bodyX) < 185) {
             eng.hitstop = Math.max(eng.hitstop, 0.02);
           }
+          if (shieldBlocksPierce) break;
           remPierce -= 1;
           if (remPierce <= 0) break;
         }

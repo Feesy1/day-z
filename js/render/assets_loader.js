@@ -27,6 +27,8 @@
     prop_convoy_van_body: './assets/prop_convoy_van_body.png',
     prop_convoy_wheel: './assets/prop_convoy_wheel.png',
     prop_cocoon: './assets/prop_cocoon.png',
+    train_car_comic: './assets/train_car_comic.png',
+    fire_strip: './assets/fire_strip.png',
     jet_fighter: './assets/jet_fighter.png',
     airstrike_bomb: './assets/airstrike_bomb.png',
     portrait_alex: './assets/portrait_alex.jpg',
@@ -81,6 +83,79 @@
       }
     },
 
+    // Pre-baked 3-tone comic floor blood/acid & scorch stamps (1 drawImage instead of 22 path fills per decal on phones!)
+    _getDecalStamp(kind, isAcid, seedIdx) {
+      if (!this._decalStamps) this._decalStamps = {};
+      const v = (seedIdx || 0) & 3;
+      const key = kind + '_' + (isAcid ? 'a' : 'b') + '_' + v;
+      if (this._decalStamps[key]) return this._decalStamps[key];
+      const c = document.createElement('canvas');
+      if (kind === 'scorch') {
+        c.width = 128; c.height = 48;
+        const g = c.getContext('2d');
+        g.scale(1, 48 / 128);
+        const rg = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        rg.addColorStop(0, 'rgba(10, 8, 8, 0.92)');
+        rg.addColorStop(0.6, 'rgba(30, 18, 12, 0.48)');
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = rg;
+        g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+        this._decalStamps[key] = c;
+        return c;
+      }
+      c.width = 160; c.height = 72;
+      const g = c.getContext('2d');
+      const cx = 80, cy = 36, r = 56;
+      const isWall = kind === 'wallSplat';
+      if (isWall) { c.width = 112; c.height = 112; }
+      const gx = isWall ? 56 : cx;
+      const gy = isWall ? 56 : cy;
+      const gr = isWall ? 38 : r;
+      const ySq = isWall ? 0.88 : 0.28;
+      // Deterministic organic lobes per variant v=0..3
+      const lobes = [];
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + ((v * 1.3 + i * 0.7) % 0.5) - 0.25;
+        const dist = (0.42 + ((v * 3 + i * 5) % 7) * 0.065) * gr;
+        const rad = (0.20 + ((v + i * 2) % 5) * 0.05) * gr;
+        lobes.push({ ox: Math.cos(ang) * dist, oy: Math.sin(ang) * dist * ySq, rad: rad });
+      }
+      g.fillStyle = isAcid ? '#365314' : '#3f040b';
+      g.beginPath();
+      g.ellipse(gx, gy + 1, gr * 0.90, gr * (isWall ? 0.86 : 0.27), 0, 0, Math.PI * 2);
+      for (let i = 0; i < lobes.length; i++) {
+        const lb = lobes[i];
+        g.moveTo(gx + lb.ox + lb.rad * 1.08, gy + lb.oy + 1);
+        g.ellipse(gx + lb.ox, gy + lb.oy + 1, lb.rad * 1.08, lb.rad * (isWall ? 0.92 : 0.36), 0, 0, Math.PI * 2);
+      }
+      g.fill();
+
+      g.fillStyle = isAcid ? '#65a30d' : '#9e0a18';
+      g.beginPath();
+      g.ellipse(gx, gy, gr * 0.84, gr * (isWall ? 0.78 : 0.24), 0, 0, Math.PI * 2);
+      for (let i = 0; i < lobes.length; i++) {
+        const lb = lobes[i];
+        g.moveTo(gx + lb.ox + lb.rad, gy + lb.oy);
+        g.ellipse(gx + lb.ox, gy + lb.oy, lb.rad, lb.rad * (isWall ? 0.82 : 0.32), 0, 0, Math.PI * 2);
+      }
+      g.fill();
+
+      if (kind !== 'miniDrop') {
+        g.fillStyle = isAcid ? '#a3e635' : '#dc1424';
+        g.beginPath();
+        g.ellipse(gx - gr * 0.06, gy - gr * 0.02, gr * 0.54, gr * (isWall ? 0.45 : 0.15), 0, 0, Math.PI * 2);
+        g.fill();
+        if (!isWall) {
+          g.fillStyle = isAcid ? 'rgba(236, 252, 203, 0.38)' : 'rgba(255, 165, 175, 0.34)';
+          g.beginPath();
+          g.ellipse(gx - gr * 0.18, gy - gr * 0.06, gr * 0.22, gr * 0.045, -0.12, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      this._decalStamps[key] = c;
+      return c;
+    },
+
     preloadAll(onProgress) {
       const keys = Object.keys(ASSET_MANIFEST);
       let done = 0;
@@ -122,7 +197,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v26';
+          img.src = ASSET_MANIFEST[key] + '?v=v30';
         });
       });
 

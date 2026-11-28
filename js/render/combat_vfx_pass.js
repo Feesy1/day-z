@@ -5,93 +5,26 @@
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
     _drawDecalsPass(ctx, eng, camL, camR) {
-      // 2. Persistent street decals (culled to active camera frustum!)
+      // 2. Persistent street decals via pre-baked offscreen stamps (1 drawImage instead of 22 path fills per decal!)
+      ctx.save();
       for (let i = 0; i < eng.decals.length; i++) {
         const d = eng.decals[i];
         if (d.x + d.r < camL || d.x - d.r > camR) continue;
-        ctx.save();
-        ctx.globalAlpha = Math.min(0.9, d.life / 3);
+        const stamp = this._getDecalStamp ? this._getDecalStamp(d.kind || 'splat', !!d.isAcid, d.seed || i) : null;
+        if (!stamp) continue;
+        ctx.globalAlpha = Math.min(0.90, d.life / 3);
         if (d.kind === 'scorch') {
-          const g = ctx.createRadialGradient(d.x, d.y, 4, d.x, d.y, d.r);
-          g.addColorStop(0, 'rgba(10, 8, 8, 0.92)');
-          g.addColorStop(0.6, 'rgba(30, 18, 12, 0.5)');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.ellipse(d.x, d.y, d.r, d.r * 0.32, 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.drawImage(stamp, d.x - d.r, d.y - d.r * 0.36, d.r * 2, d.r * 0.72);
         } else if (d.kind === 'wallSplat') {
-          const isAcid = !!d.isAcid;
-          const lbs = d.lobes || [];
-          ctx.fillStyle = isAcid ? 'rgba(63, 98, 18, 0.85)' : 'rgba(72, 4, 12, 0.86)';
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r * 0.46, 0, Math.PI * 2);
-          for (let li = 0; li < lbs.length; li++) {
-            const lb = lbs[li];
-            ctx.moveTo(d.x + lb.ox + lb.rad * 0.62, d.y + lb.oy);
-            ctx.arc(d.x + lb.ox, d.y + lb.oy, lb.rad * 0.62, 0, Math.PI * 2);
-          }
-          ctx.fill();
-          ctx.fillStyle = isAcid ? 'rgba(132, 204, 22, 0.82)' : 'rgba(190, 12, 24, 0.88)';
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r * 0.36, 0, Math.PI * 2);
-          for (let li = 0; li < lbs.length; li++) {
-            const lb = lbs[li];
-            ctx.moveTo(d.x + lb.ox + lb.rad * 0.46, d.y + lb.oy);
-            ctx.arc(d.x + lb.ox, d.y + lb.oy, lb.rad * 0.46, 0, Math.PI * 2);
-          }
-          ctx.fill();
+          const wr = d.r * 1.15;
+          ctx.drawImage(stamp, d.x - wr, d.y - wr, wr * 2, wr * 2);
         } else {
-          // Volumetric 3-tone Zombie Diary glossy blood splatter pool + satellite droplets!
-          const isAcid = !!d.isAcid;
-          const lbs = d.lobes || [];
-          const drs = d.drops || [];
-          // 1. Dark coagulated rim
-          ctx.fillStyle = isAcid ? '#365314' : '#3f040b';
-          ctx.beginPath();
-          ctx.ellipse(d.x, d.y + 1, d.r * 0.90, d.r * 0.27, 0, 0, Math.PI * 2);
-          for (let li = 0; li < lbs.length; li++) {
-            const lb = lbs[li];
-            ctx.moveTo(d.x + lb.ox + lb.rad * 1.08, d.y + lb.oy + 1);
-            ctx.ellipse(d.x + lb.ox, d.y + lb.oy + 1, lb.rad * 1.08, lb.rad * 0.36, 0, 0, Math.PI * 2);
-          }
-          for (let di = 0; di < drs.length; di++) {
-            const dr = drs[di];
-            ctx.moveTo(d.x + dr.ox + dr.rx + 1, d.y + dr.oy);
-            ctx.ellipse(d.x + dr.ox, d.y + dr.oy, dr.rx + 1, dr.ry + 0.6, 0, 0, Math.PI * 2);
-          }
-          ctx.fill();
-
-          // 2. Deep arterial crimson pool
-          ctx.fillStyle = isAcid ? '#65a30d' : '#9e0a18';
-          ctx.beginPath();
-          ctx.ellipse(d.x, d.y, d.r * 0.84, d.r * 0.24, 0, 0, Math.PI * 2);
-          for (let li = 0; li < lbs.length; li++) {
-            const lb = lbs[li];
-            ctx.moveTo(d.x + lb.ox + lb.rad, d.y + lb.oy);
-            ctx.ellipse(d.x + lb.ox, d.y + lb.oy, lb.rad, lb.rad * 0.32, 0, 0, Math.PI * 2);
-          }
-          for (let di = 0; di < drs.length; di++) {
-            const dr = drs[di];
-            ctx.moveTo(d.x + dr.ox + dr.rx, d.y + dr.oy);
-            ctx.ellipse(d.x + dr.ox, d.y + dr.oy, dr.rx, dr.ry, 0, 0, Math.PI * 2);
-          }
-          ctx.fill();
-
-          // 3. Wet bright scarlet core + glossy specular highlight
-          if (d.kind !== 'miniDrop') {
-            ctx.fillStyle = isAcid ? '#a3e635' : '#dc1424';
-            ctx.beginPath();
-            ctx.ellipse(d.x - d.r * 0.06, d.y - d.r * 0.02, d.r * 0.56, d.r * 0.15, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = isAcid ? 'rgba(236, 252, 203, 0.38)' : 'rgba(255, 165, 175, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(d.x - d.r * 0.18, d.y - d.r * 0.06, d.r * 0.22, d.r * 0.045, -0.12, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const dw = d.r * 2.25;
+          const dh = dw * (72 / 160);
+          ctx.drawImage(stamp, d.x - dw * 0.5, d.y - dh * 0.5, dw, dh);
         }
-        ctx.restore();
       }
+      ctx.restore();
     },
 
     _drawShellsPass(ctx, eng, camL, camR) {
@@ -602,37 +535,51 @@
       ctx.restore();
     },
 
-    _drawScreenBloodSplatter(ctx, w, h, intensity) {
-      ctx.save();
-      ctx.globalAlpha = intensity * 0.65;
-      // Crimson edge glow
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.28, w * 0.5, h * 0.5, w * 0.68);
+    _getScreenBloodCanvas(w, h) {
+      const cw = 512, ch = 288;
+      if (this._scrBloodCanvas) return this._scrBloodCanvas;
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(cw * 0.5, ch * 0.5, cw * 0.28, cw * 0.5, ch * 0.5, cw * 0.68);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
       grad.addColorStop(1, 'rgba(210, 12, 22, 0.85)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, cw, ch);
 
-      // Jagged multi-lobe dripping crimson comic blood splatters hugging the camera glass (ZD2 Prison Yard signature!)
-      ctx.fillStyle = 'rgba(205, 10, 22, 0.88)';
       const splats = [
-        [20, 42, 46, 5], [76, 18, 22, 4], [14, 148, 28, 5], [16, h * 0.48, 36, 6], [28, h - 54, 54, 6], [96, h - 20, 26, 4],
-        [w - 22, 48, 50, 6], [w - 84, 22, 24, 4], [w - 14, h * 0.44, 42, 6], [w - 20, h - 58, 56, 6], [w - 92, h - 22, 28, 4]
+        [14, 24, 24, 5], [48, 12, 13, 4], [10, 82, 16, 5], [11, ch * 0.48, 20, 6], [18, ch - 28, 28, 6], [56, ch - 12, 15, 4],
+        [cw - 14, 26, 26, 6], [cw - 52, 14, 14, 4], [cw - 10, ch * 0.44, 22, 6], [cw - 14, ch - 30, 30, 6], [cw - 58, ch - 14, 16, 4]
       ];
       for (let i = 0; i < splats.length; i++) {
         const b = splats[i];
-        ctx.beginPath();
-        ctx.arc(b[0], b[1], b[2] * 0.65, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(72, 4, 12, 0.90)';
+        g.beginPath();
+        g.arc(b[0], b[1], b[2] * 0.72, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(205, 10, 22, 0.90)';
+        g.beginPath();
+        g.arc(b[0], b[1], b[2] * 0.62, 0, Math.PI * 2);
         for (let k = 0; k < b[3]; k++) {
           const ang = (k / b[3]) * Math.PI * 2 + i * 0.7;
           const dist = b[2] * (0.55 + ((i + k) % 3) * 0.22);
           const rad = b[2] * (0.22 + ((i * 2 + k) % 3) * 0.12);
-          ctx.moveTo(b[0] + Math.cos(ang) * dist + rad, b[1] + Math.sin(ang) * dist);
-          ctx.arc(b[0] + Math.cos(ang) * dist, b[1] + Math.sin(ang) * dist, rad, 0, Math.PI * 2);
+          g.moveTo(b[0] + Math.cos(ang) * dist + rad, b[1] + Math.sin(ang) * dist);
+          g.arc(b[0] + Math.cos(ang) * dist, b[1] + Math.sin(ang) * dist, rad, 0, Math.PI * 2);
         }
-        // Subtle vertical blood drip streak
-        ctx.rect(b[0] - 4, b[1], 8, b[2] * 1.15);
-        ctx.fill();
+        g.rect(b[0] - 2.2, b[1], 4.4, b[2] * 1.15);
+        g.fill();
       }
+      this._scrBloodCanvas = c;
+      return c;
+    },
+
+    _drawScreenBloodSplatter(ctx, w, h, intensity) {
+      const spr = this._getScreenBloodCanvas(w, h);
+      if (!spr) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.82, intensity * 0.68);
+      ctx.drawImage(spr, 0, 0, w, h);
       ctx.restore();
     },
 
@@ -640,14 +587,10 @@
       const a = Math.min(0.85, pool.life / 1.4);
       ctx.save();
       ctx.globalAlpha = a;
-      const g = ctx.createRadialGradient(pool.x, pool.y, 4, pool.x, pool.y, pool.r);
-      g.addColorStop(0, 'rgba(190, 255, 70, 0.92)');
-      g.addColorStop(0.65, 'rgba(101, 220, 22, 0.75)');
-      g.addColorStop(1, 'rgba(50, 140, 10, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(pool.x, pool.y, pool.r, pool.r * 0.34, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 225, 32') : null;
+      if (gSpr) {
+        ctx.drawImage(gSpr, pool.x - pool.r, pool.y - pool.r * 0.38, pool.r * 2, pool.r * 0.76);
+      }
 
       ctx.strokeStyle = '#ecfccb';
       ctx.lineWidth = 1.8;
@@ -1094,14 +1037,15 @@
 
     _drawEnemyProjectile(ctx, ep) {
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(ep.x, ep.y, 2, ep.x, ep.y, ep.radius * 2.2);
-      g.addColorStop(0, '#ecfccb');
-      g.addColorStop(0.5, '#84ff2e');
-      g.addColorStop(1, 'rgba(132, 255, 46, 0)');
-      ctx.fillStyle = g;
+      const r = ep.radius * 2.2;
+      const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 255, 46') : null;
+      if (gSpr) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(gSpr, ep.x - r, ep.y - r, r * 2, r * 2);
+      }
+      ctx.fillStyle = '#ecfccb';
       ctx.beginPath();
-      ctx.arc(ep.x, ep.y, ep.radius * 2.2, 0, Math.PI * 2);
+      ctx.arc(ep.x, ep.y, ep.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     },

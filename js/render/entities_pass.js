@@ -220,10 +220,13 @@
           if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem.bioCases.length > 0) {
             const got = global.PropsSystem.bioCasesCollected || 0;
             const tot = global.PropsSystem.bioCases.length;
+            const carrying = !!global.PropsSystem.carryingBioCase;
             const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
-              txt: got >= tot ? (langB === 'ru' ? '◀ ВЫНОСИ ВАКЦИНУ!' : '◀ EXTRACT NOW!') : ('🧪 ' + got + '/' + tot),
-              bg: got >= tot ? '#15803d' : '#0f766e',
+              txt: carrying
+                ? (langB === 'ru' ? '◀ СДАЙ БИО-КЕЙС!' : '◀ DELIVER CASE!')
+                : ('🧪 ' + got + '/' + tot + ' ▶'),
+              bg: carrying ? '#15803d' : '#0f766e',
               border: '#86efac',
               textCol: '#ecfdf5'
             });
@@ -255,65 +258,52 @@
         }
 
         if (!p.inMech && activeW && !activeW.isMelee && !activeW.isCryo && (p.barrelHeat || 0) > 0.26) {
-          // Subtle physical red-orange hot barrel tip glow after sustained bursts!
+          // Subtle physical red-orange hot barrel tip glow via cached sprite (0 gradient allocs!)
           const heatFrac = Math.min(1, ((p.barrelHeat || 0) - 0.26) / 0.74);
           const hr = 9 + heatFrac * 9;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const hg = ctx.createRadialGradient(gunTipX, gunTipY, 1, gunTipX, gunTipY, hr);
-          hg.addColorStop(0, 'rgba(254, 240, 138, ' + (heatFrac * 0.62).toFixed(3) + ')');
-          hg.addColorStop(0.45, 'rgba(249, 115, 22, ' + (heatFrac * 0.42).toFixed(3) + ')');
-          hg.addColorStop(1, 'rgba(220, 38, 38, 0)');
-          ctx.fillStyle = hg;
-          ctx.beginPath(); ctx.arc(gunTipX, gunTipY, hr, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          const hSpr = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
+          if (hSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = heatFrac * 0.62;
+            ctx.drawImage(hSpr, gunTipX - hr, gunTipY - hr, hr * 2, hr * 2);
+            ctx.restore();
+          }
         }
 
         if (p.muzzleFlash > 0 && (!activeW || !activeW.isMelee)) {
-          // Warm ambient muzzle light bloom on hero (crisp flame crown is drawn via _drawMuzzleDecal!)
+          // Warm ambient muzzle light bloom via cached sprite (0 gradient allocs!)
           const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 8);
           const my = p.inMech ? (p.y - jumpOff - 134 - hop) : gunTipY;
           const glowR = p.inMech ? 68 : 34;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const glow = ctx.createRadialGradient(mx, my, 2, mx, my, glowR);
-          glow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-          glow.addColorStop(0.4, 'rgba(253, 224, 71, 0.38)');
-          glow.addColorStop(1, 'rgba(255, 140, 0, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath(); ctx.arc(mx, my, glowR, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          const mSpr = this._getGlowSprite ? this._getGlowSprite('253, 224, 71') : null;
+          if (mSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.68;
+            ctx.drawImage(mSpr, mx - glowR, my - glowR, glowR * 2, glowR * 2);
+            ctx.restore();
+          }
         }
 
-        if (!p.inMech && (p.battleGrime || 0) > 0.08) {
-          // Progressive Combat Dirt, Soot & Zombie Blood Splatters accumulating on the survivor during intense fights!
-          const g = Math.min(1, p.battleGrime || 0);
-          const dir = p.facing || 1;
-          const by = p.y - jumpOff - hop * 0.55;
+        // Physical Glowing Bio-Canister Strapped to Hero's Back while carrying a Bio-Case in Relay Mode!
+        if (!p.inMech && global.PropsSystem && global.PropsSystem.carryingBioCase) {
           ctx.save();
-          ctx.translate(p.x, by);
-          ctx.scale(dir, 1);
-          // Mud & ash smudges on boots and knees
-          ctx.fillStyle = 'rgba(28, 22, 18, ' + (0.28 + g * 0.42).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.ellipse(-8, -14, 11, 5, -0.1, 0, Math.PI * 2);
-          ctx.ellipse(9, -13, 10, 4.5, 0.12, 0, Math.PI * 2);
-          if (g > 0.30) ctx.ellipse(4, -42, 8, 5, 0.2, 0, Math.PI * 2);
+          ctx.translate(p.x - p.facing * 24, p.y - jumpOff - 94 - hop * 0.7);
+          ctx.rotate(-p.facing * 0.14);
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#05070c';
+          ctx.lineWidth = 2.8;
+          this._roundRectPath(ctx, -11, -24, 22, 48, 6);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4ade80';
+          this._roundRectPath(ctx, -6, -16, 12, 32, 3);
           ctx.fill();
-          // Glossy arterial crimson zombie blood spatters on pants, tactical vest & shoulder!
-          ctx.fillStyle = 'rgba(153, 12, 24, ' + (0.35 + g * 0.52).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.arc(7, -34, 3.8 + g * 2.2, 0, Math.PI * 2);
-          ctx.arc(-5, -54, 3.0 + g * 2.0, 0, Math.PI * 2);
-          if (g > 0.35) {
-            ctx.arc(10, -86, 4.5 + g * 2.4, 0, Math.PI * 2);
-            ctx.arc(3, -94, 2.6 + g * 1.6, 0, Math.PI * 2);
-          }
-          if (g > 0.62) {
-            ctx.arc(-9, -104, 4.2 + g * 2.0, 0, Math.PI * 2);
-            ctx.arc(11, -126, 3.2, 0, Math.PI * 2);
-          }
-          ctx.fill();
+          ctx.fillStyle = '#dcfce7';
+          ctx.fillRect(-2.5, -13, 3.5, 26);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(-10, -21, 20, 4);
+          ctx.fillRect(-10, 17, 20, 4);
           ctx.restore();
         }
 
@@ -431,11 +421,34 @@
         if (z.type === 'screamer') {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const sPulse = (time * 2.4 + (z.phaseOffset || 0)) % 1;
-          ctx.strokeStyle = 'rgba(34, 211, 238, ' + ((1 - sPulse) * 0.72).toFixed(3) + ')';
+          const sPulse = (time * 1.85 + (z.phaseOffset || 0)) % 1;
+          // Ground sonic speed-aura ring showing the 360px buff radius clearly!
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.26)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.ellipse(z.x, z.y + 4, 340, 26, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + ((1 - sPulse) * 0.72).toFixed(3) + ')';
           ctx.lineWidth = 3.0;
           ctx.beginPath();
-          ctx.arc(z.x, z.y - drawH * 0.72, 24 + sPulse * 95, 0, Math.PI * 2);
+          ctx.arc(z.x, z.y - drawH * 0.74, 22 + sPulse * 110, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (z.sonicBoost > 0 && !z.isBoss) {
+          // Cyan speed-trail chevrons on allies accelerated by a nearby Sonic Screamer!
+          ctx.save();
+          const cx = z.x - z.facing * 28;
+          const cy = z.y - drawH * 0.56 + Math.sin(time * 18 + (z.phaseOffset || 0)) * 3;
+          ctx.translate(cx, cy);
+          ctx.scale(z.facing || -1, 1);
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-10, -8); ctx.lineTo(-2, 0); ctx.lineTo(-10, 8);
+          ctx.moveTo(-20, -7); ctx.lineTo(-12, 0); ctx.lineTo(-20, 7);
           ctx.stroke();
           ctx.restore();
         }
@@ -562,18 +575,17 @@
       const shRx = z.isCrawler ? 50 : (z.width * 0.52);
       this._drawShadow(ctx, shX, z.y + 4, shRx);
 
-      // Subtle fiery torso aura during Boss windup/charge (NO flat red ground oval!)
+      // Subtle fiery torso aura during Boss windup/charge via cached sprite!
       if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(z.x, z.y - z.height * 0.50, 12, z.x, z.y - z.height * 0.50, z.width * 0.85);
-        g.addColorStop(0, 'rgba(255, 80, 40, 0.45)');
-        g.addColorStop(1, 'rgba(255, 50, 40, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(z.x, z.y - z.height * 0.50, z.width * 0.85, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        const bSpr = this._getGlowSprite ? this._getGlowSprite('255, 80, 40') : null;
+        if (bSpr) {
+          const br = z.width * 0.85;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.48;
+          ctx.drawImage(bSpr, z.x - br, z.y - z.height * 0.50 - br, br * 2, br * 2);
+          ctx.restore();
+        }
       }
 
       const flipX = -z.facing;
@@ -703,21 +715,19 @@
       const pulse = 1 + Math.sin(time * 5.0 + (ns.pulsePhase || 0)) * 0.045;
       const flash = ns.hitFlash > 0;
 
-      // High-contrast crimson-amber bioluminescent aura + rising glowing spores (stands out sharply against green Bio-Lab!)
+      // High-contrast crimson-amber bioluminescent aura via cached sprite + rising glowing spores!
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const aura = ctx.createRadialGradient(0, -82, 10, 0, -82, 118);
-      aura.addColorStop(0, 'rgba(251, 113, 133, 0.52)');
-      aura.addColorStop(0.55, 'rgba(217, 70, 239, 0.26)');
-      aura.addColorStop(1, 'rgba(244, 63, 94, 0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(0, -82, 118, 0, Math.PI * 2);
-      ctx.fill();
+      const nSpr = this._getGlowSprite ? this._getGlowSprite('251, 113, 133') : null;
+      if (nSpr) {
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(nSpr, -118, -82 - 118, 236, 236);
+      }
       for (let sp = 0; sp < 4; sp++) {
         const pr = (time * 0.65 + sp * 0.25 + (ns.pulsePhase || 0)) % 1;
         const sx = Math.sin(time * 3.4 + sp * 2.1) * 36;
         const sy = -38 - pr * 118;
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(253, 186, 116, ' + ((1 - pr) * 0.90).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, Math.PI * 2); ctx.fill();
       }
@@ -1142,13 +1152,13 @@
     },
 
     _drawBioCase(ctx, bc, time) {
-      if (!bc || bc.collected) return;
+      if (!bc || bc.collected || bc.unlocked === false) return;
       const bob = Math.sin(time * 5.2 + (bc.pulsePhase || 0)) * 4;
       this._drawShadow(ctx, bc.x, bc.y + 4, 38);
       ctx.save();
       ctx.translate(bc.x, bc.y);
 
-      // Vertical emerald biohazard beacon beam so case is unmistakable down the street!
+      // Vertical emerald biohazard beacon beam so active unlocked case is unmistakable down the street!
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const bg = ctx.createLinearGradient(0, -180, 0, -10);
@@ -1194,9 +1204,10 @@
       }
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const lbl = lang === 'ru' ? 'БИО-КЕЙС' : 'BIO-CASE';
+      const num = (bc.id || 0) + 1;
+      const lbl = (lang === 'ru' ? 'БИО-КЕЙС #' : 'BIO-CASE #') + num;
       ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
-      const pw = Math.max(82, ctx.measureText(lbl).width + 18);
+      const pw = Math.max(92, ctx.measureText(lbl).width + 18);
       ctx.fillStyle = 'rgba(6, 36, 24, 0.94)';
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
@@ -1209,7 +1220,8 @@
     },
 
     _drawBioDropZone(ctx, dropX, gy, collected, total, time) {
-      const ready = collected >= total && total > 0;
+      const carrying = !!(global.PropsSystem && global.PropsSystem.carryingBioCase);
+      const ready = carrying || (collected >= total && total > 0);
       ctx.save();
       ctx.translate(dropX, gy);
       const pulse = 0.55 + Math.sin(time * (ready ? 8.5 : 4.0)) * 0.25;
@@ -1222,11 +1234,11 @@
       ctx.ellipse(0, 4, 96, 22, 0, 0, Math.PI * 2);
       ctx.fill();
       if (ready) {
-        const beam = ctx.createLinearGradient(0, -260, 0, 0);
+        const beam = ctx.createLinearGradient(0, -240, 0, 0);
         beam.addColorStop(0, 'rgba(74, 222, 128, 0)');
         beam.addColorStop(1, 'rgba(74, 222, 128, 0.36)');
         ctx.fillStyle = beam;
-        ctx.fillRect(-68, -260, 136, 264);
+        ctx.fillRect(-68, -240, 136, 244);
       }
       ctx.restore();
 
@@ -1240,10 +1252,10 @@
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const txt = ready
-        ? (lang === 'ru' ? '★ ДОСТАВЬ ВАКЦИНУ СЮДА!' : '★ DROP VACCINE HERE!')
+        ? (lang === 'ru' ? '★ СДАЙ БИО-КЕЙС СЮДА!' : '★ DELIVER CASE HERE!')
         : ((lang === 'ru' ? 'ТОЧКА СБОРА (' : 'DROP ZONE (') + collected + '/' + total + ')');
       ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
-      const pw = Math.max(148, ctx.measureText(txt).width + 22);
+      const pw = Math.max(152, ctx.measureText(txt).width + 22);
       const py = -175 + Math.sin(time * 5) * 4;
       ctx.fillStyle = ready ? 'rgba(20, 83, 45, 0.95)' : 'rgba(15, 23, 42, 0.92)';
       ctx.strokeStyle = ready ? '#4ade80' : '#38bdf8';
@@ -1257,135 +1269,80 @@
     },
 
     _drawSubwayTrainDeck(ctx, eng, groundY, time) {
-      const xL = 360, xR = 1840;
-      const deckW = xR - xL;
+      const carImg = this.images.train_car_comic;
       const scroll = eng.trainScrollX || 0;
-      const railY = groundY + 42;
+      const carW = 768;
+      const carH = carImg && carImg.width ? Math.round(carW * (carImg.height / carImg.width)) : 280;
+      // Roof walkway sits flush at groundY (with ~8px roof hatch lip); steel rails sit directly beneath bogie wheels!
+      const carTopY = groundY - 8;
+      const railY = carTopY + carH - 4;
+      const rattleY = Math.sin(time * 40) * 1.1;
 
       ctx.save();
-      // 1. Speeding Subway Steel Rails & Sleepers rushing left beneath the train!
-      ctx.fillStyle = '#090c14';
-      ctx.fillRect(eng.cameraX - 80, groundY - 4, eng.viewWidth + 160, 140);
-      const tieStep = 64;
-      const firstTie = Math.floor((eng.cameraX - 80 + scroll) / tieStep);
-      const tieCount = Math.ceil((eng.viewWidth + 200) / tieStep) + 2;
+      // 1. Dark Subway Trackbed Ballast & Rushing Wooden/Concrete Sleepers + Steel Rails!
+      ctx.fillStyle = '#070a11';
+      ctx.fillRect(eng.cameraX - 100, carTopY + 34, eng.viewWidth + 200, 420);
+
+      const tieStep = 62;
+      const firstTie = Math.floor((eng.cameraX - 100 + scroll) / tieStep);
+      const tieCount = Math.ceil((eng.viewWidth + 220) / tieStep) + 2;
       ctx.fillStyle = '#1e293b';
       for (let i = 0; i < tieCount; i++) {
         const tx = (firstTie + i) * tieStep - scroll;
-        ctx.fillRect(tx, railY - 2, 26, 12);
+        ctx.fillRect(tx, railY + 2, 28, 12);
       }
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(eng.cameraX - 80, railY - 5, eng.viewWidth + 160, 5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(eng.cameraX - 100, railY - 3, eng.viewWidth + 200, 6);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(eng.cameraX - 80, railY - 6, eng.viewWidth + 160, 2);
+      ctx.fillRect(eng.cameraX - 100, railY - 4, eng.viewWidth + 200, 2);
 
-      // 2. Heavy Steel Bogies & Spinning Rail Wheels + Orange Friction Sparks!
-      const wheelXs = [510, 650, 960, 1240, 1550, 1690];
-      const wRot = scroll / 28;
-      for (let i = 0; i < wheelXs.length; i++) {
-        const wx = wheelXs[i];
-        ctx.save();
-        ctx.translate(wx, railY - 20);
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#05070c';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.rotate(wRot);
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
-        ctx.moveTo(0, -16); ctx.lineTo(0, 16);
-        ctx.stroke();
-        ctx.restore();
-
-        // Flying orange wheel-rail sparks!
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let s = 0; s < 3; s++) {
-          const ph = (time * 5.5 + i * 0.37 + s * 0.31) % 1;
-          const sx = wx - 8 - ph * 58;
-          const sy = railY - 4 - Math.sin(ph * Math.PI) * (8 + s * 6);
-          ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.85).toFixed(3) + ')';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx - 12, sy + 2);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // 3. Armored 2-Car Subway Flatbed Chassis Deck right at groundY!
-      const rattleY = Math.sin(time * 42) * 0.8;
-      ctx.translate(0, rattleY);
-      ctx.fillStyle = '#1f2937';
-      ctx.strokeStyle = '#05070c';
-      ctx.lineWidth = 4;
-      this._roundRectPath(ctx, xL, groundY - 8, deckW, 34, 6);
-      ctx.fill(); ctx.stroke();
-
-      // Yellow-and-black hazard stripe along outer chassis beam
+      // 2. Two Coupled Full-Body Hand-Painted Comic Subway Metro Cars (x = 342..1100 and 1094..1858)!
+      const carXs = [342, 1090];
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(xL + 8, groundY + 12, deckW - 16, 10);
-      ctx.clip();
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(xL + 8, groundY + 12, deckW - 16, 10);
-      ctx.fillStyle = '#090b10';
-      for (let hx = xL; hx < xR + 40; hx += 36) {
-        ctx.beginPath();
-        ctx.moveTo(hx, groundY + 12);
-        ctx.lineTo(hx + 18, groundY + 12);
-        ctx.lineTo(hx + 6, groundY + 22);
-        ctx.lineTo(hx - 12, groundY + 22);
-        ctx.closePath();
-        ctx.fill();
+      ctx.translate(0, rattleY);
+      if (carImg && carImg.width) {
+        // Dark iron coupling bar & accordion gangway between Car 1 and Car 2 at x = 1100
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(1082, carTopY + 14, 36, carH - 64);
+        ctx.drawImage(carImg, carXs[0], carTopY, carW, carH);
+        ctx.drawImage(carImg, carXs[1], carTopY, carW, carH);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(350, carTopY, 1500, 210);
       }
       ctx.restore();
 
-      // Diamond-plate top walkway surface + center car coupling joint at x=1100
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(xL + 6, groundY - 6, deckW - 12, 8);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(1086, groundY - 8, 28, 34);
-
-      // Left & Right Armored End Guardrails (zombies vault over these onto the car!)
-      const drawGuardRail = (rx, dirSign) => {
-        ctx.save();
-        ctx.translate(rx, groundY - 8);
-        ctx.strokeStyle = '#05070c';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(0, -68); ctx.lineTo(dirSign * 38, -68); ctx.lineTo(dirSign * 38, 0);
-        ctx.moveTo(0, -34); ctx.lineTo(dirSign * 38, -34);
-        ctx.stroke();
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 3.5;
-        ctx.stroke();
-        // Coupling buffer bumper
-        ctx.fillStyle = '#475569';
-        ctx.strokeStyle = '#05070c';
-        ctx.lineWidth = 3;
-        ctx.fillRect(dirSign < 0 ? 0 : -16, 6, 16, 18);
-        ctx.strokeRect(dirSign < 0 ? 0 : -16, 6, 16, 18);
-        ctx.restore();
-      };
-      drawGuardRail(xL + 8, 1);
-      drawGuardRail(xR - 8, -1);
-
-      // Front Headlight Beam cutting into the dark subway tunnel on the right!
+      // 3. Flying Orange Friction Sparks Shooting Back from All 4 Rail Bogies!
+      const bogieXs = [515, 925, 1265, 1675];
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const hBeam = ctx.createLinearGradient(xR, groundY - 40, xR + 420, groundY - 20);
-      hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.46)');
+      for (let b = 0; b < bogieXs.length; b++) {
+        const bx = bogieXs[b];
+        for (let s = 0; s < 3; s++) {
+          const ph = (time * 5.8 + b * 0.41 + s * 0.33) % 1;
+          const sx = bx - 6 - ph * 64;
+          const sy = railY - 3 - Math.sin(ph * Math.PI) * (7 + s * 5);
+          ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.88).toFixed(3) + ')';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 14, sy + 2);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Warm Lead Locomotive Headlight Cone Cutting into the Dark Tunnel Ahead!
+      const noseX = carXs[1] + carW - 14;
+      const hBeam = ctx.createLinearGradient(noseX, carTopY + 95, noseX + 440, carTopY + 110);
+      hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.44)');
+      hBeam.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
       hBeam.addColorStop(1, 'rgba(254, 240, 138, 0)');
       ctx.fillStyle = hBeam;
       ctx.beginPath();
-      ctx.moveTo(xR, groundY - 56);
-      ctx.lineTo(xR + 420, groundY - 140);
-      ctx.lineTo(xR + 420, groundY + 30);
-      ctx.lineTo(xR, groundY - 12);
+      ctx.moveTo(noseX, carTopY + 52);
+      ctx.lineTo(noseX + 440, carTopY - 30);
+      ctx.lineTo(noseX + 440, railY + 8);
+      ctx.lineTo(noseX, carTopY + 150);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -1396,78 +1353,46 @@
     _drawFireStrip(ctx, fz, time) {
       const hw = fz.halfW || 80;
       const fade = Math.min(1, fz.life / 1.2);
+      const fireImg = this.images.fire_strip;
       ctx.save();
       ctx.translate(fz.x, fz.y);
       ctx.globalAlpha = fade;
-      // Scorched asphalt napalm slick
-      // Charred scorch bed
-      ctx.fillStyle = 'rgba(18, 8, 6, 0.88)';
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 2;
+
+      // 1. Charred scorch bed on asphalt
+      ctx.fillStyle = 'rgba(18, 8, 6, 0.86)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, hw, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, hw, 15, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
 
-      // Rising dark comic smoke puffs above the roaring fire strip
-      for (let sm = 0; sm < 5; sm++) {
-        const ph = (time * 0.55 + sm * 0.21) % 1;
-        const sx = ((sm - 2) * hw * 0.36) + Math.sin(time * 2.5 + sm) * 12;
-        const sy = -22 - ph * 78;
-        const sr = 10 + ph * 20;
-        ctx.fillStyle = 'rgba(15, 20, 30, ' + ((1 - ph) * 0.38).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      // 2. Warm additive ground firelight via cached glow sprite (ZERO per-frame gradient allocs!)
+      const gSpr = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
+      if (gSpr) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fade * (0.44 + Math.sin(time * 13) * 0.08);
+        ctx.drawImage(gSpr, -hw * 1.15, -68, hw * 2.3, 110);
+        ctx.restore();
       }
 
-      // 3-Layer Bold Inked Comic Flame Tongues (Dark Ink Outline -> Crimson -> Blaze Orange -> Yellow Core!)
-      const tongues = Math.max(5, Math.floor(hw / 20));
-      for (let i = -tongues; i <= tongues; i++) {
-        const edgeFade = 1 - Math.pow(Math.abs(i) / (tongues + 1), 1.6) * 0.45;
-        const ox = (i / tongues) * (hw - 16) + Math.sin(time * 10 + i * 1.7) * 5;
-        const fh = (34 + Math.abs(Math.sin(time * 14 + i * 2.3)) * 36) * edgeFade;
-        const tipSway = Math.sin(time * 18 + i * 1.4) * 7;
-
-        // Outer crimson-orange tongue with thick dark comic ink outline!
-        ctx.fillStyle = (i % 2 === 0) ? '#ea580c' : '#dc2626';
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(ox - 15, 5);
-        ctx.quadraticCurveTo(ox - 12, -fh * 0.55, ox + tipSway, -fh);
-        ctx.quadraticCurveTo(ox + 13, -fh * 0.52, ox + 15, 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Inner bright golden-yellow core tongue
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.moveTo(ox - 7.5, 4);
-        ctx.quadraticCurveTo(ox - 5, -fh * 0.35, ox + tipSway * 0.6, -fh * 0.62);
-        ctx.quadraticCurveTo(ox + 6, -fh * 0.35, ox + 7.5, 4);
-        ctx.closePath();
-        ctx.fill();
+      // 3. Hand-Painted 4-Frame Organic Comic Fire Clusters (ZERO picket-fence procedural triangles!)
+      if (fireImg && fireImg.width) {
+        const fw = fireImg.width / 4;
+        const fh = fireImg.height;
+        const clusters = hw >= 120 ? [-hw * 0.46, 0, hw * 0.46] : [-hw * 0.30, hw * 0.30];
+        for (let ci = 0; ci < clusters.length; ci++) {
+          const cx = clusters[ci];
+          const isCenter = (clusters.length === 3 && ci === 1);
+          const frameIdx = Math.floor(time * 9.5 + ci * 1.7 + (fz.x * 0.01)) & 3;
+          const flip = (ci % 2 === 1) ? -1 : 1;
+          const drawW = (isCenter ? 168 : 138) * (hw < 95 ? 0.86 : 1.0);
+          const drawH = drawW * (fh / fw) * (0.94 + Math.sin(time * 11 + ci * 2.1) * 0.07);
+          ctx.save();
+          ctx.translate(cx, 7);
+          ctx.scale(flip, 1);
+          ctx.drawImage(fireImg, frameIdx * fw, 0, fw, fh, -drawW * 0.5, -drawH, drawW, drawH);
+          ctx.restore();
+        }
       }
-
-      // Warm additive bloom + rising embers
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const glow = ctx.createRadialGradient(0, -14, 8, 0, -14, hw * 1.05);
-      glow.addColorStop(0, 'rgba(251, 146, 60, 0.48)');
-      glow.addColorStop(0.6, 'rgba(234, 88, 12, 0.22)');
-      glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(0, -12, hw * 1.05, 44, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (let em = 0; em < 6; em++) {
-        const ep = (time * (0.85 + (em % 3) * 0.2) + em * 0.17) % 1;
-        const ex = ((em - 2.5) * hw * 0.30) + Math.sin(time * 5 + em) * 14;
-        const ey = -10 - ep * 85;
-        ctx.fillStyle = 'rgba(254, 240, 138, ' + ((1 - ep) * 0.9).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
       ctx.restore();
     },
 

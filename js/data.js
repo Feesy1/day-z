@@ -704,8 +704,8 @@
           target: 3, reward: 1980, gems: 4, spawnRate: 0.84, maxAlive: 12, hpScale: 1.24,
           pool: ['walker', 'runner', 'bucket', 'firefighter', 'exploder'], arenaWidth: 3750, spawnMiniBoss: true,
           story: {
-            ru: 'СБОР ВАКЦИНЫ: среди орды вышли крепкие зомби с кастрюлями и подрывники! Забери 3 био-кейса и вынеси к фургону!\nЗАДАНИЕ: ВЫНЕСТИ 3 БИО-КЕЙСА.',
-            en: 'VACCINE RETRIEVAL: Armored Bucket-Heads and TNT Exploders guard 3 vaccine cases — collect and extract them!\nMISSION: RETRIEVE 3 BIO-CASES.'
+            ru: 'СБОР ВАКЦИНЫ (ПО ОДНОМУ): среди орды вышли крепкие зомби с кастрюлями и подрывники! Доставляй био-кейсы по одному назад к точке сбора — после каждой сдачи глубже открывается следующий!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+            en: 'VACCINE RELAY: Carry 3 vaccine cases one by one back to the drop zone — each delivery unlocks the next deeper case!\nMISSION: RELAY 3 BIO-CASES.'
           }
         }),
         makeM(1, {
@@ -771,8 +771,8 @@
           spawnRate: Math.max(0.38, 0.86 - d * 0.014), maxAlive: Math.min(22, 11 + Math.floor(d * 0.40)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 3400 + cases * 320, spawnMiniBoss: true,
           story: {
-            ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ! ' : '') + 'СБОР ВАКЦИНЫ: пробейся вглубь улицы, собери ' + cases + ' био-контейнера и вынеси их обратно к зоне эвакуации!\nЗАДАНИЕ: ВЫНЕСТИ ' + cases + ' БИО-КЕЙСА.',
-            en: 'VACCINE RETRIEVAL: Fight deep into the sector, collect ' + cases + ' bio-cases, and bring them back to extraction!'
+            ru: (TRIAL_SCHEDULE[d + '_' + slot] ? 'ТЕСТ ОРУЖИЯ! ' : '') + 'СБОР ВАКЦИНЫ (ПО ОДНОМУ): прорывайся вглубь улицы, забирай био-контейнер, возвращай его на точку сбора и иди ещё дальше за следующим!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ ' + cases + ' БИО-КЕЙСА.',
+            en: 'VACCINE RELAY: Fight deep into the sector and carry ' + cases + ' bio-cases one by one back to extraction!'
           }
         }));
       } else if (mType === 'subway_train') {
@@ -785,8 +785,8 @@
           spawnRate: Math.max(0.38, 0.84 - d * 0.014), maxAlive: Math.min(21, 11 + Math.floor(d * 0.36)),
           hpScale: baseHp, pool: poolMain, arenaWidth: 2200, spawnMiniBoss: true,
           story: {
-            ru: 'ПОЕЗД МЕТРО В ДВИЖЕНИИ: платформа мчится сквозь туннель — отстреливай запрыгивающих на вагон мутантов ' + secs + ' сек!\nЗАДАНИЕ: УДЕРЖАТЬ ПОЕЗД (' + secs + ' СЕК).',
-            en: 'MOVING SUBWAY TRAIN: Hold the speeding flatbed car against boarding mutants for ' + secs + ' seconds!'
+            ru: 'ПОЕЗД МЕТРО В ДВИЖЕНИИ: состав мчится сквозь туннель — сражайся на крышах длинных сцепленных вагонов метро ' + secs + ' сек!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (' + secs + ' СЕК).',
+            en: 'MOVING SUBWAY TRAIN: Fight across the roofs of coupled speeding metro cars for ' + secs + ' seconds!'
           }
         }));
       } else if (mType === 'kills' || mType === 'blitz') {

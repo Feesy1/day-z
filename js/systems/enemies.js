@@ -634,17 +634,21 @@
         const dir = dx >= 0 ? 1 : -1;
         if (z.sonicBoost > 0) z.sonicBoost = Math.max(0, z.sonicBoost - dt);
         if (z.type === 'screamer') {
-          z._screechCd = (z._screechCd === undefined ? 1.8 : z._screechCd - dt);
-          if (z._screechCd <= 0 && absDx < 480) {
-            z._screechCd = 3.6;
-            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.72, 165, '#38bdf8');
-            for (let si = 0; si < this.zombies.length; si++) {
-              const oz = this.zombies[si];
-              if (oz !== z && Math.abs(oz.x - z.x) < 280) oz.sonicBoost = 2.5;
+          // Sonic Screamer Speed-Aura: accelerates OTHER nearby non-boss zombies (+45% move speed) within 360px!
+          const auraR = 360;
+          for (let si = 0; si < this.zombies.length; si++) {
+            const oz = this.zombies[si];
+            if (oz && oz !== z && !oz.isBoss && oz.hp > 0 && Math.abs(oz.x - z.x) <= auraR) {
+              oz.sonicBoost = Math.max(oz.sonicBoost || 0, 1.4);
             }
           }
+          z._screechCd = (z._screechCd === undefined ? 1.1 : z._screechCd - dt);
+          if (z._screechCd <= 0) {
+            z._screechCd = 1.85;
+            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.72, 180, '#22d3ee');
+          }
         }
-        const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0) * (z.legCrippled ? 0.56 : 1.0) * (z.sonicBoost > 0 ? 1.32 : 1.0);
+        const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0) * (z.legCrippled ? 0.56 : 1.0) * ((z.sonicBoost > 0 && z.type !== 'screamer') ? 1.45 : 1.0);
 
         if (z.stagger > 0) {
           z.stagger = Math.max(0, z.stagger - dt);

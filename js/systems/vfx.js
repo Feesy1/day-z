@@ -6,21 +6,21 @@
     (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
   );
 
-  const MAX_PARTICLES = IS_MOBILE_VFX ? 85 : 130;
-  const MAX_SHELLS = IS_MOBILE_VFX ? 32 : 60;
-  const MAX_GIBS = IS_MOBILE_VFX ? 42 : 76;
-  const MAX_DECALS = IS_MOBILE_VFX ? 44 : 80;
-  const MAX_TEXTS = IS_MOBILE_VFX ? 24 : 36;
-  const MAX_CORPSES = IS_MOBILE_VFX ? 14 : 24;
-  const MAX_HEADS = IS_MOBILE_VFX ? 12 : 20;
-  const MAX_ARMS = IS_MOBILE_VFX ? 12 : 18;
-  const MAX_LEGS = IS_MOBILE_VFX ? 12 : 18;
-  const MAX_HITSTARS = IS_MOBILE_VFX ? 12 : 20;
+  const MAX_PARTICLES = IS_MOBILE_VFX ? 48 : 130;
+  const MAX_SHELLS = IS_MOBILE_VFX ? 16 : 60;
+  const MAX_GIBS = IS_MOBILE_VFX ? 22 : 76;
+  const MAX_DECALS = IS_MOBILE_VFX ? 24 : 80;
+  const MAX_TEXTS = IS_MOBILE_VFX ? 20 : 36;
+  const MAX_CORPSES = IS_MOBILE_VFX ? 8 : 24;
+  const MAX_HEADS = IS_MOBILE_VFX ? 6 : 20;
+  const MAX_ARMS = IS_MOBILE_VFX ? 6 : 18;
+  const MAX_LEGS = IS_MOBILE_VFX ? 6 : 18;
+  const MAX_HITSTARS = IS_MOBILE_VFX ? 8 : 20;
   const MAX_BEAMS = 14;
   const MAX_SNAPS = 12;
-  const MAX_MUZZLES = IS_MOBILE_VFX ? 10 : 16;
-  const MAX_IMPACTS = IS_MOBILE_VFX ? 12 : 18;
-  const MAX_BLOOD_BURSTS = IS_MOBILE_VFX ? 6 : 9;
+  const MAX_MUZZLES = IS_MOBILE_VFX ? 8 : 16;
+  const MAX_IMPACTS = IS_MOBILE_VFX ? 8 : 18;
+  const MAX_BLOOD_BURSTS = IS_MOBILE_VFX ? 4 : 9;
 
   function fastRemove(arr, idx) {
     const last = arr.length - 1;
@@ -434,39 +434,13 @@
     },
 
     addDecal(x, y, r, kind, color) {
-      const lobes = [];
-      const drops = [];
-      const n = kind === 'wallSplat' ? 7 : (kind === 'miniDrop' ? 3 : 9);
-      for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.48;
-        const dist = (0.36 + Math.random() * 0.76) * r;
-        const rad = (0.16 + Math.random() * 0.34) * r;
-        lobes.push({
-          ox: Math.cos(ang) * dist,
-          oy: Math.sin(ang) * dist * (kind === 'wallSplat' ? 0.88 : 0.28),
-          rad: rad
-        });
-      }
-      if (kind === 'splat') {
-        const nDrops = 10 + Math.floor(Math.random() * 7);
-        for (let d = 0; d < nDrops; d++) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = (0.72 + Math.random() * 0.95) * r;
-          drops.push({
-            ox: Math.cos(ang) * dist,
-            oy: Math.sin(ang) * dist * 0.30,
-            rx: 2.5 + Math.random() * 6.5,
-            ry: 1.4 + Math.random() * 2.8
-          });
-        }
-      }
+      this._decalSeq = ((this._decalSeq || 0) + 1) & 1023;
       this.decals.push({
         x: x, y: y, r: r, kind: kind,
+        seed: this._decalSeq,
         color: color || '#b90b18',
         isAcid: !!(color && color.indexOf('132') !== -1),
-        lobes: lobes,
-        drops: drops,
-        life: kind === 'miniDrop' ? 18 : 28
+        life: kind === 'miniDrop' ? 14 : 22
       });
       if (this.decals.length > MAX_DECALS) this.decals.shift();
     },
