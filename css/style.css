@@ -1058,17 +1058,17 @@ body.lang-en .dayz-logo-hero {
 .hud.desktop-clean .zd-fire-orb,
 .hud.desktop-clean .zd-switch-btn { display: none; }
 
-/* Thick-Inked Comic Survival Battle Dossier VICTORY, DEFEAT & PAUSE Modals */
+/* Unified Dark-Survival Battle Dossier VICTORY, DEFEAT & PAUSE Modals */
 .comic-dossier-card {
   position: relative;
   background:
-    radial-gradient(circle at 18% 22%, rgba(245, 158, 11, 0.16), transparent 52%),
-    radial-gradient(circle at 85% 78%, rgba(225, 29, 72, 0.18), transparent 52%),
-    linear-gradient(180deg, #2b1d28 0%, #181726 52%, #10131e 100%) !important;
-  border: 4px solid #f59e0b !important;
-  outline: 4px solid #07090d !important;
-  border-radius: 18px !important;
-  box-shadow: 0 12px 0 #07090d, 0 28px 68px rgba(0, 0, 0, 0.94), inset 0 2px 0 rgba(255, 248, 200, 0.32) !important;
+    radial-gradient(circle at 18% 22%, rgba(245, 158, 11, 0.12), transparent 52%),
+    radial-gradient(circle at 85% 78%, rgba(185, 28, 28, 0.14), transparent 52%),
+    linear-gradient(180deg, #1b2130 0%, #111521 56%, #0b0e16 100%) !important;
+  border: 3px solid #05070c !important;
+  outline: 1.5px solid rgba(245, 158, 11, 0.58) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 0 #05070c, 0 26px 64px rgba(0, 0, 0, 0.94), inset 0 1.5px 0 rgba(255, 255, 255, 0.14) !important;
   padding: 18px 22px 18px !important;
   gap: 12px !important;
   overflow: visible;
@@ -1078,24 +1078,24 @@ body.lang-en .dayz-logo-hero {
 }
 .defeat-dossier-card {
   width: min(540px, calc(100% - 20px)) !important;
-  border-color: #ef4444 !important;
+  outline-color: rgba(239, 68, 68, 0.62) !important;
   background:
-    radial-gradient(circle at 50% 18%, rgba(239, 68, 68, 0.22), transparent 55%),
-    linear-gradient(180deg, #2e151d 0%, #181320 55%, #0e101a 100%) !important;
+    radial-gradient(circle at 50% 18%, rgba(185, 28, 28, 0.20), transparent 55%),
+    linear-gradient(180deg, #24141b 0%, #13121c 58%, #0b0d15 100%) !important;
 }
 .pause-dossier-card {
   width: min(440px, calc(100% - 20px)) !important;
-  border-color: #38bdf8 !important;
+  outline-color: rgba(148, 163, 184, 0.45) !important;
 }
 .vic-comic-halftone {
   position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
-  background-image: radial-gradient(rgba(250, 204, 21, 0.08) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(rgba(250, 204, 21, 0.05) 1.5px, transparent 1.5px);
   background-size: 10px 10px;
 }
 .vic-rivet {
-  position: absolute; width: 12px; height: 12px; border-radius: 50%; z-index: 3;
-  background: radial-gradient(circle at 35% 30%, #fef08a, #b45309);
-  border: 2px solid #07090d;
+  position: absolute; width: 11px; height: 11px; border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #92400e);
+  border: 2px solid #05070c;
 }
 .vic-rivet.r-tl { top: 8px; left: 8px; }
 .vic-rivet.r-tr { top: 8px; right: 8px; }
@@ -1105,38 +1105,38 @@ body.lang-en .dayz-logo-hero {
 .zd-victory-header {
   position: relative; z-index: 3;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  margin-top: -36px;
+  margin-top: -34px;
 }
 .zd-victory-banner {
   display: inline-flex; align-items: center; gap: 12px;
   padding: 7px 26px;
-  font-family: var(--font-ui); font-weight: 900; font-size: 25px; letter-spacing: 1px;
-  color: #fef08a;
-  text-shadow: 0 3px 0 #07090d, 0 5px 10px rgba(0,0,0,0.65);
-  background: linear-gradient(180deg, #ff5252 0%, #dc2626 52%, #881337 100%);
-  border: 3.5px solid #fde047; outline: 3.5px solid #07090d; border-radius: 14px;
-  transform: rotate(-1.0deg);
-  box-shadow: 0 6px 0 #07090d, 0 10px 24px rgba(0, 0, 0, 0.85), inset 0 3px 0 rgba(255,255,255,0.42);
+  font-family: var(--font-ui); font-weight: 900; font-size: 24px; letter-spacing: 1px;
+  color: #fff7ed;
+  text-shadow: 0 3px 0 #05070c, 0 5px 10px rgba(0,0,0,0.75);
+  background: linear-gradient(180deg, #b91c1c 0%, #881337 56%, #4c0519 100%);
+  border: 2.5px solid #05070c; outline: 1.5px solid rgba(251, 146, 60, 0.72); border-radius: 13px;
+  transform: rotate(-0.8deg);
+  box-shadow: 0 6px 0 #05070c, 0 10px 24px rgba(0, 0, 0, 0.85), inset 0 1.5px 0 rgba(255,255,255,0.26);
 }
 .defeat-banner {
-  background: linear-gradient(180deg, #dc2626 0%, #991b1b 55%, #450a0a 100%);
-  border-color: #fca5a5;
+  background: linear-gradient(180deg, #991b1b 0%, #650e1c 58%, #38060d 100%);
+  outline-color: rgba(252, 165, 165, 0.65);
   color: #fff1f2;
 }
 .pause-banner {
-  background: linear-gradient(180deg, #0284c7 0%, #1d4ed8 60%, #1e3a8a 100%);
-  border-color: #bae6fd;
-  color: #f0f9ff;
+  background: linear-gradient(180deg, #273042 0%, #161c29 62%, #0d111a 100%);
+  outline-color: rgba(245, 158, 11, 0.62);
+  color: #fde68a;
   transform: none;
 }
-.vic-banner-star { color: #fde047; font-size: 22px; filter: drop-shadow(0 2px 0 #07090d); }
+.vic-banner-star { color: #fde047; font-size: 21px; filter: drop-shadow(0 2px 0 #05070c); }
 .vic-subtitle {
   display: inline-block;
   padding: 4px 18px; border-radius: 999px;
-  background: #0f172a; border: 2.5px solid #38bdf8;
+  background: #111622; border: 2px solid #05070c; outline: 1.5px solid rgba(245, 158, 11, 0.52);
   font-family: var(--font-ui) !important; font-weight: 900 !important;
-  font-size: 14.5px !important; color: #e0f2fe; letter-spacing: 0.5px !important;
-  box-shadow: 0 3px 0 #07090d;
+  font-size: 14px !important; color: #fde68a; letter-spacing: 0.5px !important;
+  box-shadow: 0 3px 0 #05070c;
 }
 .defeat-subtitle {
   border-color: #fb7185;
@@ -2560,8 +2560,24 @@ body.touch-ui .zd-reload-badge { font-size: 13.5px; padding: 2px 8px; bottom: -8
   body.touch-ui .zd-rec-art, .zd-rec-art { height: 44px; }
   body.touch-ui .zd-rec-buy-btn, .zd-rec-buy-btn { min-height: 38px; height: auto; padding: 5px 10px; font-size: 14px; }
   body.touch-ui .zd-dtask-claim-btn, .zd-dtask-claim-btn { min-height: 40px; height: auto; padding: 6px 14px; font-size: 14px; }
-  body.touch-ui .modal-card .btn, .modal-card .btn { min-height: 44px; font-size: 15px; }
-  body.touch-ui .modal-card .btn-xl, .modal-card .btn-xl { min-height: 48px; font-size: 17px; }
+  body.touch-ui .modal-card .btn, .modal-card .btn { min-height: 40px; padding: 7px 14px; font-size: 14px; }
+  body.touch-ui .modal-card .btn-xl, .modal-card .btn-xl { min-height: 44px; padding: 8px 16px; font-size: 16px; }
+  body.touch-ui .comic-dossier-card, .comic-dossier-card { padding: 12px 16px 12px !important; gap: 7px !important; }
+  body.touch-ui .zd-victory-header, .zd-victory-header { margin-top: -24px; gap: 4px; }
+  body.touch-ui .zd-victory-banner, .zd-victory-banner { font-size: 18px; padding: 4px 18px; }
+  body.touch-ui .vic-subtitle, .vic-subtitle { font-size: 12px !important; padding: 2px 13px; }
+  body.touch-ui .zd-vic-body, .zd-vic-body { grid-template-columns: 176px 1fr; gap: 10px; }
+  body.touch-ui .zd-rank-box, .zd-rank-box { min-height: 152px; padding: 4px 6px 5px; }
+  body.touch-ui .vic-hero-canvas, .vic-hero-canvas { width: 154px; height: 132px; }
+  body.touch-ui .zd-rank-crest, .zd-rank-crest { width: 50px; height: 54px; top: 5px; right: 5px; }
+  body.touch-ui .zd-rank-letter, .zd-rank-letter { font-size: 32px; }
+  body.touch-ui .zd-rank-box .result-stars, .zd-rank-box .result-stars { font-size: 19px; }
+  body.touch-ui .vic-stat-chip, .vic-stat-chip { padding: 5px 9px; }
+  body.touch-ui .vic-stat-chip strong, .vic-stat-chip strong { font-size: 15px; }
+  body.touch-ui .vic-payout-ticket, .vic-payout-ticket { padding: 6px 10px; gap: 3px; }
+  body.touch-ui .vic-total-stamp, .vic-total-stamp { font-size: 14.5px; padding-top: 3px; }
+  body.touch-ui .vic-total-stamp strong, .vic-total-stamp strong { font-size: 19px; }
+  body.touch-ui .vic-actions, .vic-actions { gap: 6px !important; }
 
   body.touch-ui .comic-strip-card, .comic-strip-card { padding: 10px 14px; gap: 8px; width: min(780px, 94vw); }
   body.touch-ui .comic-strip-title, .comic-strip-title { font-size: 18px; }
