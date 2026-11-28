@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#07090f" />
+  <title>День Z</title>
+  <!-- Yandex Games SDK v2 (loaded automatically inside Yandex Games iframe; skipped on GitHub Pages / localhost) -->
+  <script>
+    if (!/github\.io$|^127\.0\.0\.1$|^localhost$/i.test(location.hostname)) {
+      document.write('<script src="/sdk.js" onerror="window.__YANDEX_SDK_OFFLINE__ = true"><\/script>');
+    } else {
+      window.__YANDEX_SDK_OFFLINE__ = true;
+    }
+  </script>
+  <link rel="stylesheet" href="./css/style.css?v=v18" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Studio Illustrated Splash Loading Screen -->
+    <div id="screen-loading" class="overlay screen-loading">
+      <div class="loading-vignette"></div>
+      <div class="loading-splash-center">
+        <div class="dayz-logo-hero loading-logo-hero">
+          <span class="dayz-word" data-i18n="titlePart1">ДЕНЬ</span>
+          <span class="dayz-z" data-i18n="titlePart2">Z</span>
+        </div>
+      </div>
+      <div class="loading-bottom-dock">
+        <div class="loading-status-row">
+          <p id="loading-text" class="loading-text" data-i18n="loading">Загрузка города и арсенала...</p>
+          <strong id="loading-pct" class="loading-pct">10%</strong>
+        </div>
+        <div class="loading-bar-track">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Global Bar (1:1 Zombie Diary: Survival Layout: Trophy + Gear Left, DAY N + Cash + Gems Center, Red SHOP Right!) -->
+    <header id="top-bar" class="top-bar hidden">
+      <div class="zd-hazard-strip"></div>
+      <div class="top-bar-inner">
+        <div class="top-bar-left">
+          <button id="btn-back" class="zd-back-btn hidden" aria-label="Back" title="Назад">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 11H8.83l4.58-4.59L12 5l-7 7 7 7 1.41-1.41L8.83 13H19z"/></svg>
+          </button>
+          <button id="btn-top-achieve" class="zd-top-red-ico" title="Достижения (Награды)">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fef08a" stroke="#090b10" stroke-width="1.4" d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+            <span id="top-ach-dot" class="top-ico-dot hidden">!</span>
+          </button>
+          <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+          </button>
+          <button id="btn-open-dev" class="pill-btn dev-pill-btn" title="Панель тестирования (деньги, алмазы, сброс)">ТЕСТ</button>
+        </div>
+
+        <div class="top-bar-center">
+          <div id="ui-day-pill" class="zd-day-counter">
+            <small id="ui-day-word">ДЕНЬ</small>
+            <strong id="ui-day-num">1</strong>
+          </div>
+          <div class="currency-pill gold-pill" title="Монеты">
+            <svg class="ui-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#facc15" stroke="#18181b" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">$</text></svg>
+            <span id="ui-coins">2000</span>
+          </div>
+          <div class="currency-pill gem-pill" title="Кристаллы">
+            <svg class="ui-svg-ico" viewBox="0 0 24 24"><polygon points="12,2 21,9 12,22 3,9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"/><polygon points="12,2 16,9 12,22 8,9" fill="#bae6fd" opacity="0.55"/></svg>
+            <span id="ui-gems">5</span>
+          </div>
+          <span id="ui-total-kills" class="hidden">0</span>
+        </div>
+
+        <div class="top-bar-right">
+          <button id="btn-top-shop" class="zd-top-shop-btn" data-i18n="btnTopShop">МАГАЗИН</button>
+          <button id="btn-top-fullscreen" class="icon-btn" title="На весь экран">⛶</button>
+          <button id="btn-lang" class="pill-btn" title="Language">RU</button>
+          <button id="btn-music" class="icon-btn" title="Music">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+          </button>
+          <button id="btn-sound" class="icon-btn" title="Audio">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Menu Screen (Clean Day Z Branding + Static Comic Splash Art) -->
+    <section id="screen-menu" class="overlay screen-menu hidden">
+      <div class="menu-backdrop-vignette"></div>
+      <div class="menu-content">
+        <div class="menu-brand-header">
+          <h1 class="menu-title dayz-logo-hero">
+            <span class="dayz-word" data-i18n="titlePart1">ДЕНЬ</span>
+            <span class="dayz-z" data-i18n="titlePart2">Z</span>
+          </h1>
+        </div>
+
+        <div class="menu-dock">
+          <div class="menu-actions">
+            <button id="btn-play-campaign" class="btn zd-btn zd-btn-red btn-xl zd-cta-pulse">
+              <span data-i18n="btnCampaign">КАРТА ГОРОДА (СТАРТ)</span>
+            </button>
+            <div class="menu-row">
+              <button id="btn-open-armory" class="btn zd-btn zd-btn-amber btn-lg">
+                <span data-i18n="btnArmory">МАГАЗИН ОРУЖИЯ</span>
+                <span id="armory-dot" class="notif-dot hidden">!</span>
+              </button>
+              <button id="btn-play-endless" class="btn zd-btn zd-btn-purple btn-lg">
+                <span data-i18n="btnEndless">ВЫЖИВАНИЕ (ВОЛНЫ)</span>
+              </button>
+            </div>
+            <div class="menu-row">
+              <button id="btn-play-prologue" class="btn zd-btn zd-btn-steel">
+                <span data-i18n="btnPrologue">🎬 ПРОЛОГ: ЧАС Z</span>
+              </button>
+              <button id="btn-daily-bonus" class="btn zd-btn zd-btn-green">
+                <span data-i18n="btnDaily">БОНУС ДНЯ</span>
+              </button>
+              <button id="btn-open-controls" class="btn zd-btn zd-btn-steel" style="grid-column: 1 / -1;">
+                <span data-i18n="btnControls">УПРАВЛЕНИЕ</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-stats-strip">
+            <div class="stat-chip">
+              <span class="stat-label" data-i18n="statDay">День</span>
+              <strong id="menu-max-day">1 / 30</strong>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label" data-i18n="statEndless">Рекорд волн</span>
+              <strong id="menu-best-endless">0</strong>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label" data-i18n="statSurvivor">Боец</span>
+              <strong id="menu-survivor-name">Алекс</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Screen Edge-to-Edge Illustrated 3-Region City Map -->
+    <section id="screen-journal" class="overlay screen-worldmap hidden">
+      <!-- Left Floating Golden Star Medal: DAILY TASKS (Kill 100 / 250 / 500 -> Cash + Gems!) -->
+      <button id="btn-daily-tasks" class="zd-map-star-btn" title="Ежедневные задания">
+        <span id="daily-tasks-arrow" class="zd-star-arrow hidden">⬆</span>
+        <img class="zd-pin-medallion" src="./assets/pins/pin_daily.png" alt="Задания" draggable="false" />
+      </button>
+
+      <!-- Top-Center City Region Chapter Switcher (Old Town -> Foundry & Subway -> Military Port!) -->
+      <div id="wmap-chapter-tabs" class="wmap-chapter-tabs"></div>
+
+      <!-- Interactive Detailed Story Pins + Blue '$' Training Pin + Purple '∞' Endless Waves Pin -->
+      <div id="wmap-sectors-layer" class="wmap-sectors-layer"></div>
+
+      <!-- Subtle Day Tasks Progress Pill at top-left under Star -->
+      <div id="wmap-tasks-hint" class="wmap-tasks-hint">Осталось заданий дня: 1</div>
+
+      <!-- Bottom-Left Red Return Button & Bottom-Right Lucky Slots Button -->
+      <button id="btn-wmap-back" class="zd-map-return-btn" title="В главное меню">
+        <svg viewBox="0 0 28 28" width="26" height="26">
+          <path fill="#fff" stroke="#450a0a" stroke-width="1.2" d="M12 5L4 12l8 7v-4.5c6 0 9.5 1.8 12 6.5-1-6.8-4.5-11.5-12-11.5V5z"/>
+        </svg>
+      </button>
+
+      <button id="btn-open-slots" class="zd-map-slots-btn" title="Испытать удачу">
+        🎰 <span data-i18n="btnSlots">СЛОТЫ</span>
+      </button>
+    </section>
+
+    <!-- 1:1 ZOMBIE DIARY: SURVIVAL MISSION BRIEFING POPUP + YELLOW 'RECOMMEND' CARD -->
+    <div id="modal-briefing" class="modal-backdrop hidden">
+      <div class="zd-brief-wrap">
+        <!-- Left Main Mission Card -->
+        <div class="zd-brief-card">
+          <button id="btn-close-briefing" class="zd-brief-close" aria-label="Close">×</button>
+          <div class="zd-brief-head">
+            <span id="brief-day-lbl">ДЕНЬ 1</span>
+            <span id="brief-time-lbl">02:05</span>
+          </div>
+          <div class="zd-hazard-strip"></div>
+          <div class="zd-brief-body">
+            <div class="zd-brief-preview">
+              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg" alt="Stage Preview" />
+            </div>
+            <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
+            <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
+            <p id="brief-story-text" class="zd-brief-desc">...</p>
+            <div id="brief-loadout-strip" class="zd-brief-loadout"></div>
+            <div id="brief-reward-row" class="zd-brief-reward">
+              <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
+              <div class="zd-brief-reward-vals">
+                <span class="zd-br-coin">$ <b id="brief-reward-cash">800</b></span>
+                <span class="zd-br-gem">💎 <b id="brief-reward-gems">1</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="zd-hazard-strip"></div>
+          <div class="zd-brief-foot">
+            <button id="btn-accept-mission" class="zd-accept-btn">В БОЙ!</button>
+          </div>
+        </div>
+
+        <!-- Right Yellow 'RECOMMEND' Quick-Buy Card -->
+        <aside id="brief-rec-card" class="zd-rec-card">
+          <div class="zd-rec-header" data-i18n="recHeader">РЕКОМЕНДУЕМ</div>
+          <div class="zd-rec-box">
+            <div id="brief-rec-name" class="zd-rec-item-name">Микро-УЗИ</div>
+            <div id="brief-rec-art" class="zd-rec-art"></div>
+            <div id="brief-rec-price" class="zd-rec-price">$7500</div>
+            <button id="btn-rec-buy" type="button" class="zd-rec-buy-btn" data-i18n="recBuyBtn">КУПИТЬ</button>
+          </div>
+          <div class="zd-rec-box zd-rec-offer">
+            <div class="zd-rec-item-name" data-i18n="recUrgentDrop">Срочный груз</div>
+            <div class="zd-rec-coins-ico">💰 +1 000$</div>
+            <button id="btn-rec-free" type="button" class="zd-rec-buy-btn" data-i18n="recFreeBtn">БЕСПЛАТНО</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 'DAILY TASKS' MODAL -->
+    <div id="modal-daily-tasks" class="modal-backdrop hidden">
+      <div class="zd-dtasks-card">
+        <button id="btn-close-daily-tasks" class="zd-brief-close" aria-label="Close">×</button>
+        <h3 id="dtasks-heading" class="zd-dtasks-title" data-i18n="dailyTasksTitle">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</h3>
+        <div id="daily-tasks-list" class="zd-dtasks-list"></div>
+      </div>
+    </div>
+
+    <!-- 5-TROPHY 'DAILY REWARD' MODAL -->
+    <div id="modal-daily-reward" class="modal-backdrop hidden">
+      <div class="zd-dtasks-card zd-dreward-card">
+        <button id="btn-close-daily-reward" class="zd-brief-close" aria-label="Close">×</button>
+        <h3 class="zd-dtasks-title" style="text-align:center" data-i18n="dailyModalTitle">БОНУС ДНЯ</h3>
+        <div id="daily-reward-cups" class="zd-dreward-cups"></div>
+        <div style="text-align:center;margin-top:8px">
+          <button id="btn-claim-daily-modal" type="button" class="zd-accept-btn" data-i18n="btnClaim">ЗАБРАТЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Military Bunker Armory / Weapon Shop Screen -->
+    <section id="screen-armory" class="overlay screen-panel hidden">
+      <div class="panel-shell armory-shell">
+        <div class="panel-header">
+          <div class="tabs-bar">
+            <button class="tab-btn active" data-tab="weapons" data-i18n="tabWeapons">Оружие (24)</button>
+            <button class="tab-btn" data-tab="upgrades" data-i18n="tabUpgrades">Тренировка</button>
+            <button class="tab-btn" data-tab="supplies" data-i18n="tabSupplies">Снаряжение</button>
+            <button class="tab-btn" data-tab="survivors" data-i18n="tabSurvivors">Бойцы</button>
+            <button class="tab-btn" data-tab="achieve" data-i18n="tabAchieve">Награды</button>
+          </div>
+          <div class="armory-header-actions">
+            <button id="btn-ad-cash" class="btn zd-btn zd-btn-green">
+              <span data-i18n="btnFreeCash">+2000$ + 3 💎 (ВИДЕО)</span>
+            </button>
+            <button id="btn-armory-play" class="btn zd-btn zd-btn-red">
+              <span data-i18n="btnToJournal">НА КАРТУ</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="armory-content" class="armory-grid"></div>
+      </div>
+    </section>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="zd-hud-top">
+        <div class="zd-hud-tl">
+          <div class="zd-hero-row">
+            <div class="zd-portrait-hex">
+              <img id="hud-avatar" src="./assets/portrait_alex.jpg" alt="Hero" />
+              <span class="zd-rivet"></span>
+              <span class="zd-blue-tab"></span>
+            </div>
+            <div class="zd-bars-stack">
+              <div class="zd-mini-segments">
+                <div id="hud-progress-fill" class="zd-mini-seg-fill"></div>
+              </div>
+              <div class="zd-hp-shell">
+                <div class="zd-hp-track">
+                  <div id="hud-hp-fill" class="zd-hp-fill"></div>
+                  <span id="hud-hp-text" class="zd-hp-text">120/120</span>
+                </div>
+                <div class="zd-mech-slashes" title="Exo-Mech Charge">
+                  <div class="zd-slash-track"><div id="hud-mech-fill" class="zd-slash-fill"></div></div>
+                  <span id="hud-mech-text" class="zd-mech-pct">30%</span>
+                </div>
+              </div>
+              <div class="zd-currency-row">
+                <span class="zd-cur-item gold-txt">
+                  <svg class="ui-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#facc15" stroke="#090b10" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">$</text></svg>
+                  <b id="hud-cash">0</b>
+                </span>
+                <span class="zd-cur-item gem-txt">
+                  <svg class="ui-svg-ico" viewBox="0 0 24 24"><polygon points="12,2 21,9 12,22 3,9" fill="#38bdf8" stroke="#090b10" stroke-width="1.8"/></svg>
+                  <b id="hud-gems">0</b>
+                </span>
+                <button id="btn-hud-pause" class="zd-pause-btn" title="Pause">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3" width="5" height="18" rx="1" fill="#fff" stroke="#090b10" stroke-width="2"/><rect x="14" y="3" width="5" height="18" rx="1" fill="#fff" stroke="#090b10" stroke-width="2"/></svg>
+                </button>
+                <button id="btn-hud-sound" class="zd-mini-icon-btn" title="Sound">
+                  <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                </button>
+                <button id="btn-hud-touch-toggle" class="zd-mini-icon-btn" title="Toggle Touch Pad">
+                  <svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="6" width="20" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h4M8 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16.5" cy="11" r="1.2" fill="currentColor"/><circle cx="18.5" cy="13" r="1.2" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="zd-objective-row">
+            <div class="zd-obj-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="13" r="8" fill="#ef4444" stroke="#090b10" stroke-width="2"/><circle cx="12" cy="13" r="5.5" fill="#f8fafc"/><path d="M12 13V9.5M12 13l2.5 1.5" stroke="#090b10" stroke-width="2" stroke-linecap="round"/><rect x="9.5" y="2" width="5" height="2.5" rx="1" fill="#cbd5e1" stroke="#090b10" stroke-width="1.5"/></svg>
+            </div>
+            <div class="zd-brain-ico" title="Zombie Wave">
+              <svg viewBox="0 0 28 24" width="26" height="22"><path d="M7 18c-3.5 0-5.5-2.5-5.5-5.5 0-2 1-3.6 2.5-4.4C4.2 4.8 7 2.5 10.5 2.5c1.5 0 2.7.5 3.5 1.3.8-.8 2-1.3 3.5-1.3 3.5 0 6.3 2.3 6.5 5.6 1.5.8 2.5 2.4 2.5 4.4 0 3-2 5.5-5.5 5.5H7z" fill="#84cc16" stroke="#090b10" stroke-width="2.2"/><path d="M14 4v13M8 9c1.5 1.2 3 1 4 0M16 10c1.2 1.2 2.8 1 4-.2M9 14c1.4-.8 2.6-.6 3.5.3" fill="none" stroke="#365314" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <div class="zd-obj-meta">
+              <span id="hud-day-label" class="zd-day-tag">ДЕНЬ 1</span>
+              <strong id="hud-objective-text" class="zd-obj-val">0 / 10</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="hud-weapons" class="zd-hud-weapons"></div>
+      </div>
+
+      <div id="hud-boss-bar" class="hud-boss-bar hidden">
+        <div id="hud-boss-name" class="boss-name">БОСС</div>
+        <div class="boss-hp-track">
+          <div id="hud-boss-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <div id="hud-banner" class="hud-banner hidden">ДЕНЬ 1</div>
+
+      <!-- Live Tactical Radio Intercept Pill -->
+      <div id="hud-radio" class="hud-radio-pill hidden">
+        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg" alt="" />
+        <div class="hud-radio-body">
+          <span id="hud-radio-sender" class="hud-radio-sender">РАЦИЯ • ШТАБ</span>
+          <p id="hud-radio-text" class="hud-radio-text">Периметр прорван!</p>
+        </div>
+      </div>
+
+      <div class="zd-hud-bottom">
+        <div class="zd-bottom-left">
+          <div class="zd-combo-stack">
+            <div id="hud-combo-wrap" class="zd-combo-text hidden">
+              <span id="hud-combo">3</span>
+              <small data-i18n="hudComboWord">КОМБО</small>
+            </div>
+            <div id="hud-boost-wrap" class="zd-boost-pill hidden">
+              <b id="hud-boost">МОЩЬ</b>
+            </div>
+          </div>
+          <div class="zd-move-arrows">
+            <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)">
+              <svg viewBox="0 0 64 64" width="100%" height="100%">
+                <defs><linearGradient id="blueGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
+                <path d="M52 10 L12 32 L52 54 Q57 56 57 50 L57 14 Q57 8 52 10 Z" fill="url(#blueGradL)" stroke="#93c5fd" stroke-width="3.5" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)">
+              <svg viewBox="0 0 64 64" width="100%" height="100%">
+                <defs><linearGradient id="blueGradR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs>
+                <path d="M12 10 L52 32 L12 54 Q7 56 7 50 L7 14 Q7 8 12 10 Z" fill="url(#blueGradR)" stroke="#93c5fd" stroke-width="3.5" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="zd-skills-bar">
+          <button id="btn-use-mech" class="zd-skill-orb sk-mech" title="Экзо-Мех (M)">
+            <img class="sk-orb-img" src="./assets/hud/sk_mech.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skMech">МЕХ</span>
+            <span class="orb-key">M</span>
+            <span id="hud-mech-cores" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-airstrike" class="zd-skill-orb sk-air" title="Авиаудар (F)">
+            <img class="sk-orb-img" src="./assets/hud/sk_air.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skAir">АВИА</span>
+            <span class="orb-key">F</span>
+            <span id="hud-airstrikes" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-shield" class="zd-skill-orb sk-shield" title="Золотой Щит (C)">
+            <img class="sk-orb-img" src="./assets/hud/sk_shield.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skShield">ЩИТ</span>
+            <span class="orb-key">C</span>
+            <span id="hud-shields" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-turret" class="zd-skill-orb sk-turret" title="Турель (T)">
+            <img class="sk-orb-img" src="./assets/hud/sk_turret.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skTurret">ТУРЕЛЬ</span>
+            <span class="orb-key">T</span>
+            <span id="hud-turrets" class="orb-count">1</span>
+          </button>
+          <button id="btn-use-grenade" class="zd-skill-orb sk-grenade" title="Граната (G)">
+            <img class="sk-orb-img" src="./assets/hud/sk_grenade.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skGrenade">ГРАНАТА</span>
+            <span class="orb-key">G</span>
+            <span id="hud-grenades" class="orb-count">3</span>
+          </button>
+          <button id="btn-use-medkit" class="zd-skill-orb sk-medkit" title="Аптечка (H)">
+            <img class="sk-orb-img" src="./assets/hud/sk_medkit.png" alt="" draggable="false" />
+            <span class="orb-lbl" data-i18n="skMedkit">АПТЕЧКА</span>
+            <span class="orb-key">H</span>
+            <span id="hud-medkits" class="orb-count">2</span>
+          </button>
+        </div>
+
+        <div class="zd-bottom-right">
+          <div class="zd-action-sub">
+            <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.34-5.66L20 9m0-5v5h-5"/></svg>
+              <span id="hud-ammo-badge" class="zd-reload-badge">∞</span>
+            </button>
+            <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+            </button>
+          </div>
+          <button id="touch-fire-btn" class="zd-fire-orb" aria-label="Fire" title="Fire (Space / LMB)">
+            <svg viewBox="0 0 36 36" width="36" height="36"><circle cx="18" cy="18" r="11" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/><path d="M18 3v8M18 25v8M3 18h8M25 18h8" stroke="rgba(255,255,255,0.85)" stroke-width="2.5" stroke-linecap="round"/><circle cx="18" cy="18" r="3" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal-backdrop hidden">
+      <div class="modal-card comic-dossier-card pause-dossier-card">
+        <div class="vic-comic-halftone"></div>
+        <span class="vic-rivet r-tl"></span>
+        <span class="vic-rivet r-tr"></span>
+        <span class="vic-rivet r-bl"></span>
+        <span class="vic-rivet r-br"></span>
+        <div class="zd-victory-header">
+          <div class="zd-victory-banner pause-banner">
+            <span data-i18n="pauseTitle">ПАУЗА</span>
+          </div>
+        </div>
+        <div class="modal-actions" style="position:relative;z-index:2;margin-top:6px">
+          <button id="btn-resume" class="btn zd-btn zd-btn-green btn-lg full-width" data-i18n="btnResume">Продолжить бой</button>
+          <button id="btn-restart-mission" class="btn zd-btn zd-btn-red full-width" data-i18n="btnRestart">Начать заново</button>
+          <button id="btn-quit-journal" class="btn zd-btn zd-btn-amber full-width" data-i18n="btnQuitJournal">На карту города</button>
+          <button id="btn-quit-menu" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnMainMenu">В главное меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY Comic Survival Battle Dossier Modal -->
+    <div id="modal-victory" class="modal-backdrop hidden">
+      <div class="modal-card result-card victory-card comic-dossier-card">
+        <div class="vic-comic-halftone"></div>
+        <span class="vic-rivet r-tl"></span>
+        <span class="vic-rivet r-tr"></span>
+        <span class="vic-rivet r-bl"></span>
+        <span class="vic-rivet r-br"></span>
+
+        <div class="zd-victory-header">
+          <div class="zd-victory-banner">
+            <span class="vic-banner-star">★</span>
+            <span data-i18n="victoryBadge">МИССИЯ ВЫПОЛНЕНА</span>
+            <span class="vic-banner-star">★</span>
+          </div>
+          <h2 id="victory-title" class="vic-subtitle" data-i18n="victoryTitle">ДЕНЬ ПРОЙДЕН!</h2>
+        </div>
+
+        <div class="zd-vic-body">
+          <!-- Left Live Animated Chill Hero & Rank Crest Stage -->
+          <div class="zd-rank-box">
+            <div class="zd-rank-rays"></div>
+            <canvas id="vic-hero-canvas" class="vic-hero-canvas" width="230" height="220"></canvas>
+            <img id="vic-hero-portrait" class="hidden" src="./assets/hero_alex.png" alt="Hero" />
+            <div class="zd-rank-crest">
+              <small class="zd-rank-lbl" data-i18n="rankLabel">РАНГ</small>
+              <div id="victory-rank" class="zd-rank-letter">S</div>
+            </div>
+            <div id="victory-stars" class="result-stars">★★★</div>
+          </div>
+
+          <!-- Right Comic Tactical Ledger + Bounty Ticket -->
+          <div class="zd-vic-right">
+            <div class="vic-stat-grid">
+              <div class="vic-stat-chip chip-hp">
+                <span class="vic-chip-lbl" data-i18n="resHeroHp">❤️ ОЗ БОЙЦА</span>
+                <strong id="vic-hp-pct">100%</strong>
+              </div>
+              <div class="vic-stat-chip chip-kills">
+                <span class="vic-chip-lbl" data-i18n="resKills">Уничтожено зомби</span>
+                <strong id="vic-kills">0</strong>
+              </div>
+              <div class="vic-stat-chip chip-time">
+                <span class="vic-chip-lbl" data-i18n="resTime">Время</span>
+                <strong id="vic-time">00:35</strong>
+              </div>
+              <div class="vic-stat-chip chip-gem">
+                <span class="vic-chip-lbl" data-i18n="resGems">Кристаллы</span>
+                <strong id="vic-gems" class="text-gem">+4 💎</strong>
+              </div>
+            </div>
+
+            <div class="vic-payout-ticket">
+              <div class="vic-payout-lines">
+                <div class="vic-pay-line">
+                  <span data-i18n="resBonus">Награда за уровень</span>
+                  <b id="vic-bonus">$850</b>
+                </div>
+                <div class="vic-pay-line">
+                  <span data-i18n="resComboAndHp">Серии и бонус ОЗ</span>
+                  <span><b id="vic-loot">+$0</b> • <b id="vic-hp-bonus">+$0</b></span>
+                </div>
+              </div>
+              <div class="vic-total-stamp">
+                <span data-i18n="resTotal">Итого денег</span>
+                <strong id="vic-total" class="text-gold">$0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions vic-actions">
+          <div class="vic-primary-row">
+            <button id="btn-vic-next" class="btn zd-btn zd-btn-red btn-xl vic-btn-main">
+              <span id="btn-vic-next-lbl">ПЕРЕЙТИ К ДНЮ 2 →</span>
+            </button>
+            <button id="btn-vic-double" class="btn zd-btn zd-btn-amber btn-lg vic-btn-double">
+              <span data-i18n="btnDoubleReward">×2 НАГРАДА</span>
+            </button>
+          </div>
+          <div class="modal-row">
+            <button id="btn-vic-armory" class="btn zd-btn zd-btn-purple full-width">
+              <span data-i18n="btnArmoryShort">АРСЕНАЛ И МЕХ</span>
+            </button>
+            <button id="btn-vic-journal" class="btn zd-btn zd-btn-steel full-width">
+              <span data-i18n="btnJournal">Карта города</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weapon Upgrade Modal -->
+    <div id="modal-upgrade" class="modal-backdrop hidden">
+      <div class="modal-card zd-upgrade-card">
+        <button id="btn-close-upgrade" class="zd-close-x" aria-label="Close">×</button>
+        <h2 id="upg-modal-title">ОРУЖИЕ</h2>
+        <div class="zd-upg-compare">
+          <div class="zd-upg-box" id="upg-art-before"></div>
+          <div class="zd-upg-arrow">➜</div>
+          <div class="zd-upg-box zd-upg-after" id="upg-art-after"></div>
+        </div>
+        <div id="upg-modal-bars" class="zd-seg-stats"></div>
+        <div class="zd-upg-footer">
+          <span id="upg-modal-cost" class="zd-upg-price">$600</span>
+          <button id="btn-confirm-upgrade" class="btn zd-btn zd-btn-purple btn-lg">УЛУЧШИТЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLOTS Machine Modal -->
+    <div id="modal-slots" class="modal-backdrop hidden">
+      <div class="modal-card zd-slots-card">
+        <button id="btn-close-slots" class="zd-close-x" aria-label="Close">×</button>
+        <h2 data-i18n="slotsTitle">РУЛЕТКА УДАЧИ</h2>
+        <p class="panel-sub" data-i18n="slotsSub">Выиграй Джекпот +3500$, кристаллы 💎, Авиаудар или Золотой Щит!</p>
+        <div class="zd-reels-row">
+          <div id="slot-reel-0" class="zd-reel" data-i18n="slotReelCash">💰 МОНЕТЫ</div>
+          <div id="slot-reel-1" class="zd-reel" data-i18n="slotReelGem">💎 КРИСТ.</div>
+          <div id="slot-reel-2" class="zd-reel" data-i18n="slotReelAir">✈️ АВИА</div>
+        </div>
+        <div id="slots-result-msg" class="zd-slots-res" data-i18n="slotsPrompt">Испытай удачу!</div>
+        <div class="modal-actions">
+          <button id="btn-spin-cash" class="btn zd-btn zd-btn-amber btn-lg full-width" data-i18n="btnSpinCash">КРУТИТЬ (600$)</button>
+          <button id="btn-spin-ad" class="btn zd-btn zd-btn-green full-width" data-i18n="btnSpinAd">БЕСПЛАТНО (ВИДЕО)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEFEAT Comic Survival Battle Dossier Modal -->
+    <div id="modal-defeat" class="modal-backdrop hidden">
+      <div class="modal-card result-card defeat-card comic-dossier-card defeat-dossier-card">
+        <div class="vic-comic-halftone"></div>
+        <span class="vic-rivet r-tl"></span>
+        <span class="vic-rivet r-tr"></span>
+        <span class="vic-rivet r-bl"></span>
+        <span class="vic-rivet r-br"></span>
+
+        <div class="zd-victory-header">
+          <div class="zd-victory-banner defeat-banner">
+            <span class="vic-banner-star">☠</span>
+            <span id="defeat-badge" data-i18n="defeatBadge">БОЕЦ ПАЛ</span>
+            <span class="vic-banner-star">☠</span>
+          </div>
+          <h2 id="defeat-title" class="vic-subtitle defeat-subtitle" data-i18n="defeatTitle">ОРДА ПРОРВАЛАСЬ</h2>
+        </div>
+
+        <div class="def-dossier-body">
+          <div class="def-emblem-box">
+            <img src="./assets/pins/pin_boss.png" alt="" draggable="false" />
+          </div>
+          <div class="def-stats-grid">
+            <div class="vic-stat-chip chip-kills">
+              <span class="vic-chip-lbl" data-i18n="resKills">Уничтожено зомби</span>
+              <strong id="def-kills">0</strong>
+            </div>
+            <div class="vic-stat-chip chip-hp">
+              <span class="vic-chip-lbl" data-i18n="resSavedLoot">Заработано монет</span>
+              <strong id="def-loot" class="text-gold">$0</strong>
+            </div>
+            <div class="vic-stat-chip chip-time hidden" id="def-wave-row" style="grid-column: span 2">
+              <span class="vic-chip-lbl" data-i18n="resWave">Пройдено волн</span>
+              <strong id="def-wave">1</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions vic-actions">
+          <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width">
+            <span data-i18n="btnRevive">ВОСКРЕСНУТЬ + ЭКЗО-МЕХ!</span>
+          </button>
+          <button id="btn-def-retry" class="btn zd-btn zd-btn-red btn-lg full-width" data-i18n="btnRetry">Попробовать снова</button>
+          <div class="modal-row">
+            <button id="btn-def-armory" class="btn zd-btn zd-btn-purple full-width" data-i18n="btnArmoryShort">Арсенал и Мех</button>
+            <button id="btn-def-journal" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnJournal">Карта города</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Modal -->
+    <div id="modal-controls" class="modal-backdrop hidden">
+      <div class="modal-card controls-card">
+        <h2 data-i18n="controlsTitle">УПРАВЛЕНИЕ И ТАКТИКА</h2>
+        <div class="controls-grid">
+          <div class="ctrl-item"><kbd>A D</kbd> / <kbd>◀ ▶</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlShootKey">Пробел / ЛКМ</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
+          <div class="ctrl-item"><kbd>1 2 3 4</kbd> / <kbd>Q E</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
+          <div class="ctrl-item"><kbd>R</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
+          <div class="ctrl-item"><kbd>F</kbd> <kbd>C</kbd> <kbd>G</kbd> <kbd>H</kbd> <span data-i18n="ctrlItems">Авиаудар / Щит / Граната / Аптечка</span></div>
+          <div class="ctrl-item"><kbd>Esc</kbd> / <kbd>P</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
+        </div>
+        <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
+        <div class="modal-row">
+          <button id="btn-reset-save" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnResetSave">Сбросить прогресс</button>
+          <button id="btn-close-controls" class="btn zd-btn zd-btn-red full-width" data-i18n="btnOk">ОК</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulated Ad Overlay -->
+    <div id="modal-mock-ad" class="modal-backdrop hidden">
+      <div class="modal-card mock-ad-card">
+        <div class="result-badge" data-i18n="mockAdBadge">ЛОКАЛЬНЫЙ ТЕСТ РЕКЛАМЫ</div>
+        <h3 data-i18n="mockAdTitle">Видео за награду</h3>
+        <p class="panel-sub" data-i18n="mockAdSub">На Яндекс Играх здесь проигрывается реальная видеореклама.</p>
+        <div class="loading-bar-track">
+          <div id="mock-ad-bar" class="loading-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test / Sandbox Cheat & Reset Modal -->
+    <div id="modal-dev" class="modal-backdrop hidden">
+      <div class="modal-card dev-modal-card">
+        <button id="btn-close-dev" class="zd-close-x" aria-label="Close">×</button>
+        <h2>ПАНЕЛЬ ТЕСТА</h2>
+        <p class="panel-sub">Добавляй любое количество денег и алмазов, переключай день или сбрасывай прогресс.</p>
+
+        <div class="dev-section">
+          <div class="dev-section-head">
+            <span class="text-gold">ДЕНЬГИ ($)</span>
+            <strong id="dev-cur-cash" class="text-gold">$0</strong>
+          </div>
+          <div class="dev-quick-row">
+            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="1000">+$1 000</button>
+            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="10000">+$10 000</button>
+            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="100000">+$100 000</button>
+          </div>
+          <div class="dev-input-row">
+            <input id="dev-cash-input" class="dev-num-input" type="number" min="1" step="100" value="10000" placeholder="Любая сумма $" />
+            <button id="btn-dev-add-cash" type="button" class="btn zd-btn zd-btn-green btn-sm">Добавить $</button>
+          </div>
+        </div>
+
+        <div class="dev-section">
+          <div class="dev-section-head">
+            <span class="text-gem">АЛМАЗЫ (GEM)</span>
+            <strong id="dev-cur-gems" class="text-gem">0 GEM</strong>
+          </div>
+          <div class="dev-quick-row">
+            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="25">+25 GEM</button>
+            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="100">+100 GEM</button>
+            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="1000">+1 000 GEM</button>
+          </div>
+          <div class="dev-input-row">
+            <input id="dev-gems-input" class="dev-num-input" type="number" min="1" step="10" value="100" placeholder="Любое кол-во GEM" />
+            <button id="btn-dev-add-gems" type="button" class="btn zd-btn zd-btn-green btn-sm">Добавить GEM</button>
+          </div>
+        </div>
+
+        <div class="dev-section dev-progress-section">
+          <div class="modal-row">
+            <button id="btn-dev-next-day" type="button" class="btn zd-btn zd-btn-steel btn-sm full-width">+1 День</button>
+            <button id="btn-dev-plus5-day" type="button" class="btn zd-btn zd-btn-purple btn-sm full-width">+5 Дней</button>
+          </div>
+          <button id="btn-dev-reset-save" type="button" class="btn zd-btn zd-btn-red btn-sm full-width">Сбросить прогресс</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live 2-Panel Comic Cutscene Modal -->
+    <div id="modal-comic" class="modal-backdrop comic-cutscene-backdrop hidden">
+      <div class="comic-strip-card">
+        <div class="comic-strip-header">
+          <span id="comic-strip-tag" class="comic-strip-tag">ДЕНЬ Z • ХРОНИКА</span>
+          <h2 id="comic-strip-title" class="comic-strip-title">НУЛЕВОЙ ЧАС</h2>
+        </div>
+        <div class="comic-panels-grid">
+          <div class="comic-panel-frame panel-anim-1">
+            <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
+            <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
+          </div>
+          <div class="comic-panel-frame panel-anim-2">
+            <img id="comic-panel-img-2" src="./assets/comics/panel_prologue_2.jpg" alt="" draggable="false" />
+            <div id="comic-panel-cap-2" class="comic-caption-box">Включай полный арсенал!</div>
+          </div>
+        </div>
+        <div class="comic-strip-footer">
+          <button id="btn-comic-continue" type="button" class="btn zd-btn zd-btn-red btn-lg comic-next-btn">ПРОДОЛЖИТЬ →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-rotate-hint" class="mobile-rotate-hint hidden">
+      <span data-i18n="rotateHintText">📱 Поверни телефон горизонтально — так играть удобнее!</span>
+      <button id="btn-rotate-fs" type="button" class="rotate-fs-btn" data-i18n="rotateFsBtn">⛶ Весь экран</button>
+      <button id="btn-close-rotate-hint" type="button" class="rotate-close-btn" aria-label="Close">×</button>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="./js/i18n.js?v=v18"></script>
+  <script src="./js/core/events.js?v=v18"></script>
+  <script src="./js/yandex.js?v=v18"></script>
+  <script src="./js/data.js?v=v18"></script>
+  <script src="./js/save.js?v=v18"></script>
+  <script src="./js/audio.js?v=v18"></script>
+  <script src="./js/systems/vfx.js?v=v18"></script>
+  <script src="./js/systems/props.js?v=v18"></script>
+  <script src="./js/systems/combat.js?v=v18"></script>
+  <script src="./js/systems/weapons.js?v=v18"></script>
+  <script src="./js/systems/enemies.js?v=v18"></script>
+  <script src="./js/systems/player.js?v=v18"></script>
+  <script src="./js/vendor/three.min.js?v=v18"></script>
+  <script src="./js/render/spine_webgl.js?v=v18"></script>
+  <script src="./js/render/zd_puppet.js?v=v18"></script>
+  <script src="./js/render/weapons_art.js?v=v18"></script>
+  <script src="./js/render/world_map.js?v=v18"></script>
+  <script src="./js/render/assets_loader.js?v=v18"></script>
+  <script src="./js/render/stage_bg.js?v=v18"></script>
+  <script src="./js/render/entities_pass.js?v=v18"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v18"></script>
+  <script src="./js/renderer.js?v=v18"></script>
+  <script src="./js/engine.js?v=v18"></script>
+  <script src="./js/ui.js?v=v18"></script>
+  <script src="./js/ui/ui_hud.js?v=v18"></script>
+  <script src="./js/ui/ui_map.js?v=v18"></script>
+  <script src="./js/ui/ui_armory.js?v=v18"></script>
+  <script src="./js/ui/ui_modals.js?v=v18"></script>
+  <script src="./js/main.js?v=v18"></script>
+</body>
+</html>

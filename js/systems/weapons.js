@@ -1,0 +1,519 @@
+(function (global) {
+  'use strict';
+
+  const WeaponSystem = {
+    turrets: [],
+
+    reset() {
+      this.turrets = [];
+    },
+
+    initMagazines(equipped, trialWeapon, trialReserveObj) {
+      const save = global.SaveManager;
+      const mags = {};
+      equipped.forEach((wid) => {
+        const ws = global.GameData.getWeaponStats(wid);
+        const res = (trialWeapon === wid && trialReserveObj && trialReserveObj[wid] !== undefined)
+          ? trialReserveObj[wid]
+          : (save.state.ammo[wid] || 0);
+        mags[wid] = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, res);
+      });
+      return mags;
+    },
+
+    _getReserve(p, wid, ws) {
+      if (ws.infiniteAmmo) return 9999;
+      if (p.trialAmmo && p.trialAmmo[wid] !== undefined) return p.trialAmmo[wid];
+      return global.SaveManager.state.ammo[wid] || 0;
+    },
+
+    _consumeOneAmmo(p, wid, ws) {
+      if (ws.infiniteAmmo) return;
+      if (p.trialAmmo && p.trialAmmo[wid] !== undefined) {
+        p.trialAmmo[wid] = Math.max(0, p.trialAmmo[wid] - 1);
+      } else {
+        const st = global.SaveManager.state;
+        st.ammo[wid] = Math.max(0, (st.ammo[wid] || 0) - 1);
+      }
+    },
+
+    selectSlot(eng, index) {
+      const p = eng.player;
+      if (!p || p.inMech || index < 0 || index >= p.equipped.length) return;
+      if (p.slotIndex === index) return;
+      if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
+      p.slotIndex = index;
+      p.activeWeaponId = p.equipped[index];
+      if (p.activeWeaponId && p.activeWeaponId !== p.trialWeapon && global.SaveManager && global.SaveManager.state.ownedWeapons[p.activeWeaponId]) {
+        global.SaveManager.state.lastWeaponId = p.activeWeaponId;
+        global.SaveManager.save();
+      }
+      p.reloading = false;
+      p.fireCooldown = 0.08;
+      global.EventBus.emit('weapon:switched', { slotIndex: index, weaponId: p.activeWeaponId });
+      if (eng.onHudUpdate) eng.onHudUpdate(true);
+    },
+
+    cycle(eng, dir) {
+      const p = eng.player;
+      if (!p || p.inMech || p.equipped.length <= 1) return;
+      const len = p.equipped.length;
+      this.selectSlot(eng, (p.slotIndex + dir + len) % len);
+    },
+
+    triggerReload(eng) {
+      const p = eng.player;
+      if (!p || p.inMech || p.reloading || eng.paused || eng.ended) return;
+      const wid = p.activeWeaponId;
+      const ws = global.GameData.getWeaponStats(wid);
+      if (ws.noReload || (ws.isMelee && ws.infiniteAmmo)) return;
+      const curMag = p.mags[wid] || 0;
+      if (curMag >= ws.magSize) return;
+      const totalAvail = this._getReserve(p, wid, ws);
+      const reserve = ws.infiniteAmmo ? 999 : Math.max(0, totalAvail - curMag);
+      if (!ws.infiniteAmmo && reserve <= 0) {
+        global.VfxSystem.addText(p.x, p.y - 235, global.I18n.t('noAmmo'), '#ff6b77', false);
+        global.EventBus.emit('weapon:dry', { weaponId: wid });
+        return;
+      }
+      if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
+      p.reloading = true;
+      p.reloadTotal = Math.max(0.36, ws.reloadTime * p.stats.reloadMult);
+      p.reloadTimer = p.reloadTotal;
+      if (!ws.isMelee && wid !== 'shotgun' && wid !== 'rpg') {
+        global.VfxSystem.pushShell({
+          x: p.x + p.facing * 26, y: p.y - 86, groundY: p.y + 6,
+          vx: -p.facing * (45 + Math.random() * 45), vy: -110 - Math.random() * 50,
+          rot: Math.random() * 4, vrot: -p.facing * 12,
+          color: '#334155', isMag: true, life: 4.0
+        });
+      }
+      global.EventBus.emit('weapon:reloaded', { weaponId: wid });
+    },
+
+    finishReload(eng) {
+      const p = eng.player;
+      const wid = p.activeWeaponId;
+      const ws = global.GameData.getWeaponStats(wid);
+      p.reloading = false;
+      const totalAvail = this._getReserve(p, wid, ws);
+      p.mags[wid] = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, totalAvail);
+      if (eng.onHudUpdate) eng.onHudUpdate(true);
+    },
+
+    fireExoMech(eng) {
+      const p = eng.player;
+      const combat = global.CombatSystem;
+      const vfx = global.VfxSystem;
+      p.fireCooldown = 0.072;
+      p.muzzleFlash = 0.06;
+      p.recoilOffset = 7;
+      global.EventBus.emit('weapon:fired', { weaponId: 'mech', isMech: true });
+      eng.addShake(2.6, 0.08);
+
+      const scale = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.11);
+      const mx = p.x + p.facing * 144;
+      const my = p.y - 134;
+
+      for (let b = 0; b < 2; b++) {
+        const wy = my + (b === 0 ? -14 : 14);
+        vfx.addMuzzleDecal(mx, wy, p.facing, 'ak47', '#fbbf24');
+        this._resolveInstantRay(p.x, mx, wy, p.facing, 860, Math.round(52 * p.stats.damageMult * scale), 2, 185, { id: 'mech', weaponId: 'mech' }, eng);
+      }
+
+      vfx.pushShell({
+        x: p.x + p.facing * 44, y: my, groundY: p.y + 6,
+        vx: -p.facing * (85 + Math.random() * 70), vy: -145 - Math.random() * 85,
+        rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 18, life: 3.2
+      });
+
+      if (p.mechRocketCd <= 0) {
+        p.mechRocketCd = 1.45;
+        global.EventBus.emit('weapon:fired', { weaponId: 'rpg', isMech: true });
+        combat.bullets.push({
+          x: p.x, prevX: p.x - p.facing * 36, y: p.y - 235,
+          vx: p.facing * 880, vy: 45,
+          weaponId: 'rpg',
+          damage: Math.round(280 * p.stats.damageMult * scale),
+          pierceLeft: 1, hitIds: {}, knockback: 380,
+          distLeft: 860, maxDist: 860, isRocket: true, bossMult: 1.35, splashRadius: 195
+        });
+      }
+    },
+
+    fireActive(eng) {
+      const p = eng.player;
+      const wid = p.activeWeaponId;
+      const vfx = global.VfxSystem;
+      const combat = global.CombatSystem;
+      const zombies = global.EnemySystem.zombies;
+      const ws = global.GameData.getWeaponStats(wid);
+
+      if (!ws.noReload && (!ws.isMelee || !ws.infiniteAmmo)) {
+        if ((p.mags[wid] || 0) <= 0) {
+          if (ws.infiniteAmmo || this._getReserve(p, wid, ws) > 0) {
+            this.triggerReload(eng);
+          } else {
+            p.fireCooldown = 0.35;
+            global.EventBus.emit('weapon:dry', { weaponId: wid });
+            vfx.addText(p.x, p.y - 235, global.I18n.t('noAmmo'), '#ff6b77', false);
+            const fallbackIdx = p.equipped.findIndex((id) => global.GameData.WEAPON_MAP[id].infiniteAmmo);
+            if (fallbackIdx !== -1 && fallbackIdx !== p.slotIndex) this.selectSlot(eng, fallbackIdx);
+          }
+          return;
+        }
+        p.mags[wid] -= 1;
+        this._consumeOneAmmo(p, wid, ws);
+      }
+
+      p.fireCooldown = 1 / ws.fireRate;
+      p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;
+      const baseKick = wid === 'deagle' ? 11.5 : (wid === 'pistol' ? 6.8 : (ws.isFlame || ws.isCryo ? 2.4 : (wid === 'uzi' || wid === 'mp5' ? 6.0 : Math.max(5.8, Math.min(12, ws.knockback * 0.04)))));
+      p.recoilOffset = baseKick;
+      p.kickPhase = (p.kickPhase || 0) + 1;
+      global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false });
+
+      if (wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'deagle' || wid === 'sniper' || wid === 'rpg' || wid === 'plasma' || wid === 'grenadelauncher' || wid === 'railgun') {
+        eng.addShake(wid === 'rpg' || wid === 'railgun' ? 11 : (wid === 'grenadelauncher' || wid === 'doublebarrel' || wid === 'sniper' ? 7.0 : 4.8), 0.15);
+      } else if (wid === 'uzi' || wid === 'mp5' || wid === 'ak47' || wid === 'm4laser' || wid === 'scar' || wid === 'm249' || wid === 'minigun') {
+        eng.addShake(2.0, 0.055);
+      } else if (wid === 'pistol') {
+        eng.addShake(1.5, 0.045);
+      }
+
+      const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -98 };
+      const m3d = (!ws.isMelee && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+        ? global.SpineWebGL.lastHeroMuzzle
+        : null;
+      const muzzleX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
+      const muzzleY = m3d ? m3d.worldY : (p.y + sock.muzzleY);
+
+      if (ws.isMelee) {
+        if (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber') {
+          p.meleeSwing = 1.0;
+          const isSaber = ws.meleeStyle === 'lightsaber';
+          vfx.addSlash({
+            x: p.x + p.facing * (isSaber ? 56 : 42), y: muzzleY + (isSaber ? 0 : 8), facing: p.facing,
+            radius: isSaber ? 176 : 108,
+            color: isSaber ? '#38bdf8' : '#e2e8f0',
+            isSteelBlade: !isSaber,
+            life: isSaber ? 0.24 : 0.16, maxLife: isSaber ? 0.24 : 0.16
+          });
+        } else {
+          vfx.spawnBurst(muzzleX + p.facing * 18, muzzleY, '#fbbf24', 7, true);
+        }
+        if (global.PropsSystem) {
+          const barsSnap = global.PropsSystem.barrels.slice();
+          for (let k = 0; k < barsSnap.length; k++) {
+            const bar = barsSnap[k];
+            if (!bar || bar.exploded) continue;
+            const bdx = (bar.x - p.x) * p.facing;
+            if (bdx >= -45 && bdx <= ws.range + 65) global.PropsSystem.damageBarrel(bar, ws.damage, eng);
+          }
+          const nestsSnap = (global.PropsSystem.nests || []).slice();
+          for (let k = 0; k < nestsSnap.length; k++) {
+            const ns = nestsSnap[k];
+            if (!ns || ns.destroyed) continue;
+            const ndx = (ns.x - p.x) * p.facing;
+            if (ndx >= -45 && ndx <= ws.range + 75) global.PropsSystem.damageNest(ns, ws.damage, eng);
+          }
+        }
+        let hits = 0;
+        const meleeSnap = zombies.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+        for (let i = 0; i < meleeSnap.length; i++) {
+          const z = meleeSnap[i];
+          if (!z || z._dead || z.hp <= 0) continue;
+          const dx = (z.x - p.x) * p.facing;
+          if (dx >= -56 && dx <= ws.range + 54 + z.width * 0.5) {
+            combat.damageZombie(z, ws.damage, ws.knockback, p.facing, false, ws, eng);
+            hits++;
+            if (hits >= ws.pierce) break;
+          }
+        }
+        if (hits > 0 && (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber')) eng.hitstop = 0.03;
+      } else if (ws.isGrenadeLauncher) {
+        vfx.addMuzzleDecal(muzzleX, muzzleY, p.facing, 'shotgun', '#fbbf24');
+        vfx.spawnSmoke(muzzleX + p.facing * 14, muzzleY, 11);
+        combat.grenades.push({
+          x: p.x + p.facing * 32, y: muzzleY,
+          vx: p.facing * (ws.projectileSpeed || 760),
+          vy: -245,
+          groundY: eng.groundY || eng.laneBottom,
+          rot: 0, fuse: 1.08,
+          radius: ws.splashRadius || 175,
+          damage: ws.damage,
+          bossMult: ws.bossMult || 1.35,
+          fromLauncher: true
+        });
+      } else if (ws.isTesla) {
+        this._fireTeslaArc(muzzleX, muzzleY, ws, eng);
+      } else if (ws.isRailgun || ws.isPlasma) {
+        // Dedicated Sci-Fi Energy Weapons ONLY (M4A1 is now a true ballistic assault rifle!)
+        const beamLen = ws.range || 860;
+        const endX = Math.max(20, Math.min(eng.worldWidth - 20, muzzleX + p.facing * beamLen));
+        const isRail = !!ws.isRailgun;
+        vfx.addBeam({
+          x1: muzzleX, y1: muzzleY, x2: endX, y2: muzzleY,
+          width: isRail ? 50 : 32,
+          outerColor: isRail ? '#0ea5e9' : '#c026d3',
+          coreColor: isRail ? '#ffffff' : '#fae8ff',
+          isRailgun: isRail,
+          life: isRail ? 0.50 : 0.24,
+          maxLife: isRail ? 0.50 : 0.24
+        });
+        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, beamLen, ws.damage, isRail ? 10 : 8, ws.knockback, ws, eng);
+      } else if (ws.isSniper) {
+        // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
+        // (ZERO blue/cyan sci-fi laser beam!)
+        vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, 'deagle', '#fde047');
+        vfx.spawnMachRing(muzzleX + p.facing * 24, muzzleY, 18);
+        vfx.pushShell({
+          x: p.x + p.facing * 20, y: muzzleY, groundY: p.y + 6,
+          vx: -p.facing * (90 + Math.random() * 85), vy: -165 - Math.random() * 85,
+          rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 18,
+          color: '#facc15', life: 3.8
+        });
+        combat.bullets.push({
+          x: muzzleX,
+          prevX: p.x - p.facing * 52, // Guarantees point-blank hit even if zombie overlaps hero!
+          y: muzzleY,
+          vx: p.facing * (ws.projectileSpeed || 5800),
+          vy: 0,
+          weaponId: wid,
+          damage: ws.damage,
+          pierceLeft: ws.pierce || 6,
+          hitIds: {},
+          knockback: ws.knockback,
+          distLeft: ws.range || 1120,
+          maxDist: ws.range || 1120,
+          isSniper: true,
+          isSniperBullet: true,
+          bonusCrit: ws.bonusCrit || 0.35,
+          bossMult: ws.bossMult || 1.5,
+          ringCd: 0.012
+        });
+      } else {
+        const isBallistic = !ws.isRocket && !ws.isFlame && !ws.isCryo && !ws.isPlasma && !ws.isCrossbow;
+        if (isBallistic) {
+          // Pistols, SMGs, Shotguns, AK-47, M4A1, SCAR, M249, Minigun:
+          // 100% Instant Hitscan from player body outward — ZERO flying bullets, ZERO point-blank miss!
+          vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, ws.color || '#fde047');
+          vfx.pushShell({
+            x: p.x + p.facing * 18, y: muzzleY + 2, groundY: p.y + 6,
+            vx: -p.facing * (78 + Math.random() * 88), vy: -148 - Math.random() * 92,
+            rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 18,
+            color: (wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') ? '#dc2626' : '#facc15',
+            life: 3.6
+          });
+          const pellets = ws.pellets || 1;
+          for (let k = 0; k < pellets; k++) {
+            const yJitter = (Math.random() - 0.5) * (pellets > 1 ? 46 : Math.max(8, (ws.spread || 0.04) * 240));
+            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, ws.range || 700, ws.damage, ws.pierce || 1, ws.knockback, ws, eng);
+          }
+        } else {
+          // Special Physical Streams & Warheads: Flamethrower Napalm, Cryo Nitrogen Jet, Crossbow Bolt, RPG Rocket!
+          const shotCount = ws.isCryo ? 2 : (ws.isFlame ? 2 : ws.pellets);
+          const shotSpread = ws.isCryo ? 0.18 : (ws.isFlame ? 0.20 : ws.spread);
+          for (let k = 0; k < shotCount; k++) {
+            const angle = (Math.random() - 0.5) * shotSpread;
+            const spdVar = (ws.isCryo || ws.isFlame) ? (0.82 + Math.random() * 0.36) : 1;
+            const vx = Math.cos(angle) * p.facing * ws.projectileSpeed * spdVar;
+            const vy = Math.sin(angle) * ws.projectileSpeed * spdVar - (ws.isFlame ? 22 : 0);
+            combat.bullets.push({
+              x: muzzleX,
+              prevX: p.x - p.facing * 48, // Guarantees point-blank contact!
+              y: muzzleY + (Math.random() - 0.5) * (ws.isCryo || ws.isFlame ? 12 : 4),
+              vx: vx, vy: vy,
+              weaponId: wid,
+              damage: (ws.isCryo || ws.isFlame) ? Math.round(ws.damage * 0.55) : ws.damage,
+              pierceLeft: ws.pierce,
+              hitIds: {},
+              knockback: ws.knockback,
+              distLeft: ws.range,
+              maxDist: ws.range,
+              isRocket: !!ws.isRocket,
+              isCrossbow: !!ws.isCrossbow,
+              isFlame: !!ws.isFlame,
+              isCryo: !!ws.isCryo,
+              isSniper: false,
+              isPlasma: !!ws.isPlasma,
+              isBallistic: false,
+              burnDps: ws.burnDps || 0,
+              bonusCrit: ws.bonusCrit || 0,
+              bossMult: ws.bossMult || 1,
+              splashRadius: ws.splashRadius || 0,
+              color: ws.color,
+              spin: Math.random() * 6.28,
+              turbulence: Math.random() * 6.28
+            });
+          }
+        }
+      }
+
+      if (!ws.noReload && !ws.isMelee && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
+        this.triggerReload(eng);
+      }
+    },
+
+    // True Point-Blank-Safe Hitscan Raycast (starts behind shooter's torso & NEVER gets blocked by supply crates!)
+    _resolveInstantRay(bodyX, muzzleX, startY, dir, maxRange, damage, pierce, knockback, source, eng) {
+      const combat = global.CombatSystem;
+      const zombies = global.EnemySystem.zombies;
+      const targets = [];
+      const originX = bodyX - dir * 56;
+      const reachX = Math.abs(muzzleX - originX) + maxRange;
+
+      if (global.PropsSystem) {
+        const bars = global.PropsSystem.barrels;
+        for (let i = 0; i < bars.length; i++) {
+          const bar = bars[i];
+          if (!bar || bar.exploded) continue;
+          const fwd = (bar.x - originX) * dir;
+          if (fwd >= 20 && fwd <= reachX) targets.push({ kind: 'barrel', dist: fwd, ref: bar });
+        }
+        const nests = global.PropsSystem.nests || [];
+        for (let i = 0; i < nests.length; i++) {
+          const ns = nests[i];
+          if (!ns || ns.destroyed) continue;
+          const fwd = (ns.x - originX) * dir;
+          if (fwd >= 10 && fwd <= reachX) targets.push({ kind: 'nest', dist: fwd, ref: ns });
+        }
+        // NOTE: Supply crates are intentionally NOT in targets so bullets NEVER hit crates instead of zombies!
+      }
+
+      for (let i = 0; i < zombies.length; i++) {
+        const z = zombies[i];
+        if (!z || z._dead || z.hp <= 0) continue;
+        if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
+        const signedFromBody = (z.x - bodyX) * dir;
+        if (signedFromBody >= -48 && signedFromBody <= maxRange + 90 + z.width * 0.45) {
+          // Strict closest-enemy priority in front of hero (wide Boss behind a walker NEVER steals the hit!)
+          const frontDist = Math.max(-24, signedFromBody - Math.min(34, z.width * 0.24));
+          targets.push({ kind: 'zombie', dist: frontDist, centerDist: signedFromBody, ref: z });
+        }
+      }
+
+      targets.sort((a, b) => (a.dist - b.dist) || ((a.centerDist || a.dist) - (b.centerDist || b.dist)));
+
+      let remPierce = Math.max(1, pierce || 1);
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        if (t.kind === 'barrel') {
+          if (!t.ref.exploded) {
+            global.PropsSystem.damageBarrel(t.ref, damage, eng);
+            global.VfxSystem.addImpactDecal(t.ref.x - dir * 18, t.ref.y - 48, dir, '#fde047', false, true, true);
+            break;
+          }
+        } else if (t.kind === 'nest') {
+          if (!t.ref.destroyed) {
+            global.PropsSystem.damageNest(t.ref, damage, eng);
+            global.VfxSystem.addImpactDecal(t.ref.x - dir * 20, t.ref.y - 52, dir, '#84cc16', false, false, false);
+            remPierce -= 1;
+            if (remPierce <= 0) break;
+          }
+        } else if (t.kind === 'zombie') {
+          const z = t.ref;
+          if (!z || z._dead || z.hp <= 0) continue;
+          const hitY = Math.max(z.y - z.height * 0.86, Math.min(z.y - z.height * 0.24, startY));
+          combat.damageZombie(z, damage, knockback, dir, false, Object.assign({}, source, { _hitY: hitY }), eng);
+          const wid = source ? (source.id || source.weaponId) : '';
+          if ((wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') && Math.abs(z.x - bodyX) < 185) {
+            eng.hitstop = Math.max(eng.hitstop, 0.02);
+          }
+          remPierce -= 1;
+          if (remPierce <= 0) break;
+        }
+      }
+    },
+
+    _fireTeslaArc(startX, startY, ws, eng) {
+      const p = eng.player;
+      const zombies = global.EnemySystem.zombies;
+      const vfx = global.VfxSystem;
+      const combat = global.CombatSystem;
+
+      const candidates = zombies
+        .filter((z) => z && !z._dead && z.hp > 0 && z.x >= eng.cameraX - 36 && z.x <= eng.cameraX + eng.viewWidth + 36 && (z.x - p.x) * p.facing > -60 && Math.abs(z.x - p.x) <= ws.range)
+        .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+
+      const pts = [{ x: startX, y: startY }];
+      let curX = startX, curY = startY;
+      const hitSet = new Set();
+
+      for (let chain = 0; chain < ws.pierce; chain++) {
+        let nextZ = null;
+        let bestD = chain === 0 ? ws.range : 260;
+        const list = chain === 0 ? candidates : zombies;
+        for (let i = 0; i < list.length; i++) {
+          const z = list[i];
+          if (hitSet.has(z.uid) || z.hp <= 0) continue;
+          const d = Math.hypot(z.x - curX, (z.y - z.height * 0.5) - curY);
+          if (d < bestD) { bestD = d; nextZ = z; }
+        }
+        if (!nextZ) break;
+        hitSet.add(nextZ.uid);
+        const tx = nextZ.x;
+        const ty = nextZ.y - nextZ.height * 0.5;
+        for (let seg = 1; seg <= 3; seg++) {
+          const frac = seg / 4;
+          pts.push({
+            x: curX + (tx - curX) * frac + (Math.random() - 0.5) * 18,
+            y: curY + (ty - curY) * frac + (Math.random() - 0.5) * 26
+          });
+        }
+        pts.push({ x: tx, y: ty });
+        vfx.spawnBurst(tx, ty, '#67e8f9', 8, true);
+        combat.damageZombie(nextZ, Math.round(ws.damage * Math.pow(0.88, chain)), ws.knockback, tx >= curX ? 1 : -1, false, ws, eng);
+        curX = tx;
+        curY = ty;
+      }
+
+      if (pts.length === 1) {
+        pts.push({ x: startX + p.facing * 240, y: startY + (Math.random() - 0.5) * 30 });
+      }
+      vfx.addLightning({ points: pts, life: 0.14, maxLife: 0.14 });
+    },
+
+    updateTurrets(dt, eng) {
+      const zombies = global.EnemySystem.zombies;
+      const vfx = global.VfxSystem;
+
+      for (let i = this.turrets.length - 1; i >= 0; i--) {
+        const t = this.turrets[i];
+        t.life -= dt;
+        if (t.muzzleFlash > 0) t.muzzleFlash -= dt;
+        if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 28);
+        t.fireCd -= dt;
+
+        if (t.life <= 0) {
+          vfx.spawnBurst(t.x, t.y - 30, '#94a3b8', 12, false);
+          this.turrets.splice(i, 1);
+          continue;
+        }
+
+        let target = null;
+        let best = 560;
+        for (let j = 0; j < zombies.length; j++) {
+          const z = zombies[j];
+          const d = Math.abs(z.x - t.x);
+          if (d < best) { best = d; target = z; }
+        }
+        if (target) {
+          t.facing = target.x >= t.x ? 1 : -1;
+          if (t.fireCd <= 0) {
+            t.fireCd = 0.14;
+            t.muzzleFlash = 0.05;
+            t.recoil = 4;
+            global.EventBus.emit('weapon:fired', { weaponId: 'turret', isTurret: true });
+            const mx = t.x + t.facing * 56;
+            const my = t.y - 62;
+            vfx.addMuzzleDecal(mx, my, t.facing, 'uzi', '#fde047');
+            this._resolveInstantRay(t.x, mx, my, t.facing, 580, t.damage, 1, 95, { id: 'turret', weaponId: 'turret' }, eng);
+          }
+        }
+      }
+    }
+  };
+
+  global.WeaponSystem = WeaponSystem;
+})(window);

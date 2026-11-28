@@ -1,0 +1,646 @@
+(function (global) {
+  'use strict';
+
+  // Renderer Module 2/5: Menu Key-Art, Seamless Biome Stages, Dynamic Lighting, Flashlight & Weather
+  const GameRenderer = global.GameRenderer = global.GameRenderer || {};
+  Object.assign(GameRenderer, {
+    renderMenuBackground(ctx, w, h, time) {
+      // Clean Static Comic Key-Art Illustration for «ДЕНЬ Z» (ZERO live-battle animated characters!)
+      const splash = this.images.menu_splash_dayz || this.images.bg_quarantine || this.images.bg_downtown;
+      ctx.save();
+      ctx.fillStyle = '#07090f';
+      ctx.fillRect(0, 0, w, h);
+      if (splash && (splash.naturalWidth || splash.width)) {
+        const iw = splash.naturalWidth || splash.width;
+        const ih = splash.naturalHeight || splash.height;
+        const scale = Math.max(w / iw, h / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (w - dw) * 0.5;
+        const dy = (h - dh) * 0.45;
+        ctx.drawImage(splash, dx, dy, dw, dh);
+      }
+      // Crisp comic dark vignette so Main Menu & Armory cards stay ultra-readable
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.18, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+      vig.addColorStop(0, 'rgba(8, 10, 18, 0.22)');
+      vig.addColorStop(0.65, 'rgba(7, 9, 16, 0.56)');
+      vig.addColorStop(1, 'rgba(4, 6, 12, 0.88)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    },
+
+    _drawSeamlessBg(ctx, w, h, img, scrollX, tint, groundY) {
+      const iw = img ? (img.naturalWidth || img.width) : 0;
+      const ih = img ? (img.naturalHeight || img.height) : 0;
+      if (!img || !iw || !ih) {
+        ctx.fillStyle = '#181a24';
+        ctx.fillRect(0, 0, w, h);
+        return;
+      }
+      // Exact 1:1 viewport-height Zombie Diary 2 wall framing so the built-in floor line sits cleanly at ~72% Y!
+      const scale = h / ih;
+      const tileW = Math.ceil(iw * scale);
+      const tileH = h;
+      const drawY = 0;
+
+      const firstTile = Math.floor(scrollX / tileW) - 1;
+      const count = Math.ceil(w / tileW) + 3;
+
+      for (let t = firstTile; t < firstTile + count; t++) {
+        const dx = Math.floor(t * tileW - scrollX);
+        ctx.drawImage(img, dx, drawY, tileW + 1, tileH);
+      }
+
+      if (tint) {
+        ctx.fillStyle = tint;
+        ctx.fillRect(0, 0, w, h);
+      }
+    },
+
+    _drawFlatGroundStrip(ctx, w, h, groundY, scrollX, biomeKey, time) {
+      const floorTop = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
+      const bk = biomeKey || 'suburbs';
+      if (bk === 'quarantine' || bk === 'downtown') {
+        ctx.save();
+        ctx.fillStyle = bk === 'downtown' ? 'rgba(139, 92, 246, 0.08)' : 'rgba(220, 45, 65, 0.12)';
+        for (let i = 0; i < 5; i++) {
+          const fx = ((i * 310 - (time || 0) * 34 - scrollX * 0.5) % (w + 320) + (w + 320)) % (w + 320) - 160;
+          ctx.beginPath();
+          ctx.ellipse(fx, floorTop + 12, 145, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
+    // Atmospheric Painted-Compatible Arena Lighting, Live Animated Stage FX & Street Details!
+    _drawArenaScenery(ctx, camX, w, h, groundY, biomeKey, time) {
+      const curbY = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
+      const bk = biomeKey || 'suburbs';
+      const step = 520;
+      const startIdx = Math.floor((camX - 260) / step);
+      const endIdx = Math.ceil((camX + w + 260) / step);
+      const t = time || 0;
+
+      ctx.save();
+      if (bk !== 'suburbs') {
+        const seamG = ctx.createLinearGradient(0, curbY - 26, 0, curbY + 46);
+        seamG.addColorStop(0, 'rgba(6, 8, 16, 0)');
+        seamG.addColorStop(0.52, 'rgba(6, 8, 16, 0.28)');
+        seamG.addColorStop(1, 'rgba(6, 8, 16, 0)');
+        ctx.fillStyle = seamG;
+        ctx.fillRect(camX - 20, curbY - 26, w + 40, 72);
+      }
+
+      // Distant sky lightning flash on Haunted Cemetery & Quarantine Port!
+      if (bk === 'downtown' || bk === 'quarantine') {
+        const flashCycle = (t * 0.37) % 1;
+        if (flashCycle > 0.94) {
+          const fa = Math.sin(((flashCycle - 0.94) / 0.06) * Math.PI) * 0.16;
+          ctx.fillStyle = bk === 'downtown' ? ('rgba(196, 181, 253, ' + fa.toFixed(3) + ')') : ('rgba(254, 202, 202, ' + fa.toFixed(3) + ')');
+          ctx.fillRect(camX - 10, 0, w + 20, curbY);
+        }
+      }
+
+      for (let idx = startIdx; idx <= endIdx; idx++) {
+        const bx = idx * step;
+
+        // 1. LIVE PER-BIOME ANIMATED BACKGROUND FX (Cached Glow Sprites -> 0 per-frame Gradient GC on phones!)
+        if (bk === 'suburbs') {
+          const neonOn = Math.sin(t * 11.0 + idx * 3.1) > -0.72 ? (0.18 + Math.sin(t * 4.2 + idx) * 0.05) : 0.04;
+          const nCol = (Math.abs(idx) % 2 === 0) ? '251, 113, 133' : '56, 189, 248';
+          const gSpr = this._getGlowSprite(nCol);
+          if (gSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = neonOn;
+            ctx.drawImage(gSpr, bx + 240 - 175, curbY - 190 - 175, 350, 350);
+            ctx.restore();
+          }
+
+          // Rising smoke puffs behind burning storefront / car wreck
+          for (let sm = 0; sm < 3; sm++) {
+            const ph = (t * 0.38 + sm * 0.33 + Math.abs(idx) * 0.19) % 1;
+            const sx = bx + 390 + Math.sin(t * 1.6 + sm + idx) * 18 + ph * 26;
+            const sy = curbY - 155 - ph * 145;
+            const sr = 16 + ph * 34;
+            ctx.fillStyle = 'rgba(30, 36, 48, ' + ((1 - ph) * 0.26).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+          }
+          // Drifting fire embers
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let em = 0; em < 3; em++) {
+            const ep = (t * 0.65 + em * 0.31 + idx * 0.17) % 1;
+            const ex = bx + 380 + Math.sin(t * 3.2 + em * 2) * 32 + ep * 40;
+            const ey = curbY - 120 - ep * 180;
+            ctx.fillStyle = 'rgba(251, 191, 36, ' + ((1 - ep) * 0.8).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (bk === 'highway') {
+          const sway = Math.sin(t * 1.85 + idx * 1.3) * 0.16;
+          const flick = Math.sin(t * 14 + idx * 4.1) > -0.90 ? 1.0 : 0.45;
+          ctx.save();
+          ctx.translate(bx + 260, 28);
+          ctx.rotate(sway);
+          ctx.globalCompositeOperation = 'lighter';
+          const cg = ctx.createLinearGradient(0, 0, 0, curbY);
+          cg.addColorStop(0, 'rgba(254, 240, 138, ' + (0.22 * flick).toFixed(3) + ')');
+          cg.addColorStop(0.65, 'rgba(251, 191, 36, ' + (0.07 * flick).toFixed(3) + ')');
+          cg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(145, curbY); ctx.lineTo(-145, curbY);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+
+          const dp = (t * 0.72 + Math.abs(idx) * 0.37) % 1;
+          const dx = bx + 115;
+          if (dp < 0.78) {
+            const u = dp / 0.78;
+            const dy = (curbY - 290) + u * u * 302;
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+            ctx.beginPath(); ctx.ellipse(dx, dy, 2.0, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const u = (dp - 0.78) / 0.22;
+            ctx.strokeStyle = 'rgba(186, 230, 253, ' + ((1 - u) * 0.55).toFixed(3) + ')';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.ellipse(dx, curbY + 12, 4 + u * 16, 1.5 + u * 5, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (bk === 'industrial') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const vp = 0.16 + Math.sin(t * 3.4 + idx) * 0.06;
+          const gSpr = this._getGlowSprite('132, 204, 22');
+          if (gSpr) {
+            ctx.save();
+            ctx.globalAlpha = vp;
+            ctx.drawImage(gSpr, bx + 250 - 185, curbY - 170 - 185, 370, 370);
+            ctx.restore();
+          }
+
+          for (let b = 0; b < 5; b++) {
+            const bp = (t * (0.45 + b * 0.08) + b * 0.21 + idx * 0.13) % 1;
+            const bubX = bx + 210 + b * 20 + Math.sin(t * 3.2 + b) * 6;
+            const bubY = curbY - 75 - bp * 195;
+            const br = 3.2 + (b % 3) * 1.8;
+            ctx.strokeStyle = 'rgba(190, 242, 100, ' + ((1 - bp) * 0.72).toFixed(3) + ')';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(bubX, bubY, br, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          for (let s = 0; s <= 16; s++) {
+            const wx = bx + 390 + s * 4.5;
+            const ph = ((s / 16) - (t * 1.4 % 1) + 1) % 1;
+            const spike = ph < 0.18 ? Math.sin((ph / 0.18) * Math.PI * 2) * 10 : 0;
+            const wy = curbY - 168 - spike;
+            if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else if (bk === 'downtown') {
+          const wSpr = this._getGlowSprite('134, 239, 172');
+          if (wSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let wisp = 0; wisp < 4; wisp++) {
+              const wx = bx + 90 + wisp * 125 + Math.sin(t * 1.4 + wisp * 2.1 + idx) * 28;
+              const wy = curbY - 55 - wisp * 34 + Math.cos(t * 2.1 + wisp + idx) * 16;
+              ctx.globalAlpha = Math.max(0.08, 0.45 + Math.sin(t * 4.5 + wisp * 1.7) * 0.35);
+              ctx.drawImage(wSpr, wx - 16, wy - 16, 32, 32);
+            }
+            ctx.restore();
+          }
+        } else if (bk === 'factory') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const fp = 0.22 + Math.sin(t * 5.2 + idx) * 0.08;
+          const fSpr = this._getGlowSprite('251, 146, 60');
+          if (fSpr) {
+            ctx.save();
+            ctx.globalAlpha = fp;
+            ctx.drawImage(fSpr, bx + 260 - 220, curbY - 130 - 220, 440, 440);
+            ctx.restore();
+          }
+          for (let sp = 0; sp < 5; sp++) {
+            const pr = (t * (0.7 + sp * 0.1) + sp * 0.2 + idx * 0.15) % 1;
+            const sx = bx + 220 + sp * 22 + Math.sin(t * 4 + sp) * 18;
+            const sy = curbY - 40 - pr * 230;
+            ctx.fillStyle = 'rgba(254, 240, 138, ' + ((1 - pr) * 0.85).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (bk === 'subway') {
+          const flk = (Math.sin(t * 17 + idx * 3.7) > -0.65) ? 0.20 : 0.03;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const sSpr = this._getGlowSprite('125, 211, 252');
+          if (sSpr) {
+            ctx.save();
+            ctx.globalAlpha = flk;
+            ctx.drawImage(sSpr, bx + 240 - 220, curbY - 80 - 220, 440, 440);
+            ctx.restore();
+          }
+          if (((t * 1.4 + Math.abs(idx) * 0.37) % 1) > 0.86) {
+            const ax = bx + 380, ay = curbY - 22;
+            ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(ax - 12, ay); ctx.lineTo(ax - 3, ay - 14); ctx.lineTo(ax + 4, ay - 4); ctx.lineTo(ax + 14, ay - 18);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (bk === 'quarantine') {
+          const ang = Math.sin(t * 1.15 + idx) * 0.38;
+          ctx.save();
+          ctx.translate(bx + 260, 0);
+          ctx.rotate(ang);
+          ctx.globalCompositeOperation = 'lighter';
+          const bg = ctx.createLinearGradient(0, 0, 0, curbY);
+          bg.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+          bg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.lineTo(130, curbY); ctx.lineTo(-130, curbY); ctx.closePath(); ctx.fill();
+          ctx.restore();
+
+          if (Math.sin(t * 5.5 + idx) > 0) {
+            const rSpr = this._getGlowSprite('248, 113, 113');
+            if (rSpr) {
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.globalAlpha = 0.85;
+              ctx.drawImage(rSpr, bx + 430 - 36, curbY - 230 - 36, 72, 72);
+              ctx.restore();
+            }
+          }
+        }
+
+        // 2. Scattered Zombie Diary 2 Ground Debris + Gently Drifting Windblown Sheet
+        const px = bx + 110;
+        const py = curbY + 34 + (Math.abs(idx * 37) % 42);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(((idx * 19) % 7 - 3) * 0.14);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-18, -5); ctx.lineTo(14, -7); ctx.lineTo(19, 6); ctx.lineTo(-14, 8);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-11, -3, 18, 2.2);
+        ctx.fillRect(-10, 1.5, 13, 2.0);
+        if (Math.abs(idx) % 2 === 0) {
+          ctx.fillStyle = 'rgba(185, 28, 28, 0.72)';
+          ctx.beginPath(); ctx.ellipse(7, 2, 5.5, 3.0, 0.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    },
+
+    _drawForegroundParallax(ctx, w, h, scrollX) {
+      // Subtle passing foreground rubble silhouettes at bottom edge for true depth!
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 9, 14, 0.68)';
+      const step = 620;
+      const off = -((scrollX % step) + step) % step;
+      for (let x = off - step; x < w + step; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.lineTo(x + 24, h - 22);
+        ctx.lineTo(x + 56, h - 14);
+        ctx.lineTo(x + 88, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    _drawEvacBeacon(ctx, x, laneTop, laneBottom, time) {
+      const midY = (laneTop + laneBottom) * 0.5;
+      const t = time || 0;
+      ctx.save();
+
+      // 1. Volumetric Emerald Extraction Pillar + Rising Smoke Plumes
+      const pulse = 0.65 + Math.sin(t * 5.5) * 0.25;
+      const beam = ctx.createLinearGradient(x, Math.max(0, midY - 460), x, midY + 10);
+      beam.addColorStop(0, 'rgba(34, 197, 94, 0)');
+      beam.addColorStop(0.55, 'rgba(74, 222, 128, ' + (0.18 * pulse).toFixed(3) + ')');
+      beam.addColorStop(1, 'rgba(34, 197, 94, ' + (0.46 * pulse).toFixed(3) + ')');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x - 86, Math.max(0, midY - 460));
+      ctx.lineTo(x + 86, Math.max(0, midY - 460));
+      ctx.lineTo(x + 68, midY + 8);
+      ctx.lineTo(x - 68, midY + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. Comic Hazard Extraction Pad painted on the asphalt!
+      ctx.save();
+      ctx.translate(x, midY + 4);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 76, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.ellipse(0, 0, 64, 17, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 44, 11, 0, 0, Math.PI * 2); ctx.stroke();
+
+      // Twin Military Signal Flares burning on left & right of pad!
+      const flares = [-56, 56];
+      for (let fi = 0; fi < flares.length; fi++) {
+        const fx = flares[fi];
+        ctx.save();
+        ctx.translate(fx, 2);
+        ctx.rotate(fi === 0 ? -0.35 : 0.35);
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2.6;
+        this._roundRectPath(ctx, -11, -5, 22, 10, 3);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(5, -4, 5, 8);
+        ctx.restore();
+
+        // Rising green signal smoke puffs + bright flare core!
+        for (let sm = 0; sm < 5; sm++) {
+          const ph = (t * 0.95 + sm * 0.20 + fi * 0.5) % 1;
+          const sx = fx + Math.sin(t * 4 + sm * 1.7 + fi) * (8 + ph * 14);
+          const sy = -4 - ph * 135;
+          const sr = 8 + ph * 22;
+          ctx.fillStyle = 'rgba(74, 222, 128, ' + ((1 - ph) * 0.44).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(fx, -3, 2, fx, -3, 20 + Math.sin(t * 18 + fi) * 4);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.4, '#86efac');
+        fg.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(fx, -3, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 3. Armored Comic Extraction Banner Sign floating above pad!
+      const signY = midY - 148 + Math.sin(t * 4.5) * 6;
+      const lbl = global.I18n.t('evacZone');
+      ctx.save();
+      ctx.translate(x, signY);
+      ctx.fillStyle = '#14532d';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 4;
+      this._roundRectPath(ctx, -78, -19, 156, 34, 8);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      this._roundRectPath(ctx, -74, -15, 148, 26, 6);
+      ctx.stroke();
+      ctx.font = '900 17px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ecfccb';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(lbl, 0, 4);
+      ctx.fillText(lbl, 0, 4);
+      ctx.restore();
+
+      ctx.restore();
+    },
+
+    _drawBlackoutFlashlight(ctx, w, h, eng) {
+      const p = eng.player;
+      if (!p) return;
+      if (!this._darkCanvas) {
+        this._darkCanvas = document.createElement('canvas');
+        this._darkCtx = this._darkCanvas.getContext('2d');
+      }
+      // Half-resolution offscreen lighting mask (4x faster fill-rate on mobile GPUs with soft penumbra!)
+      const scale = 0.5;
+      const cw = Math.max(1, Math.ceil(w * scale));
+      const ch = Math.max(1, Math.ceil(h * scale));
+      if (this._darkCanvas.width !== cw || this._darkCanvas.height !== ch) {
+        this._darkCanvas.width = cw;
+        this._darkCanvas.height = ch;
+      }
+      const dc = this._darkCtx;
+      const fade = eng.blackoutTimer < 9000 ? Math.min(1, eng.blackoutTimer / 1.0) : 1;
+      const darkAlpha = 0.89 * fade;
+
+      dc.setTransform(scale, 0, 0, scale, 0, 0);
+      dc.globalCompositeOperation = 'source-over';
+      dc.clearRect(0, 0, w, h);
+      dc.fillStyle = 'rgba(4, 7, 16, ' + darkAlpha.toFixed(3) + ')';
+      dc.fillRect(0, 0, w, h);
+
+      const dir = p.facing || 1;
+      const px = p.x - eng.cameraX;
+      const py = p.y - (p.jumpZ || 0);
+      const beamX = px + dir * (p.inMech ? 118 : 56);
+      const beamY = py - (p.inMech ? 132 : 96);
+      const beamLen = 780;
+
+      dc.globalCompositeOperation = 'destination-out';
+
+      // 1. Tight close-quarters tactical visibility halo around the hero
+      const auraR = p.inMech ? 175 : 118;
+      const auraG = dc.createRadialGradient(px, py - 92, 14, px, py - 92, auraR);
+      auraG.addColorStop(0, 'rgba(0,0,0,0.92)');
+      auraG.addColorStop(0.58, 'rgba(0,0,0,0.44)');
+      auraG.addColorStop(1, 'rgba(0,0,0,0)');
+      dc.fillStyle = auraG;
+      dc.beginPath();
+      dc.arc(px, py - 92, auraR, 0, Math.PI * 2);
+      dc.fill();
+
+      // 2. Wide Horizontal Gun-Mounted Tactical Flashlight Cone!
+      const coneG = dc.createLinearGradient(beamX, beamY, beamX + dir * beamLen, beamY);
+      coneG.addColorStop(0, 'rgba(0,0,0,1)');
+      coneG.addColorStop(0.62, 'rgba(0,0,0,0.94)');
+      coneG.addColorStop(0.88, 'rgba(0,0,0,0.48)');
+      coneG.addColorStop(1, 'rgba(0,0,0,0)');
+      dc.fillStyle = coneG;
+      dc.beginPath();
+      dc.moveTo(beamX - dir * 8, beamY - 20);
+      dc.lineTo(beamX + dir * beamLen, beamY - 245);
+      dc.lineTo(beamX + dir * beamLen, beamY + 235);
+      dc.lineTo(beamX - dir * 8, beamY + 20);
+      dc.closePath();
+      dc.fill();
+
+      // 3. Carve turret & convoy van lights if present
+      if (eng.convoyVan) {
+        const vx = eng.convoyVan.x - eng.cameraX + 168;
+        const vy = eng.convoyVan.y - 74;
+        const vg = dc.createLinearGradient(vx, vy, vx + 380, vy);
+        vg.addColorStop(0, 'rgba(0,0,0,0.92)');
+        vg.addColorStop(1, 'rgba(0,0,0,0)');
+        dc.fillStyle = vg;
+        dc.beginPath();
+        dc.moveTo(vx, vy - 26);
+        dc.lineTo(vx + 380, vy - 125);
+        dc.lineTo(vx + 380, vy + 95);
+        dc.lineTo(vx, vy + 26);
+        dc.closePath();
+        dc.fill();
+      }
+      for (let ti = 0; ti < eng.turrets.length; ti++) {
+        const tx = eng.turrets[ti].x - eng.cameraX;
+        const ty = eng.turrets[ti].y - 68;
+        const tg = dc.createRadialGradient(tx, ty, 10, tx, ty, 130);
+        tg.addColorStop(0, 'rgba(0,0,0,0.88)');
+        tg.addColorStop(1, 'rgba(0,0,0,0)');
+        dc.fillStyle = tg;
+        dc.beginPath();
+        dc.arc(tx, ty, 130, 0, Math.PI * 2);
+        dc.fill();
+      }
+
+      ctx.save();
+      ctx.drawImage(this._darkCanvas, 0, 0, cw, ch, 0, 0, w, h);
+
+      // Volumetric warm-xenon dust beam + lens flare at weapon rail!
+      ctx.globalCompositeOperation = 'lighter';
+      const dustG = ctx.createLinearGradient(beamX, beamY, beamX + dir * (beamLen * 0.88), beamY);
+      dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.36 * fade).toFixed(3) + ')');
+      dustG.addColorStop(0.42, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
+      dustG.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = dustG;
+      ctx.beginPath();
+      ctx.moveTo(beamX, beamY - 12);
+      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 195);
+      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 190);
+      ctx.lineTo(beamX, beamY + 12);
+      ctx.closePath();
+      ctx.fill();
+
+      const lensG = ctx.createRadialGradient(beamX, beamY, 2, beamX, beamY, 26);
+      lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.85 * fade).toFixed(3) + ')');
+      lensG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = lensG;
+      ctx.beginPath();
+      ctx.arc(beamX, beamY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eerie glowing eyes on zombies lurking outside the flashlight cone (behind the player or far ahead!)
+      for (let zi = 0; zi < eng.zombies.length; zi++) {
+        const z = eng.zombies[zi];
+        const zx = z.x - eng.cameraX;
+        if (zx < -30 || zx > w + 30) continue;
+        const inCone = (zx - beamX) * dir > 20 && Math.abs(zx - beamX) < beamLen * 0.78;
+        if (inCone) continue;
+        const ey = z.y - (z.jumpZ || 0) - z.height * (z.type === 'hound_z' ? 0.62 : 0.78);
+        const ex = zx + z.facing * (z.type === 'hound_z' ? 22 : 8);
+        ctx.fillStyle = z.type === 'screamer' ? '#22d3ee' : (z.type === 'hazmat' || z.type === 'spitter' ? '#a3e635' : '#ef4444');
+        ctx.globalAlpha = 0.88 * fade;
+        ctx.beginPath();
+        ctx.arc(ex - 4, ey, 3.2, 0, Math.PI * 2);
+        ctx.arc(ex + 4, ey, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    _drawWeather(ctx, w, h, time, rain, embers) {
+      if (!this._ambientParticles) return;
+      ctx.save();
+      if (rain) {
+        ctx.strokeStyle = 'rgba(180, 215, 255, 0.22)';
+        ctx.lineWidth = 1.3;
+        for (let i = 0; i < this._ambientParticles.length; i++) {
+          const p = this._ambientParticles[i];
+          const x = ((p.rx * w - time * 180 * p.spd) % w + w) % w;
+          const y = ((p.ry * h + time * 680 * p.spd) % h);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 6, y + 18);
+          ctx.stroke();
+        }
+      }
+      if (embers) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 24; i++) {
+          const p = this._ambientParticles[i];
+          const x = ((p.rx * w + Math.sin(time * 1.4 + p.phase) * 40 + time * 26 * p.spd) % w + w) % w;
+          const y = ((p.ry * h - time * 42 * p.spd) % h + h) % h;
+          ctx.fillStyle = 'rgba(255, 145, 45, 0.65)';
+          ctx.beginPath();
+          ctx.arc(x, y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    },
+
+    _drawEdgeIndicators(ctx, w, eng) {
+      let leftCount = 0;
+      let rightCount = 0;
+      for (let i = 0; i < eng.zombies.length; i++) {
+        const z = eng.zombies[i];
+        if (z.x < eng.cameraX + 10) leftCount++;
+        else if (z.x > eng.cameraX + w - 10) rightCount++;
+      }
+      const y = (eng.laneTop + eng.laneBottom) * 0.5 - 30;
+      ctx.save();
+      ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      if (leftCount > 0) {
+        ctx.fillStyle = 'rgba(230, 57, 70, 0.92)';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(10, y);
+        ctx.lineTo(28, y - 14);
+        ctx.lineTo(28, y + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(leftCount, 40, y + 5);
+      }
+      if (rightCount > 0) {
+        ctx.fillStyle = 'rgba(230, 57, 70, 0.92)';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(w - 10, y);
+        ctx.lineTo(w - 28, y - 14);
+        ctx.lineTo(w - 28, y + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(rightCount, w - 40, y + 5);
+      }
+      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue') && eng.player && eng.player.x < eng.evacX - 240) {
+        if (Math.sin(eng.time * 6.5) > -0.35) {
+          const goTxt = global.I18n.t('goArrow');
+          ctx.save();
+          ctx.font = '900 26px "Segoe UI", system-ui, sans-serif';
+          const gx = w - Math.max(92, Math.ceil(ctx.measureText(goTxt).width * 0.5) + 24) + Math.sin(eng.time * 8) * 6;
+          const gy = Math.floor(eng.viewHeight * 0.42);
+          ctx.translate(gx, gy);
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 5;
+          ctx.strokeText(goTxt, 0, 0);
+          ctx.fillStyle = '#facc15';
+          ctx.fillText(goTxt, 0, 0);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+  });
+})(window);

@@ -1,0 +1,508 @@
+(function (global) {
+  'use strict';
+
+  // Walk-Pickup Supply Crates (NEVER block bullets!), Fuel Barrels, Viral Bio-Nests, Escort Survivors & Airstrike!
+  const PropsSystem = {
+    barrels: [],
+    crates: [],
+    nests: [],
+    acidPools: [],
+    fires: [],
+    generator: null,
+    convoyVan: null,
+    civilians: [],
+    airstrikes: [],
+    buffDrops: [],
+    companion: null,
+    rescuedCount: 0,
+    crateTimer: 26,
+    dmgBoostTimer: 0,
+    speedTimer: 0,
+    shieldTimer: 0,
+    tutorial: null,
+
+    reset() {
+      this.barrels = [];
+      this.crates = [];
+      this.nests = [];
+      this.acidPools = [];
+      this.fires = [];
+      this.generator = null;
+      this.convoyVan = null;
+      this.civilians = [];
+      this.airstrikes = [];
+      this.buffDrops = [];
+      this.companion = null;
+      this.rescuedCount = 0;
+      this.crateTimer = 38;
+      this.dmgBoostTimer = 0;
+      this.speedTimer = 0;
+      this.shieldTimer = 0;
+      this.tutorial = null;
+    },
+
+    setupForMission(eng) {
+      this.reset();
+      const gy = eng.groundY || eng.laneBottom;
+
+      // 1. Place Exploding Fuel Barrels across the spacious arena!
+      const allowBarrels = !eng.dayConfig || eng.dayConfig.allowBarrels !== false;
+      if (allowBarrels) {
+        const count = Math.max(2, Math.min(7, Math.floor(eng.worldWidth / 950)));
+        for (let i = 0; i < count; i++) {
+          const bx = 420 + ((eng.worldWidth - 840) / Math.max(1, count - 1)) * i + (Math.random() - 0.5) * 90;
+          if (Math.abs(bx - eng.player.x) < 220) continue;
+          this.barrels.push({
+            uid: 'barrel_' + i,
+            x: bx, y: gy + 2, hp: 42, maxHp: 42, hitFlash: 0, exploded: false
+          });
+        }
+      }
+
+      // 2. Supply Crates parachute in periodically during combat (no pre-spawned clutter at start!)
+      this.crateTimer = 36 + Math.random() * 12;
+
+      // 3. Viral Bio-Cocoons ('purge_nests' missions!)
+      if (eng.dayConfig && eng.dayConfig.type === 'purge_nests') {
+        const nCount = Math.max(2, eng.dayConfig.target || 3);
+        const nestHp = Math.round(260 * (eng.dayConfig.hpScale || 1) * (1 + (eng.dayConfig.day || 1) * 0.06));
+        for (let i = 0; i < nCount; i++) {
+          const nx = 680 + ((eng.worldWidth - 980) / Math.max(1, nCount - 1)) * i;
+          this.nests.push({
+            id: i,
+            x: nx, y: gy + 4,
+            hp: nestHp, maxHp: nestHp,
+            hitFlash: 0, spawnCd: 5.5 + i * 1.4,
+            pulsePhase: i * 1.7,
+            destroyed: false
+          });
+        }
+      }
+
+      // 4. Defend Mission: Armored Generator
+      if (eng.dayConfig && eng.dayConfig.type === 'defend') {
+        const maxHp = Math.round(520 * (1 + eng.dayConfig.day * 0.08));
+        this.generator = { x: eng.worldWidth * 0.5, y: gy, hp: maxHp, maxHp: maxHp, hitFlash: 0 };
+      }
+
+      // 4b. Convoy Mission: Armored Survivor Ram-Van!
+      if (eng.dayConfig && eng.dayConfig.type === 'convoy') {
+        const vanHp = Math.round(680 * (1 + (eng.dayConfig.day || 1) * 0.08));
+        const vanGoalX = Math.min(eng.evacX - 60, 340 + (eng.dayConfig.target || 2600));
+        this.convoyVan = {
+          x: 340, y: gy + 4, targetX: vanGoalX,
+          hp: vanHp, maxHp: vanHp,
+          speed: 96, moving: false, blocked: false, delivered: false,
+          dropTimer: 10.5, wheelRot: 0, hitFlash: 0
+        };
+      }
+
+      // 5. Escort Hostage Mission
+      if (eng.dayConfig && eng.dayConfig.type === 'rescue') {
+        const hHp = Math.round(260 + (eng.dayConfig.day || 1) * 16);
+        const hx = Math.max(95, (eng.player ? eng.player.x : 290) - 140);
+        this.civilians.push({
+          id: 0, x: hx, y: gy, hp: hHp, maxHp: hHp,
+          spriteKey: 'hero_vika',
+          following: true, rescued: false, dead: false,
+          facing: 1, moving: false,
+          animTime: 0, hitFlash: 0, wavePhase: 0
+        });
+      }
+
+      // 6. Cyber-Hound Companion if owned
+      if (global.SaveManager.state.hasCyberDog) {
+        this.companion = {
+          x: eng.player.x - 85,
+          y: gy + 6,
+          facing: 1,
+          animTime: 0,
+          biteCd: 0,
+          lungeTimer: 0
+        };
+      }
+    },
+
+    damageNest(nest, dmg, eng) {
+      if (!nest || nest.destroyed) return;
+      nest.hp -= dmg;
+      nest.hitFlash = 0.08;
+      const vfx = global.VfxSystem;
+      vfx.spawnBloodSpray(nest.x, nest.y - 54, Math.random() < 0.5 ? 1 : -1, '#e11d48', 8, 0.9);
+      if (nest.hp <= 0) {
+        nest.destroyed = true;
+        eng.nestsDestroyed = (eng.nestsDestroyed || 0) + 1;
+        vfx.addBloodBurst(nest.x, nest.y - 52, 1, 84, '#e11d48');
+        vfx.spawnGibs(nest.x, nest.y - 54, '#e11d48', 12, 1, eng.laneTop, eng.laneBottom);
+        vfx.addDecal(nest.x, nest.y + 4, 88, 'splat', 'rgba(190, 24, 93, 0.88)');
+        eng.addShake(9, 0.22);
+        global.EventBus.emit('combat:explosion', { x: nest.x, y: nest.y });
+        const cashBonus = 85 + (eng.dayConfig ? eng.dayConfig.day * 8 : 20);
+        eng.lootCash += cashBonus;
+        vfx.addText(nest.x, nest.y - 135, '+' + cashBonus + '$', '#facc15', true);
+        global.EventBus.emit('mission:banner', {
+          text: (global.I18n.getLang() === 'ru' ? 'КОКОН УНИЧТОЖЕН! (' : 'BIO-NEST DESTROYED! (') + eng.nestsDestroyed + '/' + (eng.dayConfig ? eng.dayConfig.target : 1) + ')'
+        });
+      }
+    },
+
+    addAcidPool(x, y, radius) {
+      this.acidPools.push({ x: x, y: y, r: radius || 42, life: 6.0, maxLife: 6.0, dmgCd: 0 });
+      if (this.acidPools.length > 10) this.acidPools.shift();
+    },
+
+    spawnBuffDrop(x, y, forcedKind) {
+      const types = ['power', 'speed', 'shield', 'heal'];
+      const kind = forcedKind || types[Math.floor(Math.random() * types.length)];
+      this.buffDrops.push({ x: x, y: y, kind: kind, life: 16 });
+    },
+
+    _launchFreeAirstrike(eng) {
+      const gy = eng.groundY || eng.laneBottom;
+      const startX = Math.max(-180, eng.cameraX - 380);
+      const endX = Math.min(eng.worldWidth + 420, eng.cameraX + eng.viewWidth + 420);
+      this.airstrikes.push({
+        x: startX, y: Math.max(92, Math.floor(eng.viewHeight * 0.17)),
+        endX: endX, speed: 920, dropCd: 0.12, bombs: [], groundY: gy
+      });
+      global.EventBus.emit('mission:banner', { text: global.I18n.getLang() === 'ru' ? 'АВИАУДАР!' : 'AIR STRIKE!' });
+      global.EventBus.emit('player:mech_drop', { isAirstrike: true });
+    },
+
+    callAirstrike(eng) {
+      const save = global.SaveManager;
+      const p = eng.player;
+      if (!p || eng.paused || eng.ended) return;
+      if (eng.mode === 'prologue' && eng.prologueAirstrikes > 0) {
+        eng.prologueAirstrikes -= 1;
+        this._launchFreeAirstrike(eng);
+        if (eng.onHudUpdate) eng.onHudUpdate(true);
+        return;
+      }
+      if (save.state.airstrikes <= 0) {
+        global.VfxSystem.addText(p.x, p.y - 210, global.I18n.getLang() === 'ru' ? 'Нет авиаударов!' : 'No airstrikes!', '#ff8089', false);
+        return;
+      }
+      save.state.airstrikes -= 1;
+      save.save();
+      this._launchFreeAirstrike(eng);
+      if (eng.onHudUpdate) eng.onHudUpdate(true);
+    },
+
+    useShieldPotion(eng) {
+      const save = global.SaveManager;
+      const p = eng.player;
+      if (!p || eng.paused || eng.ended) return;
+      if (save.state.shieldPotions <= 0) {
+        global.VfxSystem.addText(p.x, p.y - 210, global.I18n.getLang() === 'ru' ? 'Нет щитов!' : 'No shields!', '#ff8089', false);
+        return;
+      }
+      save.state.shieldPotions -= 1;
+      save.save();
+      this.shieldTimer = 14.0;
+      global.EventBus.emit('player:healed', { amount: 0 });
+      global.VfxSystem.spawnRing(p.x, p.y - 110, 140, '#facc15');
+      global.VfxSystem.addText(p.x, p.y - 220, global.I18n.t('calloutShield'), '#facc15', true);
+      if (eng.onHudUpdate) eng.onHudUpdate(true);
+    },
+
+    damageBarrel(barrel, dmg, eng) {
+      if (barrel.exploded) return;
+      barrel.hp -= dmg;
+      barrel.hitFlash = 0.08;
+      global.VfxSystem.spawnBurst(barrel.x, barrel.y - 42, '#fbbf24', 6, true);
+      if (barrel.hp <= 0) {
+        barrel.exploded = true;
+        const idx = this.barrels.indexOf(barrel);
+        if (idx !== -1) this.barrels.splice(idx, 1);
+        const blastDmg = Math.round(380 * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.1)));
+        global.CombatSystem.triggerExplosion(barrel.x, barrel.y - 40, 240, blastDmg, false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
+        global.VfxSystem.addText(barrel.x, barrel.y - 108, global.I18n.t('calloutBoom'), '#facc15', true);
+      }
+    },
+
+    // Kept as no-op for backward safety — crates are walk-to-collect ONLY!
+    damageCrate() {},
+
+    openCrate(crate, eng) {
+      const idx = this.crates.indexOf(crate);
+      if (idx !== -1) this.crates.splice(idx, 1);
+      const vfx = global.VfxSystem;
+      global.EventBus.emit('pickup:collected', { type: 'gem' });
+      vfx.spawnBurst(crate.x, crate.y - 32, '#f59e0b', 10, false);
+
+      // Directly grant the supply effect on walk-over so no second pickup step is needed!
+      const p = eng.player;
+      const roll = Math.random();
+      if (roll < 0.10) {
+        this._launchFreeAirstrike(eng);
+      } else if (roll < 0.36) {
+        this.dmgBoostTimer = 9.0;
+        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutPower'), '#ef4444', true);
+      } else if (roll < 0.60) {
+        this.speedTimer = 9.0;
+        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutSpeed'), '#38bdf8', true);
+      } else if (roll < 0.80) {
+        this.shieldTimer = 10.0;
+        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutShield'), '#facc15', true);
+      } else {
+        const heal = Math.round(p.maxHp * 0.35);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        vfx.addText(p.x, p.y - 218, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
+          kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })
+        });
+      }
+    },
+
+    damageGenerator(amount, eng) {
+      if (!this.generator || eng.ended) return;
+      this.generator.hp = Math.max(0, this.generator.hp - amount);
+      this.generator.hitFlash = 0.1;
+      global.VfxSystem.spawnBurst(this.generator.x, this.generator.y - 62, '#38bdf8', 8, true);
+      global.VfxSystem.addText(this.generator.x, this.generator.y - 148, '-' + amount, '#ff6b77', false);
+      if (this.generator.hp <= 0) {
+        global.CombatSystem.triggerExplosion(this.generator.x, this.generator.y - 54, 190, 0, false, '#38bdf8', null, eng);
+        eng.endMission(false);
+      }
+    },
+
+    damageConvoyVan(amount, eng) {
+      const v = this.convoyVan;
+      if (!v || v.delivered || eng.ended) return;
+      v.hp = Math.max(0, v.hp - amount);
+      v.hitFlash = 0.10;
+      global.VfxSystem.spawnBurst(v.x + 60, v.y - 75, '#facc15', 7, true);
+      if (v.hp <= 0) {
+        global.CombatSystem.triggerExplosion(v.x, v.y - 65, 230, 0, false, '#f97316', null, eng);
+        eng.endMission(false);
+      }
+    },
+
+    damageCivilian(civ, amount, eng) {
+      if (!civ || civ.dead || civ.rescued || eng.ended) return;
+      civ.hp = Math.max(0, civ.hp - amount);
+      civ.hitFlash = 0.12;
+      global.VfxSystem.spawnBurst(civ.x, civ.y - 100, '#dc2626', 8, false);
+      global.VfxSystem.addText(civ.x, civ.y - 210, '-' + amount, '#ff4d5a', false);
+      if (civ.hp <= 0) {
+        civ.dead = true;
+        global.VfxSystem.addText(civ.x, civ.y - 210, global.I18n.getLang() === 'ru' ? 'ЗАЛОЖНИК ПОГИБ!' : 'HOSTAGE LOST!', '#ef4444', true);
+        eng.endMission(false);
+      }
+    },
+
+    update(dt, eng) {
+      const p = eng.player;
+      const gy = eng.groundY || eng.laneBottom;
+      if (this.dmgBoostTimer > 0) this.dmgBoostTimer = Math.max(0, this.dmgBoostTimer - dt);
+      if (this.speedTimer > 0) this.speedTimer = Math.max(0, this.speedTimer - dt);
+      if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
+      if (this.generator && this.generator.hitFlash > 0) this.generator.hitFlash -= dt;
+
+      // Armored Convoy Van movement, zombie roadblock check & supply toss!
+      if (this.convoyVan && !this.convoyVan.delivered) {
+        const v = this.convoyVan;
+        v.y = gy + 4;
+        if (v.hitFlash > 0) v.hitFlash -= dt;
+        const zs = global.EnemySystem.zombies;
+        let blocking = 0;
+        for (let i = 0; i < zs.length; i++) {
+          const d = zs[i].x - v.x;
+          if (d > -155 && d < 185) blocking++;
+        }
+        v.blocked = blocking >= 2;
+        const playerNear = Math.abs(p.x - v.x) < 620;
+        if (!v.blocked && playerNear) {
+          v.moving = true;
+          v.x += v.speed * dt;
+          v.wheelRot += dt * 5.4;
+          v.dropTimer -= dt;
+          if (v.dropTimer <= 0) {
+            v.dropTimer = 12.5;
+            this.spawnBuffDrop(v.x - 110, gy, Math.random() < 0.5 ? 'heal' : 'power');
+          }
+          if (!v._halfRadio && v.x >= (v.targetX + 340) * 0.50) {
+            v._halfRadio = true;
+            global.EventBus.emit('mission:radio', {
+              sender: global.I18n.getLang() === 'ru' ? 'РАЦИЯ • ВОДИТЕЛЬ КОНВОЯ' : 'CONVOY DRIVER',
+              text: global.I18n.getLang() === 'ru' ? 'Половина маршрута пройдена! Не подпускай мутантов к радиатору!' : 'Halfway to the checkpoint—keep them off the plow!',
+              portrait: './assets/portrait_viktor.jpg'
+            });
+          }
+        } else {
+          v.moving = false;
+        }
+        if (v.x >= v.targetX - 25) {
+          v.delivered = true;
+        }
+      }
+
+      for (let i = 0; i < this.barrels.length; i++) {
+        if (this.barrels[i].hitFlash > 0) this.barrels[i].hitFlash -= dt;
+      }
+
+      // Update Viral Bio-Nests (pulse & occasionally hatch a defender when player approaches!)
+      for (let i = 0; i < this.nests.length; i++) {
+        const ns = this.nests[i];
+        if (!ns || ns.destroyed) continue;
+        ns.y = gy + 4;
+        if (ns.hitFlash > 0) ns.hitFlash -= dt;
+        ns.spawnCd -= dt;
+        if (ns.spawnCd <= 0 && Math.abs(p.x - ns.x) < 680 && global.EnemySystem.zombies.length < 12) {
+          ns.spawnCd = 7.5 + Math.random() * 3.5;
+          global.EnemySystem.spawnZombieAt(ns.x + (p.x < ns.x ? -35 : 35), Math.random() < 0.45 ? 'runner' : 'scientist', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng);
+          global.VfxSystem.spawnBloodSpray(ns.x, ns.y - 48, p.x < ns.x ? -1 : 1, '#e11d48', 7, 0.8);
+        }
+      }
+
+      // Rare Parachute Supply Crate Drops (every 46-60s, max 1 crate on street, walk-over to open!)
+      const allowCrates = !eng.dayConfig || eng.dayConfig.allowCrates !== false;
+      if (allowCrates) {
+        this.crateTimer -= dt;
+        if (this.crateTimer <= 0 && this.crates.length < 1) {
+          this.crateTimer = 46 + Math.random() * 14;
+          const cx = Math.max(180, Math.min(eng.worldWidth - 180, p.x + (Math.random() > 0.5 ? 1 : -1) * (260 + Math.random() * 240)));
+          this.crates.push({ x: cx, y: gy + 2, airY: -380, landed: false, hp: 1, maxHp: 1, hitFlash: 0, life: 32 });
+        }
+      }
+
+      for (let i = this.crates.length - 1; i >= 0; i--) {
+        const c = this.crates[i];
+        c.y = gy + 2;
+        if (!c.landed) {
+          c.airY += 185 * dt;
+          if (c.airY >= 0) {
+            c.airY = 0;
+            c.landed = true;
+            global.VfxSystem.spawnDust(c.x, c.y + 4, 0, 12);
+          }
+        } else {
+          c.life -= dt;
+          if (Math.abs(p.x - c.x) < 64) {
+            this.openCrate(c, eng);
+            continue;
+          }
+          if (c.life <= 0) this.crates.splice(i, 1);
+        }
+      }
+
+      // Escort Civilian movement & rescue check
+      for (let i = 0; i < this.civilians.length; i++) {
+        const civ = this.civilians[i];
+        if (!civ || civ.dead || civ.rescued) continue;
+        civ.y = gy;
+        if (civ.hitFlash > 0) civ.hitFlash -= dt;
+        const goalX = p.x - p.facing * 92;
+        const dx = goalX - civ.x;
+        if (Math.abs(dx) > 26) {
+          civ.facing = dx >= 0 ? 1 : -1;
+          civ.x += civ.facing * Math.min(265, Math.abs(dx) * 3.4) * dt;
+          civ.moving = true;
+          civ.animTime += dt;
+        } else {
+          civ.moving = false;
+        }
+        if (p.x >= eng.evacX - 65 && civ.x >= eng.evacX - 180) {
+          civ.rescued = true;
+          this.rescuedCount += 1;
+        }
+      }
+
+      for (let i = this.buffDrops.length - 1; i >= 0; i--) {
+        const bd = this.buffDrops[i];
+        bd.life -= dt;
+        bd.y = gy;
+        if (Math.abs(p.x - bd.x) < 62) {
+          global.EventBus.emit('pickup:collected', { type: bd.kind === 'heal' ? 'medkit' : 'gem' });
+          if (bd.kind === 'power') {
+            this.dmgBoostTimer = 9.0;
+            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutPower'), '#ef4444', true);
+          } else if (bd.kind === 'speed') {
+            this.speedTimer = 9.0;
+            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutSpeed'), '#38bdf8', true);
+          } else if (bd.kind === 'shield') {
+            this.shieldTimer = 10.0;
+            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutShield'), '#facc15', true);
+          } else {
+            const heal = Math.round(p.maxHp * 0.35);
+            p.hp = Math.min(p.maxHp, p.hp + heal);
+            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
+              kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })
+            });
+          }
+          this.buffDrops.splice(i, 1);
+          continue;
+        }
+        if (bd.life <= 0) this.buffDrops.splice(i, 1);
+      }
+
+      for (let i = this.airstrikes.length - 1; i >= 0; i--) {
+        const as = this.airstrikes[i];
+        as.x += as.speed * dt;
+        as.dropCd -= dt;
+        if (as.dropCd <= 0 && as.x > eng.cameraX - 40 && as.x < eng.cameraX + eng.viewWidth + 20) {
+          as.dropCd = 0.16;
+          as.bombs.push({ x: as.x + 18, y: as.y + 28, vx: 210, vy: 260, groundY: gy });
+        }
+        for (let b = as.bombs.length - 1; b >= 0; b--) {
+          const bm = as.bombs[b];
+          bm.vy += 1200 * dt;
+          bm.x += bm.vx * dt;
+          bm.y += bm.vy * dt;
+          if (Math.random() > 0.65) global.VfxSystem.spawnSmoke(bm.x, bm.y - 12, 7);
+          if (bm.y >= bm.groundY) {
+            const dmg = Math.round(440 * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.1 : eng.endlessWave * 0.14)));
+            global.CombatSystem.triggerExplosion(bm.x, bm.groundY - 24, 215, dmg, false, '#f97316', { isExplosive: true, bossMult: 1.3 }, eng);
+            global.VfxSystem.spawnSmoke(bm.x, bm.groundY - 32, 10);
+            as.bombs.splice(b, 1);
+          }
+        }
+        if (as.x > as.endX && as.bombs.length === 0) this.airstrikes.splice(i, 1);
+      }
+
+      if (this.companion) {
+        const dog = this.companion;
+        const dogLv = Math.max(1, global.SaveManager.state.cyberDogLevel || 1);
+        dog.y = gy + 6;
+        if (dog.biteCd > 0) dog.biteCd -= dt;
+        if (dog.lungeTimer > 0) dog.lungeTimer -= dt;
+        const zombies = global.EnemySystem.zombies;
+        let target = null, bestD = 320 + (dogLv - 1) * 32;
+        for (let i = 0; i < zombies.length; i++) {
+          const d = Math.abs(zombies[i].x - p.x);
+          if (d < bestD) { bestD = d; target = zombies[i]; }
+        }
+        const goalX = target ? target.x : (p.x - p.facing * 88);
+        const dx = goalX - dog.x;
+        const sprintSpd = 285 + (dogLv - 1) * 18;
+        if (Math.abs(dx) > (target ? 58 : 18)) {
+          dog.facing = dx >= 0 ? 1 : -1;
+          dog.x += dog.facing * (target ? sprintSpd : 245) * dt;
+          dog.animTime += dt;
+          dog.moving = true;
+        } else {
+          dog.moving = false;
+        }
+        if (target && Math.abs(target.x - dog.x) <= 72 && dog.biteCd <= 0) {
+          dog.biteCd = Math.max(0.75, 1.08 - (dogLv - 1) * 0.07);
+          dog.lungeTimer = 0.22;
+          const biteDmg = Math.round((16 + (dogLv - 1) * 6) * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.05 : eng.endlessWave * 0.06)));
+          global.CombatSystem.damageZombie(target, biteDmg, 75 + dogLv * 10, dog.facing, false, { knockback: 75 }, eng);
+        }
+      }
+
+      for (let i = this.acidPools.length - 1; i >= 0; i--) {
+        const pool = this.acidPools[i];
+        pool.life -= dt;
+        if (pool.dmgCd > 0) pool.dmgCd -= dt;
+        if (Math.abs(p.x - pool.x) < pool.r && pool.dmgCd <= 0 && !p.inMech) {
+          pool.dmgCd = 0.65;
+          global.PlayerSystem.damagePlayer(10, eng);
+        }
+        if (pool.life <= 0) this.acidPools.splice(i, 1);
+      }
+    }
+  };
+
+  global.PropsSystem = PropsSystem;
+})(window);

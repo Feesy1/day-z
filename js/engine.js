@@ -1,0 +1,550 @@
+(function (global) {
+  'use strict';
+
+  const GameEngine = {
+    active: false,
+    paused: false,
+    ended: false,
+    mode: 'campaign',
+    dayConfig: null,
+    biomeKey: 'suburbs',
+    worldWidth: 2600,
+    evacX: 2420,
+    viewWidth: 1280,
+    viewHeight: 720,
+    groundY: 615,
+    laneTop: 615,
+    laneBottom: 615,
+    cameraX: 0,
+    time: 0,
+    hitstop: 0,
+    shakeTime: 0,
+    shakeMag: 0,
+    hurtFlash: 0,
+
+    kills: 0,
+    lootCash: 0,
+    lootGems: 0,
+    elapsed: 0,
+    bossSpawned: false,
+    endlessWave: 1,
+    endlessWaveKills: 0,
+    endlessWaveGoal: 14,
+    combo: 0,
+    comboTimer: 0,
+    furyTimer: 0,
+    blackoutTimer: 0,
+    _scheduledBlackoutAt: 0,
+    _radioEvents: null,
+    mechCharge: 0,
+    revivedOnce: false,
+
+    player: null,
+    keys: {},
+    touchState: { left: false, right: false, up: false, down: false, fire: false },
+    pointerShooting: false,
+    pointerScreenX: 0,
+
+    onMissionEnd: null,
+    onPrologueEnd: null,
+    onBanner: null,
+    onHudUpdate: null,
+
+    get zombies() { return global.EnemySystem.zombies; },
+    get turrets() { return global.WeaponSystem.turrets; },
+    get bullets() { return global.CombatSystem.bullets; },
+    get enemyProjectiles() { return global.CombatSystem.enemyProjectiles; },
+    get grenades() { return global.CombatSystem.grenades; },
+    get pickups() { return global.CombatSystem.pickups; },
+    get particles() { return global.VfxSystem.particles; },
+    get decals() { return global.VfxSystem.decals; },
+    get gibs() { return global.VfxSystem.gibs; },
+    get shells() { return global.VfxSystem.shells; },
+    get slashes() { return global.VfxSystem.slashes; },
+    get lightnings() { return global.VfxSystem.lightnings; },
+    get texts() { return global.VfxSystem.texts; },
+    get dashGhosts() { return global.VfxSystem.dashGhosts; },
+    get corpses() { return global.VfxSystem.corpses; },
+    get flyingHeads() { return global.VfxSystem.flyingHeads; },
+    get flyingArms() { return global.VfxSystem.flyingArms; },
+    get flyingLegs() { return global.VfxSystem.flyingLegs; },
+    get hitStars() { return global.VfxSystem.hitStars; },
+    get beams() { return global.VfxSystem.beams; },
+    get snaps() { return global.VfxSystem.snaps; },
+    get muzzleDecals() { return global.VfxSystem.muzzleDecals; },
+    get impactDecals() { return global.VfxSystem.impactDecals; },
+    get bloodBursts() { return global.VfxSystem.bloodBursts; },
+    get flyingCoins() { return global.VfxSystem.flyingCoins; },
+    get barrels() { return global.PropsSystem ? global.PropsSystem.barrels : []; },
+    get crates() { return global.PropsSystem ? global.PropsSystem.crates : []; },
+    get nests() { return global.PropsSystem ? global.PropsSystem.nests : []; },
+    get acidPools() { return global.PropsSystem ? global.PropsSystem.acidPools : []; },
+    get fires() { return global.PropsSystem ? global.PropsSystem.fires : []; },
+    get generator() { return global.PropsSystem ? global.PropsSystem.generator : null; },
+    get convoyVan() { return global.PropsSystem ? global.PropsSystem.convoyVan : null; },
+    get civilians() { return global.PropsSystem ? global.PropsSystem.civilians : []; },
+    get airstrikes() { return global.PropsSystem ? global.PropsSystem.airstrikes : []; },
+    get buffDrops() { return global.PropsSystem ? global.PropsSystem.buffDrops : []; },
+    get companion() { return global.PropsSystem ? global.PropsSystem.companion : null; },
+    get tutorial() { return global.PropsSystem ? global.PropsSystem.tutorial : null; },
+
+    setViewport(w, h, hasTouch) {
+      this.viewWidth = w;
+      this.viewHeight = h;
+      if (this.active && this.worldWidth < w + 360) {
+        this.worldWidth = w + 360;
+        this.evacX = this.worldWidth - 180;
+      }
+      const isNarrow = w <= 740;
+      const isShortPhone = !!(hasTouch || (typeof window !== 'undefined' && window.innerHeight <= 540));
+      if (isNarrow) {
+        this.groundY = Math.max(220, Math.min(h - 185, Math.floor(h * 0.75)));
+      } else if (isShortPhone) {
+        // Keep hero & zombies walking cleanly ABOVE the bottom skill bar on landscape smartphones!
+        this.groundY = Math.max(220, Math.min(h - 118, Math.floor(h * 0.755)));
+      } else {
+        this.groundY = Math.max(250, Math.min(h - 90, Math.floor(h * 0.865)));
+      }
+      this.laneTop = this.groundY;
+      this.laneBottom = this.groundY;
+      if (this.player) {
+        this.player.y = this.groundY;
+      }
+      const zs = global.EnemySystem.zombies;
+      for (let i = 0; i < zs.length; i++) {
+        zs[i].y = this.groundY + (zs[i].depthJitter || 0);
+      }
+    },
+
+    startMission(options) {
+      this.mode = options.mode || 'campaign';
+      if (this.mode === 'campaign') {
+        if (options.mission) {
+          this.dayConfig = options.mission;
+        } else {
+          const dayNum = (options.dayIndex || 0) + 1;
+          const mList = global.GameData.getDayMissions ? global.GameData.getDayMissions(dayNum) : null;
+          const slot = options.missionSlot || 0;
+          this.dayConfig = (mList && (mList[slot] || mList[0])) || global.GameData.DAYS[0];
+        }
+      } else {
+        this.dayConfig = null;
+      }
+
+      if (this.mode === 'prologue') {
+        this.biomeKey = 'quarantine';
+      } else if (this.mode === 'training') {
+        this.biomeKey = 'suburbs';
+      } else if (this.mode === 'endless') {
+        const sDay = global.SaveManager ? (global.SaveManager.state.unlockedDay || 1) : 1;
+        const availBiomes = sDay >= 19
+          ? ['suburbs', 'highway', 'industrial', 'downtown', 'factory', 'subway', 'quarantine']
+          : (sDay >= 9 ? ['suburbs', 'highway', 'industrial', 'downtown', 'factory', 'subway'] : ['suburbs', 'highway', 'industrial', 'downtown']);
+        this.biomeKey = options.biome || availBiomes[Math.floor(Math.random() * availBiomes.length)];
+      } else {
+        this.biomeKey = this.dayConfig ? this.dayConfig.biome : 'suburbs';
+      }
+
+      // SPACIOUS SCROLLING ARENA IN EVERY MODE (5800px+ so hero NEVER hits an invisible wall mid-fight!)
+      const minScrollW = Math.max(5800, (this.viewWidth || 1280) + 3200);
+      if (this.mode === 'prologue') {
+        this.worldWidth = Math.max(minScrollW, 5800);
+      } else if (this.mode === 'training' || this.mode === 'endless') {
+        this.worldWidth = Math.max(minScrollW, 6400);
+      } else if (this.dayConfig && this.dayConfig.arenaWidth) {
+        this.worldWidth = Math.max(minScrollW, this.dayConfig.arenaWidth);
+      } else if (this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'rescue' || this.dayConfig.type === 'convoy')) {
+        this.worldWidth = Math.max(minScrollW, (this.dayConfig.target || 3200) + 640);
+      } else {
+        this.worldWidth = minScrollW;
+      }
+      this.evacX = this.worldWidth - 180;
+
+      this.active = true;
+      this.paused = false;
+      this.ended = false;
+      this.time = 0;
+      this.elapsed = 0;
+      this.hitstop = 0;
+      this.kills = 0;
+      this.nestsDestroyed = 0;
+      this.elitesKilled = 0;
+      this.lootCash = 0;
+      this.lootGems = 0;
+      this.bossSpawned = false;
+      this.endlessWave = 1;
+      this.endlessWaveKills = 0;
+      this.endlessWaveGoal = 14;
+      this.combo = 0;
+      this.comboTimer = 0;
+      this.furyTimer = 0;
+      this.blackoutTimer = (this.dayConfig && this.dayConfig.type === 'blackout_hold') ? 9999 : 0;
+      this._scheduledBlackoutAt = 0;
+      this._radioEvents = [];
+      this.mechCharge = 0;
+      this.revivedOnce = false;
+      this.shakeTime = 0;
+      this.hurtFlash = 0;
+
+      global.VfxSystem.reset();
+      global.CombatSystem.reset();
+      global.WeaponSystem.reset();
+      global.EnemySystem.reset();
+
+      this.player = global.PlayerSystem.createPlayer(this);
+      if (global.PropsSystem) global.PropsSystem.setupForMission(this);
+      this.cameraX = Math.max(0, Math.min(this.worldWidth - this.viewWidth, this.player.x - this.viewWidth * 0.45));
+      this.keys = {};
+      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      this.pointerShooting = false;
+
+      global.YandexSDK.gameplayStart();
+      global.EventBus.emit('music:mode', {
+        mode: (this.mode === 'prologue' || (this.dayConfig && this.dayConfig.type === 'boss')) ? 'boss' : 'combat'
+      });
+
+      const lang = global.I18n.getLang();
+      if (this.mode === 'prologue') {
+        global.EventBus.emit('mission:banner', {
+          text: lang === 'ru' ? 'ЧАС Z — ПАДЕНИЕ БЛОКПОСТА!' : 'HOUR Z — OUTPOST FALL!'
+        });
+        this._radioEvents = [
+          {
+            t: 2.35,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            m: lang === 'ru'
+              ? 'Алекс! Периметр прорван — круши орду Экзо-Мехом и жги Миниганом [1–4]!'
+              : 'Alex! Perimeter breached — crush the horde with Exo-Mech & Minigun [1–4]!',
+            p: './assets/portrait_vika.jpg'
+          },
+          {
+            t: 12.2,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            m: lang === 'ru'
+              ? 'Справа Палач с бензопилой! Вызывай ковровый Авиаудар [F]!'
+              : 'Chainsaw Executioner ahead! Call in the Airstrike [F]!',
+            p: './assets/portrait_vika.jpg'
+          },
+          {
+            t: 25.0,
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
+            m: lang === 'ru'
+              ? 'ТРЕВОГА! Титан Разлома крушит опоры моста — держись!'
+              : 'WARNING! Breach Colossus is collapsing the bridge — hold on!',
+            p: './assets/portrait_viktor.jpg'
+          }
+        ];
+      } else if (this.mode === 'training') {
+        global.EventBus.emit('mission:banner', { text: lang === 'ru' ? 'ПОЛИГОН — ФАРМ ДЕНЕГ!' : 'TRAINING GROUND!' });
+      } else if (this.mode === 'endless') {
+        global.EventBus.emit('mission:banner', { text: global.I18n.t('newWave', { n: 1 }) });
+        this._radioEvents.push({
+          t: 2.35,
+          s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
+          m: lang === 'ru' ? 'Бесконечный штурм начался! Каждая голова приносит чистые деньги!' : 'Endless siege active — every kill pays cash!',
+          p: './assets/portrait_viktor.jpg'
+        });
+      } else if (this.dayConfig) {
+        if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
+          const twName = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon].name[lang] || global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon].name.ru;
+          global.EventBus.emit('mission:banner', {
+            text: (lang === 'ru' ? 'ТЕСТ ОРУЖИЯ: ' : 'WEAPON TRIAL: ') + twName + '!'
+          });
+        } else {
+          global.EventBus.emit('mission:banner', {
+            text: global.I18n.t('dayPrefix') + ' ' + this.dayConfig.day + ' — ' + (this.dayConfig.title[lang] || this.dayConfig.title.ru)
+          });
+        }
+
+        // Tactical Radio Callout + Sudden Power-Grid Blackout Event!
+        const mType = this.dayConfig.type;
+        if (mType === 'blackout_hold') {
+          this._radioEvents.push({
+            t: 2.35,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            m: lang === 'ru'
+              ? 'Подстанция мертва! Держи луч наствольного фонаря по фронту — в темноте комбо ×2!'
+              : 'Grid is dead! Keep your gun-light aimed ahead — double combo in the dark!',
+            p: './assets/portrait_vika.jpg'
+          });
+        } else if (mType === 'convoy') {
+          this._radioEvents.push({
+            t: 2.35,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
+            m: lang === 'ru'
+              ? 'Бронефургон с вакциной пошёл! Расчищай зомби перед тараном, чтобы конвой не встал!'
+              : 'Armored van rolling! Clear zombies in front of the ram plow to keep it moving!',
+            p: './assets/portrait_viktor.jpg'
+          });
+        } else if (mType === 'blitz') {
+          this._radioEvents.push({
+            t: 2.35,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            m: lang === 'ru'
+              ? 'Внимание! Густой прорыв орды и два мини-босса — не стой в зажиме!'
+              : 'Alert! High-density horde blitz with two mini-bosses incoming!',
+            p: './assets/portrait_vika.jpg'
+          });
+        } else if (mType === 'boss') {
+          this._radioEvents.push({
+            t: 2.35,
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
+            m: lang === 'ru'
+              ? 'Фиксируем вожака сектора! Проряди свиту — скоро выйдет главный мутант!'
+              : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
+            p: './assets/portrait_viktor.jpg'
+          });
+        }
+
+        if (this.dayConfig.day >= 2 && mType !== 'boss' && mType !== 'blackout_hold' && ((this.dayConfig.day + (this.dayConfig.slot || 0)) % 3 === 1)) {
+          this._scheduledBlackoutAt = 14 + Math.random() * 5;
+        }
+      }
+
+      if (this.onHudUpdate) this.onHudUpdate(true);
+    },
+
+    stopMission() {
+      if (this.player) global.SaveManager.save();
+      this.active = false;
+      this.paused = false;
+      this.pointerShooting = false;
+      this.keys = {};
+      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (global.PropsSystem) global.PropsSystem.reset();
+      global.YandexSDK.gameplayStop();
+      global.EventBus.emit('music:mode', { mode: 'none' });
+    },
+
+    setPaused(p) {
+      if (!this.active || this.ended) return;
+      this.paused = !!p;
+      if (this.paused) {
+        global.YandexSDK.gameplayStop();
+        global.EventBus.emit('music:mode', { mode: 'none' });
+      } else {
+        global.YandexSDK.gameplayStart();
+        global.EventBus.emit('music:mode', { mode: this.getActiveBoss() ? 'boss' : 'combat' });
+      }
+    },
+
+    revivePlayer() {
+      if (!this.player || !this.active) return;
+      this.ended = false;
+      this.paused = false;
+      this.revivedOnce = true;
+      this.player.hp = this.player.maxHp;
+      this.player.invuln = 2.8;
+      global.PlayerSystem.activateMech(this, true);
+      global.YandexSDK.gameplayStart();
+      global.EventBus.emit('music:mode', { mode: this.getActiveBoss() ? 'boss' : 'combat' });
+      global.EventBus.emit('mission:banner', { text: global.I18n.t('revivedMsg') });
+    },
+
+    deployExoMech() { global.PlayerSystem.deployExoMech(this); },
+    deployTurret() { global.PlayerSystem.deployTurret(this); },
+    selectWeaponSlot(idx) { global.WeaponSystem.selectSlot(this, idx); },
+    cycleWeapon(dir) { global.WeaponSystem.cycle(this, dir); },
+    triggerReload() { global.WeaponSystem.triggerReload(this); },
+    triggerDash() {},
+    triggerJump() {},
+    useMedkit() { global.PlayerSystem.useMedkit(this); },
+    throwGrenade() { global.PlayerSystem.throwGrenade(this); },
+    callAirstrike() { if (global.PropsSystem) global.PropsSystem.callAirstrike(this); },
+    useShieldPotion() { if (global.PropsSystem) global.PropsSystem.useShieldPotion(this); },
+    getActiveBoss() { return global.EnemySystem.getActiveBoss(); },
+
+    addShake(mag, time) {
+      this.shakeMag = Math.max(this.shakeMag, mag);
+      this.shakeTime = Math.max(this.shakeTime, time);
+    },
+
+    update(dt) {
+      if (!this.active || this.paused || this.ended) return;
+      const step = Math.min(dt, 0.05);
+
+      if (this.hitstop > 0) {
+        this.hitstop -= step;
+        if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - step);
+        return;
+      }
+
+      this.time += step;
+      this.elapsed += step;
+      if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - step);
+      if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - step * 2.6);
+      if (this.furyTimer > 0) this.furyTimer = Math.max(0, this.furyTimer - step);
+      if (this.blackoutTimer > 0 && this.blackoutTimer < 9000) {
+        this.blackoutTimer = Math.max(0, this.blackoutTimer - step);
+      }
+      if (this._scheduledBlackoutAt > 0 && this.elapsed >= this._scheduledBlackoutAt) {
+        this._scheduledBlackoutAt = 0;
+        this.blackoutTimer = 14.0;
+        const lang = global.I18n.getLang();
+        global.EventBus.emit('mission:banner', {
+          text: lang === 'ru' ? '⚡ АВАРИЯ СЕТИ! ФОНАРЬ АКТИВЕН (КОМБО ×2)' : '⚡ GRID BLACKOUT! GUN-LIGHT ACTIVE (×2 COMBO)'
+        });
+        global.EventBus.emit('mission:radio', {
+          sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+          text: lang === 'ru' ? 'Вырубило фонари квартала! Свети наствольным фонарём — серия убийств удвоена!' : 'Streetlights just blew! Sweep with your gun-light — double combo active!',
+          portrait: './assets/portrait_vika.jpg'
+        });
+      }
+      if (this._radioEvents && this._radioEvents.length) {
+        for (let ri = this._radioEvents.length - 1; ri >= 0; ri--) {
+          const ev = this._radioEvents[ri];
+          if (this.elapsed >= ev.t) {
+            this._radioEvents.splice(ri, 1);
+            global.EventBus.emit('mission:radio', { sender: ev.s, text: ev.m, portrait: ev.p });
+          }
+        }
+      }
+      if (this.comboTimer > 0) {
+        this.comboTimer -= step;
+        if (this.comboTimer <= 0) this.combo = 0;
+      }
+
+      global.PlayerSystem.update(step, this);
+      if (this.mode === 'prologue' && this.player) {
+        if (this.elapsed < 26.0 && this.player.hp < 42) this.player.hp = 42;
+        if (this.elapsed >= 33.5 || (this.elapsed >= 26.5 && this.player.hp <= 45)) {
+          this.finishPrologue();
+          return;
+        }
+      }
+      global.WeaponSystem.updateTurrets(step, this);
+      global.EnemySystem.update(step, this);
+      global.CombatSystem.update(step, this);
+      if (global.PropsSystem) global.PropsSystem.update(step, this);
+      global.VfxSystem.update(step, this.laneBottom);
+      this._checkMissionObjective();
+
+      const screenX = this.player.x - this.cameraX;
+      const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'rescue' || this.dayConfig.type === 'convoy');
+      const leftMargin = this.viewWidth * (forwardPush ? 0.24 : 0.28);
+      const rightMargin = this.viewWidth * (forwardPush ? 0.52 : 0.72);
+      let desiredCam = this.cameraX;
+      if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
+      else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
+      const clampedCam = Math.max(0, Math.min(this.worldWidth - this.viewWidth, desiredCam));
+      this.cameraX += (clampedCam - this.cameraX) * Math.min(1, step * 9.5);
+
+      if (this.onHudUpdate) this.onHudUpdate(false);
+    },
+
+    _checkMissionObjective() {
+      if (this.mode !== 'campaign' || !this.dayConfig) return;
+      const cfg = this.dayConfig;
+      if (cfg.type === 'kills' && this.kills >= cfg.target) {
+        if (!this._victoryBannerShown) {
+          this._victoryBannerShown = true;
+          global.EventBus.emit('mission:banner', { text: global.I18n.t('levelClean') });
+        }
+        this.endMission(true);
+      }
+      else if (cfg.type === 'survive' && this.elapsed >= cfg.target) this.endMission(true);
+      else if (cfg.type === 'defend' && this.elapsed >= cfg.target && (!global.PropsSystem.generator || global.PropsSystem.generator.hp > 0)) this.endMission(true);
+      else if (cfg.type === 'rescue' && global.PropsSystem && global.PropsSystem.rescuedCount >= 1) this.endMission(true);
+      else if (cfg.type === 'reach' && this.player.x >= this.evacX - 35) this.endMission(true);
+      else if (cfg.type === 'purge_nests' && (this.nestsDestroyed || 0) >= cfg.target) this.endMission(true);
+      else if (cfg.type === 'hunt_elites' && (this.elitesKilled || 0) >= cfg.target) this.endMission(true);
+      else if (cfg.type === 'blitz' && this.kills >= cfg.target) this.endMission(true);
+      else if (cfg.type === 'blackout_hold' && this.elapsed >= cfg.target) this.endMission(true);
+      else if (cfg.type === 'convoy' && global.PropsSystem && global.PropsSystem.convoyVan && global.PropsSystem.convoyVan.delivered) this.endMission(true);
+      else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this.endMission(true);
+    },
+
+    finishPrologue() {
+      if (this.ended) return;
+      this.ended = true;
+      this.active = false;
+      this.pointerShooting = false;
+      this.keys = {};
+      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (global.PropsSystem) global.PropsSystem.reset();
+      global.YandexSDK.gameplayStop();
+      global.EventBus.emit('music:mode', { mode: 'none' });
+      if (global.SaveManager && !global.SaveManager.state.prologueDone) {
+        global.SaveManager.state.prologueDone = true;
+        global.SaveManager.addCoins(250);
+        global.SaveManager.addGems(2);
+        global.SaveManager.save();
+      }
+      if (this.onPrologueEnd) this.onPrologueEnd();
+    },
+
+    endMission(victory) {
+      if (this.ended) return;
+      if (this.mode === 'prologue') {
+        this.finishPrologue();
+        return;
+      }
+      this.ended = true;
+      this._victoryBannerShown = false;
+      this.pointerShooting = false;
+      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+      if (this.onHudUpdate) this.onHudUpdate(true);
+      global.YandexSDK.gameplayStop();
+      global.EventBus.emit('music:mode', { mode: 'none' });
+
+      if (victory) {
+        const hpRatio = this.player.hp / this.player.maxHp;
+        const stars = hpRatio >= 0.7 ? 3 : (hpRatio >= 0.35 ? 2 : 1);
+        const rank = hpRatio >= 0.85 ? 'S' : (hpRatio >= 0.55 ? 'A' : (hpRatio >= 0.25 ? 'B' : 'C'));
+        const rankGemBonus = rank === 'S' ? 3 : (rank === 'A' ? 2 : (rank === 'B' ? 1 : 0));
+        const bonus = this.dayConfig ? this.dayConfig.reward : 0;
+        const hpBonus = hpRatio >= 0.99 ? Math.round(bonus * 0.10) : 0;
+        const mId = this.dayConfig && this.dayConfig.missionId;
+        const bonusGems = (this.dayConfig ? (this.dayConfig.gems || 1) : 1) + rankGemBonus;
+        const totalCash = this.lootCash + bonus + hpBonus;
+        const totalGems = this.lootGems + bonusGems;
+
+        const progRes = global.SaveManager.completeDay(
+          this.dayConfig.day,
+          stars,
+          this.kills,
+          totalCash,
+          totalGems,
+          mId,
+          this.dayConfig.type === 'boss'
+        );
+        global.EventBus.emit('mission:ended', { victory: true });
+        if (this.onMissionEnd) {
+          this.onMissionEnd({
+            victory: true,
+            day: this.dayConfig.day,
+            dayAdvanced: !!(progRes && progRes.dayAdvanced),
+            allCleared: !!(progRes && progRes.allCleared),
+            unlockedDay: progRes ? progRes.unlockedDay : global.SaveManager.state.unlockedDay,
+            missionSlot: this.dayConfig.slot || 0,
+            missionId: mId,
+            stars: stars, rank: rank,
+            hpPct: Math.round(hpRatio * 100), timeSec: Math.round(this.elapsed),
+            kills: this.kills, loot: this.lootCash, bonus: bonus,
+            hpBonus: hpBonus, gems: totalGems, total: totalCash
+          });
+        }
+      } else {
+        // In Training Ground ('training'), 100% of earned kill coins are kept when you fall!
+        // On normal failed story missions, you keep your street kill coins too (just like Zombie Diary: Survival)!
+        const salvaged = this.lootCash;
+        if (this.lootGems > 0) global.SaveManager.addGems(this.lootGems);
+        global.EventBus.emit('mission:ended', { victory: false });
+        if (this.onMissionEnd) {
+          this.onMissionEnd({
+            victory: false, mode: this.mode,
+            day: this.dayConfig ? this.dayConfig.day : 0,
+            wave: this.endlessWave, kills: this.kills,
+            salvaged: salvaged, canRevive: !this.revivedOnce
+          });
+        }
+      }
+    },
+
+    finalizeDefeatSave(salvaged) {
+      global.SaveManager.recordDefeat(this.kills, salvaged, this.mode === 'endless' ? this.endlessWave : 0);
+    }
+  };
+
+  global.GameEngine = GameEngine;
+})(window);

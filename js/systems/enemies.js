@@ -1,0 +1,651 @@
+(function (global) {
+  'use strict';
+
+  const EnemySystem = {
+    zombies: [],
+    spawnTimer: 0.35,
+    day1Spawned: 0,
+    initialBurstDone: false,
+    lastSpawnByType: {},
+    miniBossSpawned: false,
+    huntSpawnedCount: 0,
+    huntNextTimer: 3.2,
+
+    reset() {
+      this.zombies = [];
+      this.spawnTimer = 0.45;
+      this.day1Spawned = 0;
+      this.initialBurstDone = false;
+      this.lastSpawnByType = {};
+      this.miniBossSpawned = false;
+      this.huntSpawnedCount = 0;
+      this.huntNextTimer = 3.2;
+    },
+
+    update(dt, eng) {
+      this._updateSpawning(dt, eng);
+      this._updateZombies(dt, eng);
+    },
+
+    // Weighted Specialist Spawn Picker: keeps fodder (walker/runner) at ~75% and prevents Bucket-Head / Tank spam!
+    _pickWeightedZombie(pool, nowElapsed) {
+      if (!pool || !pool.length) return 'walker';
+      const counts = {};
+      for (let i = 0; i < this.zombies.length; i++) {
+        const t = this.zombies[i].type;
+        counts[t] = (counts[t] || 0) + 1;
+      }
+
+      const unique = [];
+      for (let i = 0; i < pool.length; i++) {
+        if (unique.indexOf(pool[i]) === -1) unique.push(pool[i]);
+      }
+
+      const eligible = [];
+      let totalW = 0;
+      for (let i = 0; i < unique.length; i++) {
+        const id = unique[i];
+        const def = global.GameData.ZOMBIES[id];
+        if (!def) continue;
+        const maxSim = def.maxSimultaneous !== undefined ? def.maxSimultaneous : 10;
+        const minGap = def.minGap || 0;
+        const lastT = this.lastSpawnByType[id] !== undefined ? this.lastSpawnByType[id] : -999;
+        if ((counts[id] || 0) >= maxSim) continue;
+        if ((nowElapsed - lastT) < minGap) continue;
+        const w = def.spawnWeight || 4.0;
+        eligible.push({ id: id, w: w });
+        totalW += w;
+      }
+
+      if (!eligible.length) return 'walker';
+      let r = Math.random() * totalW;
+      for (let i = 0; i < eligible.length; i++) {
+        r -= eligible[i].w;
+        if (r <= 0) {
+          this.lastSpawnByType[eligible[i].id] = nowElapsed;
+          return eligible[i].id;
+        }
+      }
+      const chosen = eligible[eligible.length - 1].id;
+      this.lastSpawnByType[chosen] = nowElapsed;
+      return chosen;
+    },
+
+    _updateSpawning(dt, eng) {
+      const cfg = eng.mode === 'campaign' ? eng.dayConfig : null;
+      const isDay1 = !!(cfg && cfg.day === 1);
+
+      if (!this.initialBurstDone && eng.elapsed >= (isDay1 ? 0.55 : 0.35)) {
+        this.initialBurstDone = true;
+        const hpSc = cfg ? cfg.hpScale : 1.0;
+        if (isDay1) {
+          this.day1Spawned = 1;
+          this.spawnZombie('walker', hpSc, eng, 1, 130);
+          this.spawnTimer = 2.4;
+        } else {
+          this.spawnZombie('walker', hpSc, eng, 1, 125);
+          this.spawnTimer = cfg ? Math.max(0.70, cfg.spawnRate * 0.85) : 1.0;
+        }
+      }
+
+      if (eng.mode === 'campaign' && cfg) {
+        // 1. Dedicated Sector Boss Spawn (enters once ~45% of the zombie horde quota is cleared or after 16s!)
+        const bossQuota = cfg.killQuota || 45;
+        if (cfg.type === 'boss' && !eng.bossSpawned && (eng.kills >= Math.floor(bossQuota * 0.45) || eng.elapsed >= 16.0)) {
+          eng.bossSpawned = true;
+          this.spawnBoss(cfg.bossId, cfg.hpScale, eng);
+          global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
+          global.EventBus.emit('enemy:boss_spawned', { bossId: cfg.bossId });
+          global.EventBus.emit('music:mode', { mode: 'boss' });
+        }
+
+        // 2. 'hunt_elites' Mode: Spawn Marked Elite Mini-Boss Targets across the run!
+        if (cfg.type === 'hunt_elites' && this.huntSpawnedCount < cfg.target) {
+          this.huntNextTimer -= dt;
+          const activeTargets = this.zombies.filter((z) => z.isHuntTarget).length;
+          if (this.huntNextTimer <= 0 && activeTargets < 2) {
+            this.huntSpawnedCount += 1;
+            this.huntNextTimer = 9.5;
+            this.spawnMiniBoss(cfg.hpScale, eng, true, this.huntSpawnedCount);
+          }
+        }
+
+        // 3. Regular Mission Mid-Run Mini-Boss Ambush (Blitz spawns 2 Mini-Bosses!)
+        if (cfg.spawnMiniBoss && cfg.type !== 'boss' && cfg.type !== 'hunt_elites') {
+          if (!this.miniBossSpawned) {
+            const midTrigger = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * (cfg.type === 'blitz' ? 0.35 : 0.52)))
+              || ((cfg.type === 'reach' || cfg.type === 'convoy') && eng.player.x >= eng.worldWidth * 0.45)
+              || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold') && eng.elapsed >= cfg.target * 0.50)
+              || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= Math.ceil(cfg.target * 0.5));
+            if (midTrigger) {
+              this.miniBossSpawned = true;
+              this.spawnMiniBoss(cfg.hpScale, eng, false, 1);
+            }
+          } else if (cfg.type === 'blitz' && !this._secondBlitzMini && eng.kills >= Math.floor(cfg.target * 0.72)) {
+            this._secondBlitzMini = true;
+            this.spawnMiniBoss(cfg.hpScale * 1.05, eng, false, 2);
+          }
+        }
+
+        let rem = 999;
+        if (cfg.type === 'kills' || cfg.type === 'blitz') {
+          rem = cfg.target - eng.kills - this.zombies.length;
+        } else if (cfg.type === 'boss') {
+          const aliveFodder = this.zombies.filter((z) => !z.isBoss).length;
+          const bossDead = eng.bossSpawned && !this.getActiveBoss();
+          rem = Math.max(bossDead ? 0 : 3, bossQuota - eng.kills - aliveFodder);
+        }
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0 && this.zombies.length < cfg.maxAlive && rem > 0) {
+          if (isDay1) {
+            this.day1Spawned += 1;
+            const n = this.day1Spawned;
+            const side = (n <= 2) ? 1 : (n % 2 === 0 ? 1 : -1);
+            this.spawnZombie('walker', cfg.hpScale, eng, side, 130 + Math.random() * 60);
+            this.spawnTimer = (n % 2 === 1) ? (1.30 + Math.random() * 0.35) : (2.55 + Math.random() * 0.5);
+          } else {
+            const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
+            this.spawnZombie(tid, cfg.hpScale, eng, null);
+            this.spawnTimer = cfg.spawnRate * (0.82 + Math.random() * 0.36);
+          }
+        }
+      } else if (eng.mode === 'prologue') {
+        // TASTE-OF-POWER PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): action-packed horde + Chainsaw Executioner at 12s + Breach Colossus at 25s!
+        const t = eng.elapsed;
+        if (!this.miniBossSpawned && t >= 12.0) {
+          this.miniBossSpawned = true;
+          this.spawnMiniBoss(0.95, eng, false, 1);
+        }
+        if (!eng.bossSpawned && t >= 25.0) {
+          eng.bossSpawned = true;
+          this.spawnBoss('colossus', 1.15, eng);
+          global.EventBus.emit('mission:banner', { text: global.I18n.getLang() === 'ru' ? '⚠ ТИТАН РАЗЛОМА ПРОРВАЛ ПЕРИМЕТР!' : '⚠ BREACH COLOSSUS!' });
+          global.EventBus.emit('enemy:boss_spawned', { bossId: 'colossus' });
+          global.EventBus.emit('music:mode', { mode: 'boss' });
+        }
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0 && this.zombies.length < 15) {
+          const pool = t < 10 ? ['walker', 'runner', 'hound_z', 'exploder'] : ['walker', 'runner', 'hound_z', 'hazmat', 'screamer', 'exploder', 'bucket'];
+          const tid = this._pickWeightedZombie(pool, t);
+          this.spawnZombie(tid, 0.85, eng, null);
+          this.spawnTimer = 0.52 + Math.random() * 0.25;
+        }
+      } else if (eng.mode === 'training') {
+        const t = eng.elapsed;
+        const maxAlive = Math.min(18, 6 + Math.floor(t / 12));
+        const rate = Math.max(0.48, 1.25 - t * 0.010);
+        const hpScale = 1.0 + Math.floor(t / 22) * 0.12;
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0 && this.zombies.length < maxAlive) {
+          const pool = ['walker', 'runner'];
+          if (t >= 12) pool.push('scientist', 'leaper');
+          if (t >= 26) pool.push('exploder', 'spitter');
+          if (t >= 45) pool.push('bucket', 'riot');
+          const tid = this._pickWeightedZombie(pool, t);
+          this.spawnZombie(tid, hpScale, eng, null);
+          this.spawnTimer = rate * (0.82 + Math.random() * 0.36);
+        }
+      } else {
+        // ENDLESS WAVE SURVIVAL MODE (Mini-Boss on Waves 3, 6, 9... & Full Boss on Waves 5, 10, 15...!)
+        const w = eng.endlessWave;
+        const maxAlive = Math.min(22, 7 + Math.floor(w * 1.35));
+        const rate = Math.max(0.44, 1.35 - w * 0.065);
+        const hpScale = 0.95 + w * 0.16;
+
+        if (w % 5 === 0 && !eng.bossSpawned) {
+          eng.bossSpawned = true;
+          const bl = ['butcher', 'matriarch', 'warden', 'overlord'];
+          const bId = bl[Math.floor((w / 5 - 1)) % bl.length];
+          this.spawnBoss(bId, hpScale * 0.85, eng);
+          global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
+          global.EventBus.emit('enemy:boss_spawned', { bossId: bId });
+          global.EventBus.emit('music:mode', { mode: 'boss' });
+        } else if (w >= 3 && w % 3 === 0 && !eng.bossSpawned) {
+          eng.bossSpawned = true;
+          this.spawnMiniBoss(hpScale * 0.9, eng, false, w);
+        }
+
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0 && this.zombies.length < maxAlive) {
+          const pool = ['walker', 'runner'];
+          if (w >= 2) pool.push('scientist', 'hound_z', 'leaper');
+          if (w >= 3) pool.push('bucket', 'hazmat', 'exploder');
+          if (w >= 4) pool.push('screamer', 'spitter', 'riot');
+          if (w >= 6) pool.push('tank');
+          const tid = this._pickWeightedZombie(pool, eng.elapsed);
+          this.spawnZombie(tid, hpScale, eng);
+          this.spawnTimer = rate * (0.80 + Math.random() * 0.40);
+        }
+      }
+    },
+
+    _pickOffscreenX(eng, forcedSide, extraPad) {
+      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests')) ? 0.72 : 0.52;
+      const side = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < preferRight ? 1 : -1);
+      const pad = Math.max(125, extraPad || (130 + Math.random() * 135));
+      const leftBound = eng.cameraX - pad;
+      const rightBound = eng.cameraX + eng.viewWidth + pad;
+      if (side > 0) return Math.min(eng.worldWidth + 340, rightBound);
+      return Math.max(-340, leftBound);
+    },
+
+    spawnZombieAt(xPos, typeId, hpScale, eng) {
+      this.spawnZombie(typeId, hpScale, eng, 1, 0);
+      const z = this.zombies[this.zombies.length - 1];
+      if (z) {
+        z.x = xPos;
+        z.facing = xPos > eng.player.x ? -1 : 1;
+      }
+    },
+
+    spawnZombie(typeId, hpScale, eng, forcedSide, extraOffscreenPad) {
+      const def = global.GameData.ZOMBIES[typeId] || global.GameData.ZOMBIES.walker;
+      const sx = this._pickOffscreenX(eng, forcedSide, extraOffscreenPad);
+      const depthJitter = (Math.random() - 0.5) * 14;
+      const sy = (eng.groundY || eng.laneBottom) + depthJitter;
+      const maxHp = Math.round(def.hp * hpScale);
+      const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
+      const baseSpeed = def.speed * (0.92 + Math.random() * 0.16);
+      this.zombies.push({
+        uid: Math.random().toString(36).slice(2),
+        type: def.id,
+        spriteKey: def.sprite,
+        tint: def.tint || null,
+        blood: def.blood || '#dc2626',
+        isBoss: false,
+        isMiniBoss: false,
+        isHuntTarget: false,
+        hasShield: !!def.hasShield,
+        hasPotHelmet: !!def.hasPotHelmet,
+        potLost: false,
+        enragesOnHit: !!def.enragesOnHit,
+        enrageMult: def.enrageMult || 1.88,
+        enraged: false,
+        x: sx, y: sy, depthJitter: depthJitter, vx: 0, jumpZ: 0, jumpVz: 0,
+        facing: sx > eng.player.x ? -1 : 1,
+        hp: maxHp, maxHp: maxHp,
+        armor: maxArmor, maxArmor: maxArmor,
+        baseSpeed: baseSpeed,
+        speed: baseSpeed,
+        damage: def.damage,
+        attackRange: def.attackRange,
+        attackCd: def.attackCd,
+        attackTimer: 0.4, attackAnim: 0, attackDur: 0.36,
+        width: def.width, height: def.height,
+        scaleVar: 0.94 + Math.random() * 0.12,
+        gaitSpeed: 0.88 + Math.random() * 0.24,
+        phaseOffset: Math.random() * 14,
+        reward: def.reward,
+        ranged: !!def.ranged,
+        leaps: !!def.leaps, leapCd: 2.2,
+        explodes: !!def.explodes, explodeRadius: def.explodeRadius || 0,
+        animTime: Math.random() * 12,
+        hitFlash: 0, flinchTimer: 0, stagger: 0,
+        burnTimer: 0, burnDps: 0, burnTick: 0,
+        freezeTimer: 0
+      });
+    },
+
+    // 5 Distinct Mid-Mission Mini-Bosses / Elite Hunt Targets!
+    spawnMiniBoss(hpScale, eng, isHuntTarget, indexNum) {
+      const variants = [
+        { type: 'executioner', sprite: 'boss_butcher', ru: 'ПАЛАЧ С БЕНЗОПИЛОЙ', en: 'CHAINSAW EXECUTIONER', hp: 540, spd: 138, dmg: 27, w: 176, h: 280 },
+        { type: 'butcher',     sprite: 'boss_butcher', ru: 'МЯСНИК-КАРАТЕЛЬ',    en: 'CLEAVER BRUTE',        hp: 560, spd: 118, dmg: 26, w: 175, h: 278 },
+        { type: 'warden',      sprite: 'boss_warden',  ru: 'БРОНЕ-НАДЗИРАТЕЛЬ',  en: 'IRON WARDEN',          hp: 520, armor: 240, spd: 112, dmg: 26, w: 178, h: 282 },
+        { type: 'plague_doc',  sprite: 'z_toxic',      ru: 'ЧУМНОЙ ХИРУРГ',      en: 'PLAGUE SURGEON',       hp: 500, spd: 122, dmg: 24, w: 168, h: 268, bioPulse: true },
+        { type: 'tank',        sprite: 'z_tank',       ru: 'ШТУРМОВОЙ ГРОМИЛА',  en: 'SIEGE CRUSHER',        hp: 620, spd: 105, dmg: 28, w: 172, h: 272 }
+      ];
+      const v = variants[((eng.dayConfig ? eng.dayConfig.day : 1) + (indexNum || 0)) % variants.length];
+      const side = (eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1;
+      const sx = this._pickOffscreenX(eng, side, 165);
+      const sy = eng.groundY || eng.laneBottom;
+      const maxHp = Math.round(v.hp * hpScale);
+      const maxArmor = v.armor ? Math.round(v.armor * hpScale) : 0;
+      const lang = global.I18n.getLang();
+      const bannerTitle = (isHuntTarget ? '🎯 ' : '⚠ ') + (lang === 'ru' ? v.ru : v.en);
+
+      this.zombies.push({
+        uid: 'miniboss_' + Date.now() + '_' + Math.random(),
+        type: v.type,
+        spriteKey: v.sprite,
+        miniTitle: { ru: v.ru, en: v.en },
+        blood: '#991b1b',
+        isBoss: false,
+        isMiniBoss: true,
+        isHuntTarget: !!isHuntTarget,
+        hasShield: !!v.armor,
+        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: 0, jumpVz: 0,
+        facing: sx > eng.player.x ? -1 : 1,
+        hp: maxHp, maxHp: maxHp,
+        armor: maxArmor, maxArmor: maxArmor,
+        baseSpeed: v.spd, speed: v.spd,
+        damage: v.dmg,
+        attackRange: 116, attackCd: 1.32,
+        attackTimer: 0.45, attackAnim: 0, attackDur: 0.74, strikePending: false,
+        width: v.w, height: v.h,
+        scaleVar: 1.0, gaitSpeed: 0.92, phaseOffset: 0,
+        reward: Math.round(240 + (eng.dayConfig ? eng.dayConfig.day * 16 : 60)),
+        animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
+        burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
+      });
+
+      global.EventBus.emit('mission:banner', { text: bannerTitle + '!' });
+      global.EventBus.emit('enemy:boss_spawned', { bossId: v.type });
+    },
+
+    spawnBoss(bossId, hpScale, eng) {
+      const def = global.GameData.BOSSES[bossId] || global.GameData.BOSSES.butcher;
+      const bossSide = (eng.cameraX + eng.viewWidth < eng.worldWidth - 40) ? 1 : -1;
+      const sx = this._pickOffscreenX(eng, bossSide, 210);
+      const sy = eng.groundY || eng.laneBottom;
+      const maxHp = Math.round(def.hp * hpScale);
+      const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
+      this.zombies.push({
+        uid: 'boss_' + Date.now(),
+        type: def.id, spriteKey: def.sprite, nameKey: def.nameKey,
+        blood: '#991b1b', isBoss: true, hasShield: !!def.hasShield,
+        ability: def.ability, state: 'chase', abilityCd: 4.5, stateTimer: 0,
+        summonedHalf: false,
+        x: sx, y: sy, vx: 0, jumpZ: 0, jumpVz: 0,
+        facing: sx > eng.player.x ? -1 : 1,
+        hp: maxHp, maxHp: maxHp,
+        armor: maxArmor, maxArmor: maxArmor,
+        speed: def.speed, damage: def.damage,
+        attackRange: def.attackRange, attackCd: def.attackCd,
+        attackTimer: 0.6, attackAnim: 0, attackDur: 0.80, strikePending: false,
+        width: def.width, height: def.height,
+        reward: def.reward, gems: def.gems || 5,
+        animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
+        burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
+      });
+    },
+
+    _triggerHeavyCleaveStrike(z, eng, dmgMult) {
+      const p = eng.player;
+      const strikeX = z.x + z.facing * (z.width * 0.44);
+      // Zero fake red crescent slash VFX — the physical cleaver / shock-baton / claws strike directly!
+      global.VfxSystem.spawnRing(strikeX + z.facing * 24, z.y - 8, z.isBoss ? 105 : 74, '#fb923c');
+      global.VfxSystem.spawnDust(strikeX + z.facing * 24, z.y + 4, 0, 14);
+      eng.addShake(z.isBoss ? 9.5 : 5.5, 0.20);
+      global.EventBus.emit('enemy:attack', { type: 'tank' });
+      if (Math.abs(p.x - z.x) <= z.attackRange + 36) {
+        global.PlayerSystem.damagePlayer(Math.round(z.damage * (dmgMult || 1)), eng);
+      }
+    },
+
+    _updateZombies(dt, eng) {
+      const p = eng.player;
+      const combat = global.CombatSystem;
+
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        if (i >= this.zombies.length) i = this.zombies.length - 1;
+        if (i < 0) break;
+        const z = this.zombies[i];
+        if (!z || z._dead || z.hp <= 0) continue;
+        if (z.hitFlash > 0) z.hitFlash -= dt;
+        if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
+        if (z.attackTimer > 0) z.attackTimer -= dt;
+        if (z.freezeTimer > 0) z.freezeTimer = Math.max(0, z.freezeTimer - dt);
+
+        if (z.attackAnim > 0) {
+          z.attackAnim = Math.max(0, z.attackAnim - dt);
+          // Deliver the heavy cleaver/slam impact right as the overhead swing crashes down!
+          if (z.strikePending && z.attackAnim <= (z.attackDur || 0.78) * 0.44) {
+            z.strikePending = false;
+            this._triggerHeavyCleaveStrike(z, eng, 1.0);
+          }
+        }
+
+        if (z.burnTimer > 0) {
+          z.burnTimer -= dt;
+          z.burnTick -= dt;
+          if (z.burnTick <= 0) {
+            z.burnTick = 0.32;
+            combat.damageZombie(z, Math.round(z.burnDps * 0.45), 0, z.facing, true, { id: 'flamer', isFlame: true }, eng);
+            if (z.hp <= 0) continue;
+          }
+        }
+
+        if (z.jumpZ > 0 || z.jumpVz > 0) {
+          z.jumpZ += z.jumpVz * dt;
+          z.jumpVz -= 1050 * dt;
+          if (z.jumpZ <= 0) { z.jumpZ = 0; z.jumpVz = 0; }
+        }
+
+        const gen = (global.PropsSystem && global.PropsSystem.generator) ? global.PropsSystem.generator : null;
+        const van = (global.PropsSystem && global.PropsSystem.convoyVan && !global.PropsSystem.convoyVan.delivered) ? global.PropsSystem.convoyVan : null;
+        let targetObj = p;
+        let targetingGen = false;
+        let targetingVan = false;
+        let targetCiv = null;
+        if (van && !z.isBoss && !z.isMiniBoss && Math.abs(van.x - z.x) < Math.abs(p.x - z.x) + 140) {
+          targetObj = van;
+          targetingVan = true;
+        } else if (gen && !z.isBoss && !z.isMiniBoss && Math.abs(gen.x - z.x) < Math.abs(p.x - z.x) + 130) {
+          targetObj = gen;
+          targetingGen = true;
+        } else if (global.PropsSystem && global.PropsSystem.civilians.length && !z.isBoss && !z.isMiniBoss) {
+          for (let ci = 0; ci < global.PropsSystem.civilians.length; ci++) {
+            const c = global.PropsSystem.civilians[ci];
+            if (c.following && !c.rescued && !c.dead && Math.abs(c.x - z.x) < Math.abs(p.x - z.x) + 40) {
+              targetObj = c;
+              targetCiv = c;
+              break;
+            }
+          }
+        }
+
+        const dx = targetObj.x - z.x;
+        const dy = targetObj.y - z.y;
+        const absDx = Math.abs(dx);
+        const dir = dx >= 0 ? 1 : -1;
+        if (z.sonicBoost > 0) z.sonicBoost = Math.max(0, z.sonicBoost - dt);
+        if (z.type === 'screamer') {
+          z._screechCd = (z._screechCd === undefined ? 1.8 : z._screechCd - dt);
+          if (z._screechCd <= 0 && absDx < 480) {
+            z._screechCd = 3.6;
+            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.72, 165, '#38bdf8');
+            for (let si = 0; si < this.zombies.length; si++) {
+              const oz = this.zombies[si];
+              if (oz !== z && Math.abs(oz.x - z.x) < 280) oz.sonicBoost = 2.5;
+            }
+          }
+        }
+        const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0) * (z.legCrippled ? 0.56 : 1.0) * (z.sonicBoost > 0 ? 1.32 : 1.0);
+
+        if (z.stagger > 0) {
+          z.stagger = Math.max(0, z.stagger - dt);
+          if (!z.isMiniBoss && !z.isBoss) {
+            z.x += z.vx * dt;
+            z.vx *= Math.pow(0.04, dt);
+            z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
+            continue;
+          }
+        }
+
+        if (z.isBoss) {
+          this._updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng);
+        } else if (z.isMiniBoss) {
+          if (z.attackAnim <= 0) z.facing = dir;
+          if (absDx > z.attackRange - 12) {
+            const moveMult = z.attackAnim > 0 ? 0.48 : 1.0;
+            z.x += dir * z.speed * moveMult * slowFactor * dt;
+            z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.80 : 1.15);
+          } else {
+            // Keep heavy combat footwork active between swings so Warden/Butcher NEVER freeze in place!
+            z.animTime += dt * slowFactor * 0.88;
+            if (absDx > 74) z.x += dir * z.speed * 0.32 * slowFactor * dt;
+          }
+          if (absDx <= z.attackRange + 8 && z.attackTimer <= 0 && z.attackAnim <= 0) {
+            z.attackDur = 0.72;
+            z.attackAnim = 0.72;
+            z.attackTimer = z.attackCd / slowFactor;
+            z.strikePending = true;
+          }
+        } else {
+          z.facing = dir;
+
+          if (z.explodes && absDx <= z.attackRange - 4) {
+            combat.killZombie(z, -dir, eng, false, { isExplosive: true });
+            continue;
+          }
+
+          if (z.leaps) {
+            z.leapCd -= dt;
+            if (z.leapCd <= 0 && absDx < 260 && absDx > 95) {
+              // Fast feral horizontal ground sprint burst — ZERO random vertical pogo jumping!
+              z.leapCd = 3.6;
+              z.jumpZ = 0;
+              z.jumpVz = 0;
+              z.vx = dir * 350;
+              z.stagger = 0.26;
+              z.animTime += dt * 2.4;
+              global.EventBus.emit('enemy:attack', { type: 'leaper' });
+              continue;
+            }
+          }
+
+          if (z.ranged && absDx < z.attackRange && absDx > 135 && z.x > eng.cameraX + 30 && z.x < eng.cameraX + eng.viewWidth - 30) {
+            if (z.attackTimer <= 0) {
+              z.attackTimer = z.attackCd / slowFactor;
+              z.attackDur = 0.32;
+              z.attackAnim = 0.32;
+              global.EventBus.emit('enemy:attack', { type: 'spitter' });
+              combat.enemyProjectiles.push({
+                x: z.x + dir * 28, y: z.y - 72, groundY: targetObj.y,
+                vx: dir * 340, vy: -85, damage: z.damage, radius: 9, life: 2.3
+              });
+            }
+          } else if (absDx > z.attackRange - 6) {
+            z.x += dir * z.speed * slowFactor * dt;
+            z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
+          } else if (z.attackTimer <= 0) {
+            z.attackTimer = z.attackCd / slowFactor;
+            z.attackDur = 0.36;
+            z.attackAnim = 0.36;
+            global.EventBus.emit('enemy:attack', { type: z.type });
+            if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
+            else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
+            else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
+            else global.PlayerSystem.damagePlayer(z.damage, eng);
+          }
+        }
+
+        z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
+        z.y = (eng.groundY || eng.laneBottom) + (z.depthJitter || 0);
+      }
+
+      for (let i = 0; i < this.zombies.length; i++) {
+        const a = this.zombies[i];
+        if (a.isBoss || a.isMiniBoss) continue;
+        for (let j = i + 1; j < this.zombies.length; j++) {
+          const b = this.zombies[j];
+          if (b.isBoss || b.isMiniBoss) continue;
+          const dx = b.x - a.x;
+          const minSep = Math.max(58, Math.min(88, (a.width + b.width) * 0.33));
+          const absD = Math.abs(dx);
+          if (absD < minSep) {
+            const sign = dx === 0 ? ((i % 2 === 0) ? 1 : -1) : (dx > 0 ? 1 : -1);
+            const push = (minSep - absD) * 6.0 * dt;
+            a.x = Math.max(-380, a.x - sign * push);
+            b.x = Math.min(eng.worldWidth + 380, b.x + sign * push);
+          }
+        }
+      }
+    },
+
+    _updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng) {
+      const combat = global.CombatSystem;
+      z.abilityCd -= dt;
+
+      if (!z.summonedHalf && z.hp < z.maxHp * 0.5 && (z.type === 'overlord' || z.type === 'warden')) {
+        z.summonedHalf = true;
+        global.EventBus.emit('enemy:boss_spawned', { bossId: z.type });
+        this.spawnZombie('runner', eng.dayConfig ? eng.dayConfig.hpScale * 0.8 : 1.4, eng);
+        this.spawnZombie('scientist', eng.dayConfig ? eng.dayConfig.hpScale * 0.8 : 1.4, eng);
+      }
+
+      if (z.state === 'windup') {
+        z.stateTimer -= dt;
+        // Hold cleaver raised high overhead during windup!
+        z.attackDur = 0.80;
+        z.attackAnim = 0.68;
+        if (z.stateTimer <= 0) {
+          if (z.ability === 'acidBarrage' || (z.ability === 'hybrid' && Math.random() > 0.5)) {
+            z.state = 'chase';
+            z.abilityCd = 4.6;
+            z.attackAnim = 0.35;
+            global.EventBus.emit('enemy:attack', { type: 'spitter' });
+            for (let k = 0; k < 4; k++) {
+              combat.enemyProjectiles.push({
+                x: z.x + z.facing * 42, y: z.y - 115, groundY: eng.player.y,
+                vx: z.facing * (260 + k * 85), vy: -155 - k * 25,
+                damage: Math.round(z.damage * 0.72), radius: 11, life: 2.6
+              });
+            }
+          } else {
+            z.state = 'charge';
+            z.stateTimer = 0.68;
+            z.chargeDir = z.facing;
+          }
+        }
+        return;
+      }
+
+      if (z.state === 'charge') {
+        z.stateTimer -= dt;
+        z.x += z.chargeDir * z.speed * 3.6 * slowFactor * dt;
+        z.animTime += dt * 2.8;
+        z.attackDur = 0.80;
+        z.attackAnim = 0.55; // Cleaver raised while charging!
+        if (Math.abs(eng.player.x - z.x) < z.width * 0.62) {
+          z.state = 'chase';
+          z.abilityCd = 4.5;
+          z.attackDur = 0.80;
+          z.attackAnim = 0.34; // Slam cleaver down on impact!
+          this._triggerHeavyCleaveStrike(z, eng, 1.25);
+        } else if (z.stateTimer <= 0) {
+          z.state = 'chase';
+          z.abilityCd = 4.2;
+          z.attackDur = 0.80;
+          z.attackAnim = 0.34;
+          this._triggerHeavyCleaveStrike(z, eng, 1.0);
+        }
+        return;
+      }
+
+      if (z.attackAnim <= 0) z.facing = dir;
+      if (z.abilityCd <= 0 && z.attackAnim <= 0 && absDx < 520 && absDx > 165) {
+        z.state = 'windup';
+        z.stateTimer = 0.68;
+        global.EventBus.emit('enemy:boss_spawned', { bossId: z.type });
+        return;
+      }
+
+      if (absDx > z.attackRange - 14) {
+        const moveMult = z.attackAnim > 0 ? 0.42 : 1.0;
+        z.x += dir * z.speed * moveMult * slowFactor * dt;
+        z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.65 : 1.0);
+      } else {
+        z.animTime += dt * slowFactor * 0.55;
+        if (absDx > 82) z.x += dir * z.speed * 0.28 * slowFactor * dt;
+      }
+      if (absDx <= z.attackRange + 10 && z.attackTimer <= 0 && z.attackAnim <= 0) {
+        // Dramatic Boss Overhead Cleaver Windup -> Slam!
+        z.attackDur = 0.80;
+        z.attackAnim = 0.80;
+        z.attackTimer = z.attackCd + 0.35;
+        z.strikePending = true;
+      }
+    },
+
+    getActiveBoss() {
+      for (let i = 0; i < this.zombies.length; i++) {
+        if (this.zombies[i].isBoss) return this.zombies[i];
+      }
+      return null;
+    }
+  };
+
+  global.EnemySystem = EnemySystem;
+})(window);

@@ -1,0 +1,745 @@
+(function (global) {
+  'use strict';
+
+  const IS_MOBILE_VFX = typeof navigator !== 'undefined' && (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
+  );
+
+  const MAX_PARTICLES = IS_MOBILE_VFX ? 85 : 130;
+  const MAX_SHELLS = IS_MOBILE_VFX ? 32 : 60;
+  const MAX_GIBS = IS_MOBILE_VFX ? 42 : 76;
+  const MAX_DECALS = IS_MOBILE_VFX ? 44 : 80;
+  const MAX_TEXTS = IS_MOBILE_VFX ? 24 : 36;
+  const MAX_CORPSES = IS_MOBILE_VFX ? 14 : 24;
+  const MAX_HEADS = IS_MOBILE_VFX ? 12 : 20;
+  const MAX_ARMS = IS_MOBILE_VFX ? 12 : 18;
+  const MAX_LEGS = IS_MOBILE_VFX ? 12 : 18;
+  const MAX_HITSTARS = IS_MOBILE_VFX ? 12 : 20;
+  const MAX_BEAMS = 14;
+  const MAX_SNAPS = 12;
+  const MAX_MUZZLES = IS_MOBILE_VFX ? 10 : 16;
+  const MAX_IMPACTS = IS_MOBILE_VFX ? 12 : 18;
+  const MAX_BLOOD_BURSTS = IS_MOBILE_VFX ? 6 : 9;
+
+  function fastRemove(arr, idx) {
+    const last = arr.length - 1;
+    if (idx < last) arr[idx] = arr[last];
+    arr.pop();
+  }
+
+  const VfxSystem = {
+    particles: [],
+    decals: [],
+    gibs: [],
+    shells: [],
+    slashes: [],
+    lightnings: [],
+    texts: [],
+    dashGhosts: [],
+    corpses: [],
+    flyingHeads: [],
+    flyingArms: [],
+    flyingLegs: [],
+    hitStars: [],
+    beams: [],
+    snaps: [],
+    muzzleDecals: [],
+    impactDecals: [],
+    bloodBursts: [],
+    flyingCoins: [],
+
+    reset() {
+      this.particles = [];
+      this.decals = [];
+      this.gibs = [];
+      this.shells = [];
+      this.slashes = [];
+      this.lightnings = [];
+      this.texts = [];
+      this.dashGhosts = [];
+      this.corpses = [];
+      this.flyingHeads = [];
+      this.flyingArms = [];
+      this.flyingLegs = [];
+      this.hitStars = [];
+      this.beams = [];
+      this.snaps = [];
+      this.muzzleDecals = [];
+      this.impactDecals = [];
+      this.bloodBursts = [];
+      this.flyingCoins = [];
+    },
+
+    // Multi-frame animated Zombie Diary comic Muzzle Blast Decal (ZERO flying bullets!)
+    addMuzzleDecal(x, y, facing, weaponId, color) {
+      const heavy = (weaponId === 'deagle' || weaponId === 'shotgun' || weaponId === 'doublebarrel' || weaponId === 'spas12' || weaponId === 'ak47' || weaponId === 'scar' || weaponId === 'm249');
+      const smg = (weaponId === 'uzi' || weaponId === 'mp5' || weaponId === 'minigun');
+      const scale = heavy ? (1.28 + Math.random() * 0.22) : (smg ? (0.86 + Math.random() * 0.18) : (0.98 + Math.random() * 0.16));
+      const sparks = [];
+      const nSparks = heavy ? 7 : 5;
+      for (let i = 0; i < nSparks; i++) {
+        const ang = (Math.random() - 0.5) * (heavy ? 0.95 : 0.68);
+        const dist = (14 + Math.random() * (heavy ? 32 : 22)) * scale;
+        sparks.push({ ang: ang, dist: dist, sz: (2.2 + Math.random() * 2.4) * scale });
+      }
+      this.muzzleDecals.push({
+        x: x,
+        y: y,
+        facing: facing || 1,
+        scale: scale,
+        rot: (Math.random() - 0.5) * 0.26,
+        color: color || '#fde047',
+        heavy: heavy,
+        sparks: sparks,
+        life: heavy ? 0.088 : 0.068,
+        maxLife: heavy ? 0.088 : 0.068
+      });
+      if (this.muzzleDecals.length > MAX_MUZZLES) this.muzzleDecals.shift();
+
+      // Light subtle gunsmoke wisp off the barrel (never obscures targets)
+      if (!smg || Math.random() < 0.35) {
+        this.particles.push({
+          x: x + (facing || 1) * 10,
+          y: y - 2 + (Math.random() - 0.5) * 5,
+          vx: (facing || 1) * (22 + Math.random() * 28),
+          vy: -34 - Math.random() * 24,
+          gravity: -24,
+          size: (heavy ? 6.5 : 4.8) + Math.random() * 2.5,
+          color: 'rgba(185, 192, 206, 0.28)',
+          muzzleSmoke: true,
+          grow: true,
+          life: 0.16 + Math.random() * 0.06,
+          maxLife: 0.22
+        });
+      }
+      if (this.particles.length > MAX_PARTICLES) this.particles.shift();
+    },
+
+    // Instant Zombie Bullet-Entry Wound Decal + Directional Arterial Splash!
+    addImpactDecal(x, y, dir, bloodColor, isCrit, hitArmor, hitPot) {
+      const spikes = [];
+      const n = isCrit ? 9 : 7;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
+        // Bias spikes backward in shot direction so exit splash fans out naturally!
+        const dirBias = 1 + Math.max(0, Math.cos(ang) * (dir || 1)) * 0.55;
+        spikes.push({
+          ang: ang,
+          len: (isCrit ? 30 : 21) * (0.65 + Math.random() * 0.65) * dirBias,
+          rad: (isCrit ? 8.5 : 6.0) * (0.7 + Math.random() * 0.5)
+        });
+      }
+      this.impactDecals.push({
+        x: x,
+        y: y,
+        dir: dir || 1,
+        isArmor: !!(hitArmor || hitPot),
+        isPot: !!hitPot,
+        isCrit: !!isCrit,
+        color: hitPot ? '#fef08a' : (hitArmor ? '#60a5fa' : (bloodColor || '#dc1424')),
+        spikes: spikes,
+        life: isCrit ? 0.15 : 0.12,
+        maxLife: isCrit ? 0.15 : 0.12
+      });
+      if (this.impactDecals.length > MAX_IMPACTS) this.impactDecals.shift();
+    },
+
+    // Compact arterial burst that keeps zombies & bosses clearly readable
+    addBloodBurst(x, y, dir, radius, color) {
+      const effR = Math.min(62, (radius || 48) * 0.72);
+      const puffs = [];
+      const count = 6;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+        const dist = (0.22 + Math.random() * 0.58) * effR;
+        puffs.push({
+          ox: Math.cos(ang) * dist + (dir || 1) * (5 + Math.random() * 10),
+          oy: Math.sin(ang) * dist * 0.82 - Math.random() * 8,
+          r: effR * (0.22 + Math.random() * 0.22)
+        });
+      }
+      this.bloodBursts.push({
+        x: x,
+        y: y,
+        dir: dir || 1,
+        radius: effR,
+        color: color || '#d91424',
+        puffs: puffs,
+        life: 0.18,
+        maxLife: 0.18
+      });
+      if (this.bloodBursts.length > MAX_BLOOD_BURSTS) this.bloodBursts.shift();
+    },
+
+    // Directional velocity-stretched comic blood droplets that paint mini floor blood splats on impact!
+    spawnBloodSpray(x, y, dir, bloodColor, count, speedMult) {
+      const sm = speedMult || 1.0;
+      const isAcid = bloodColor === '#84cc16' || (bloodColor && bloodColor.indexOf('132') !== -1);
+      const palette = isAcid
+        ? ['#4d7c0f', '#84cc16', '#bef264']
+        : ['#5c050e', '#9f0b18', '#dc1424', '#ef233c'];
+      for (let i = 0; i < count; i++) {
+        const spreadAng = (Math.random() - 0.5) * 1.15 - 0.22;
+        const spd = (155 + Math.random() * 340) * sm;
+        const vx = Math.cos(spreadAng) * (dir || 1) * spd + (Math.random() - 0.5) * 75;
+        const vy = Math.sin(spreadAng) * spd - (75 + Math.random() * 165) * sm;
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: vx,
+          vy: vy,
+          gravity: 780,
+          size: (3.8 + Math.random() * 5.2) * Math.min(1.35, sm),
+          color: palette[i % palette.length],
+          isBlood: true,
+          isAcid: isAcid,
+          splatOnFloor: (i % 3 === 0),
+          life: 0.42 + Math.random() * 0.34,
+          maxLife: 0.76
+        });
+      }
+      if (this.particles.length > MAX_PARTICLES) {
+        this.particles.splice(0, this.particles.length - MAX_PARTICLES);
+      }
+    },
+
+    // Reserved strictly for special piercing trails if ever called
+    addBulletSnap(x1, y1, x2, y2, color, width) {
+      this.snaps.push({
+        x1: x1, y1: y1, x2: x2, y2: y2,
+        color: color || '#e0f2fe',
+        width: width || 2.4,
+        dashSeed: Math.random() * 24,
+        life: 0.08,
+        maxLife: 0.08
+      });
+      if (this.snaps.length > MAX_SNAPS) this.snaps.shift();
+    },
+
+    spawnFlyingPot(x, y, groundY, dir) {
+      this.gibs.push({
+        x: x, y: y, groundY: (groundY || 600) + 6,
+        vx: (dir || 1) * (145 + Math.random() * 195),
+        vy: -395 - Math.random() * 160,
+        rot: 0,
+        vrot: (dir || 1) * (12 + Math.random() * 9),
+        size: 19,
+        kind: 'pot',
+        color: '#cbd5e1',
+        bounced: false,
+        life: 11.5
+      });
+      if (this.gibs.length > MAX_GIBS) this.gibs.shift();
+    },
+
+    spawnFlyingArm(opts) {
+      this.flyingArms.push({
+        rigKey: opts.rigKey,
+        x: opts.x, y: opts.y, groundY: opts.groundY,
+        vx: (opts.dir || 1) * (115 + Math.random() * 145),
+        vy: -210 - Math.random() * 115,
+        rot: 0,
+        vrot: (opts.dir || 1) * (3.8 + Math.random() * 3.2),
+        height: opts.height || 224,
+        flipX: opts.flipX || 1,
+        blood: opts.blood || '#dc1424',
+        trailCd: 0,
+        bounced: false,
+        life: 6.5, maxLife: 6.5
+      });
+      if (this.flyingArms.length > MAX_ARMS) this.flyingArms.shift();
+    },
+
+    spawnFlyingLeg(opts) {
+      this.flyingLegs.push({
+        rigKey: opts.rigKey,
+        x: opts.x, y: opts.y, groundY: opts.groundY,
+        vx: (opts.dir || 1) * (100 + Math.random() * 135) + (Math.random() - 0.5) * 60,
+        vy: -195 - Math.random() * 105,
+        rot: 0,
+        vrot: (opts.dir || 1) * (3.5 + Math.random() * 3.0),
+        height: opts.height || 224,
+        flipX: opts.flipX || 1,
+        blood: opts.blood || '#dc1424',
+        trailCd: 0,
+        bounced: false,
+        life: 6.5, maxLife: 6.5
+      });
+      if (this.flyingLegs.length > MAX_LEGS) this.flyingLegs.shift();
+    },
+
+    addFlyingCoin(sx, sy, isGem) {
+      const count = isGem ? 1 : 2;
+      for (let i = 0; i < count; i++) {
+        this.flyingCoins.push({
+          x: sx + (Math.random() - 0.5) * 18,
+          y: sy + (Math.random() - 0.5) * 14,
+          sx: sx, sy: sy,
+          tx: isGem ? 175 : 112,
+          ty: 62,
+          cx: sx + (Math.random() - 0.5) * 140,
+          cy: Math.max(80, sy - 140 - Math.random() * 80),
+          t: 0,
+          dur: 0.48 + i * 0.08,
+          isGem: !!isGem
+        });
+      }
+      if (this.flyingCoins.length > 26) this.flyingCoins.splice(0, this.flyingCoins.length - 26);
+    },
+
+    addBeam(beam) {
+      this.beams.push(beam);
+      if (this.beams.length > MAX_BEAMS) this.beams.shift();
+    },
+
+    addHitStar(x, y, size, color) {
+      this.hitStars.push({
+        x: x, y: y, size: size || 28, color: color || '#fde047',
+        rot: Math.random() * 6.28, life: 0.10, maxLife: 0.10
+      });
+      if (this.hitStars.length > MAX_HITSTARS) this.hitStars.shift();
+    },
+
+    spawnMachRing(x, y, size) {
+      this.particles.push({
+        x: x, y: y, vx: 0, vy: 0,
+        size: size || 16,
+        color: 'rgba(241, 245, 249, 0.78)',
+        machRing: true,
+        life: 0.16, maxLife: 0.16
+      });
+      if (this.particles.length > MAX_PARTICLES) this.particles.shift();
+    },
+
+    spawnFlyingHead(opts) {
+      // Natural heavy head drop: short arc, 1 single heavy thud, zero endless spinning!
+      this.flyingHeads.push({
+        rigKey: opts.rigKey,
+        x: opts.x, y: opts.y, groundY: opts.groundY,
+        vx: (opts.dir || 1) * (125 + Math.random() * 135),
+        vy: -225 - Math.random() * 110,
+        rot: 0,
+        vrot: (opts.dir || 1) * (4.0 + Math.random() * 2.8),
+        height: opts.height || 214,
+        flipX: opts.flipX || 1,
+        blood: opts.blood || '#dc1424',
+        trailCd: 0,
+        bounced: false,
+        life: 7.0, maxLife: 7.0
+      });
+      if (this.flyingHeads.length > MAX_HEADS) this.flyingHeads.shift();
+    },
+
+    pushShell(s) {
+      this.shells.push(s);
+      if (this.shells.length > MAX_SHELLS) this.shells.shift();
+    },
+
+    addSlash(sl) { this.slashes.push(sl); },
+    addLightning(ln) { this.lightnings.push(ln); },
+    addDashGhost(x, y) { this.dashGhosts.push({ x: x, y: y, alpha: 0.75 }); },
+
+    addCorpse(corpse) {
+      this.corpses.push(corpse);
+      if (this.corpses.length > MAX_CORPSES) this.corpses.shift();
+    },
+
+    spawnBurst(x, y, color, count, additive) {
+      if (!additive && (color === '#dc2626' || color === '#ef4444' || color === '#b91c1c' || color === '#84cc16')) {
+        this.spawnBloodSpray(x, y, Math.random() < 0.5 ? 1 : -1, color, count, 0.95);
+        return;
+      }
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 75 + Math.random() * 250;
+        this.particles.push({
+          x: x, y: y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 70,
+          size: 3 + Math.random() * 4.5,
+          color: color,
+          additive: !!additive,
+          life: 0.30 + Math.random() * 0.28,
+          maxLife: 0.58
+        });
+      }
+      if (this.particles.length > MAX_PARTICLES) {
+        this.particles.splice(0, this.particles.length - MAX_PARTICLES);
+      }
+    },
+
+    spawnSmoke(x, y, size) {
+      this.particles.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 32,
+        vy: -26,
+        size: Math.min(11, size || (5 + Math.random() * 3)),
+        color: 'rgba(155, 165, 180, 0.24)',
+        life: 0.20, maxLife: 0.20, grow: true
+      });
+      if (this.particles.length > MAX_PARTICLES) this.particles.shift();
+    },
+
+    spawnDust(x, y, vx, size) {
+      this.particles.push({
+        x: x, y: y,
+        vx: -vx * 0.15,
+        vy: -18 - Math.random() * 18,
+        size: size || 4,
+        color: 'rgba(140, 130, 120, 0.55)',
+        life: 0.3, maxLife: 0.3, grow: true
+      });
+      if (this.particles.length > MAX_PARTICLES) this.particles.shift();
+    },
+
+    spawnGibs(x, y, color, count, dir, laneTop, laneBottom) {
+      const groundY = (laneBottom || 600) + 6 + (Math.random() - 0.5) * 16;
+      // Organic crimson flesh chunks ONLY — ZERO cheap cartoon dog-bones/ribs/skulls!
+      for (let i = 0; i < count; i++) {
+        this.gibs.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 16,
+          groundY: groundY,
+          vx: (dir || 1) * (95 + Math.random() * 240) + (Math.random() - 0.5) * 160,
+          vy: -210 - Math.random() * 260,
+          rot: Math.random() * 6.28,
+          vrot: (Math.random() - 0.5) * 12,
+          size: 7.5 + Math.random() * 5.0,
+          kind: 'meat',
+          color: color,
+          bounced: false,
+          life: 6.5 + Math.random() * 2.5
+        });
+      }
+      if (this.gibs.length > MAX_GIBS) {
+        this.gibs.splice(0, this.gibs.length - MAX_GIBS);
+      }
+    },
+
+    addDecal(x, y, r, kind, color) {
+      const lobes = [];
+      const drops = [];
+      const n = kind === 'wallSplat' ? 7 : (kind === 'miniDrop' ? 3 : 9);
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.48;
+        const dist = (0.36 + Math.random() * 0.76) * r;
+        const rad = (0.16 + Math.random() * 0.34) * r;
+        lobes.push({
+          ox: Math.cos(ang) * dist,
+          oy: Math.sin(ang) * dist * (kind === 'wallSplat' ? 0.88 : 0.28),
+          rad: rad
+        });
+      }
+      if (kind === 'splat') {
+        const nDrops = 10 + Math.floor(Math.random() * 7);
+        for (let d = 0; d < nDrops; d++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = (0.72 + Math.random() * 0.95) * r;
+          drops.push({
+            ox: Math.cos(ang) * dist,
+            oy: Math.sin(ang) * dist * 0.30,
+            rx: 2.5 + Math.random() * 6.5,
+            ry: 1.4 + Math.random() * 2.8
+          });
+        }
+      }
+      this.decals.push({
+        x: x, y: y, r: r, kind: kind,
+        color: color || '#b90b18',
+        isAcid: !!(color && color.indexOf('132') !== -1),
+        lobes: lobes,
+        drops: drops,
+        life: kind === 'miniDrop' ? 18 : 28
+      });
+      if (this.decals.length > MAX_DECALS) this.decals.shift();
+    },
+
+    spawnRing(x, y, radius, color) {
+      this.particles.push({
+        x: x, y: y, vx: 0, vy: 0,
+        size: radius, color: color, ring: true, additive: true,
+        life: 0.26, maxLife: 0.26
+      });
+      if (radius >= 95) {
+        const puffs = 3;
+        for (let i = 0; i < puffs; i++) {
+          const ang = (i / puffs) * Math.PI * 2 + Math.random() * 0.5;
+          const dist = 12 + Math.random() * (radius * 0.26);
+          this.particles.push({
+            x: x + Math.cos(ang) * dist,
+            y: y - 12 + Math.sin(ang) * dist * 0.55,
+            vx: Math.cos(ang) * (34 + Math.random() * 48),
+            vy: -38 - Math.random() * 44,
+            gravity: -32,
+            size: 13 + Math.random() * 11,
+            color: i % 2 === 0 ? '#4b4459' : '#322d3e',
+            cloud: true,
+            life: 0.24 + Math.random() * 0.10,
+            maxLife: 0.34
+          });
+        }
+      }
+      if (this.particles.length > MAX_PARTICLES) {
+        this.particles.splice(0, this.particles.length - MAX_PARTICLES);
+      }
+    },
+
+    addText(x, y, text, color, big, mergeOpts) {
+      const str = String(text);
+      const kind = mergeOpts && mergeOpts.kind ? mergeOpts.kind : null;
+      const amount = (mergeOpts && typeof mergeOpts.amount === 'number') ? mergeOpts.amount : null;
+
+      // 1. Smart numeric accumulation for same-kind popups (money, gems, heal, ammo, player hurt, crits)
+      if (kind) {
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const prev = this.texts[i];
+          if (prev.kind === kind && prev.life > 0.22 && Math.abs(prev.x - x) < 180) {
+            if (amount !== null && prev.amount !== null && mergeOpts.format) {
+              prev.amount += amount;
+              prev.text = mergeOpts.format(prev.amount);
+              prev.life = prev.maxLife;
+              prev.big = prev.big || !!big;
+              return;
+            }
+            if (kind === 'crit' && prev.life > prev.maxLife - 0.16 && Math.abs(prev.x - x) < 90) {
+              prev.count = (prev.count || 1) + 1;
+              prev.text = str + (prev.count > 1 ? (' (' + prev.count + ')') : '');
+              prev.life = prev.maxLife;
+              return;
+            }
+          }
+        }
+      } else {
+        // Deduplicate identical callout strings spawned at the exact same moment/spot
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const prev = this.texts[i];
+          if (prev.text === str && prev.life > prev.maxLife - 0.18 && Math.abs(prev.x - x) < 95) {
+            prev.life = prev.maxLife;
+            return;
+          }
+        }
+      }
+
+      // 2. Multi-pass spatial separation so active floating labels NEVER overlap each other
+      let tx = x;
+      let ty = y;
+      const minW = big ? 108 : 78;
+      const minH = big ? 30 : 23;
+      let stepIdx = 0;
+      for (let pass = 0; pass < 8; pass++) {
+        let hit = false;
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const prev = this.texts[i];
+          if (Math.abs(prev.x - tx) < minW && Math.abs(prev.y - ty) < minH) {
+            hit = true;
+            stepIdx++;
+            ty = prev.y - minH - 3;
+            tx = x + ((stepIdx % 2 === 0 ? 1 : -1) * Math.min(64, 18 + stepIdx * 10));
+            break;
+          }
+        }
+        if (!hit) break;
+      }
+
+      this.texts.push({
+        x: tx, y: ty, text: str,
+        color: color || '#fff', big: !!big,
+        kind: kind,
+        amount: amount,
+        count: 1,
+        life: 0.80, maxLife: 0.80
+      });
+      if (this.texts.length > MAX_TEXTS) this.texts.shift();
+    },
+
+    update(dt, laneBottom) {
+      const floorY = (laneBottom || 600) + 6;
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.life -= dt;
+        if (!pt.ring) {
+          pt.vy += (pt.gravity !== undefined ? pt.gravity : 480) * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          if (pt.y > floorY + 2 && (pt.gravity === undefined || pt.gravity > 0)) {
+            if (pt.isBlood && pt.splatOnFloor) {
+              pt.splatOnFloor = false;
+              this.addDecal(pt.x, floorY + (Math.random() - 0.5) * 10, 9 + Math.random() * 11, 'miniDrop', pt.isAcid ? 'rgba(132, 204, 22, 0.82)' : 'rgba(185, 12, 24, 0.90)');
+            }
+            pt.y = floorY + 2;
+            pt.vx *= 0.25;
+            pt.vy = 0;
+            pt.life = Math.min(pt.life, 0.08);
+          }
+        }
+        if (pt.life <= 0) fastRemove(this.particles, i);
+      }
+
+      for (let i = this.shells.length - 1; i >= 0; i--) {
+        const s = this.shells[i];
+        s.life -= dt;
+        s.vy += 680 * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.rot += s.vrot * dt;
+        if (s.y >= s.groundY) {
+          s.y = s.groundY;
+          s.vy = -s.vy * 0.35;
+          s.vx *= 0.55;
+          s.vrot *= 0.5;
+        }
+        if (s.life <= 0) fastRemove(this.shells, i);
+      }
+
+      for (let i = this.gibs.length - 1; i >= 0; i--) {
+        const gb = this.gibs[i];
+        gb.life -= dt;
+        gb.vy += 880 * dt;
+        gb.x += gb.vx * dt;
+        gb.y += gb.vy * dt;
+        gb.rot += gb.vrot * dt;
+        if (gb.y >= gb.groundY) {
+          gb.y = gb.groundY;
+          if (!gb.bounced && Math.abs(gb.vy) > 95) {
+            gb.bounced = true;
+            if (gb.kind === 'pot' && global.EventBus) {
+              global.EventBus.emit('combat:pot_clang', {});
+            } else if (gb.kind !== 'pot') {
+              this.addDecal(gb.x, gb.groundY + 2, 11 + Math.random() * 9, 'miniDrop', 'rgba(180, 10, 22, 0.88)');
+            }
+          }
+          gb.vy = -gb.vy * (gb.kind === 'pot' ? 0.46 : 0.34);
+          gb.vx *= 0.52;
+          gb.vrot *= 0.40;
+          if (Math.abs(gb.vy) < 28) { gb.vy = 0; gb.vrot = 0; gb.vx *= 0.7; }
+        }
+        if (gb.life <= 0) fastRemove(this.gibs, i);
+      }
+
+      // Single-pass O(N) compaction for ordered corpses & decals (zero O(N^2) splice shifting)
+      let cw = 0;
+      for (let i = 0; i < this.corpses.length; i++) {
+        const c = this.corpses[i];
+        c.life -= dt;
+        if (c.life > 0) {
+          c.x += c.vx * dt;
+          c.vx *= Math.pow(0.03, dt);
+          c.angle += (c.targetAngle - c.angle) * Math.min(1, dt * 12);
+          this.corpses[cw++] = c;
+        }
+      }
+      this.corpses.length = cw;
+
+      const updateLimb = (list) => {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const item = list[i];
+          item.life -= dt;
+          if (!item.settled) {
+            item.vy += 1380 * dt;
+            item.x += item.vx * dt;
+            item.y += item.vy * dt;
+            item.rot += item.vrot * dt;
+            if (!item.bounced) {
+              item.trailCd = (item.trailCd || 0) - dt;
+              if (item.trailCd <= 0) {
+                item.trailCd = 0.04;
+                this.particles.push({
+                  x: item.x, y: item.y,
+                  vx: -item.vx * 0.12 + (Math.random() - 0.5) * 35,
+                  vy: -15 + Math.random() * 35,
+                  gravity: 720,
+                  size: 3.4 + Math.random() * 2.6,
+                  color: '#b90b18',
+                  isBlood: true,
+                  splatOnFloor: Math.random() < 0.35,
+                  life: 0.28, maxLife: 0.28
+                });
+              }
+            }
+            if (item.y >= item.groundY) {
+              item.y = item.groundY;
+              if (!item.bounced) {
+                item.bounced = true;
+                this.addDecal(item.x, item.groundY + 2, 16 + Math.random() * 10, 'miniDrop', 'rgba(175, 10, 22, 0.9)');
+                item.vy = -item.vy * 0.18;
+                item.vx *= 0.32;
+                item.vrot *= 0.25;
+              } else {
+                item.vy = 0;
+                item.vx = 0;
+                item.vrot = 0;
+                item.settled = true;
+              }
+            }
+          }
+          if (item.life <= 0) fastRemove(list, i);
+        }
+      };
+      updateLimb(this.flyingHeads);
+      updateLimb(this.flyingArms);
+      updateLimb(this.flyingLegs);
+
+      for (let i = this.muzzleDecals.length - 1; i >= 0; i--) {
+        this.muzzleDecals[i].life -= dt;
+        if (this.muzzleDecals[i].life <= 0) fastRemove(this.muzzleDecals, i);
+      }
+      for (let i = this.impactDecals.length - 1; i >= 0; i--) {
+        this.impactDecals[i].life -= dt;
+        if (this.impactDecals[i].life <= 0) fastRemove(this.impactDecals, i);
+      }
+      for (let i = this.bloodBursts.length - 1; i >= 0; i--) {
+        this.bloodBursts[i].life -= dt;
+        if (this.bloodBursts[i].life <= 0) fastRemove(this.bloodBursts, i);
+      }
+      for (let i = this.hitStars.length - 1; i >= 0; i--) {
+        this.hitStars[i].life -= dt;
+        if (this.hitStars[i].life <= 0) fastRemove(this.hitStars, i);
+      }
+      for (let i = this.beams.length - 1; i >= 0; i--) {
+        this.beams[i].life -= dt;
+        if (this.beams[i].life <= 0) fastRemove(this.beams, i);
+      }
+      for (let i = this.snaps.length - 1; i >= 0; i--) {
+        this.snaps[i].life -= dt;
+        if (this.snaps[i].life <= 0) fastRemove(this.snaps, i);
+      }
+      let dw = 0;
+      for (let i = 0; i < this.decals.length; i++) {
+        const d = this.decals[i];
+        d.life -= dt;
+        if (d.life > 0) this.decals[dw++] = d;
+      }
+      this.decals.length = dw;
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        this.slashes[i].life -= dt;
+        if (this.slashes[i].life <= 0) fastRemove(this.slashes, i);
+      }
+      for (let i = this.lightnings.length - 1; i >= 0; i--) {
+        this.lightnings[i].life -= dt;
+        if (this.lightnings[i].life <= 0) fastRemove(this.lightnings, i);
+      }
+      for (let i = this.texts.length - 1; i >= 0; i--) {
+        const ft = this.texts[i];
+        ft.life -= dt;
+        ft.y -= 42 * dt;
+        if (ft.life <= 0) fastRemove(this.texts, i);
+      }
+      for (let i = this.dashGhosts.length - 1; i >= 0; i--) {
+        this.dashGhosts[i].alpha -= dt * 4.5;
+        if (this.dashGhosts[i].alpha <= 0) fastRemove(this.dashGhosts, i);
+      }
+      for (let i = this.flyingCoins.length - 1; i >= 0; i--) {
+        const fc = this.flyingCoins[i];
+        fc.t += dt / fc.dur;
+        const u = Math.min(1, fc.t);
+        const inv = 1 - u;
+        fc.x = inv * inv * fc.sx + 2 * inv * u * fc.cx + u * u * fc.tx;
+        fc.y = inv * inv * fc.sy + 2 * inv * u * fc.cy + u * u * fc.ty;
+        if (fc.t >= 1) fastRemove(this.flyingCoins, i);
+      }
+    }
+  };
+
+  global.VfxSystem = VfxSystem;
+})(window);

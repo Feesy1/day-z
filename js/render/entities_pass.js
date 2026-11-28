@@ -1,0 +1,845 @@
+(function (global) {
+  'use strict';
+
+  // Renderer Module 3/5: Heroes, Zombies, Companions, Destructible Props, Vehicles & 2D Combat Overlays
+  const GameRenderer = global.GameRenderer = global.GameRenderer || {};
+  Object.assign(GameRenderer, {
+    _drawShadow(ctx, x, y, rx) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, rx * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+
+    _drawSpriteGrounded(ctx, img, x, y, targetH, flipX, tiltRad, sx, sy) {
+      if (!img || !img.width) return;
+      const ratio = img.width / img.height;
+      const dh = targetH;
+      const dw = dh * ratio;
+      ctx.save();
+      ctx.translate(x, y);
+      if (tiltRad) ctx.rotate(tiltRad);
+      ctx.scale(flipX * (sx || 1), sy || 1);
+      ctx.drawImage(img, -dw * 0.5, -dh, dw, dh);
+      ctx.restore();
+    },
+
+    _drawPlayer(ctx, p, eng) {
+      const jumpOff = p.jumpZ || 0;
+      for (let i = 0; i < eng.dashGhosts.length; i++) {
+        const g = eng.dashGhosts[i];
+        ctx.save();
+        ctx.globalAlpha = g.alpha * 0.35;
+        ctx.fillStyle = p.inMech ? '#fbbf24' : '#38bdf8';
+        ctx.fillRect(g.x - 28, g.y - 130, 56, 6);
+        ctx.fillRect(g.x - 36, g.y - 90, 68, 5);
+        ctx.fillRect(g.x - 22, g.y - 52, 48, 5);
+        ctx.restore();
+      }
+
+      const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
+      const strideDir = (p.vx * p.facing < -5) ? -1 : 1;
+      const stridePhase = p.animTime * 13 * strideDir;
+      const stride = moving ? Math.sin(stridePhase) : 0;
+      const tilt = moving ? stride * (p.inMech ? 0.035 : 0.05) : 0;
+      const dropY = p.mechDropOffset || 0;
+
+      // Ground contact shadow shrinks dynamically while jumping over the horde!
+      const shadowScale = Math.max(0.45, 1 - jumpOff / 320);
+      this._drawShadow(ctx, p.x, p.y + 5, (p.inMech ? 88 : 58) * shadowScale);
+
+      // Fury / 2x Damage Overdrive aura ring under feet
+      const hasBoost = global.PropsSystem && global.PropsSystem.dmgBoostTimer > 0;
+      if (eng.furyTimer > 0 || hasBoost) {
+        ctx.save();
+        ctx.strokeStyle = hasBoost ? 'rgba(250, 204, 21, 0.92)' : 'rgba(255, 80, 40, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 5, 68 + Math.sin(eng.time * 16) * 6, 20, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
+      const spriteH = p.inMech ? 320 : 228;
+      const blink = p.invuln > 0 && Math.floor(eng.time * 24) % 2 === 0;
+
+      const sq = p.landSquash || 0;
+      const airStretch = jumpOff > 20 ? 0.06 : 0;
+      const squashX = 1 + sq * 0.14 - airStretch;
+      const squashY = 1 - sq * 0.14 + airStretch;
+      const wPose = !activeW ? null
+        : (activeW.meleeStyle === 'chainsaw' ? 'chainsaw'
+          : ((activeW.meleeStyle === 'katana' || activeW.meleeStyle === 'lightsaber') ? 'katana'
+            : ((activeW.id === 'minigun' || activeW.isRocket || activeW.isPlasma || activeW.isRailgun) ? 'heavy' : null)));
+
+      ctx.save();
+      if (blink) ctx.globalAlpha = 0.58;
+      if (global.ZDPuppet) {
+        if (p.inMech) {
+          global.ZDPuppet.queueMech({
+            x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
+            moving: moving, stridePhase: stridePhase, recoil: p.recoilOffset || 0, time: eng.time
+          });
+        } else {
+          const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
+          global.ZDPuppet.queueHero(survId, {
+            x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
+            moving: moving, animDir: p.animDir || 1, jumpZ: jumpOff,
+            stridePhase: stridePhase, recoil: p.recoilOffset || 0,
+            squashX: squashX, squashY: squashY, tilt: tilt,
+            weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
+          });
+        }
+      }
+      ctx.restore();
+    },
+
+    _drawEntityOverlays(ctx, eng, camL, camR) {
+      const p = eng.player;
+      const time = eng.time;
+      // 1. Player Overlays ON TOP of 3D WebGL model (Winged Shield, Muzzle Flash, Reload/Mech Bar!)
+      if (p) {
+        const jumpOff = p.jumpZ || 0;
+        const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
+        const strideDir = (p.vx * p.facing < -5) ? -1 : 1;
+        const stride = moving ? Math.sin(p.animTime * 13 * strideDir) : 0;
+        const hop = moving ? Math.abs(stride) * (p.inMech ? 5 : 8) : Math.sin(time * 3.2) * 1.8;
+        const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
+        const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -102 };
+        const m3d = (!p.inMech && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
+          ? global.SpineWebGL.lastHeroMuzzle
+          : null;
+        const gunTipX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
+        const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - hop);
+        const spriteH = p.inMech ? 320 : 228;
+
+        // Pixel-exact laser sight ONLY on explicit laser/railgun weapons (NEVER on M4A1 or CheyTac Sniper!)
+        if (!p.inMech && activeW && (activeW.hasLaser || activeW.isRailgun)) {
+          ctx.save();
+          ctx.strokeStyle = activeW.isRailgun ? 'rgba(56, 189, 248, 0.72)' : 'rgba(255, 35, 50, 0.72)';
+          ctx.lineWidth = activeW.isRailgun ? 3.0 : 2.4;
+          ctx.beginPath();
+          ctx.moveTo(gunTipX, gunTipY);
+          ctx.lineTo(gunTipX + p.facing * 760, gunTipY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (global.PropsSystem && !p.inMech) {
+          const activeBadges = [];
+          if (global.PropsSystem.dmgBoostTimer > 0) activeBadges.push({ txt: global.I18n.t('badgePower'), bg: '#dc2626', border: '#facc15', textCol: '#fef08a' });
+          if (global.PropsSystem.speedTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeSpeed'), bg: '#0284c7', border: '#bae6fd', textCol: '#ffffff' });
+          if (global.PropsSystem.shieldTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeShield'), bg: '#d97706', border: '#fef08a', textCol: '#ffffff' });
+          ctx.save();
+          ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
+          for (let bi = 0; bi < activeBadges.length; bi++) {
+            const bdg = activeBadges[bi];
+            const pw = Math.max(60, Math.ceil(ctx.measureText(bdg.txt).width) + 18);
+            const bx = p.x + (bi - (activeBadges.length - 1) * 0.5) * (pw + 6);
+            const by = p.y - jumpOff - spriteH - 22 + Math.sin(time * 6.5 + bi) * 4;
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.fillStyle = bdg.bg;
+            ctx.strokeStyle = '#090b10';
+            ctx.lineWidth = 3;
+            this._roundRectPath(ctx, -pw * 0.5, -13, pw, 24, 8);
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = bdg.border;
+            ctx.lineWidth = 1.8;
+            this._roundRectPath(ctx, -pw * 0.5 + 2, -11, pw - 4, 20, 6);
+            ctx.stroke();
+            ctx.fillStyle = bdg.textCol;
+            ctx.textAlign = 'center';
+            ctx.fillText(bdg.txt, 0, 4);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        if (p.muzzleFlash > 0 && (!activeW || !activeW.isMelee)) {
+          // Warm ambient muzzle light bloom on hero (crisp flame crown is drawn via _drawMuzzleDecal!)
+          const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 8);
+          const my = p.inMech ? (p.y - jumpOff - 134 - hop) : gunTipY;
+          const glowR = p.inMech ? 68 : 34;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const glow = ctx.createRadialGradient(mx, my, 2, mx, my, glowR);
+          glow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+          glow.addColorStop(0.4, 'rgba(253, 224, 71, 0.38)');
+          glow.addColorStop(1, 'rgba(255, 140, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(mx, my, glowR, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        if (p.inMech) {
+          const frac = Math.max(0, p.mechTimer / p.mechMaxTime);
+          ctx.fillStyle = 'rgba(0,0,0,0.82)';
+          ctx.fillRect(p.x - 52, p.y - jumpOff - spriteH - 18, 104, 10);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(p.x - 50, p.y - jumpOff - spriteH - 16, 100 * frac, 6);
+        } else if (p.reloading) {
+          const frac = 1 - p.reloadTimer / p.reloadTotal;
+          ctx.fillStyle = 'rgba(0,0,0,0.82)';
+          ctx.fillRect(p.x - 42, p.y - jumpOff - spriteH - 16, 84, 9);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(p.x - 40, p.y - jumpOff - spriteH - 14, 80 * Math.max(0, Math.min(1, frac)), 5);
+        }
+      }
+
+      // 2. Zombie Overlays ON TOP of 3D WebGL models (camera-culled!)
+      for (let i = 0; i < eng.zombies.length; i++) {
+        const z = eng.zombies[i];
+        if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
+        const jumpOff = z.jumpZ || 0;
+        const drawH = z.height * 1.08;
+        if (z.burnTimer > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let f = 0; f < 3; f++) {
+            const fx = z.x + Math.sin(time * 12 + f * 2.1) * (z.width * 0.28);
+            const fy = z.y - z.height * (0.3 + f * 0.25) - ((time * 40 + f * 17) % 18);
+            ctx.fillStyle = f % 2 === 0 ? 'rgba(255, 120, 20, 0.7)' : 'rgba(255, 220, 60, 0.7)';
+            ctx.beginPath(); ctx.arc(fx, fy, 11 + Math.sin(time * 15 + f) * 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        if (z.freezeTimer > 0) {
+          ctx.save();
+          const bx = z.x, by = z.y, bw = z.width * 0.52, bh = z.height * 0.96;
+          const ig = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by);
+          ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
+          ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
+          ig.addColorStop(1, 'rgba(3, 105, 161, 0.62)');
+          ctx.fillStyle = ig; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(bx - bw * 0.9, by + 2);
+          ctx.lineTo(bx - bw * 1.05, by - bh * 0.45);
+          ctx.lineTo(bx - bw * 0.58, by - bh * 1.05);
+          ctx.lineTo(bx + bw * 0.08, by - bh * 1.12);
+          ctx.lineTo(bx + bw * 0.78, by - bh * 0.92);
+          ctx.lineTo(bx + bw * 1.02, by - bh * 0.35);
+          ctx.lineTo(bx + bw * 0.85, by + 2);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx - bw * 0.58, by - bh * 1.05); ctx.lineTo(bx - bw * 0.1, by - bh * 0.48); ctx.lineTo(bx + bw * 0.78, by - bh * 0.92);
+          ctx.moveTo(bx - bw * 0.1, by - bh * 0.48); ctx.lineTo(bx + bw * 0.15, by + 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (z.type === 'screamer') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const sPulse = (time * 2.4 + (z.phaseOffset || 0)) % 1;
+          ctx.strokeStyle = 'rgba(34, 211, 238, ' + ((1 - sPulse) * 0.72).toFixed(3) + ')';
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.arc(z.x, z.y - drawH * 0.72, 24 + sPulse * 95, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (z.enraged) {
+          ctx.save();
+          const rx = z.x + z.facing * 12;
+          const ry = z.y - drawH - jumpOff - 24 + Math.sin(time * 16) * 3;
+          ctx.translate(rx, ry);
+          ctx.strokeStyle = '#090b10'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-2, -2); ctx.lineTo(-8, 4); ctx.moveTo(8, -8); ctx.lineTo(2, -2); ctx.lineTo(8, 4); ctx.stroke();
+          ctx.strokeStyle = '#ff2a3c'; ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (z.isMiniBoss || z.isHuntTarget) {
+          const bw = Math.max(118, z.width * 0.88);
+          const by = z.y - drawH - jumpOff - 16;
+          ctx.save();
+          // High-contrast comic Mini-Boss Nameplate Pill ABOVE HP Bar!
+          const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+          const rawTitle = (typeof z.miniTitle === 'string')
+            ? z.miniTitle
+            : (z.miniTitle ? (z.miniTitle[lang] || z.miniTitle.ru) : (lang === 'ru' ? 'МИНИ-БОСС' : 'MINI-BOSS'));
+          const badgeTxt = (z.isHuntTarget ? '🎯 ' : '★ ') + rawTitle;
+          ctx.font = '800 13.5px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+          const tw = Math.max(bw + 16, ctx.measureText(badgeTxt).width + 26);
+          const plateY = by - 32 - (z.maxArmor > 0 && z.armor > 0 ? 6 : 0);
+          ctx.fillStyle = 'rgba(9, 12, 20, 0.94)';
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 3.2;
+          this._roundRectPath(ctx, z.x - tw * 0.5, plateY, tw, 24, 7);
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = z.isHuntTarget ? '#fb7185' : '#facc15';
+          ctx.lineWidth = 1.8;
+          this._roundRectPath(ctx, z.x - tw * 0.5 + 2, plateY + 2, tw - 4, 20, 5);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#090b10';
+          ctx.fillText(badgeTxt, z.x, plateY + 18);
+          ctx.fillStyle = z.isHuntTarget ? '#fecdd3' : '#fef08a';
+          ctx.fillText(badgeTxt, z.x, plateY + 16.5);
+
+          // Chunky HP + Armor Bar
+          ctx.fillStyle = '#090b10';
+          ctx.fillRect(z.x - bw / 2 - 2, by - 1, bw + 4, 13);
+          ctx.strokeStyle = z.isHuntTarget ? '#f43f5e' : '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(z.x - bw / 2 - 1, by, bw + 2, 11);
+          ctx.fillStyle = z.isHuntTarget ? '#e11d48' : '#f97316';
+          ctx.fillRect(z.x - bw / 2 + 1, by + 2, (bw - 2) * Math.max(0, z.hp / z.maxHp), 7);
+          if (z.maxArmor > 0 && z.armor > 0) {
+            ctx.fillStyle = '#090b10';
+            ctx.fillRect(z.x - bw / 2 - 1, by - 7, bw + 2, 6);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(z.x - bw / 2 + 1, by - 6, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 4);
+          }
+          ctx.restore();
+        } else if (!z.isBoss && (z.hp < z.maxHp || z.armor > 0)) {
+          const bw = Math.max(48, z.width * 0.76);
+          const by = z.y - drawH - jumpOff - 12;
+          ctx.fillStyle = 'rgba(0,0,0,0.78)';
+          ctx.fillRect(z.x - bw / 2, by, bw, 7);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(z.x - bw / 2 + 1, by + 1, (bw - 2) * Math.max(0, z.hp / z.maxHp), 5);
+          if (z.maxArmor > 0 && z.armor > 0) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(z.x - bw / 2 + 1, by - 5, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 3.5);
+          }
+        }
+      }
+    },
+
+    _drawTurret(ctx, t, time) {
+      const img = this.images.turret;
+      this._drawShadow(ctx, t.x, t.y + 4, 52);
+      const recoil = -t.facing * (t.recoil || 0);
+      if (img) {
+        this._drawSpriteGrounded(ctx, img, t.x + recoil, t.y, 128, t.facing, 0, 1, 1);
+      }
+      if (t.muzzleFlash > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const mx = t.x + t.facing * 68;
+        const my = t.y - 74;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(mx, my, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const frac = Math.max(0, t.life / t.maxLife);
+      ctx.fillStyle = 'rgba(0,0,0,0.78)';
+      ctx.fillRect(t.x - 34, t.y - 138, 68, 7);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(t.x - 33, t.y - 137, 66 * frac, 5);
+    },
+
+    _drawZombie(ctx, z, time) {
+      const speedMult = z.freezeTimer > 0 ? 0.35 : 1;
+      const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'hound_z' || z.type === 'screamer';
+      const stridePhase = (z.animTime * (z.gaitSpeed || 1) * (isFast ? 9.6 : 7.4) + (z.phaseOffset || 0)) * speedMult;
+      const jumpOff = z.jumpZ || 0;
+
+      // Contact shadow
+      this._drawShadow(ctx, z.x, z.y + 4, z.width * 0.52);
+
+      // Subtle fiery torso aura during Boss windup/charge (NO flat red ground oval!)
+      if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(z.x, z.y - z.height * 0.50, 12, z.x, z.y - z.height * 0.50, z.width * 0.85);
+        g.addColorStop(0, 'rgba(255, 80, 40, 0.45)');
+        g.addColorStop(1, 'rgba(255, 50, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y - z.height * 0.50, z.width * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const flipX = -z.facing;
+      const drawH = z.height * 1.08;
+      const useWhite = z.hitFlash > 0;
+      const typeKey = z.bossId || z.type || 'walker';
+
+      ctx.save();
+      if (global.ZDPuppet) {
+        global.ZDPuppet.queueZombie(typeKey, {
+          x: z.x,
+          y: z.y - jumpOff,
+          height: drawH,
+          flipX: flipX,
+          moving: (z.isBoss || z.isMiniBoss) ? (z.state !== 'windup') : (z.stagger <= 0),
+          stridePhase: stridePhase,
+          jumpZ: jumpOff,
+          flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,
+          attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
+          scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
+          armLost: !!z.armLost,
+          legCrippled: !!z.legCrippled,
+          woundStage: z.woundStage || 0,
+          hasArmor: z.armor > 0,
+          enraged: !!z.enraged,
+          frozen: false,
+          bloodColor: z.blood || '#dc2626',
+          useWhite: useWhite,
+          time: time
+        });
+      }
+      ctx.restore();
+    },
+
+    _drawBarrel(ctx, bar, time) {
+      this._drawShadow(ctx, bar.x, bar.y + 4, 42);
+      const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : this.images.prop_barrel;
+      if (img) {
+        this._drawSpriteGrounded(ctx, img, bar.x, bar.y, 102, 1, 0, 1, 1);
+      }
+    },
+
+    _drawCrate(ctx, c, time) {
+      const groundY = c.y;
+      const drawY = c.y + c.airY;
+      const shadowR = c.landed ? 44 : Math.max(12, 44 * (1 - Math.min(1, Math.abs(c.airY) / 420)));
+      this._drawShadow(ctx, c.x, groundY + 4, shadowR);
+
+      ctx.save();
+      ctx.translate(c.x, drawY);
+      const sway = c.landed ? 0 : Math.sin(time * 4.5) * 0.14;
+      ctx.rotate(sway);
+
+      if (!c.landed) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-24, -70); ctx.lineTo(-56, -138);
+        ctx.moveTo(0, -70); ctx.lineTo(0, -146);
+        ctx.moveTo(24, -70); ctx.lineTo(56, -138);
+        ctx.stroke();
+        ctx.fillStyle = '#4d7c0f'; ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -138, 58, Math.PI, 0); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grd = ctx.createRadialGradient(0, -38, 6, 0, -38, 62);
+        grd.addColorStop(0, 'rgba(250, 204, 21, ' + (0.48 + Math.sin(time * 7) * 0.16) + ')');
+        grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.16)');
+        grd.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(0, -38, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      const img = this.images.prop_crate;
+      if (img) {
+        const ratio = img.width / img.height;
+        const dh = 76, dw = dh * ratio;
+        ctx.drawImage(img, -dw * 0.5, -dh, dw, dh);
+      }
+      if (c.landed) {
+        // Bouncing walk-over pickup chevron so player knows to walk up & collect!
+        const bob = Math.sin(time * 6.5) * 4;
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-11, -94 + bob);
+        ctx.lineTo(11, -94 + bob);
+        ctx.lineTo(0, -81 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    _drawBioNest(ctx, ns, time) {
+      this._drawShadow(ctx, ns.x, ns.y + 5, 74);
+      ctx.save();
+      ctx.translate(ns.x, ns.y);
+
+      const pulse = 1 + Math.sin(time * 5.0 + (ns.pulsePhase || 0)) * 0.045;
+      const flash = ns.hitFlash > 0;
+
+      // High-contrast crimson-amber bioluminescent aura + rising glowing spores (stands out sharply against green Bio-Lab!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const aura = ctx.createRadialGradient(0, -82, 10, 0, -82, 118);
+      aura.addColorStop(0, 'rgba(251, 113, 133, 0.52)');
+      aura.addColorStop(0.55, 'rgba(217, 70, 239, 0.26)');
+      aura.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -82, 118, 0, Math.PI * 2);
+      ctx.fill();
+      for (let sp = 0; sp < 4; sp++) {
+        const pr = (time * 0.65 + sp * 0.25 + (ns.pulsePhase || 0)) % 1;
+        const sx = Math.sin(time * 3.4 + sp * 2.1) * 36;
+        const sy = -38 - pr * 118;
+        ctx.fillStyle = 'rgba(253, 186, 116, ' + ((1 - pr) * 0.90).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      const cocImg = (flash && this.whiteCache.prop_cocoon) ? this.whiteCache.prop_cocoon : this.images.prop_cocoon;
+      if (cocImg && cocImg.width) {
+        const dh = 178;
+        const dw = dh * (cocImg.width / cocImg.height);
+        ctx.save();
+        ctx.scale(pulse, 2 - pulse);
+        ctx.drawImage(cocImg, -dw * 0.5, -dh + 6, dw, dh);
+        ctx.restore();
+      }
+
+      // Overhead Crisp Sans-Serif Pill Nameplate + Crimson-Amber HP Bar (zero flickering Impact stroke!)
+      const frac = Math.max(0, ns.hp / ns.maxHp);
+      ctx.fillStyle = 'rgba(9, 12, 20, 0.94)';
+      ctx.fillRect(-58, -190, 116, 12);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(-58, -190, 116, 12);
+      ctx.fillStyle = frac > 0.35 ? '#f43f5e' : '#facc15';
+      ctx.fillRect(-56, -188, 112 * frac, 8);
+
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const lbl = lang === 'ru' ? 'БИО-КОКОН' : 'BIO-COCOON';
+      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+      const pillW = Math.max(106, ctx.measureText(lbl).width + 22);
+      ctx.fillStyle = 'rgba(15, 10, 24, 0.94)';
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.0;
+      this._roundRectPath(ctx, -pillW * 0.5, -217, pillW, 22, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe4e6';
+      ctx.fillText(lbl, 0, -201.5);
+      ctx.restore();
+    },
+
+    _drawCompanion(ctx, dog, time) {
+      this._drawShadow(ctx, dog.x, dog.y + 4, 48);
+      if (global.ZDPuppet) {
+        global.ZDPuppet.queueDog({
+          x: dog.x, y: dog.y, height: 102, flipX: dog.facing,
+          moving: !!dog.moving, stridePhase: dog.animTime * 15,
+          lunge: dog.lungeTimer > 0 ? Math.sin((dog.lungeTimer / 0.22) * Math.PI) : 0,
+          time: time
+        });
+      }
+    },
+
+    _drawBuffDrop(ctx, bd, time) {
+      const bob = Math.sin(time * 6 + bd.x) * 6;
+      this._drawShadow(ctx, bd.x, bd.y + 3, 22);
+      ctx.save();
+      ctx.translate(bd.x, bd.y - 34 + bob);
+      const isHeal = bd.kind === 'heal';
+      const col = isHeal ? '#f43f5e' : (bd.kind === 'power' ? '#ef4444' : (bd.kind === 'speed' ? '#38bdf8' : '#facc15'));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.30;
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (isHeal) {
+        // Iconic Zombie Diary Red Glass Potion Vial inside glowing ring!
+        ctx.rotate(0.45);
+        ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#090b10'; ctx.lineWidth = 2;
+        this._roundRectPath(ctx, -5, -8, 10, 18, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-3.5, -13, 7, 5);
+      } else {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const txt = bd.kind === 'power'
+          ? global.I18n.t('orbPwr')
+          : (bd.kind === 'speed' ? global.I18n.t('orbSpd') : global.I18n.t('orbShd'));
+        ctx.fillText(txt, 0, 4);
+      }
+      ctx.restore();
+    },
+
+    _drawGenerator(ctx, gen, time) {
+      this._drawShadow(ctx, gen.x, gen.y + 6, 76);
+      ctx.save();
+      ctx.translate(gen.x, gen.y);
+
+      const flash = gen.hitFlash > 0;
+      const rumble = Math.sin(time * 36) * 0.9;
+
+      // Exhaust smoke puffs from right exhaust pipe!
+      for (let sm = 0; sm < 3; sm++) {
+        const ph = (time * 1.1 + sm * 0.33) % 1;
+        const sx = 54 + ph * 22 + Math.sin(time * 4 + sm) * 4;
+        const sy = -104 - ph * 48;
+        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * 0.42).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(sx, sy, 6 + ph * 12, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const genImg = (flash && this.whiteCache.prop_generator) ? this.whiteCache.prop_generator : this.images.prop_generator;
+      if (genImg && genImg.width) {
+        const dh = 172;
+        const dw = dh * (genImg.width / genImg.height);
+        ctx.drawImage(genImg, -dw * 0.5 + rumble, -dh + 4, dw, dh);
+      }
+
+      // Live crackling cyan Tesla plasma glow & arcs on top coil!
+      if (!flash) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const pulse = 0.55 + Math.sin(time * 9) * 0.22;
+        const cg = ctx.createRadialGradient(0, -128, 4, 0, -128, 56);
+        cg.addColorStop(0, 'rgba(224, 242, 254, ' + pulse.toFixed(3) + ')');
+        cg.addColorStop(0.5, 'rgba(56, 189, 248, ' + (pulse * 0.55).toFixed(3) + ')');
+        cg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(0, -128, 56, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-14, -112);
+        ctx.lineTo(-22 + Math.sin(time * 42) * 5, -128);
+        ctx.lineTo(-12, -145);
+        ctx.moveTo(14, -115);
+        ctx.lineTo(22 + Math.cos(time * 38) * 5, -132);
+        ctx.lineTo(11, -148);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const frac = Math.max(0, gen.hp / gen.maxHp);
+      ctx.fillStyle = 'rgba(9, 12, 20, 0.90)';
+      ctx.fillRect(-62, -186, 124, 13);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(-62, -186, 124, 13);
+      ctx.fillStyle = frac > 0.35 ? '#38bdf8' : '#ef4444';
+      ctx.fillRect(-60, -184, 120 * frac, 9);
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const pctTxt = (lang === 'ru' ? 'ГЕНЕРАТОР ' : 'GENERATOR ') + Math.ceil(frac * 100) + '%';
+      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+      const gPillW = Math.max(122, ctx.measureText(pctTxt).width + 22);
+      ctx.fillStyle = 'rgba(9, 15, 28, 0.94)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.0;
+      this._roundRectPath(ctx, -gPillW * 0.5, -214, gPillW, 22, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(pctTxt, 0, -198.5);
+      ctx.restore();
+    },
+
+    _drawConvoyVan(ctx, van, time) {
+      this._drawShadow(ctx, van.x, van.y + 8, 178);
+      ctx.save();
+      ctx.translate(van.x, van.y);
+
+      const flash = van.hitFlash > 0;
+      const rumbleY = van.blocked ? Math.sin(time * 24) * 0.6 : Math.sin(time * 38) * 1.6;
+      const rumbleX = van.blocked ? Math.sin(time * 42) * 1.2 : 0;
+
+      // Diesel exhaust puffs from upper-left stack
+      for (let sm = 0; sm < 3; sm++) {
+        const ph = (time * (van.blocked ? 0.8 : 1.5) + sm * 0.33) % 1;
+        const sx = -148 - ph * 38;
+        const sy = -168 - ph * 46;
+        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * 0.42).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 7 + ph * 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Warm high-beam headlight cone ahead of the armored ram plow!
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const beamG = ctx.createLinearGradient(168, -76, 440, -56);
+      beamG.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+      beamG.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
+      beamG.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = beamG;
+      ctx.beginPath();
+      ctx.moveTo(166, -86);
+      ctx.lineTo(445, -142);
+      ctx.lineTo(445, 8);
+      ctx.lineTo(166, -58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      const vanImg = (flash && this.whiteCache.prop_convoy_van) ? this.whiteCache.prop_convoy_van : this.images.prop_convoy_van;
+      if (vanImg && vanImg.width) {
+        const dh = 204;
+        const dw = dh * (vanImg.width / vanImg.height);
+        ctx.drawImage(vanImg, -dw * 0.5 + rumbleX, -dh + 8 + rumbleY, dw, dh);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 4;
+        this._roundRectPath(ctx, -185, -184 + rumbleY, 370, 184, 14);
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Overhead Armored Van HP Bar + Blocked Alert Pill!
+      const frac = Math.max(0, van.hp / van.maxHp);
+      ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
+      ctx.fillRect(-76, -212, 152, 13);
+      ctx.strokeStyle = van.blocked ? '#f97316' : '#facc15';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(-76, -212, 152, 13);
+      ctx.fillStyle = frac > 0.38 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(-74, -210, 148 * frac, 9);
+
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const statusTxt = van.blocked
+        ? (lang === 'ru' ? '⚠ РАСЧИСТИ ПУТЬ ПЕРЕД ТАРАНОМ!' : '⚠ CLEAR THE PLOW!')
+        : ((lang === 'ru' ? 'БРОНЕФУРГОН ' : 'CONVOY VAN ') + Math.ceil(frac * 100) + '%');
+      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+      const pw = Math.max(146, ctx.measureText(statusTxt).width + 24);
+      ctx.fillStyle = van.blocked ? 'rgba(124, 45, 18, 0.95)' : 'rgba(9, 15, 28, 0.94)';
+      ctx.strokeStyle = van.blocked ? '#fb923c' : '#facc15';
+      ctx.lineWidth = 2.0;
+      this._roundRectPath(ctx, -pw * 0.5, -240, pw, 23, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = van.blocked ? '#ffedd5' : '#fef9c3';
+      ctx.fillText(statusTxt, 0, -224);
+      ctx.restore();
+    },
+
+    _drawCivilian(ctx, civ, time) {
+      this._drawShadow(ctx, civ.x, civ.y + 4, 46);
+      const civId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
+      if (global.ZDPuppet) {
+        global.ZDPuppet.queueHero(civId, {
+          x: civ.x, y: civ.y, height: 196, flipX: civ.facing || 1,
+          moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
+          hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
+        });
+      }
+      ctx.save();
+      ctx.translate(civ.x, civ.y);
+      // Iconic ZD2 Hostage blue-framed orange/red overhead HP bar!
+      const hpFrac = Math.max(0, (civ.hp || 100) / (civ.maxHp || 100));
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(-44, -214, 88, 14);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.6;
+      ctx.strokeRect(-43, -213, 86, 12);
+      ctx.fillStyle = hpFrac > 0.35 ? '#f97316' : '#ef4444';
+      ctx.fillRect(-41, -211, 82 * hpFrac, 8);
+      const by = -230 + Math.sin(time * 5 + (civ.wavePhase || 0)) * 4;
+      ctx.fillStyle = '#0284c7';
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 2.6;
+      this._roundRectPath(ctx, -48, by - 15, 96, 22, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 11.5px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const lbl = global.I18n.getLang() === 'ru' ? 'ЗАЛОЖНИК' : 'HOSTAGE';
+      ctx.fillText(lbl, 0, by + 1);
+      ctx.restore();
+    },
+
+    _drawPickup(ctx, item, time) {
+      const bob = Math.sin(time * 5.5 + item.x) * 5;
+      this._drawShadow(ctx, item.x, item.y + 2, 13);
+      ctx.save();
+      ctx.translate(item.x, item.y - 24 + bob);
+
+      // Glow aura
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = item.type === 'gem' ? 'rgba(56,189,248,0.28)'
+        : (item.type === 'medkit' ? 'rgba(74,222,128,0.28)' : 'rgba(250,204,21,0.25)');
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#f5b82e';
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('$', 0, 4.5);
+      } else if (item.type === 'gem') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.lineTo(11, -2);
+        ctx.lineTo(0, 12);
+        ctx.lineTo(-11, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'ammo') {
+        ctx.fillStyle = '#4d7c0f';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-12, -9, 24, 18);
+        ctx.strokeRect(-12, -9, 24, 18);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-7, -4, 3.5, 8);
+        ctx.fillRect(-1.5, -4, 3.5, 8);
+        ctx.fillRect(4, -4, 3.5, 8);
+      } else if (item.type === 'medkit') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-12, -10, 24, 20);
+        ctx.strokeRect(-12, -10, 24, 20);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-3.5, -7, 7, 14);
+        ctx.fillRect(-7, -3.5, 14, 7);
+      }
+      ctx.restore();
+    },
+
+    _drawFlyingCoins(ctx, list) {
+      ctx.save();
+      for (let i = 0; i < list.length; i++) {
+        const fc = list[i];
+        ctx.save();
+        ctx.translate(fc.x, fc.y);
+        const s = 1 - fc.t * 0.28;
+        ctx.scale(s, s);
+        if (fc.isGem) {
+          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#090b10'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, -1); ctx.lineTo(0, 10); ctx.lineTo(-9, -1); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#090b10'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#78350f'; ctx.font = '900 12px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('$', 0, 4);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  });
+})(window);

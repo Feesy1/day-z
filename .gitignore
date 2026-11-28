@@ -1,0 +1,22 @@
+*.zip
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local backups, scratch & archived audit docs
+_flat_backup*/
+*backup*/
+preview_3d/
+raw_sheets/
+docs/*ZD2*
+docs/REFERENCE_*
+docs/FULL_GAME_AUDIT.md
+tools/extract_zd_parts*.py
+tools/extract_studio_assets.py
+tools/sim_zd2_balance.py
