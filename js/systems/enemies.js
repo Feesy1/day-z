@@ -508,6 +508,7 @@
         if (i < 0) break;
         const z = this.zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
+        z._isMoving = false;
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
@@ -597,10 +598,14 @@
             const moveMult = z.attackAnim > 0 ? 0.48 : 1.0;
             z.x += dir * z.speed * moveMult * slowFactor * dt;
             z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.80 : 1.15);
+            z._isMoving = true;
           } else {
             // Keep heavy combat footwork active between swings so Warden/Butcher NEVER freeze in place!
             z.animTime += dt * slowFactor * 0.88;
-            if (absDx > 74) z.x += dir * z.speed * 0.32 * slowFactor * dt;
+            if (absDx > 74) {
+              z.x += dir * z.speed * 0.32 * slowFactor * dt;
+              z._isMoving = true;
+            }
           }
           if (absDx <= z.attackRange + 8 && z.attackTimer <= 0 && z.attackAnim <= 0) {
             z.attackDur = 0.72;
@@ -645,15 +650,19 @@
           } else if (absDx > z.attackRange - 6) {
             z.x += dir * z.speed * slowFactor * dt;
             z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
-          } else if (z.attackTimer <= 0) {
-            z.attackTimer = z.attackCd / slowFactor;
-            z.attackDur = 0.36;
-            z.attackAnim = 0.36;
-            global.EventBus.emit('enemy:attack', { type: z.type });
-            if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
-            else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
-            else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
-            else global.PlayerSystem.damagePlayer(z.damage, eng);
+            z._isMoving = true;
+          } else {
+            z.animTime += dt * slowFactor * 0.85;
+            if (z.attackTimer <= 0) {
+              z.attackTimer = z.attackCd / slowFactor;
+              z.attackDur = 0.36;
+              z.attackAnim = 0.36;
+              global.EventBus.emit('enemy:attack', { type: z.type });
+              if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
+              else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
+              else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
+              else global.PlayerSystem.damagePlayer(z.damage, eng);
+            }
           }
         }
 
@@ -722,6 +731,7 @@
         z.stateTimer -= dt;
         z.x += z.chargeDir * z.speed * 3.6 * slowFactor * dt;
         z.animTime += dt * 2.8;
+        z._isMoving = true;
         z.attackDur = 0.80;
         z.attackAnim = 0.55; // Cleaver raised while charging!
         if (Math.abs(eng.player.x - z.x) < z.width * 0.62) {
@@ -752,17 +762,21 @@
         const moveMult = z.attackAnim > 0 ? 0.42 : 1.0;
         z.x += dir * z.speed * moveMult * slowFactor * dt;
         z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.65 : 1.0);
-        if (z.type === 'colossus' || z.type === 'overlord') {
+        z._isMoving = true;
+        if (z.isBoss) {
           z._stompCd = (z._stompCd || 0) - dt;
           if (z._stompCd <= 0) {
-            z._stompCd = 0.52;
-            eng.addShake(3.4, 0.09);
-            global.VfxSystem.spawnDust(z.x, z.y + 4, 0, 10);
+            z._stompCd = (z.type === 'colossus' || z.type === 'overlord') ? 0.52 : 0.62;
+            eng.addShake((z.type === 'colossus' || z.type === 'overlord') ? 3.4 : 2.2, 0.08);
+            global.VfxSystem.spawnDust(z.x, z.y + 4, 0, 9);
           }
         }
       } else {
         z.animTime += dt * slowFactor * 0.55;
-        if (absDx > 82) z.x += dir * z.speed * 0.28 * slowFactor * dt;
+        if (absDx > 82) {
+          z.x += dir * z.speed * 0.28 * slowFactor * dt;
+          z._isMoving = true;
+        }
       }
       if (absDx <= z.attackRange + 10 && z.attackTimer <= 0 && z.attackAnim <= 0) {
         // Dramatic Boss Overhead Cleaver Windup -> Slam!

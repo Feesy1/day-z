@@ -244,8 +244,8 @@
     {
       id: 'alex',
       sprite: 'hero_alex_body',
-      imgPath: './assets/hero_alex.png?v=v24',
-      portraitPath: './assets/portrait_alex.jpg?v=v24',
+      imgPath: './assets/hero_alex.png?v=v25',
+      portraitPath: './assets/portrait_alex.jpg?v=v25',
       nameKey: 'survAlexName',
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',
@@ -254,8 +254,8 @@
     {
       id: 'vika',
       sprite: 'hero_vika_body',
-      imgPath: './assets/hero_vika.png?v=v24',
-      portraitPath: './assets/portrait_vika.jpg?v=v24',
+      imgPath: './assets/hero_vika.png?v=v25',
+      portraitPath: './assets/portrait_vika.jpg?v=v25',
       nameKey: 'survVikaName',
       descKey: 'survVikaDesc',
       price: 18000, currency: 'cash',
@@ -264,8 +264,8 @@
     {
       id: 'viktor',
       sprite: 'hero_viktor_body',
-      imgPath: './assets/hero_viktor.png?v=v24',
-      portraitPath: './assets/portrait_viktor.jpg?v=v24',
+      imgPath: './assets/hero_viktor.png?v=v25',
+      portraitPath: './assets/portrait_viktor.jpg?v=v25',
       nameKey: 'survViktorName',
       descKey: 'survViktorDesc',
       price: 38000, currency: 'cash',
@@ -386,48 +386,48 @@
   const BOSSES = {
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
-      hp: 1550, armor: 420, speed: 106, damage: 26, attackRange: 136, attackCd: 1.25,
-      width: 188, height: 322, reward: 2200, gems: 12, ability: 'cleaveCharge'
+      hp: 1550, armor: 420, speed: 106, damage: 26, attackRange: 174, attackCd: 1.25,
+      width: 256, height: 424, reward: 2200, gems: 12, ability: 'cleaveCharge'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
-      hp: 2350, speed: 110, damage: 32, attackRange: 138, attackCd: 1.25,
-      width: 190, height: 328, reward: 2800, gems: 15, ability: 'cleaveCharge'
+      hp: 2350, speed: 110, damage: 32, attackRange: 178, attackCd: 1.25,
+      width: 262, height: 432, reward: 2800, gems: 15, ability: 'cleaveCharge'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
-      hp: 3100, armor: 650, speed: 114, damage: 34, attackRange: 140, attackCd: 1.20,
-      width: 194, height: 334, reward: 3400, gems: 18, ability: 'cleaveCharge', immuneFlame: true
+      hp: 3100, armor: 650, speed: 114, damage: 34, attackRange: 180, attackCd: 1.20,
+      width: 268, height: 438, reward: 3400, gems: 18, ability: 'cleaveCharge', immuneFlame: true
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
-      hp: 3900, speed: 112, damage: 36, attackRange: 136, attackCd: 1.20,
-      width: 192, height: 332, reward: 4200, gems: 20, ability: 'acidBarrage'
+      hp: 3900, speed: 112, damage: 36, attackRange: 178, attackCd: 1.20,
+      width: 270, height: 442, reward: 4200, gems: 20, ability: 'acidBarrage'
     },
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
-      hp: 5400, armor: 1200, hasShield: true, speed: 106, damage: 42, attackRange: 138, attackCd: 1.25,
-      width: 196, height: 340, reward: 5200, gems: 24, ability: 'cleaveCharge'
+      hp: 5400, armor: 1200, hasShield: true, speed: 106, damage: 42, attackRange: 184, attackCd: 1.25,
+      width: 276, height: 450, reward: 5200, gems: 24, ability: 'cleaveCharge'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
-      hp: 6600, armor: 950, speed: 118, damage: 44, attackRange: 140, attackCd: 1.15,
-      width: 198, height: 342, reward: 6200, gems: 26, ability: 'hybrid'
+      hp: 6600, armor: 950, speed: 118, damage: 44, attackRange: 186, attackCd: 1.15,
+      width: 280, height: 456, reward: 6200, gems: 26, ability: 'hybrid'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
-      hp: 7800, speed: 122, damage: 46, attackRange: 142, attackCd: 1.10,
-      width: 204, height: 348, reward: 7200, gems: 28, ability: 'cleaveCharge'
+      hp: 7800, speed: 122, damage: 46, attackRange: 192, attackCd: 1.10,
+      width: 288, height: 468, reward: 7200, gems: 28, ability: 'cleaveCharge'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
-      hp: 10800, armor: 2000, speed: 124, damage: 56, attackRange: 185, attackCd: 1.12,
-      width: 274, height: 462, reward: 8500, gems: 34, ability: 'cleaveCharge'
+      hp: 10800, armor: 2000, speed: 124, damage: 56, attackRange: 215, attackCd: 1.12,
+      width: 318, height: 506, reward: 8500, gems: 34, ability: 'cleaveCharge'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
-      hp: 14500, armor: 2800, speed: 128, damage: 62, attackRange: 192, attackCd: 1.05,
-      width: 284, height: 476, reward: 12000, gems: 45, ability: 'hybrid'
+      hp: 14500, armor: 2800, speed: 128, damage: 62, attackRange: 222, attackCd: 1.05,
+      width: 328, height: 518, reward: 12000, gems: 45, ability: 'hybrid'
     }
   };
 

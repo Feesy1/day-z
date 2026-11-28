@@ -373,114 +373,60 @@
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const cid = (survId || 'alex').replace('hero_', '').replace('_body', '');
-      if (!this._vicPartCache) this._vicPartCache = {};
-      if (!this._vicPartCache[cid]) {
-        const entry = { loaded: 0 };
-        ['head', 'torso', 'arm_full', 'thigh', 'shin'].forEach((p) => {
-          const im = new Image();
-          im.onload = () => { entry[p] = im; entry.loaded++; };
-          im.src = './assets/parts/' + cid + '/' + p + '.png?v=v24';
-        });
-        this._vicPartCache[cid] = entry;
-      }
-      const parts = this._vicPartCache[cid];
+      if (!this._vicStaticCache) this._vicStaticCache = {};
       const save = global.SaveManager ? global.SaveManager.state : null;
       const wid = (save && save.lastWeaponId && save.ownedWeapons[save.lastWeaponId]) ? save.lastWeaponId : ((save && save.equipped && save.equipped[0]) || 'pistol');
 
-      const drawPivotImg = (img, px, py, w, h, pivX, pivY, rot, dim) => {
-        if (!img || !img.naturalWidth) return;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(rot);
-        if (dim) ctx.filter = 'brightness(0.76)';
-        ctx.drawImage(img, -w * pivX, -h * pivY, w, h);
-        ctx.restore();
-      };
-
-      const t0 = performance.now();
-      const tick = (now) => {
-        const vicModal = document.getElementById('modal-victory');
-        if (!vicModal || vicModal.classList.contains('hidden')) {
-          this._vicAnimRaf = null;
-          return;
-        }
-        const t = (now - t0) * 0.001;
+      const drawStaticHeroCard = () => {
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
+        const img = this._vicStaticCache[cid];
+        if (!img || !img.naturalWidth) return;
 
-        // Soft natural ground shadow right beneath both sneakers (ZERO oval disc / pedestal circle!)
-        const groundY = H - 28;
+        // Ground shadow under boots
+        const groundY = H - 22;
         ctx.save();
-        ctx.translate(W * 0.48, groundY + 3);
+        ctx.translate(W * 0.48, groundY + 2);
         ctx.scale(1, 0.22);
-        const shGrd = ctx.createRadialGradient(0, 0, 6, 0, 0, 52);
-        shGrd.addColorStop(0, 'rgba(5, 7, 12, 0.58)');
-        shGrd.addColorStop(0.65, 'rgba(5, 7, 12, 0.24)');
+        const shGrd = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
+        shGrd.addColorStop(0, 'rgba(5, 7, 12, 0.62)');
+        shGrd.addColorStop(0.65, 'rgba(5, 7, 12, 0.25)');
         shGrd.addColorStop(1, 'rgba(5, 7, 12, 0)');
         ctx.fillStyle = shGrd;
         ctx.beginPath();
-        ctx.arc(0, 0, 52, 0, Math.PI * 2);
+        ctx.arc(0, 0, 54, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        if (parts.loaded >= 5) {
-          const groove = Math.sin(t * 2.8);
-          const tap = Math.max(0, Math.sin(t * 5.6)); // Rhythmic chill sneaker toe-tap!
-          const sc = 1.48;
-          const cx = W * 0.47 + groove * 2.2;
-          const pelvisY = groundY - 49 + Math.abs(groove) * 1.8;
+        // Crisp static full-body cartoon chibi survivor + equipped weapon at hip
+        const dh = Math.min(H - 36, 158);
+        const dw = dh * (img.naturalWidth / Math.max(1, img.naturalHeight));
+        const dx = W * 0.46 - dw * 0.5;
+        const dy = groundY - dh + 4;
+        ctx.drawImage(img, dx, dy, dw, dh);
 
-          // Back Leg (athletic longer legs planted firmly on street)
-          const hipBX = cx - 5.5 * sc, hipBY = pelvisY + 2;
-          drawPivotImg(parts.thigh, hipBX, hipBY, 13.4 * sc, 23.0 * sc, 0.50, 0.20, -0.10, true);
-          drawPivotImg(parts.shin, hipBX - 1.5, hipBY + 13.0 * sc, 16.8 * sc, 27.2 * sc, 0.40, 0.22, 0.04, true);
-
-          // Relaxed weapon resting coolly over back shoulder / side
-          const weapCanvas = (global.WeaponsArt && global.WeaponsArt.getCanvasTexture) ? global.WeaponsArt.getCanvasTexture(wid) : null;
-          const shBX = cx + 8 * sc, shBY = pelvisY - 19 * sc;
-          drawPivotImg(parts.arm_full, shBX, shBY, 24 * sc, 8.5 * sc, 0.12, 0.50, -0.48 + groove * 0.05, true);
-          if (weapCanvas) {
-            const ww = 64 * (wid === 'pistol' || wid === 'deagle' || wid === 'uzi' ? 0.82 : 1.12);
-            const wh = ww * (weapCanvas.height / Math.max(1, weapCanvas.width));
-            ctx.save();
-            ctx.translate(shBX + 14 * sc, shBY - 7 * sc);
-            ctx.rotate(-0.62 + groove * 0.06);
-            ctx.drawImage(weapCanvas, -ww * 0.25, -wh * 0.55, ww, wh);
-            ctx.restore();
-          }
-
-          // Front Leg (cool forward knee bend + rhythmic sneaker toe-tap on the beat!)
-          const hipFX = cx + 4.8 * sc, hipFY = pelvisY + 2;
-          drawPivotImg(parts.thigh, hipFX, hipFY, 13.4 * sc, 23.0 * sc, 0.50, 0.20, 0.14, false);
-          drawPivotImg(parts.shin, hipFX + 2.2, hipFY + 13.0 * sc, 16.8 * sc, 27.2 * sc, 0.40, 0.22, -0.06 - tap * 0.20, false);
-
-          // Torso & Head (relaxed upright groove + happy head nod)
-          const torsoRot = groove * 0.035;
-          drawPivotImg(parts.torso, cx, pelvisY + 4, 29 * sc, 33 * sc, 0.52, 0.88, torsoRot, false);
-          const neckX = cx + 1 * sc + torsoRot * 20, neckY = pelvisY - 22 * sc;
-          drawPivotImg(parts.head, neckX, neckY, 46 * sc * (parts.head.naturalWidth / Math.max(1, parts.head.naturalHeight)), 46 * sc, 0.58, 0.88, -0.04 + Math.sin(t * 2.8 - 0.5) * 0.065, false);
-
-          // Front Arm resting relaxed down at hip/belt!
-          const shFX = cx - 8.5 * sc, shFY = pelvisY - 18.5 * sc;
-          drawPivotImg(parts.arm_full, shFX, shFY, 22 * sc, 8.5 * sc, 0.12, 0.50, 1.32 + groove * 0.05, false);
-
-          // Floating comic chill whistle notes!
-          ctx.font = '900 16px "Segoe UI", sans-serif';
-          for (let n = 0; n < 2; n++) {
-            const ph = (t * 0.55 + n * 0.5) % 1;
-            const nx = cx + 38 + n * 14 + Math.sin(t * 3 + n) * 5;
-            const ny = neckY - 28 - ph * 34;
-            ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.92;
-            ctx.fillStyle = '#07090d';
-            ctx.fillText(n === 0 ? '♪' : '♫', nx + 1.5, ny + 1.5);
-            ctx.fillStyle = '#fde047';
-            ctx.fillText(n === 0 ? '♪' : '♫', nx, ny);
-          }
-          ctx.globalAlpha = 1;
+        const weapCanvas = (global.WeaponsArt && global.WeaponsArt.getCanvasTexture) ? global.WeaponsArt.getCanvasTexture(wid) : null;
+        if (weapCanvas) {
+          const ww = 68 * (wid === 'pistol' || wid === 'deagle' || wid === 'uzi' ? 0.72 : 0.98);
+          const wh = ww * (weapCanvas.height / Math.max(1, weapCanvas.width));
+          ctx.save();
+          ctx.translate(W * 0.53, groundY - dh * 0.42);
+          ctx.rotate(-0.18);
+          ctx.drawImage(weapCanvas, -ww * 0.28, -wh * 0.5, ww, wh);
+          ctx.restore();
         }
-        this._vicAnimRaf = requestAnimationFrame(tick);
       };
-      this._vicAnimRaf = requestAnimationFrame(tick);
+
+      if (!this._vicStaticCache[cid]) {
+        const im = new Image();
+        im.onload = () => {
+          this._vicStaticCache[cid] = im;
+          drawStaticHeroCard();
+        };
+        im.src = './assets/hero_' + cid + '.png?v=v25';
+      } else {
+        drawStaticHeroCard();
+      }
     },
 
     openPause() {

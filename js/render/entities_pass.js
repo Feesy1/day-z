@@ -442,8 +442,10 @@
       const stridePhase = (z.animTime * (z.gaitSpeed || 1) * (isFast ? 9.6 : 7.4) + (z.phaseOffset || 0)) * speedMult;
       const jumpOff = z.jumpZ || 0;
 
-      // Contact shadow
-      this._drawShadow(ctx, z.x, z.y + 4, z.width * 0.52);
+      // Contact shadow (for crawlers, center shadow beneath horizontal chest/stomach!)
+      const shX = z.isCrawler ? (z.x + z.facing * 22) : z.x;
+      const shRx = z.isCrawler ? 50 : (z.width * 0.52);
+      this._drawShadow(ctx, shX, z.y + 4, shRx);
 
       // Subtle fiery torso aura during Boss windup/charge (NO flat red ground oval!)
       if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
@@ -472,7 +474,7 @@
           height: drawH,
           flipX: flipX,
           isCrawler: !!z.isCrawler,
-          moving: (z.isBoss || z.isMiniBoss) ? (z.state !== 'windup') : (z.stagger <= 0),
+          moving: (z._isMoving !== undefined) ? !!z._isMoving : (z.stagger <= 0),
           stridePhase: stridePhase,
           jumpZ: jumpOff,
           flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,

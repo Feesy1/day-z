@@ -70,7 +70,7 @@
           const c = eng.corpses[i];
           if (c.x + 180 < camL || c.x - 180 > camR) continue;
           const prog = 1 - Math.max(0, c.life / c.maxLife);
-          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y + 6, c.height * 1.05, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle);
+          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y + 6, c.height * 1.05, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, !!c.isCrawler);
         }
       }
 
