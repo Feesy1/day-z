@@ -43,32 +43,32 @@
 
   // Exact chunky Zombie Diary 2 chibi proportions in a 100-unit frame (0 = ground asphalt, 100 = top of head)
   const CHAR_RIGS = {
-    // --- 3 PLAYABLE HEROES (Athletic Longer Legs + Clean Belt Hem + Rounded Hip Socket — ZERO Stubby Legs!) ---
+    // --- 3 PLAYABLE HEROES (Textured Zombie-Diary Grunge Art + Equal Human Height to Zombies!) ---
     alex: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 49, piv: [0.58, 0.90] },
-      torso:    { h: 34, piv: [0.52, 0.90], neck: [0.8, 27.2], shF: [-9.2, 21.0], shB: [8.4, 19.8], hipF: [3.4, 3.8], hipB: [-3.4, 4.0] },
-      thigh:    { w: 13.4, h: 23.2, piv: [0.50, 0.20], boneLen: 13.0 },
-      shin:     { w: 16.8, h: 27.6, piv: [0.38, 0.22], soleDrop: 20.6 },
-      arm_full: { h: 9.6, shU: 0.12, wrU: 0.76, gripU: 0.88, L1: 11.4, L2: 12.2 },
+      head:     { h: 45, piv: [0.60, 0.88] },
+      torso:    { h: 34, piv: [0.52, 0.88], neck: [0.8, 26.8], shF: [-8.8, 21.0], shB: [8.2, 19.8], hipF: [3.4, 4.2], hipB: [-3.4, 4.4] },
+      thigh:    { w: 13.0, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
+      shin:     { w: 16.4, h: 27.0, piv: [0.38, 0.22], soleDrop: 20.2 },
+      arm_full: { h: 9.4, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.0 },
       blood: '#dc2626'
     },
     vika: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 49, piv: [0.64, 0.90] },
-      torso:    { h: 34, piv: [0.60, 0.90], neck: [1.2, 27.2], shF: [-6.8, 21.2], shB: [8.4, 19.8], hipF: [3.2, 3.8], hipB: [-3.2, 4.0] },
-      thigh:    { w: 13.0, h: 23.2, piv: [0.50, 0.20], boneLen: 13.0 },
-      shin:     { w: 16.2, h: 27.6, piv: [0.42, 0.22], soleDrop: 20.6 },
-      arm_full: { h: 8.8, shU: 0.12, wrU: 0.78, gripU: 0.89, L1: 10.6, L2: 11.2 },
+      head:     { h: 45, piv: [0.64, 0.88] },
+      torso:    { h: 34, piv: [0.54, 0.88], neck: [1.0, 26.8], shF: [-7.4, 21.0], shB: [8.2, 19.8], hipF: [3.2, 4.2], hipB: [-3.2, 4.4] },
+      thigh:    { w: 12.6, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
+      shin:     { w: 16.0, h: 27.0, piv: [0.40, 0.22], soleDrop: 20.2 },
+      arm_full: { h: 8.8, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 10.6, L2: 11.2 },
       blood: '#dc2626'
     },
     viktor: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 49, piv: [0.54, 0.88] },
-      torso:    { h: 36, piv: [0.52, 0.90], neck: [0.6, 28.0], shF: [-10.8, 22.2], shB: [9.4, 21.0], hipF: [3.6, 4.0], hipB: [-3.6, 4.2] },
-      thigh:    { w: 14.0, h: 23.6, piv: [0.50, 0.20], boneLen: 13.3 },
-      shin:     { w: 17.0, h: 28.0, piv: [0.42, 0.22], soleDrop: 21.0 },
-      arm_full: { h: 10.4, shU: 0.12, wrU: 0.78, gripU: 0.89, L1: 11.4, L2: 12.4 },
+      head:     { h: 45, piv: [0.54, 0.86] },
+      torso:    { h: 35, piv: [0.52, 0.88], neck: [0.6, 27.4], shF: [-9.8, 21.8], shB: [9.0, 20.6], hipF: [3.6, 4.4], hipB: [-3.6, 4.6] },
+      thigh:    { w: 13.6, h: 23.2, piv: [0.50, 0.20], boneLen: 12.8 },
+      shin:     { w: 16.8, h: 27.4, piv: [0.40, 0.22], soleDrop: 20.6 },
+      arm_full: { h: 10.0, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.2 },
       blood: '#dc2626'
     },
 
@@ -267,6 +267,36 @@
       leg_front: { w: 23, h: 42, piv: [0.52, 0.18] },
       leg_hind:  { w: 26, h: 44, piv: [0.50, 0.18] },
       blood: '#dc2626'
+    },
+    firefighter: {
+      role: 'zombie', isOnePieceArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'thigh', 'shin'],
+      head:          { h: 50, piv: [0.50, 0.86] },
+      torso:         { h: 36, piv: [0.50, 0.88], neck: [-1.2, 25.5], shF: [6.4, 20.8], shB: [-3.8, 20.0], hipF: [-4.6, 4.8], hipB: [4.6, 4.8] },
+      thigh:         { w: 12.8, h: 15.6, piv: [0.50, 0.22], boneLen: 8.8 },
+      shin:          { w: 16.4, h: 20.2, piv: [0.62, 0.22], soleDrop: 15.2 },
+      arm_weapon_1p: { w: 34.0, h: 29.6, piv: [0.68, 0.18] },
+      blood: '#b91c1c', track: 'walker'
+    },
+    raider: {
+      role: 'zombie', isOnePieceArm: true, hideBackArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'thigh', 'shin'],
+      head:          { h: 50, piv: [0.52, 0.86] },
+      torso:         { h: 36, piv: [0.50, 0.88], neck: [-1.0, 25.5], shF: [6.6, 20.8], shB: [-3.6, 20.0], hipF: [-4.6, 4.8], hipB: [4.6, 4.8] },
+      thigh:         { w: 12.2, h: 15.8, piv: [0.50, 0.22], boneLen: 9.0 },
+      shin:          { w: 17.6, h: 20.4, piv: [0.62, 0.22], soleDrop: 15.4 },
+      arm_weapon_1p: { w: 41.0, h: 21.8, piv: [0.84, 0.24] },
+      blood: '#dc2626', track: 'runner'
+    },
+    juggernaut: {
+      role: 'zombie', isBossRig: true, isOnePieceArm: true, hideBackArm: true, nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_weapon_1p', 'thigh', 'shin'],
+      head:          { h: 44, piv: [0.52, 0.86] },
+      torso:         { h: 42, piv: [0.50, 0.88], neck: [-1.2, 30.5], shF: [8.2, 24.5], shB: [-4.2, 23.5], hipF: [-5.4, 4.8], hipB: [5.4, 4.8] },
+      thigh:         { w: 15.4, h: 18.2, piv: [0.50, 0.22], boneLen: 9.6 },
+      shin:          { w: 19.6, h: 22.4, piv: [0.62, 0.22], soleDrop: 16.8 },
+      arm_weapon_1p: { w: 42.0, h: 45.5, piv: [0.78, 0.20] },
+      blood: '#b91c1c', track: 'boss_cleave'
     }
   };
 
@@ -618,7 +648,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v23';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v24';
           }));
         });
       });
@@ -713,6 +743,28 @@
             };
           });
           this._templates.plague_doc = { id: 'plague_doc', rig: hTpl.rig, parts: pParts, stumpMat: hTpl.stumpMat };
+        }
+
+        // Create Inferno Fire Chief Boss variant reusing Firefighter's modular parts with boss cleave track!
+        if (this._templates.firefighter) {
+          const fTpl = this._templates.firefighter;
+          const fcParts = {};
+          Object.keys(fTpl.parts).forEach((p) => {
+            const src = fTpl.parts[p];
+            fcParts[p] = {
+              geo: src.geo, w: src.w, h: src.h,
+              frontMat: makeMat(src.frontMat.map, 0xfecaca),
+              backMat: makeMat(src.frontMat.map, 0xb91c1c),
+              whiteMat: src.whiteMat
+            };
+          });
+          const fcRig = Object.assign({}, fTpl.rig, { isBossRig: true, track: 'boss_cleave' });
+          this._templates.fire_chief = { id: 'fire_chief', rig: fcRig, parts: fcParts, stumpMat: fTpl.stumpMat };
+        }
+
+        // Alias 'crawler' template to 'walker' rig (crawling posture is driven dynamically via opts.isCrawler!)
+        if (this._templates.walker) {
+          this._templates.crawler = this._templates.walker;
         }
 
         this.ready = Object.keys(this._templates).length > 0;
@@ -1139,7 +1191,7 @@
         rec.dualWeapMat.map = wTex; rec.dualWeapMat.needsUpdate = true;
       }
 
-      const wDrawW = (ws.len || 136) / sc;
+      const wDrawW = ((ws.len || 136) * (targetH / 234)) / sc;
       const wDrawH = wDrawW / Math.max(0.8, wAsp);
       const kickX = ws.meleeSwing ? 0 : -Math.min(6.4, recoil * 0.62);
       const kickY = ws.meleeSwing ? 0 : Math.min(3.4, recoil * 0.32);
@@ -1395,6 +1447,44 @@
       const limpHunch = legCrippled ? (0.18 + Math.abs(Math.sin(stride)) * 0.14) : 0;
       const torsoLean = pose.torso + limpHunch + atkTorso - flinch * 0.26;
       const lungeShiftX = dir * lungeStep - dir * flinch * 4.8;
+
+      const isCrawler = !!opts.isCrawler && !rig.isBossRig;
+      if (isCrawler) {
+        const crawlBob = moving ? Math.abs(Math.sin(stride * 1.15)) * 2.2 : Math.sin(time * 3.0) * 0.6;
+        const crawlReach = moving ? Math.sin(stride * 1.15) : 0;
+        rec.thighFG.visible = false;
+        rec.thighBG.visible = false;
+        rec.pelvis.position.set(lungeShiftX, 14.5 + crawlBob, 0);
+        const crawlLean = 1.10 + (moving ? Math.sin(stride * 1.15) * 0.07 : 0) + atkTorso * 0.5;
+        const cTorsoRot = -dir * crawlLean;
+        rec.torsoG.position.set(0, 0, 0);
+        rec.torsoG.rotation.z = cTorsoRot;
+        rec.headG.visible = !headless;
+        if (!headless) {
+          rec.headG.rotation.z = -cTorsoRot * 0.80 - dir * (-0.28) + dir * flinch * 0.22;
+        }
+        rec.armBG.rotation.z = -(0.58 - crawlReach * 0.45 + atkArmB);
+        if (rec.foreBG) rec.foreBG.rotation.z = -(0.35 + Math.max(0, crawlReach) * 0.25);
+        rec.armFG.visible = !armLost;
+        rec.stumpM.visible = armLost;
+        rec.stumpM.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
+        if (!armLost) {
+          rec.armFG.rotation.z = -(0.58 + crawlReach * 0.45 + atkArmF);
+          if (rec.foreFG) rec.foreFG.rotation.z = -(0.35 + Math.max(0, -crawlReach) * 0.25 + atkForeF);
+        }
+        if (rec.shieldM) rec.shieldM.visible = false;
+        this._setFlash(rec, !!opts.useWhite);
+        if (rec.tpl.parts.head_bare) {
+          const hPart = opts.hasArmor === false ? rec.tpl.parts.head_bare : rec.tpl.parts.head;
+          if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
+          rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
+        }
+        return;
+      }
+
+      rec.thighFG.visible = true;
+      rec.thighBG.visible = true;
+      rec.stumpM.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
 
       const effThB = legCrippled ? -0.38 : pose.thB;
       const effShB = legCrippled ? -0.55 : pose.shB;

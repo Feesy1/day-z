@@ -63,7 +63,7 @@
       }
 
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
-      const spriteH = p.inMech ? 328 : 242;
+      const spriteH = p.inMech ? 326 : 212;
       const blink = p.invuln > 0 && Math.floor(eng.time * 24) % 2 === 0;
 
       const sq = p.landSquash || 0;
@@ -114,8 +114,8 @@
       }
       if (activeW && activeW.isMelee) {
         // Tactical headband / chest-rig lamp when wielding a blade or chainsaw!
-        const wx = p.x + dir * 20;
-        const wy = p.y - jumpOff - 166 - hop * 0.65;
+        const wx = p.x + dir * 18;
+        const wy = p.y - jumpOff - 148 - hop * 0.65;
         return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'headlamp' };
       }
       const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -114 };
@@ -149,7 +149,7 @@
         const m3d = (rawM3d && rawM3d.facing === p.facing && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
         const gunTipX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
         const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - 12 - hop);
-        const spriteH = p.inMech ? 328 : 242;
+        const spriteH = p.inMech ? 326 : 212;
 
         // Visible physical Tactical Flashlight unit mounted on gun rail / headband whenever Night Blackout is active!
         if (eng.blackoutTimer > 0) {
@@ -205,6 +205,17 @@
           if (global.PropsSystem.dmgBoostTimer > 0) activeBadges.push({ txt: global.I18n.t('badgePower'), bg: '#dc2626', border: '#facc15', textCol: '#fef08a' });
           if (global.PropsSystem.speedTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeSpeed'), bg: '#0284c7', border: '#bae6fd', textCol: '#ffffff' });
           if (global.PropsSystem.shieldTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeShield'), bg: '#d97706', border: '#fef08a', textCol: '#ffffff' });
+          if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem.bioCases.length > 0) {
+            const got = global.PropsSystem.bioCasesCollected || 0;
+            const tot = global.PropsSystem.bioCases.length;
+            const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+            activeBadges.push({
+              txt: got >= tot ? (langB === 'ru' ? '◀ ВЫНОСИ ВАКЦИНУ!' : '◀ EXTRACT NOW!') : ('🧪 ' + got + '/' + tot),
+              bg: got >= tot ? '#15803d' : '#0f766e',
+              border: '#86efac',
+              textCol: '#ecfdf5'
+            });
+          }
           ctx.save();
           ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
           for (let bi = 0; bi < activeBadges.length; bi++) {
@@ -282,7 +293,7 @@
         const z = eng.zombies[i];
         if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
         const jumpOff = z.jumpZ || 0;
-        const drawH = z.height * 1.08;
+        const drawH = z.isCrawler ? 82 : (z.height * 1.08);
         if (z.burnTimer > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
@@ -449,9 +460,9 @@
       }
 
       const flipX = -z.facing;
-      const drawH = z.height * 1.08;
+      const drawH = z.isCrawler ? 216 : (z.height * 1.08);
       const useWhite = z.hitFlash > 0;
-      const typeKey = z.bossId || z.type || 'walker';
+      const typeKey = z.bossId || z.crawlerRig || z.type || 'walker';
 
       ctx.save();
       if (global.ZDPuppet) {
@@ -460,6 +471,7 @@
           y: z.y - jumpOff,
           height: drawH,
           flipX: flipX,
+          isCrawler: !!z.isCrawler,
           moving: (z.isBoss || z.isMiniBoss) ? (z.state !== 'windup') : (z.stagger <= 0),
           stridePhase: stridePhase,
           jumpZ: jumpOff,
@@ -873,7 +885,7 @@
       const civId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
       if (global.ZDPuppet) {
         global.ZDPuppet.queueHero(civId, {
-          x: civ.x, y: civ.y, height: 212, flipX: civ.facing || 1,
+          x: civ.x, y: civ.y, height: 206, flipX: civ.facing || 1,
           moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
           hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
         });
@@ -985,6 +997,258 @@
         }
         ctx.restore();
       }
+      ctx.restore();
+    },
+
+    _drawBioCase(ctx, bc, time) {
+      if (!bc || bc.collected) return;
+      const bob = Math.sin(time * 5.2 + (bc.pulsePhase || 0)) * 4;
+      this._drawShadow(ctx, bc.x, bc.y + 4, 38);
+      ctx.save();
+      ctx.translate(bc.x, bc.y);
+
+      // Vertical emerald biohazard beacon beam so case is unmistakable down the street!
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const bg = ctx.createLinearGradient(0, -180, 0, -10);
+      bg.addColorStop(0, 'rgba(74, 222, 128, 0)');
+      bg.addColorStop(0.55, 'rgba(74, 222, 128, 0.20)');
+      bg.addColorStop(1, 'rgba(34, 197, 94, 0.48)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(-26, -180, 52, 175);
+      ctx.restore();
+
+      ctx.translate(0, -28 + bob);
+      // Handle
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#07090d';
+      ctx.lineWidth = 3;
+      this._roundRectPath(ctx, -14, -36, 28, 12, 4);
+      ctx.fill(); ctx.stroke();
+
+      // Armored Biohazard Steel Briefcase
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#07090d';
+      ctx.lineWidth = 3.5;
+      this._roundRectPath(ctx, -34, -27, 68, 48, 8);
+      ctx.fill(); ctx.stroke();
+
+      // Yellow hazard corner stripes
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-30, -23, 12, 5);
+      ctx.fillRect(18, -23, 12, 5);
+      ctx.fillRect(-30, 12, 12, 5);
+      ctx.fillRect(18, 12, 12, 5);
+
+      // Inner dark glass window + 3 glowing green Mutagen-Z vaccine vials
+      ctx.fillStyle = '#090d16';
+      this._roundRectPath(ctx, -24, -15, 48, 24, 4);
+      ctx.fill();
+      for (let v = -1; v <= 1; v++) {
+        ctx.fillStyle = '#4ade80';
+        this._roundRectPath(ctx, v * 13 - 4.5, -12, 9, 18, 3);
+        ctx.fill();
+        ctx.fillStyle = '#dcfce7';
+        ctx.fillRect(v * 13 - 2, -10, 3, 12);
+      }
+
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const lbl = lang === 'ru' ? 'БИО-КЕЙС' : 'BIO-CASE';
+      ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
+      const pw = Math.max(82, ctx.measureText(lbl).width + 18);
+      ctx.fillStyle = 'rgba(6, 36, 24, 0.94)';
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      this._roundRectPath(ctx, -pw * 0.5, -64, pw, 20, 6);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#dcfce7';
+      ctx.fillText(lbl, 0, -50);
+      ctx.restore();
+    },
+
+    _drawBioDropZone(ctx, dropX, gy, collected, total, time) {
+      const ready = collected >= total && total > 0;
+      ctx.save();
+      ctx.translate(dropX, gy);
+      const pulse = 0.55 + Math.sin(time * (ready ? 8.5 : 4.0)) * 0.25;
+
+      // Glowing Extraction Pad Ring on Pavement
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = ready ? ('rgba(74, 222, 128, ' + (pulse * 0.42).toFixed(3) + ')') : 'rgba(56, 189, 248, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 96, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (ready) {
+        const beam = ctx.createLinearGradient(0, -260, 0, 0);
+        beam.addColorStop(0, 'rgba(74, 222, 128, 0)');
+        beam.addColorStop(1, 'rgba(74, 222, 128, 0.36)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(-68, -260, 136, 264);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = ready ? '#4ade80' : '#38bdf8';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 92, 20, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const txt = ready
+        ? (lang === 'ru' ? '★ ДОСТАВЬ ВАКЦИНУ СЮДА!' : '★ DROP VACCINE HERE!')
+        : ((lang === 'ru' ? 'ТОЧКА СБОРА (' : 'DROP ZONE (') + collected + '/' + total + ')');
+      ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+      const pw = Math.max(148, ctx.measureText(txt).width + 22);
+      const py = -175 + Math.sin(time * 5) * 4;
+      ctx.fillStyle = ready ? 'rgba(20, 83, 45, 0.95)' : 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = ready ? '#4ade80' : '#38bdf8';
+      ctx.lineWidth = 2.2;
+      this._roundRectPath(ctx, -pw * 0.5, py, pw, 24, 7);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(txt, 0, py + 16.5);
+      ctx.restore();
+    },
+
+    _drawSubwayTrainDeck(ctx, eng, groundY, time) {
+      const xL = 360, xR = 1840;
+      const deckW = xR - xL;
+      const scroll = eng.trainScrollX || 0;
+      const railY = groundY + 42;
+
+      ctx.save();
+      // 1. Speeding Subway Steel Rails & Sleepers rushing left beneath the train!
+      ctx.fillStyle = '#090c14';
+      ctx.fillRect(eng.cameraX - 80, groundY - 4, eng.viewWidth + 160, 140);
+      const tieStep = 64;
+      const firstTie = Math.floor((eng.cameraX - 80 + scroll) / tieStep);
+      const tieCount = Math.ceil((eng.viewWidth + 200) / tieStep) + 2;
+      ctx.fillStyle = '#1e293b';
+      for (let i = 0; i < tieCount; i++) {
+        const tx = (firstTie + i) * tieStep - scroll;
+        ctx.fillRect(tx, railY - 2, 26, 12);
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(eng.cameraX - 80, railY - 5, eng.viewWidth + 160, 5);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(eng.cameraX - 80, railY - 6, eng.viewWidth + 160, 2);
+
+      // 2. Heavy Steel Bogies & Spinning Rail Wheels + Orange Friction Sparks!
+      const wheelXs = [510, 650, 960, 1240, 1550, 1690];
+      const wRot = scroll / 28;
+      for (let i = 0; i < wheelXs.length; i++) {
+        const wx = wheelXs[i];
+        ctx.save();
+        ctx.translate(wx, railY - 20);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#05070c';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.rotate(wRot);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+        ctx.moveTo(0, -16); ctx.lineTo(0, 16);
+        ctx.stroke();
+        ctx.restore();
+
+        // Flying orange wheel-rail sparks!
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let s = 0; s < 3; s++) {
+          const ph = (time * 5.5 + i * 0.37 + s * 0.31) % 1;
+          const sx = wx - 8 - ph * 58;
+          const sy = railY - 4 - Math.sin(ph * Math.PI) * (8 + s * 6);
+          ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.85).toFixed(3) + ')';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 12, sy + 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Armored 2-Car Subway Flatbed Chassis Deck right at groundY!
+      const rattleY = Math.sin(time * 42) * 0.8;
+      ctx.translate(0, rattleY);
+      ctx.fillStyle = '#1f2937';
+      ctx.strokeStyle = '#05070c';
+      ctx.lineWidth = 4;
+      this._roundRectPath(ctx, xL, groundY - 8, deckW, 34, 6);
+      ctx.fill(); ctx.stroke();
+
+      // Yellow-and-black hazard stripe along outer chassis beam
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(xL + 8, groundY + 12, deckW - 16, 10);
+      ctx.clip();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(xL + 8, groundY + 12, deckW - 16, 10);
+      ctx.fillStyle = '#090b10';
+      for (let hx = xL; hx < xR + 40; hx += 36) {
+        ctx.beginPath();
+        ctx.moveTo(hx, groundY + 12);
+        ctx.lineTo(hx + 18, groundY + 12);
+        ctx.lineTo(hx + 6, groundY + 22);
+        ctx.lineTo(hx - 12, groundY + 22);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Diamond-plate top walkway surface + center car coupling joint at x=1100
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(xL + 6, groundY - 6, deckW - 12, 8);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(1086, groundY - 8, 28, 34);
+
+      // Left & Right Armored End Guardrails (zombies vault over these onto the car!)
+      const drawGuardRail = (rx, dirSign) => {
+        ctx.save();
+        ctx.translate(rx, groundY - 8);
+        ctx.strokeStyle = '#05070c';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -68); ctx.lineTo(dirSign * 38, -68); ctx.lineTo(dirSign * 38, 0);
+        ctx.moveTo(0, -34); ctx.lineTo(dirSign * 38, -34);
+        ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        // Coupling buffer bumper
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#05070c';
+        ctx.lineWidth = 3;
+        ctx.fillRect(dirSign < 0 ? 0 : -16, 6, 16, 18);
+        ctx.strokeRect(dirSign < 0 ? 0 : -16, 6, 16, 18);
+        ctx.restore();
+      };
+      drawGuardRail(xL + 8, 1);
+      drawGuardRail(xR - 8, -1);
+
+      // Front Headlight Beam cutting into the dark subway tunnel on the right!
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const hBeam = ctx.createLinearGradient(xR, groundY - 40, xR + 420, groundY - 20);
+      hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.46)');
+      hBeam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = hBeam;
+      ctx.beginPath();
+      ctx.moveTo(xR, groundY - 56);
+      ctx.lineTo(xR + 420, groundY - 140);
+      ctx.lineTo(xR + 420, groundY + 30);
+      ctx.lineTo(xR, groundY - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
   });

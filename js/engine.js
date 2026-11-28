@@ -78,6 +78,7 @@
     get barrels() { return global.PropsSystem ? global.PropsSystem.barrels : []; },
     get crates() { return global.PropsSystem ? global.PropsSystem.crates : []; },
     get nests() { return global.PropsSystem ? global.PropsSystem.nests : []; },
+    get bioCases() { return global.PropsSystem ? global.PropsSystem.bioCases : []; },
     get acidPools() { return global.PropsSystem ? global.PropsSystem.acidPools : []; },
     get fires() { return global.PropsSystem ? global.PropsSystem.fires : []; },
     get generator() { return global.PropsSystem ? global.PropsSystem.generator : null; },
@@ -118,6 +119,7 @@
         syncArr(global.PropsSystem.barrels);
         syncArr(global.PropsSystem.crates);
         syncArr(global.PropsSystem.nests);
+        syncArr(global.PropsSystem.bioCases);
         syncArr(global.PropsSystem.civilians);
         if (global.PropsSystem.generator) global.PropsSystem.generator.y = this.groundY;
         if (global.PropsSystem.convoyVan) global.PropsSystem.convoyVan.y = this.groundY;
@@ -155,10 +157,14 @@
         this.biomeKey = this.dayConfig ? this.dayConfig.biome : 'suburbs';
       }
 
-      // SPACIOUS SCROLLING ARENA IN EVERY MODE (5800px+ so hero NEVER hits an invisible wall mid-fight!)
+      // SPACIOUS SCROLLING ARENA IN REGULAR MODES + BESPOKE ARENAS FOR SUBWAY TRAIN & BIO RETRIEVAL!
       const minScrollW = Math.max(5800, (this.viewWidth || 1280) + 3200);
       if (this.mode === 'prologue') {
         this.worldWidth = 3800;
+      } else if (this.dayConfig && this.dayConfig.type === 'subway_train') {
+        this.worldWidth = 2200;
+      } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
+        this.worldWidth = Math.max(3400, this.dayConfig.arenaWidth || 3750);
       } else if (this.mode === 'training' || this.mode === 'endless') {
         this.worldWidth = Math.max(minScrollW, 6400);
       } else if (this.dayConfig && this.dayConfig.arenaWidth) {
@@ -178,6 +184,9 @@
       this.hitstop = 0;
       this.kills = 0;
       this.nestsDestroyed = 0;
+      this.bioCasesCollected = 0;
+      this.trainScrollX = 0;
+      this._trainJointCd = 0.5;
       this.elitesKilled = 0;
       this.lootCash = 0;
       this.lootGems = 0;
@@ -205,6 +214,11 @@
       global.EnemySystem.reset();
 
       this.player = global.PlayerSystem.createPlayer(this);
+      if (this.dayConfig && this.dayConfig.type === 'subway_train') {
+        this.player.x = 1100;
+      } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
+        this.player.x = 340;
+      }
       if (global.PropsSystem) global.PropsSystem.setupForMission(this);
       this.cameraX = Math.max(0, Math.min(this.worldWidth - this.viewWidth, this.player.x - this.viewWidth * 0.45));
       this.keys = {};
@@ -298,6 +312,24 @@
               ? 'Внимание! Густой прорыв орды и два мини-босса — не стой в зажиме!'
               : 'Alert! High-density horde blitz with two mini-bosses incoming!',
             p: './assets/portrait_vika.jpg?v=v22'
+          });
+        } else if (mType === 'bio_retrieval') {
+          this._radioEvents.push({
+            t: 2.1,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            m: lang === 'ru'
+              ? 'Пробивайся вправо за зелёными био-кейсами, а затем вынеси их обратно к фургону эвакуации!'
+              : 'Push right to grab the glowing green bio-cases, then bring them back left to extraction!',
+            p: './assets/portrait_vika.jpg?v=v24'
+          });
+        } else if (mType === 'subway_train') {
+          this._radioEvents.push({
+            t: 1.8,
+            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
+            m: lang === 'ru'
+              ? 'Платформа набрала ход! Заражённые прыгают на сцепку с обоих краёв вагона — держись до станции!'
+              : 'Flatbed at full speed! Mutants are leaping aboard from both ends — hold until the station!',
+            p: './assets/portrait_viktor.jpg?v=v24'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -455,6 +487,15 @@
         }
       }
 
+      if (this.dayConfig && this.dayConfig.type === 'subway_train') {
+        this.trainScrollX = (this.trainScrollX || 0) + 920 * step;
+        this._trainJointCd = (this._trainJointCd || 0.55) - step;
+        if (this._trainJointCd <= 0) {
+          this._trainJointCd = 0.56;
+          this.addShake(1.4, 0.06);
+        }
+      }
+
       global.PlayerSystem.update(step, this);
       global.WeaponSystem.updateTurrets(step, this);
       global.EnemySystem.update(step, this);
@@ -495,6 +536,8 @@
       else if (cfg.type === 'blitz' && this.kills >= cfg.target) this.endMission(true);
       else if (cfg.type === 'blackout_hold' && this.elapsed >= cfg.target) this.endMission(true);
       else if (cfg.type === 'convoy' && global.PropsSystem && global.PropsSystem.convoyVan && global.PropsSystem.convoyVan.delivered) this.endMission(true);
+      else if (cfg.type === 'bio_retrieval' && global.PropsSystem && global.PropsSystem.bioCasesDelivered) this.endMission(true);
+      else if (cfg.type === 'subway_train' && this.elapsed >= cfg.target) this.endMission(true);
       else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this.endMission(true);
     },
 

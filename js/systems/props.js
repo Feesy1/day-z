@@ -6,6 +6,10 @@
     barrels: [],
     crates: [],
     nests: [],
+    bioCases: [],
+    bioCasesCollected: 0,
+    bioCasesDelivered: false,
+    bioDropZoneX: 320,
     acidPools: [],
     fires: [],
     generator: null,
@@ -25,6 +29,10 @@
       this.barrels = [];
       this.crates = [];
       this.nests = [];
+      this.bioCases = [];
+      this.bioCasesCollected = 0;
+      this.bioCasesDelivered = false;
+      this.bioDropZoneX = 320;
       this.acidPools = [];
       this.fires = [];
       this.generator = null;
@@ -91,6 +99,22 @@
             hitFlash: 0, spawnCd: 5.5 + i * 1.4,
             pulsePhase: i * 1.7,
             destroyed: false
+          });
+        }
+      }
+
+      // 3b. Bio-Vaccine Case Retrieval ('bio_retrieval' missions!)
+      if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval') {
+        const cCount = Math.max(2, eng.dayConfig.target || 3);
+        this.bioDropZoneX = 300;
+        for (let i = 0; i < cCount; i++) {
+          const cx = 1080 + ((eng.worldWidth - 1420) / Math.max(1, cCount - 1)) * i;
+          this.bioCases.push({
+            id: i,
+            x: cx,
+            y: gy + 2,
+            collected: false,
+            pulsePhase: i * 1.4
           });
         }
       }
@@ -379,6 +403,49 @@
 
       for (let i = 0; i < this.barrels.length; i++) {
         if (this.barrels[i].hitFlash > 0) this.barrels[i].hitFlash -= dt;
+      }
+
+      // Update Bio-Vaccine Retrieval Cases + Return-to-Dropzone Delivery!
+      if (this.bioCases.length > 0 && !this.bioCasesDelivered) {
+        const totalC = this.bioCases.length;
+        for (let i = 0; i < totalC; i++) {
+          const bc = this.bioCases[i];
+          bc.y = gy + 2;
+          if (!bc.collected && Math.abs(p.x - bc.x) < 72) {
+            bc.collected = true;
+            this.bioCasesCollected += 1;
+            eng.bioCasesCollected = this.bioCasesCollected;
+            global.EventBus.emit('pickup:collected', { type: 'gem' });
+            global.VfxSystem.spawnRing(bc.x, bc.y - 36, 115, '#4ade80');
+            global.VfxSystem.spawnBurst(bc.x, bc.y - 36, '#86efac', 16, true);
+            const lang = global.I18n.getLang();
+            if (this.bioCasesCollected >= totalC) {
+              global.EventBus.emit('mission:banner', {
+                text: lang === 'ru'
+                  ? '✓ ВСЕ БИО-КЕЙСЫ СОБРАНЫ — ВЫНОСИ НАЗАД К ТОЧКЕ ЭВАКУАЦИИ (◀)!'
+                  : '✓ ALL BIO-CASES SECURED — RETURN LEFT TO EXTRACTION (◀)!'
+              });
+              global.EventBus.emit('mission:radio', {
+                sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+                text: lang === 'ru'
+                  ? 'Все образцы у тебя! Прорывайся назад к фургону эвакуации в начале улицы!'
+                  : 'You have all vaccine samples! Fight your way back left to the extraction van!',
+                portrait: './assets/portrait_vika.jpg?v=v24'
+              });
+              // Spawn an intercept surge ahead of the return path!
+              global.EnemySystem.spawnZombie('runner', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng, -1, 140);
+              global.EnemySystem.spawnZombie('raider', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng, -1, 210);
+            } else {
+              global.EventBus.emit('mission:banner', {
+                text: (lang === 'ru' ? 'БИО-КЕЙС ПОЛУЧЕН (' : 'BIO-CASE SECURED (') + this.bioCasesCollected + '/' + totalC + ')!'
+              });
+            }
+            if (eng.onHudUpdate) eng.onHudUpdate(true);
+          }
+        }
+        if (this.bioCasesCollected >= totalC && p.x <= this.bioDropZoneX + 95) {
+          this.bioCasesDelivered = true;
+        }
       }
 
       // Update Viral Bio-Nests (pulse & occasionally hatch a defender when player approaches!)

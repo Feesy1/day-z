@@ -303,6 +303,14 @@
             pinSrc = './assets/pins/pin_blitz.png';
             pinVariant = 'zd-pin-red';
             subText = lang === 'ru' ? 'ШТУРМ ОРДЫ' : 'BLITZ';
+          } else if (m.type === 'bio_retrieval') {
+            pinSrc = './assets/pins/pin_vaccine.png';
+            pinVariant = 'zd-pin-evac';
+            subText = (lang === 'ru' ? 'ВАКЦИНА ×' : 'VACCINE ×') + (m.target || 3);
+          } else if (m.type === 'subway_train') {
+            pinSrc = './assets/pins/pin_train.png';
+            pinVariant = 'zd-pin-defend';
+            subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
           }
 
           const trialTag = m.trialWeapon

@@ -161,7 +161,10 @@
       p.vy = 0;
       p.animDir = backpedaling ? -1 : 1;
 
-      p.x = Math.max(70, Math.min(eng.worldWidth - 70, p.x + p.vx * dt));
+      const isSubwayTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const minX = isSubwayTrain ? 408 : 70;
+      const maxX = isSubwayTrain ? 1792 : (eng.worldWidth - 70);
+      p.x = Math.max(minX, Math.min(maxX, p.x + p.vx * dt));
       p.y = eng.groundY || eng.laneBottom;
 
       if (Math.abs(p.vx) > 15 && p.jumpZ === 0) {

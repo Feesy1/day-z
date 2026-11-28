@@ -83,7 +83,7 @@
         this._lastAvatarMech = !!p.inMech;
         const av = this._hudEl('hud-avatar');
         const surv = global.SaveManager.getSelectedSurvivor();
-        if (av) av.src = p.inMech ? './assets/portrait_mech.jpg?v=v22' : (surv.portraitPath || surv.imgPath);
+        if (av) av.src = p.inMech ? './assets/portrait_mech.jpg?v=v24' : (surv.portraitPath || surv.imgPath);
       }
 
       const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) * 10) / 10;
@@ -158,12 +158,25 @@
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           objTxt.textContent = eng.kills + ' / ' + cfg.target;
           progFill.style.width = Math.min(100, (eng.kills / cfg.target) * 100) + '%';
-        } else if (cfg.type === 'survive' || cfg.type === 'blackout_hold') {
+        } else if (cfg.type === 'survive' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const mm = String(Math.floor(left / 60)).padStart(2, '0');
           const ss = String(left % 60).padStart(2, '0');
-          objTxt.textContent = (cfg.type === 'blackout_hold' ? '🔦 ' : '') + mm + ' : ' + ss;
+          const pfx = cfg.type === 'blackout_hold' ? '🔦 ' : (cfg.type === 'subway_train' ? '🚆 ' : '');
+          objTxt.textContent = pfx + mm + ' : ' + ss;
           progFill.style.width = Math.min(100, (eng.elapsed / cfg.target) * 100) + '%';
+        } else if (cfg.type === 'bio_retrieval') {
+          const totalC = Math.max(1, cfg.target || 3);
+          const gotC = (global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0;
+          if (gotC >= totalC) {
+            const dz = (global.PropsSystem && global.PropsSystem.bioDropZoneX) || 300;
+            const remM = Math.max(0, Math.ceil(Math.max(0, p.x - dz) / 72));
+            objTxt.textContent = (lang === 'ru' ? '◀ К эвакуации: ' : '◀ Extract: ') + remM + (lang === 'ru' ? ' м' : 'm');
+            progFill.style.width = '92%';
+          } else {
+            objTxt.textContent = (lang === 'ru' ? 'Био-кейсы: ' : 'Bio-Cases: ') + gotC + ' / ' + totalC;
+            progFill.style.width = Math.min(85, (gotC / totalC) * 80) + '%';
+          }
         } else if (cfg.type === 'convoy') {
           const van = global.PropsSystem && global.PropsSystem.convoyVan;
           const startX = 340;

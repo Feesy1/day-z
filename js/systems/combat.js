@@ -315,7 +315,7 @@
       }
 
       if (source && source.isFlame) {
-        if (z.type === 'hazmat') {
+        if (z.type === 'hazmat' || z.type === 'firefighter' || z.type === 'fire_chief' || z.immuneFlame) {
           dmg = Math.max(2, Math.round(dmg * 0.35));
         } else {
           z.burnTimer = 3.2;
@@ -508,7 +508,7 @@
           eng.endlessWaveKills = 0;
           eng.endlessWaveGoal = Math.round(16 + eng.endlessWave * 4.5);
           eng.bossSpawned = false;
-          const waveBonus = 400 + eng.endlessWave * 150;
+          const waveBonus = 220 + eng.endlessWave * 75;
           eng.lootCash += waveBonus;
           vfx.addFlyingCoin(eng.player.x - eng.cameraX, eng.player.y - 120, false);
           vfx.addText(eng.player.x, eng.player.y - 255, global.I18n.t('cashGain', { n: waveBonus }), '#fde047', true);
@@ -523,7 +523,7 @@
         vfx.spawnFlyingPot(z.x, z.y - z.height * 0.85, eng.groundY || eng.laneBottom, dir || 1);
       }
 
-      const rigKey = z.type;
+      const rigKey = z.crawlerRig || z.type;
       const isBladeSplit = !z.isBoss && source && (source.meleeStyle === 'katana' || source.meleeStyle === 'lightsaber');
       const isChainsaw = !z.isBoss && source && source.meleeStyle === 'chainsaw';
       const isCryoShatter = !z.isBoss && (z.freezeTimer > 0.3 || (source && source.isCryo));
@@ -539,8 +539,30 @@
       } else {
         const wid = source ? (source.id || source.weaponId) : '';
         const heavyBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'deagle' || wid === 'ak47' || wid === 'scar'));
-        const decap = !z.isBoss && !isZapKill && (wasCrit || heavyBlast || isChainsaw || (source && source.isSniper) || Math.random() < 0.76);
+        const decap = !z.isBoss && !isZapKill && (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
         const floorG = (eng.groundY || eng.laneBottom) + 8;
+
+        // Tenacious Crawling Zombie Mechanic: non-crit body kill can blow a zombie's legs off and leave it crawling!
+        const canBecomeCrawler = !z.isBoss && !z.isMiniBoss && !z.isCrawler && !wasCrit && !decap
+          && !isBladeSplit && !isChainsaw && !(source && (source.isExplosive || source.isRocket || source.isSniper))
+          && !z.explodes && z.type !== 'hound_z' && eng.mode !== 'prologue';
+        if (canBecomeCrawler && global.EnemySystem && global.EnemySystem.spawnCrawlerFromZombie) {
+          let activeCrawlers = 0;
+          for (let ci = 0; ci < zombies.length; ci++) {
+            if (zombies[ci].isCrawler) activeCrawlers++;
+          }
+          if (activeCrawlers < 3 && Math.random() < 0.28) {
+            vfx.addBloodBurst(z.x, z.y - z.height * 0.28, dir || 1, 56, z.blood);
+            vfx.spawnFlyingLeg({
+              rigKey: rigKey, type: rigKey,
+              x: z.x - z.facing * 8, y: z.y - z.height * 0.24,
+              groundY: floorG, dir: dir || 1,
+              height: z.height, flipX: -z.facing, blood: z.blood
+            });
+            global.EnemySystem.spawnCrawlerFromZombie(z, eng);
+            return;
+          }
+        }
 
         // Huge Zombie Diary crimson arterial burst right on neck/torso!
         vfx.addBloodBurst(z.x, z.y - z.height * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
@@ -548,7 +570,7 @@
         if (decap) {
           vfx.spawnFlyingHead({
             rigKey: rigKey,
-            type: z.type,
+            type: rigKey,
             x: z.x,
             y: z.y - z.height * 0.72,
             groundY: floorG,
@@ -561,15 +583,15 @@
         if (!z.isBoss && (heavyBlast || wasCrit || Math.random() < 0.55)) {
           if (!z.armLost) {
             vfx.spawnFlyingArm({
-              rigKey: rigKey, type: z.type,
+              rigKey: rigKey, type: rigKey,
               x: z.x + z.facing * 14, y: z.y - z.height * 0.48,
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });
           }
-          if (heavyBlast || Math.random() < 0.48) {
+          if (!z.isCrawler && (heavyBlast || Math.random() < 0.48)) {
             vfx.spawnFlyingLeg({
-              rigKey: rigKey, type: z.type,
+              rigKey: rigKey, type: rigKey,
               x: z.x - z.facing * 10, y: z.y - z.height * 0.24,
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
@@ -581,14 +603,15 @@
         vfx.addCorpse({
           spriteKey: z.spriteKey,
           rigKey: rigKey,
-          type: z.type,
+          type: rigKey,
+          isCrawler: !!z.isCrawler,
           bossId: z.bossId || null,
           blood: z.blood || '#dc2626',
           decapitated: decap,
           splitHalf: isBladeSplit || heavyBlast,
           deathStyle: deathStyle,
           x: z.x, y: z.y,
-          width: z.width, height: z.height,
+          width: z.width, height: z.isCrawler ? 195 : z.height,
           facing: z.facing,
           vx: (dir || 1) * (z.isBoss ? 140 : 210),
           angle: 0,
@@ -619,9 +642,9 @@
         this.triggerExplosion(z.x, z.y - 42, z.explodeRadius, 155, true, '#f97316', { isExplosive: true }, eng);
       }
 
-      // Per-Zombie Coin Drops ONLY in Endless Horde Waves (Campaign awards Mission Completion + Killstreak Combos!)
+      // Per-Zombie Coin Drops ONLY in Endless Horde Waves (tightly balanced so money never inflates!)
       if (eng.mode === 'endless') {
-        const cashVal = Math.max(1, Math.round(z.reward * 2.5 * eng.player.stats.cashMult));
+        const cashVal = Math.max(1, Math.round(z.reward * 1.35 * eng.player.stats.cashMult));
         eng.lootCash += cashVal;
         vfx.addText(z.x, z.y - z.height * 0.68, global.I18n.t('cashGain', { n: cashVal }), '#fde047', false, {
           kind: 'cash', amount: cashVal, format: (v) => global.I18n.t('cashGain', { n: v })

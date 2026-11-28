@@ -116,7 +116,8 @@
           if (!this.miniBossSpawned) {
             const midTrigger = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * (cfg.type === 'blitz' ? 0.35 : 0.52)))
               || ((cfg.type === 'reach' || cfg.type === 'convoy') && eng.player.x >= eng.worldWidth * 0.45)
-              || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold') && eng.elapsed >= cfg.target * 0.50)
+              || (cfg.type === 'bio_retrieval' && (eng.bioCasesCollected || 0) >= Math.ceil(cfg.target * 0.65))
+              || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.50)
               || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= Math.ceil(cfg.target * 0.5));
             if (midTrigger) {
               this.miniBossSpawned = true;
@@ -142,8 +143,9 @@
             this.day1Spawned += 1;
             const n = this.day1Spawned;
             const side = (n <= 2) ? 1 : (n % 2 === 0 ? 1 : -1);
-            this.spawnZombie('walker', cfg.hpScale, eng, side, 130 + Math.random() * 60);
-            this.spawnTimer = (n % 2 === 1) ? (1.30 + Math.random() * 0.35) : (2.55 + Math.random() * 0.5);
+            const d1Type = (n === 6 || n === 11) ? 'crawler' : 'walker';
+            this.spawnZombie(d1Type, cfg.hpScale, eng, side, 130 + Math.random() * 60);
+            this.spawnTimer = (n % 2 === 1) ? (1.25 + Math.random() * 0.35) : (2.35 + Math.random() * 0.45);
           } else {
             const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
             this.spawnZombie(tid, cfg.hpScale, eng, null);
@@ -261,7 +263,11 @@
     },
 
     _pickOffscreenX(eng, forcedSide, extraPad) {
-      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests')) ? 0.72 : 0.52;
+      if (eng.dayConfig && eng.dayConfig.type === 'subway_train') {
+        const s = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < 0.54 ? 1 : -1);
+        return s > 0 ? 1865 : 335;
+      }
+      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval')) ? 0.70 : 0.52;
       const side = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < preferRight ? 1 : -1);
       const pad = Math.max(125, extraPad || (130 + Math.random() * 135));
       const leftBound = eng.cameraX - pad;
@@ -279,6 +285,42 @@
       }
     },
 
+    spawnCrawlerFromZombie(srcZ, eng) {
+      const cHp = Math.max(24, Math.round(srcZ.maxHp * 0.42));
+      this.zombies.push({
+        uid: 'crawler_' + Math.random().toString(36).slice(2),
+        type: 'crawler',
+        crawlerRig: srcZ.crawlerRig || srcZ.type || 'walker',
+        spriteKey: srcZ.spriteKey || 'z_walker',
+        blood: srcZ.blood || '#dc2626',
+        isBoss: false,
+        isMiniBoss: false,
+        isHuntTarget: false,
+        isCrawler: true,
+        hasShield: false,
+        hasPotHelmet: false,
+        potLost: true,
+        x: srcZ.x, y: srcZ.y, depthJitter: srcZ.depthJitter || 0,
+        vx: -srcZ.facing * 95, jumpZ: 0, jumpVz: 0,
+        facing: srcZ.facing,
+        hp: cHp, maxHp: cHp,
+        armor: 0, maxArmor: 0,
+        baseSpeed: 94, speed: 94,
+        damage: Math.max(10, Math.round(srcZ.damage * 0.78)),
+        attackRange: 74, attackCd: 0.86,
+        attackTimer: 0.35, attackAnim: 0, attackDur: 0.36,
+        width: 128, height: 126,
+        scaleVar: srcZ.scaleVar || 1.0,
+        gaitSpeed: 1.15, phaseOffset: Math.random() * 8,
+        reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
+        ranged: false, leaps: false, leapCd: 99, explodes: false, explodeRadius: 0,
+        animTime: Math.random() * 6,
+        hitFlash: 0.08, flinchTimer: 0.14, stagger: 0.18,
+        burnTimer: srcZ.burnTimer || 0, burnDps: srcZ.burnDps || 0, burnTick: 0,
+        freezeTimer: 0
+      });
+    },
+
     spawnZombie(typeId, hpScale, eng, forcedSide, extraOffscreenPad) {
       const def = global.GameData.ZOMBIES[typeId] || global.GameData.ZOMBIES.walker;
       const sx = this._pickOffscreenX(eng, forcedSide, extraOffscreenPad);
@@ -287,9 +329,15 @@
       const maxHp = Math.round(def.hp * hpScale);
       const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
       const baseSpeed = def.speed * (0.92 + Math.random() * 0.16);
+      const isTrainBoard = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const boardDir = sx > 1100 ? -1 : 1;
+      const cRig = def.isCrawler ? (Math.random() < 0.5 ? 'walker' : 'runner') : null;
       this.zombies.push({
         uid: Math.random().toString(36).slice(2),
         type: def.id,
+        crawlerRig: cRig,
+        isCrawler: !!def.isCrawler,
+        immuneFlame: !!def.immuneFlame,
         spriteKey: def.sprite,
         tint: def.tint || null,
         blood: def.blood || '#dc2626',
@@ -302,7 +350,10 @@
         enragesOnHit: !!def.enragesOnHit,
         enrageMult: def.enrageMult || 1.88,
         enraged: false,
-        x: sx, y: sy, depthJitter: depthJitter, vx: 0, jumpZ: 0, jumpVz: 0,
+        x: sx, y: sy, depthJitter: depthJitter,
+        vx: isTrainBoard ? (boardDir * 230) : 0,
+        jumpZ: isTrainBoard ? 44 : 0,
+        jumpVz: isTrainBoard ? 255 : 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
@@ -321,41 +372,47 @@
         leaps: !!def.leaps, leapCd: 2.2,
         explodes: !!def.explodes, explodeRadius: def.explodeRadius || 0,
         animTime: Math.random() * 12,
-        hitFlash: 0, flinchTimer: 0, stagger: 0,
+        hitFlash: 0, flinchTimer: 0, stagger: isTrainBoard ? 0.24 : 0,
         burnTimer: 0, burnDps: 0, burnTick: 0,
         freezeTimer: 0
       });
     },
 
-    // 5 Distinct Mid-Mission Mini-Bosses / Elite Hunt Targets!
+    // 7 Distinct Mid-Mission Mini-Bosses / Elite Hunt Targets (Active starting Day 2!)
     spawnMiniBoss(hpScale, eng, isHuntTarget, indexNum) {
       const variants = [
-        { type: 'executioner', sprite: 'boss_butcher', ru: 'ПАЛАЧ С БЕНЗОПИЛОЙ', en: 'CHAINSAW EXECUTIONER', hp: 540, spd: 138, dmg: 27, w: 176, h: 280 },
-        { type: 'butcher',     sprite: 'boss_butcher', ru: 'МЯСНИК-КАРАТЕЛЬ',    en: 'CLEAVER BRUTE',        hp: 560, spd: 118, dmg: 26, w: 175, h: 278 },
-        { type: 'warden',      sprite: 'boss_warden',  ru: 'БРОНЕ-НАДЗИРАТЕЛЬ',  en: 'IRON WARDEN',          hp: 520, armor: 240, spd: 112, dmg: 26, w: 178, h: 282 },
-        { type: 'plague_doc',  sprite: 'z_toxic',      ru: 'ЧУМНОЙ ХИРУРГ',      en: 'PLAGUE SURGEON',       hp: 500, spd: 122, dmg: 24, w: 168, h: 268, bioPulse: true },
-        { type: 'tank',        sprite: 'z_tank',       ru: 'ШТУРМОВОЙ ГРОМИЛА',  en: 'SIEGE CRUSHER',        hp: 620, spd: 105, dmg: 28, w: 172, h: 272 }
+        { type: 'juggernaut',  sprite: 'boss_warden',  ru: 'ТЮРЕМНЫЙ БУГАЙ',       en: 'PRISON JUGGERNAUT',    hp: 490, armor: 180, spd: 112, dmg: 24, w: 176, h: 280 },
+        { type: 'firefighter', sprite: 'z_riot',       ru: 'ПОЖАРНЫЙ С ТОПОРОМ',   en: 'AXE FIREMAN',          hp: 480, armor: 140, spd: 126, dmg: 24, w: 170, h: 274, immuneFlame: true },
+        { type: 'warden',      sprite: 'boss_warden',  ru: 'ЗАРАЖЁННЫЙ ОМОН',      en: 'INFECTED SWAT',        hp: 500, armor: 220, spd: 112, dmg: 25, w: 178, h: 282 },
+        { type: 'raider',      sprite: 'z_runner',     ru: 'МУТАНТ-ФЕРМЕР',        en: 'PITCHFORK REAPER',     hp: 460, spd: 146, dmg: 25, w: 168, h: 272 },
+        { type: 'executioner', sprite: 'boss_butcher', ru: 'ПАЛАЧ С БЕНЗОПИЛОЙ',   en: 'CHAINSAW EXECUTIONER', hp: 540, spd: 136, dmg: 27, w: 176, h: 280 },
+        { type: 'butcher',     sprite: 'boss_butcher', ru: 'МЯСНИК-КАРАТЕЛЬ',      en: 'CLEAVER BRUTE',        hp: 550, spd: 118, dmg: 26, w: 175, h: 278 },
+        { type: 'plague_doc',  sprite: 'z_toxic',      ru: 'ЧУМНОЙ ХИРУРГ',        en: 'PLAGUE SURGEON',       hp: 490, spd: 122, dmg: 24, w: 168, h: 268, bioPulse: true }
       ];
-      const v = variants[((eng.dayConfig ? eng.dayConfig.day : 1) + (indexNum || 0)) % variants.length];
-      const side = (eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1;
-      const sx = this._pickOffscreenX(eng, side, 165);
+      const dayNum = eng.dayConfig ? eng.dayConfig.day : 4;
+      const v = variants[(dayNum + (indexNum || 0)) % variants.length];
+      const earlyMult = dayNum <= 2 ? 0.62 : (dayNum === 3 ? 0.78 : 1.0);
+      const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const side = isTrain ? 1 : ((eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1);
+      const sx = isTrain ? 1850 : this._pickOffscreenX(eng, side, 165);
       const sy = eng.groundY || eng.laneBottom;
-      const maxHp = Math.round(v.hp * hpScale);
-      const maxArmor = v.armor ? Math.round(v.armor * hpScale) : 0;
+      const maxHp = Math.round(v.hp * hpScale * earlyMult);
+      const maxArmor = v.armor ? Math.round(v.armor * hpScale * earlyMult) : 0;
       const lang = global.I18n.getLang();
       const bannerTitle = (isHuntTarget ? '🎯 ' : '⚠ ') + (lang === 'ru' ? v.ru : v.en);
 
       this.zombies.push({
         uid: 'miniboss_' + Date.now() + '_' + Math.random(),
         type: v.type,
+        immuneFlame: !!v.immuneFlame,
         spriteKey: v.sprite,
         miniTitle: { ru: v.ru, en: v.en },
         blood: '#991b1b',
         isBoss: false,
         isMiniBoss: true,
         isHuntTarget: !!isHuntTarget,
-        hasShield: !!v.armor,
-        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: 0, jumpVz: 0,
+        hasShield: !!(v.type === 'warden' && v.armor),
+        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: isTrain ? 48 : 0, jumpVz: isTrain ? 240 : 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
@@ -365,7 +422,7 @@
         attackTimer: 0.45, attackAnim: 0, attackDur: 0.74, strikePending: false,
         width: v.w, height: v.h,
         scaleVar: 1.0, gaitSpeed: 0.92, phaseOffset: 0,
-        reward: Math.round(240 + (eng.dayConfig ? eng.dayConfig.day * 16 : 60)),
+        reward: Math.round(140 + dayNum * 10),
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
@@ -384,6 +441,7 @@
       this.zombies.push({
         uid: 'boss_' + Date.now(),
         type: def.id, spriteKey: def.sprite, nameKey: def.nameKey,
+        immuneFlame: !!def.immuneFlame,
         blood: '#991b1b', isBoss: true, hasShield: !!def.hasShield,
         ability: def.ability, state: 'chase', abilityCd: 4.5, stateTimer: 0,
         summonedHalf: false,

@@ -18,15 +18,21 @@
         ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
       }
 
-      // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (Eliminates sliding treadmill floor under hero's boots!)
-      this._drawSeamlessBg(ctx, w, h, bg, eng.cameraX * 1.0, biome.tint, groundY);
-      this._drawFlatGroundStrip(ctx, w, h, groundY, eng.cameraX, eng.biomeKey, eng.time);
+      // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (or high-speed rushing tunnel in 'subway_train'!)
+      const isTrainMode = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const bgScrollX = eng.cameraX * 1.0 + (isTrainMode ? (eng.trainScrollX || 0) : 0);
+      this._drawSeamlessBg(ctx, w, h, bg, bgScrollX, biome.tint, groundY);
+      this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
 
       ctx.save();
       ctx.translate(-eng.cameraX, 0);
 
-      // 1b. Rich Atmospheric Comic Street Scenery
-      this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
+      // 1b. Rich Atmospheric Comic Street Scenery (or Moving Subway Flatbed Train Deck!)
+      if (isTrainMode && this._drawSubwayTrainDeck) {
+        this._drawSubwayTrainDeck(ctx, eng, groundY, eng.time);
+      } else {
+        this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
+      }
 
       this._drawDecalsPass(ctx, eng, camL, camR);
 
@@ -38,13 +44,18 @@
         }
       }
 
-      // 3. Extraction Beacon for 'reach', 'rescue', and 'convoy' missions
+      // 3. Extraction Beacon / Bio-Vaccine Drop Zone
       if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'convoy')) {
         const bx = eng.dayConfig.type === 'rescue'
           ? (eng.worldWidth - 120)
           : ((eng.dayConfig.type === 'convoy' && eng.convoyVan && Number.isFinite(eng.convoyVan.targetX)) ? eng.convoyVan.targetX : eng.evacX);
         if (bx + 120 >= camL && bx - 120 <= camR) {
           this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
+        }
+      } else if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem && this._drawBioDropZone) {
+        const dzX = global.PropsSystem.bioDropZoneX || 300;
+        if (dzX + 140 >= camL && dzX - 140 <= camR) {
+          this._drawBioDropZone(ctx, dzX, groundY, global.PropsSystem.bioCasesCollected || 0, (global.PropsSystem.bioCases || []).length || 3, eng.time);
         }
       }
 
@@ -89,6 +100,12 @@
           if (!n.destroyed && n.x + 120 >= camL && n.x - 120 <= camR) pushR('nest', n.y - 1, n);
         }
       }
+      if (eng.bioCases && eng.bioCases.length) {
+        for (let i = 0; i < eng.bioCases.length; i++) {
+          const bc = eng.bioCases[i];
+          if (!bc.collected && bc.x + 90 >= camL && bc.x - 90 <= camR) pushR('bioCase', bc.y + 1, bc);
+        }
+      }
       if (eng.generator && eng.generator.x + 160 >= camL && eng.generator.x - 160 <= camR) pushR('generator', eng.generator.y - 2, eng.generator);
       if (eng.convoyVan && eng.convoyVan.x + 280 >= camL && eng.convoyVan.x - 280 <= camR) pushR('convoyVan', eng.convoyVan.y - 3, eng.convoyVan);
       for (let i = 0; i < eng.civilians.length; i++) {
@@ -123,6 +140,7 @@
         if (r.kind === 'barrel') this._drawBarrel(ctx, r.ref, eng.time);
         else if (r.kind === 'crate') this._drawCrate(ctx, r.ref, eng.time);
         else if (r.kind === 'nest') this._drawBioNest(ctx, r.ref, eng.time);
+        else if (r.kind === 'bioCase') this._drawBioCase(ctx, r.ref, eng.time);
         else if (r.kind === 'generator') this._drawGenerator(ctx, r.ref, eng.time);
         else if (r.kind === 'convoyVan') this._drawConvoyVan(ctx, r.ref, eng.time);
         else if (r.kind === 'civilian') this._drawCivilian(ctx, r.ref, eng.time);

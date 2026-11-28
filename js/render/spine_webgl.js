@@ -121,7 +121,7 @@
             if (onProgress) onProgress(done / total);
             if (done >= total) resolve();
           };
-          img.src = './assets/weapons/' + wid + '.png?v=v17';
+          img.src = './assets/weapons/' + wid + '.png?v=v24';
         });
       });
     },

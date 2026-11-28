@@ -532,7 +532,9 @@
         global.GameEngine.stopMission();
         global.YandexSDK.showFullscreenAd(() => {
           this.showScreen('journal');
-          this._maybeShowChapterComic();
+          if (!this._maybeShowCompletedDayComic()) {
+            this._maybeShowChapterComic();
+          }
         });
       };
       click('btn-vic-next', returnToMapAfterVictory);
@@ -540,7 +542,10 @@
       click('btn-vic-armory', () => {
         this.hideAllModals();
         global.GameEngine.stopMission();
-        global.YandexSDK.showFullscreenAd(() => this._openArmoryOnTab('weapons'));
+        global.YandexSDK.showFullscreenAd(() => {
+          this._openArmoryOnTab('weapons');
+          this._maybeShowCompletedDayComic();
+        });
       });
 
       // Defeat
