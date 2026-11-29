@@ -47,7 +47,7 @@
     alex: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.58, 0.86] },
-      torso:    { h: 34, piv: [0.52, 0.88], neck: [0.8, 26.8], shF: [-8.8, 21.0], shB: [8.2, 19.8], hipF: [-2.4, 4.4], hipB: [2.6, 4.4] },
+      torso:    { h: 34, piv: [0.56, 0.88], neck: [0.2, 26.8], shF: [-9.2, 21.0], shB: [7.8, 19.8], hipF: [-2.6, 4.6], hipB: [2.8, 4.6] },
       thigh:    { w: 13.0, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
       shin:     { w: 16.4, h: 27.0, piv: [0.38, 0.22], soleDrop: 20.2 },
       arm_full: { h: 9.4, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.0 },
@@ -56,7 +56,7 @@
     vika: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.62, 0.86] },
-      torso:    { h: 34, piv: [0.54, 0.88], neck: [1.0, 26.8], shF: [-7.4, 21.0], shB: [8.2, 19.8], hipF: [-2.2, 4.4], hipB: [2.4, 4.4] },
+      torso:    { h: 34, piv: [0.67, 0.88], neck: [-0.8, 26.8], shF: [-8.8, 20.8], shB: [8.4, 19.8], hipF: [-3.0, 4.6], hipB: [3.2, 4.6] },
       thigh:    { w: 12.6, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
       shin:     { w: 16.0, h: 27.0, piv: [0.40, 0.22], soleDrop: 20.2 },
       arm_full: { h: 8.8, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 10.6, L2: 11.2 },
@@ -206,8 +206,8 @@
       role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
       partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
       head:          { h: 44, piv: [0.46, 0.86] },
-      torso:         { w: 26.8, h: 42.5, piv: [0.48, 0.88], neck: [-1.2, 31.4], shF: [6.0, 24.2], shB: [-6.4, 24.0], hipF: [-3.6, 5.4], hipB: [3.4, 5.4] },
-      thigh:         { w: 12.2, h: 18.2, piv: [0.50, 0.14], boneLen: 10.6 },
+      torso:         { w: 26.8, h: 42.5, piv: [0.48, 0.86], neck: [-1.2, 30.6], shF: [6.0, 23.4], shB: [-6.4, 23.2], hipF: [-4.4, 7.2], hipB: [4.8, 7.2] },
+      thigh:         { w: 13.6, h: 19.8, piv: [0.50, 0.16], boneLen: 11.4 },
       shin:          { w: 13.8, h: 23.0, piv: [0.60, 0.14], soleDrop: 18.8 },
       arm_weapon_1p: { w: 33.5, h: 31.8, piv: [0.80, 0.22] },
       arm_back_1p:   { w: 31.5, h: 30.0, piv: [0.80, 0.22] },
