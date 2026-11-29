@@ -116,40 +116,42 @@
           });
         }
 
-        // 1b. Environment-Coherent Hazards:
-        // - Outdoor streets/bridges/piers ('suburbs', 'downtown', 'overpass', 'docks', 'quarantine'): parked Alarm Cars & Fuel Tankers!
-        // - Indoor halls/tunnels/labs ('industrial', 'subway', 'highway', 'factory', 'slaughter', 'reactor'): High-Voltage Shock Panels ONLY (NEVER parked street cars indoors!)
+        // 1b. Environment-Coherent Outdoor Curb Vehicles ONLY:
+        // - Outdoor streets/bridges/piers ('suburbs', 'downtown', 'overpass', 'docks', 'quarantine'): full-scale Police Alarm Cars & Fuel Tankers parked along the rear curb!
+        // - Indoor halls/tunnels/labs: NO street vehicles and NO shock_junction boxes!
         const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
-        const isIndoor = !!(biomeDef && biomeDef.indoor);
-        const hazKinds = isIndoor ? ['shock_junction'] : ['fuel_tank', 'alarm_car'];
-        const hCount = Math.max(isIndoor ? 1 : 2, Math.min(isIndoor ? 2 : 3, Math.floor(eng.worldWidth / 1550)));
-        const dayOff = eng.dayConfig ? (eng.dayConfig.day + (eng.dayConfig.slot || 0)) : 0;
-        for (let i = 0; i < hCount; i++) {
-          let hx = 720 + ((eng.worldWidth - 1380) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;
-          if (Math.abs(hx - eng.player.x) < 230) hx += (hx >= eng.player.x ? 210 : -210);
-          hx = Math.max(380, Math.min(eng.worldWidth - 380, hx));
-          for (let bi = 0; bi < this.barrels.length; bi++) {
-            if (Math.abs(this.barrels[bi].x - hx) < 210) {
-              hx = Math.min(eng.worldWidth - 360, hx + 220);
+        const isIndoor = !!(biomeDef && biomeDef.indoor) || !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+        if (!isIndoor) {
+          const hazKinds = ['alarm_car', 'fuel_tank'];
+          const hCount = Math.max(2, Math.min(3, Math.floor(eng.worldWidth / 1550)));
+          const dayOff = eng.dayConfig ? (eng.dayConfig.day + (eng.dayConfig.slot || 0)) : 0;
+          for (let i = 0; i < hCount; i++) {
+            let hx = 740 + ((eng.worldWidth - 1420) / Math.max(1, hCount - 1)) * i + (Math.random() - 0.5) * 70;
+            if (Math.abs(hx - eng.player.x) < 250) hx += (hx >= eng.player.x ? 230 : -230);
+            hx = Math.max(400, Math.min(eng.worldWidth - 400, hx));
+            for (let bi = 0; bi < this.barrels.length; bi++) {
+              if (Math.abs(this.barrels[bi].x - hx) < 230) {
+                hx = Math.min(eng.worldWidth - 380, hx + 240);
+              }
             }
+            if (tooCloseToNest(hx)) continue;
+            const kind = hazKinds[(i + dayOff) % hazKinds.length];
+            const maxHp = kind === 'fuel_tank' ? 52 : 36;
+            this.streetHazards.push({
+              uid: 'haz_' + i,
+              kind: kind,
+              x: hx,
+              y: gy - 18,
+              hp: maxHp,
+              maxHp: maxHp,
+              hitFlash: 0,
+              triggered: false,
+              exploded: false,
+              alarmTimer: 0,
+              rechargeCd: 0,
+              isAlarmLure: false
+            });
           }
-          if (tooCloseToNest(hx)) continue;
-          const kind = hazKinds[(i + dayOff) % hazKinds.length];
-          const maxHp = kind === 'fuel_tank' ? 52 : 36;
-          this.streetHazards.push({
-            uid: 'haz_' + i,
-            kind: kind,
-            x: hx,
-            y: gy + 2,
-            hp: maxHp,
-            maxHp: maxHp,
-            hitFlash: 0,
-            triggered: false,
-            exploded: false,
-            alarmTimer: 0,
-            rechargeCd: 0,
-            isAlarmLure: false
-          });
         }
       }
 
@@ -284,14 +286,27 @@
 
     _launchFreeAirstrike(eng) {
       const gy = eng.groundY || eng.laneBottom;
-      const startX = Math.max(-180, eng.cameraX - 380);
-      const endX = Math.min(eng.worldWidth + 420, eng.cameraX + eng.viewWidth + 420);
+      const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
+      const isIndoor = !!(biomeDef && biomeDef.indoor) || !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      const startX = Math.max(-180, eng.cameraX - (isIndoor ? 120 : 380));
+      const endX = Math.min(eng.worldWidth + 420, eng.cameraX + eng.viewWidth + (isIndoor ? 180 : 420));
       this.airstrikes.push({
-        x: startX, y: Math.max(92, Math.floor(eng.viewHeight * 0.17)),
-        endX: endX, speed: 920, dropCd: 0.12, bombs: [], groundY: gy
+        x: startX,
+        y: isIndoor ? Math.max(54, Math.floor(eng.viewHeight * 0.08)) : Math.max(92, Math.floor(eng.viewHeight * 0.17)),
+        endX: endX,
+        speed: isIndoor ? 1080 : 920,
+        dropCd: 0.11,
+        bombs: [],
+        groundY: gy,
+        isIndoorOverload: isIndoor
       });
-      global.EventBus.emit('mission:banner', { text: global.I18n.getLang() === 'ru' ? 'АВИАУДАР!' : 'AIR STRIKE!' });
-      global.EventBus.emit('player:mech_drop', { isAirstrike: true });
+      const lang = global.I18n.getLang();
+      global.EventBus.emit('mission:banner', {
+        text: isIndoor
+          ? (lang === 'ru' ? '⚡ ПЕРЕГРУЗКА СЕТИ СЕКТОРА!' : '⚡ SECTOR GRID OVERLOAD!')
+          : (lang === 'ru' ? 'АВИАУДАР!' : 'AIR STRIKE!')
+      });
+      global.EventBus.emit('player:mech_drop', { isAirstrike: !isIndoor });
     },
 
     callAirstrike(eng) {
@@ -360,32 +375,28 @@
       if (haz.kind === 'fuel_tank') {
         haz.triggered = true;
         haz.exploded = true;
-        global.CombatSystem.triggerExplosion(haz.x, haz.y - 38, 135, Math.round(180 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
+        global.CombatSystem.triggerExplosion(haz.x, gy - 32, 155, Math.round(190 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
         this.fires.push({
-          x: haz.x, y: gy + 2, halfW: 160,
+          x: haz.x, y: gy + 2, halfW: 165,
           life: 6.5, maxLife: 6.5, tickCd: 0.05,
           dps: Math.round(48 * daySc)
         });
-        vfx.addText(haz.x, haz.y - 120, lang === 'ru' ? 'ОГНЕННАЯ ПОЛОСА!' : 'NAPALM STRIP!', '#fb923c', true);
-      } else if (haz.kind === 'shock_junction') {
-        haz.triggered = true;
-        haz.rechargeCd = 11.0;
-        eng.addShake(4.5, 0.14);
-        vfx.spawnRing(haz.x, haz.y - 24, 155, '#38bdf8');
-        this.shockZones.push({
-          x: haz.x, y: gy + 2, halfW: 150,
-          life: 4.2, maxLife: 4.2, tickCd: 0.02,
-          dmg: Math.round(38 * daySc)
-        });
-        vfx.addText(haz.x, haz.y - 125, lang === 'ru' ? 'ЭЛЕКТРО-ЛУЖА!' : 'SHOCK PUDDLE!', '#38bdf8', true);
+        vfx.addText(haz.x, haz.y - 155, lang === 'ru' ? 'ОГНЕННАЯ ПОЛОСА!' : 'NAPALM STRIP!', '#fb923c', true);
       } else if (haz.kind === 'alarm_car') {
-        haz.triggered = true;
-        haz.alarmTimer = 5.5;
-        haz.isAlarmLure = true;
-        vfx.spawnRing(haz.x, haz.y - 48, 190, '#f43f5e');
-        vfx.addText(haz.x, haz.y - 135, lang === 'ru' ? 'СИГНАЛИЗАЦИЯ — ПРИМАНКА!' : 'CAR ALARM LURE!', '#facc15', true);
+        this._triggerAlarmCar(haz, eng);
       }
       return true;
+    },
+
+    _triggerAlarmCar(haz, eng) {
+      if (!haz || haz.triggered || haz.exploded) return;
+      const lang = global.I18n.getLang();
+      haz.triggered = true;
+      haz.alarmTimer = 5.5;
+      haz.isAlarmLure = true;
+      global.VfxSystem.spawnRing(haz.x, haz.y - 72, 210, '#f43f5e');
+      global.VfxSystem.addText(haz.x, haz.y - 195, lang === 'ru' ? 'СИГНАЛИЗАЦИЯ — ПРИМАНКА!' : 'CAR ALARM LURE!', '#facc15', true);
+      if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
     },
 
     getActiveAlarmLure(zx) {
@@ -583,29 +594,27 @@
         if (this.barrels[i].hitFlash > 0) this.barrels[i].hitFlash -= dt;
       }
 
-      // Interactive Street Hazards (Alarm Car Lure countdown + Junction Box capacitor recharge!)
+      // Interactive Curb Vehicles (Police Alarm Car Lure triggers on shot OR sprinting past!)
       for (let i = this.streetHazards.length - 1; i >= 0; i--) {
         const hz = this.streetHazards[i];
-        hz.y = gy + 2;
+        hz.y = gy - 18;
         if (hz.hitFlash > 0) hz.hitFlash -= dt;
-        if (hz.kind === 'shock_junction' && hz.triggered && hz.rechargeCd > 0) {
-          hz.rechargeCd -= dt;
-          if (hz.rechargeCd <= 0) {
-            hz.triggered = false;
-            hz.hp = hz.maxHp;
+        if (hz.kind === 'alarm_car' && !hz.triggered && !hz.exploded) {
+          if (p && Math.abs(p.x - hz.x) < 115 && Math.abs(p.vx) > 35 && global.EnemySystem.zombies.length >= 2) {
+            this._triggerAlarmCar(hz, eng);
           }
         } else if (hz.kind === 'alarm_car' && hz.triggered && !hz.exploded) {
           hz.alarmTimer -= dt;
           hz._ringCd = (hz._ringCd || 0) - dt;
           if (hz._ringCd <= 0) {
             hz._ringCd = 0.52;
-            global.VfxSystem.spawnRing(hz.x, hz.y - 54, 175, '#fb7185');
+            global.VfxSystem.spawnRing(hz.x, hz.y - 78, 195, '#fb7185');
           }
           if (hz.alarmTimer <= 0) {
             hz.exploded = true;
             hz.isAlarmLure = false;
             const daySc = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.10);
-            global.CombatSystem.triggerExplosion(hz.x, hz.y - 44, 215, Math.round(320 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
+            global.CombatSystem.triggerExplosion(hz.x, gy - 36, 225, Math.round(320 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
           }
         }
       }
@@ -811,19 +820,39 @@
         as.x += as.speed * dt;
         as.dropCd -= dt;
         if (as.dropCd <= 0 && as.x > eng.cameraX - 40 && as.x < eng.cameraX + eng.viewWidth + 20) {
-          as.dropCd = 0.16;
-          as.bombs.push({ x: as.x + 18, y: as.y + 28, vx: 210, vy: 260, groundY: gy });
+          as.dropCd = as.isIndoorOverload ? 0.13 : 0.16;
+          as.bombs.push({
+            x: as.x + (as.isIndoorOverload ? 0 : 18),
+            y: as.y + (as.isIndoorOverload ? 6 : 28),
+            vx: as.isIndoorOverload ? 0 : 210,
+            vy: as.isIndoorOverload ? 760 : 260,
+            groundY: gy,
+            isArcBolt: !!as.isIndoorOverload
+          });
         }
         for (let b = as.bombs.length - 1; b >= 0; b--) {
           const bm = as.bombs[b];
-          bm.vy += 1200 * dt;
+          bm.vy += (bm.isArcBolt ? 1650 : 1200) * dt;
           bm.x += bm.vx * dt;
           bm.y += bm.vy * dt;
-          if (Math.random() > 0.65) global.VfxSystem.spawnSmoke(bm.x, bm.y - 12, 7);
+          if (!bm.isArcBolt && Math.random() > 0.65) global.VfxSystem.spawnSmoke(bm.x, bm.y - 12, 7);
           if (bm.y >= bm.groundY) {
             const dmg = Math.round(440 * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.1 : eng.endlessWave * 0.14)));
-            global.CombatSystem.triggerExplosion(bm.x, bm.groundY - 24, 215, dmg, false, '#f97316', { isExplosive: true, bossMult: 1.3 }, eng);
-            global.VfxSystem.spawnSmoke(bm.x, bm.groundY - 32, 10);
+            const ringCol = bm.isArcBolt ? '#38bdf8' : '#f97316';
+            global.CombatSystem.triggerExplosion(bm.x, bm.groundY - 24, 215, dmg, false, ringCol, { isExplosive: true, isTesla: !!bm.isArcBolt, bossMult: 1.3 }, eng);
+            if (bm.isArcBolt) {
+              global.VfxSystem.addLightning({
+                points: [
+                  { x: bm.x, y: as.y },
+                  { x: bm.x + (Math.random() - 0.5) * 34, y: as.y + (bm.groundY - as.y) * 0.36 },
+                  { x: bm.x + (Math.random() - 0.5) * 34, y: as.y + (bm.groundY - as.y) * 0.72 },
+                  { x: bm.x, y: bm.groundY }
+                ],
+                life: 0.18, maxLife: 0.18
+              });
+            } else {
+              global.VfxSystem.spawnSmoke(bm.x, bm.groundY - 32, 10);
+            }
             as.bombs.splice(b, 1);
           }
         }

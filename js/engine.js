@@ -127,7 +127,11 @@
           for (let i = 0; i < arr.length; i++) arr[i].y = this.groundY;
         };
         syncArr(global.PropsSystem.barrels);
-        syncArr(global.PropsSystem.streetHazards);
+        if (global.PropsSystem.streetHazards) {
+          for (let i = 0; i < global.PropsSystem.streetHazards.length; i++) {
+            global.PropsSystem.streetHazards[i].y = this.groundY - 18;
+          }
+        }
         syncArr(global.PropsSystem.crates);
         syncArr(global.PropsSystem.nests);
         syncArr(global.PropsSystem.bioCases);
@@ -214,7 +218,11 @@
       this.combo = 0;
       this.comboTimer = 0;
       this.furyTimer = 0;
-      this.blackoutTimer = (this.dayConfig && this.dayConfig.type === 'blackout_hold') ? 9999 : 0;
+      const isBlackoutHold = !!(this.dayConfig && this.dayConfig.type === 'blackout_hold');
+      this.blackoutTimer = 0;
+      this.blackoutFlickerTimer = isBlackoutHold ? 1.75 : 0;
+      this._pendingBlackoutDur = isBlackoutHold ? 9999 : 0;
+      this._flickerSparkCd = 0.12;
       this._scheduledBlackoutAt = 0;
       this._radioEvents = [];
       this.mechCharge = 0;
@@ -292,9 +300,18 @@
         });
       } else if (this.dayConfig) {
         if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
-          const twName = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon].name[lang] || global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon].name.ru;
+          const twObj = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon];
+          const twName = twObj.name[lang] || twObj.name.ru;
           global.EventBus.emit('mission:banner', {
-            text: (lang === 'ru' ? 'ТЕСТ ОРУЖИЯ: ' : 'WEAPON TRIAL: ') + twName + '!'
+            text: (lang === 'ru' ? '★ БЕСПЛАТНЫЙ ТЕСТ НА МИССИЮ: ' : '★ FREE MISSION TRIAL: ') + twName.toUpperCase() + '!'
+          });
+          this._radioEvents.push({
+            t: 0.65,
+            s: lang === 'ru' ? 'АРСЕНАЛ • ТЕСТ-ДРАЙВ ОРУЖИЯ' : 'ARMORY • FREE WEAPON TRIAL',
+            m: lang === 'ru'
+              ? ('На этот бой вам бесплатно выдан «' + twName + '» с полным боекомплектом! Испытайте его в деле — переключать слоты можно клавишами 1–4 / Q / E.')
+              : ('You have been issued "' + twName + '" with full ammo for free on this mission! Test it in action!'),
+            p: './assets/portrait_viktor.jpg?v=v25'
           });
         } else {
           global.EventBus.emit('mission:banner', {
@@ -358,6 +375,23 @@
               : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
             p: './assets/portrait_viktor.jpg?v=v22'
           });
+        }
+
+        // Contextual Day 1 Stage 1 Non-Intrusive Combat Controls Onboarding!
+        if (this.dayConfig.day === 1 && (this.dayConfig.slot || 0) === 0 && global.SaveManager && global.SaveManager.state) {
+          const tut = global.SaveManager.state.tutorialsDone || (global.SaveManager.state.tutorialsDone = {});
+          if (!tut.day1Controls) {
+            tut.day1Controls = true;
+            global.SaveManager.save();
+            this._radioEvents.push({
+              t: 1.25,
+              s: lang === 'ru' ? 'ОБУЧЕНИЕ • ОСНОВЫ БОЯ' : 'TUTORIAL • COMBAT BASICS',
+              m: isTouch
+                ? (lang === 'ru' ? 'Стрелки ◀ ▶ слева — шаг и отход от толпы, кнопка прицела справа — огонь, барабан 🔄 — перезарядка!' : 'Use ◀ ▶ to kite the horde, Fire button to shoot, and 🔄 to reload!')
+                : (lang === 'ru' ? 'Двигайся клавишами [A / D] (или ◀ ▶), стреляй [ЛКМ / Пробел], смена стволов [1–4 / Q / E], перезарядка [R]!' : 'Move with [A / D], shoot with [LMB / Space], switch guns [1–4 / Q / E], reload [R]!'),
+              p: './assets/portrait_vika.jpg?v=v25'
+            });
+          }
         }
 
         if (this.dayConfig.day >= 2 && mType !== 'boss' && mType !== 'blackout_hold' && ((this.dayConfig.day + (this.dayConfig.slot || 0)) % 3 === 1)) {
@@ -447,16 +481,45 @@
       }
       if (this._scheduledBlackoutAt > 0 && this.elapsed >= this._scheduledBlackoutAt) {
         this._scheduledBlackoutAt = 0;
-        this.blackoutTimer = 14.0;
+        this.blackoutFlickerTimer = 1.85;
+        this._pendingBlackoutDur = 14.0;
+        this._flickerSparkCd = 0.05;
         const lang = global.I18n.getLang();
         global.EventBus.emit('mission:banner', {
-          text: lang === 'ru' ? '⚡ АВАРИЯ СЕТИ! ФОНАРЬ АКТИВЕН (КОМБО ×2)' : '⚡ GRID BLACKOUT! GUN-LIGHT ACTIVE (×2 COMBO)'
+          text: lang === 'ru' ? '⚡ КОРОТКОЕ ЗАМЫКАНИЕ ФОНАРЕЙ!' : '⚡ OVERHEAD LAMP SHORT-CIRCUIT!'
         });
-        global.EventBus.emit('mission:radio', {
-          sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
-          text: lang === 'ru' ? 'Вырубило фонари квартала! Свети наствольным фонарём — серия убийств удвоена!' : 'Streetlights just blew! Sweep with your gun-light — double combo active!',
-          portrait: './assets/portrait_vika.jpg'
-        });
+      }
+      if (this.blackoutFlickerTimer > 0) {
+        this.blackoutFlickerTimer = Math.max(0, this.blackoutFlickerTimer - step);
+        this._flickerSparkCd = (this._flickerSparkCd || 0) - step;
+        if (this._flickerSparkCd <= 0) {
+          this._flickerSparkCd = 0.24;
+          const lampX = this.cameraX + this.viewWidth * (0.22 + Math.floor(Math.random() * 3) * 0.28);
+          const lampY = 58;
+          global.VfxSystem.spawnBurst(lampX, lampY, '#fde047', 8, true);
+          global.VfxSystem.spawnBurst(lampX, lampY + 6, '#38bdf8', 5, true);
+          if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+        }
+        if (this.blackoutFlickerTimer <= 0) {
+          this.blackoutTimer = this._pendingBlackoutDur || 14.0;
+          this._pendingBlackoutDur = 0;
+          for (let li = 0; li < 3; li++) {
+            const lx = this.cameraX + this.viewWidth * (0.20 + li * 0.30);
+            global.VfxSystem.spawnBurst(lx, 56, '#fef08a', 14, true);
+            global.VfxSystem.spawnSmoke(lx, 62, 10);
+          }
+          const lang = global.I18n.getLang();
+          global.EventBus.emit('mission:banner', {
+            text: lang === 'ru' ? '⚡ ЛАМПЫ ЛОПНУЛИ — ФОНАРЬ АКТИВЕН (КОМБО ×2)!' : '⚡ LAMPS BLOWN — GUN-LIGHT ACTIVE (×2 COMBO)!'
+          });
+          if (this.blackoutTimer < 9000) {
+            global.EventBus.emit('mission:radio', {
+              sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+              text: lang === 'ru' ? 'Замкнуло линию освещения — лампы разлетелись! Свети наствольным фонарём, комбо ×2!' : 'Overhead lamps just shorted out! Sweep with your gun-light — double combo active!',
+              portrait: './assets/portrait_vika.jpg'
+            });
+          }
+        }
       }
       if (this._radioEvents && this._radioEvents.length) {
         for (let ri = this._radioEvents.length - 1; ri >= 0; ri--) {

@@ -4,10 +4,11 @@
   // UI Module 3/5: 3-Chapter City World Map, Mission Pins, Briefing & Recommend Card
   const GameUI = global.GameUI = global.GameUI || {};
   Object.assign(GameUI, {
-    // Returns ONLY the Uncleared Mandatory Red Story Pins of the current Day!
+    // Returns ONLY the 1 Active Unlocked Story Stage of the current Day!
     getActiveDayMissions() {
       const dayNum = global.SaveManager.state.unlockedDay || 1;
-      return global.SaveManager.getRemainingDayMissions(dayNum);
+      const stg = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(dayNum) : null;
+      return (stg && stg.activeMission) ? [stg.activeMission] : [];
     },
 
     _populateRecommendCard(preferredRec) {
@@ -58,7 +59,7 @@
 
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v35';
+      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v36';
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = '📍 ' + locName;
@@ -69,38 +70,11 @@
         expandBtn.textContent = lang === 'ru' ? '📖 КНИЖКА КОМИКСА' : '📖 OPEN COMIC BOOK';
         expandBtn.classList.remove('hidden');
       }
-      const footComicBtn = document.getElementById('btn-brief-comic');
-      if (footComicBtn) {
-        footComicBtn.textContent = lang === 'ru' ? '📖 КОМИКС' : '📖 COMIC';
-        footComicBtn.classList.remove('hidden');
-      }
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
       document.getElementById('brief-stage-title').textContent = storyHeading;
       document.getElementById('brief-story-text').textContent = m.story[lang] || m.story.ru;
 
-      // Populate Illustrated Mutant / Elite / Boss Spotlight Card!
-      const threatCard = document.getElementById('brief-threat-card');
-      const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
-      const tInfo = m.threatId ? dossiers[m.threatId] : null;
-      if (threatCard && tInfo) {
-        const isDebut = !!m.isDebut;
-        threatCard.classList.toggle('is-debut', isDebut);
-        threatCard.classList.remove('hidden');
-        const tImg = document.getElementById('brief-threat-img');
-        const tBadge = document.getElementById('brief-threat-badge');
-        const tName = document.getElementById('brief-threat-name');
-        const tDesc = document.getElementById('brief-threat-desc');
-        if (tImg) tImg.src = tInfo.img + '?v=v32';
-        if (tBadge) {
-          tBadge.textContent = isDebut
-            ? (lang === 'ru' ? '☣ НОВАЯ УГРОЗА' : '☣ NEW THREAT')
-            : (lang === 'ru' ? '⚠ В ЭТОМ БОЮ' : '⚠ KEY THREAT');
-        }
-        if (tName) tName.textContent = tInfo.name[lang] || tInfo.name.ru;
-        if (tDesc) tDesc.textContent = tInfo.role[lang] || tInfo.role.ru;
-      } else if (threatCard) {
-        threatCard.classList.add('hidden');
-      }
+      // Mutant / Boss Spotlight Dossier is presented right inside the 2-Page Hardcover Comic Book (zero clutter in Briefing!)
 
       const trialBanner = document.getElementById('brief-trial-banner');
       if (trialBanner) {
@@ -287,152 +261,87 @@
       const vh = window.innerHeight || 720;
       const viewChap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : curChap;
 
-      // 1. Render Sequential Story Route (Stage 1 -> Stage 2 -> Stage 3) with Active, Locked & Cleared Pins!
-      if (viewChap.id === curChap.id && allDayMissions.length > 0) {
-        const coords = allDayMissions.map((m) => (
-          (global.WorldMapRenderer && global.WorldMapRenderer.getPointScreenPos)
-            ? global.WorldMapRenderer.getPointScreenPos(m.mapX, m.mapY, vw, vh)
-            : { x: m.mapX * vw, y: m.mapY * vh }
-        ));
+      // 1. Clean Sequential Unlock: ONLY display the 1 currently active Stage Pin on the City Map (ZERO ugly dashed lines, ZERO grey locked pins!)
+      if (viewChap.id === curChap.id && stageSt.activeMission) {
+        const m = stageSt.activeMission;
+        const idx = stageSt.activeIdx;
+        const pos = (global.WorldMapRenderer && global.WorldMapRenderer.getPointScreenPos)
+          ? global.WorldMapRenderer.getPointScreenPos(m.mapX, m.mapY, vw, vh)
+          : { x: m.mapX * vw, y: m.mapY * vh };
 
-        if (coords.length > 1) {
-          const svgNS = 'http://www.w3.org/2000/svg';
-          const svg = document.createElementNS(svgNS, 'svg');
-          svg.setAttribute('class', 'wmap-route-svg');
-          svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
-          for (let ci = 0; ci < coords.length - 1; ci++) {
-            const a = coords[ci], b = coords[ci + 1];
-            const doneSeg = (stageSt.activeIdx === -1) || (ci < stageSt.activeIdx);
-            const shadowLine = document.createElementNS(svgNS, 'line');
-            shadowLine.setAttribute('x1', String(Math.round(a.x)));
-            shadowLine.setAttribute('y1', String(Math.round(a.y)));
-            shadowLine.setAttribute('x2', String(Math.round(b.x)));
-            shadowLine.setAttribute('y2', String(Math.round(b.y)));
-            shadowLine.setAttribute('stroke', 'rgba(5, 7, 12, 0.85)');
-            shadowLine.setAttribute('stroke-width', '7');
-            shadowLine.setAttribute('stroke-linecap', 'round');
-            svg.appendChild(shadowLine);
-
-            const line = document.createElementNS(svgNS, 'line');
-            line.setAttribute('x1', String(Math.round(a.x)));
-            line.setAttribute('y1', String(Math.round(a.y)));
-            line.setAttribute('x2', String(Math.round(b.x)));
-            line.setAttribute('y2', String(Math.round(b.y)));
-            line.setAttribute('stroke', doneSeg ? '#4ade80' : '#facc15');
-            line.setAttribute('stroke-width', '3.4');
-            line.setAttribute('stroke-linecap', 'round');
-            if (!doneSeg) line.setAttribute('stroke-dasharray', '9 8');
-            svg.appendChild(line);
-          }
-          sectorsLayer.appendChild(svg);
+        let pinSrc = './assets/pins/pin_clear.png';
+        let pinVariant = 'zd-pin-red';
+        let subText = lang === 'ru' ? 'ЗАЧИСТКА' : 'CLEAR';
+        if (m.type === 'boss') {
+          pinSrc = './assets/pins/pin_boss.png';
+          pinVariant = 'zd-pin-red zd-pin-boss';
+          subText = lang === 'ru' ? 'БОСС!' : 'BOSS!';
+        } else if (m.type === 'reach') {
+          pinSrc = './assets/pins/pin_evac.png';
+          pinVariant = 'zd-pin-evac';
+          subText = (lang === 'ru' ? 'ПРОРЫВ ' : 'EVAC ') + (m.meters || 40) + (lang === 'ru' ? 'М' : 'M');
+        } else if (m.type === 'rescue') {
+          pinSrc = './assets/pins/pin_evac.png';
+          pinVariant = 'zd-pin-evac';
+          subText = lang === 'ru' ? 'СПАСЕНИЕ' : 'RESCUE';
+        } else if (m.type === 'survive' || m.type === 'defend') {
+          pinSrc = './assets/pins/pin_defend.png';
+          pinVariant = 'zd-pin-defend';
+          subText = m.type === 'defend' ? (lang === 'ru' ? 'ГЕНЕРАТОР' : 'DEFEND') : (lang === 'ru' ? 'ОБОРОНА' : 'SURVIVE');
+        } else if (m.type === 'purge_nests') {
+          pinSrc = './assets/pins/pin_hive.png';
+          pinVariant = 'zd-pin-nest';
+          subText = (lang === 'ru' ? 'КОКОНЫ ×' : 'NESTS ×') + (m.target || 3);
+        } else if (m.type === 'hunt_elites') {
+          pinSrc = './assets/pins/pin_hunt.png';
+          pinVariant = 'zd-pin-elite';
+          subText = (lang === 'ru' ? 'ОХОТА ×' : 'HUNT ×') + (m.target || 2);
+        } else if (m.type === 'convoy') {
+          pinSrc = './assets/pins/pin_convoy.png';
+          pinVariant = 'zd-pin-evac';
+          subText = (lang === 'ru' ? 'КОНВОЙ ' : 'CONVOY ') + (m.meters || 45) + (lang === 'ru' ? 'М' : 'M');
+        } else if (m.type === 'blackout_hold') {
+          pinSrc = './assets/pins/pin_blackout.png';
+          pinVariant = 'zd-pin-defend';
+          subText = lang === 'ru' ? 'ЗАТМЕНИЕ' : 'BLACKOUT';
+        } else if (m.type === 'blitz') {
+          pinSrc = './assets/pins/pin_blitz.png';
+          pinVariant = 'zd-pin-red';
+          subText = lang === 'ru' ? 'ШТУРМ ОРДЫ' : 'BLITZ';
+        } else if (m.type === 'bio_retrieval') {
+          pinSrc = './assets/pins/pin_vaccine.png';
+          pinVariant = 'zd-pin-evac';
+          subText = (lang === 'ru' ? 'ВАКЦИНА ×' : 'VACCINE ×') + (m.target || 3);
+        } else if (m.type === 'subway_train') {
+          pinSrc = './assets/pins/pin_train.png';
+          pinVariant = 'zd-pin-defend';
+          subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
         }
 
-        allDayMissions.forEach((m, idx) => {
-          const pos = coords[idx];
-          const isCleared = global.SaveManager.isPinCleared(m.missionId);
-          const isCurrent = (!isCleared && idx === stageSt.activeIdx);
-          const isLocked = (!isCleared && !isCurrent);
+        const stepLbl = '<span class="zd-pin-step-badge">🎯 ' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1) + '/' + allDayMissions.length)) + '</span>';
+        const trialTag = m.trialWeapon
+          ? ('<span class="zd-pin-trial-tag">★ ' + (lang === 'ru' ? 'ТЕСТ СТВОЛА' : 'FREE GUN') + '</span>')
+          : '';
 
-          let pinSrc = './assets/pins/pin_clear.png';
-          let pinVariant = 'zd-pin-red';
-          let subText = lang === 'ru' ? 'ЗАЧИСТКА' : 'CLEAR';
-          if (m.type === 'boss') {
-            pinSrc = './assets/pins/pin_boss.png';
-            pinVariant = 'zd-pin-red zd-pin-boss';
-            subText = lang === 'ru' ? 'БОСС!' : 'BOSS!';
-          } else if (m.type === 'reach') {
-            pinSrc = './assets/pins/pin_evac.png';
-            pinVariant = 'zd-pin-evac';
-            subText = (lang === 'ru' ? 'ПРОРЫВ ' : 'EVAC ') + (m.meters || 40) + (lang === 'ru' ? 'М' : 'M');
-          } else if (m.type === 'rescue') {
-            pinSrc = './assets/pins/pin_evac.png';
-            pinVariant = 'zd-pin-evac';
-            subText = lang === 'ru' ? 'СПАСЕНИЕ' : 'RESCUE';
-          } else if (m.type === 'survive' || m.type === 'defend') {
-            pinSrc = './assets/pins/pin_defend.png';
-            pinVariant = 'zd-pin-defend';
-            subText = m.type === 'defend' ? (lang === 'ru' ? 'ГЕНЕРАТОР' : 'DEFEND') : (lang === 'ru' ? 'ОБОРОНА' : 'SURVIVE');
-          } else if (m.type === 'purge_nests') {
-            pinSrc = './assets/pins/pin_hive.png';
-            pinVariant = 'zd-pin-nest';
-            subText = (lang === 'ru' ? 'КОКОНЫ ×' : 'NESTS ×') + (m.target || 3);
-          } else if (m.type === 'hunt_elites') {
-            pinSrc = './assets/pins/pin_hunt.png';
-            pinVariant = 'zd-pin-elite';
-            subText = (lang === 'ru' ? 'ОХОТА ×' : 'HUNT ×') + (m.target || 2);
-          } else if (m.type === 'convoy') {
-            pinSrc = './assets/pins/pin_convoy.png';
-            pinVariant = 'zd-pin-evac';
-            subText = (lang === 'ru' ? 'КОНВОЙ ' : 'CONVOY ') + (m.meters || 45) + (lang === 'ru' ? 'М' : 'M');
-          } else if (m.type === 'blackout_hold') {
-            pinSrc = './assets/pins/pin_blackout.png';
-            pinVariant = 'zd-pin-defend';
-            subText = lang === 'ru' ? 'ЗАТМЕНИЕ' : 'BLACKOUT';
-          } else if (m.type === 'blitz') {
-            pinSrc = './assets/pins/pin_blitz.png';
-            pinVariant = 'zd-pin-red';
-            subText = lang === 'ru' ? 'ШТУРМ ОРДЫ' : 'BLITZ';
-          } else if (m.type === 'bio_retrieval') {
-            pinSrc = './assets/pins/pin_vaccine.png';
-            pinVariant = 'zd-pin-evac';
-            subText = (lang === 'ru' ? 'ВАКЦИНА ×' : 'VACCINE ×') + (m.target || 3);
-          } else if (m.type === 'subway_train') {
-            pinSrc = './assets/pins/pin_train.png';
-            pinVariant = 'zd-pin-defend';
-            subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
-          }
-
-          let stateClass = isCurrent ? ' zd-pin-current' : (isLocked ? ' zd-pin-locked' : ' zd-pin-cleared');
-          let stepLbl = '';
-          if (isCleared) {
-            stepLbl = '<span class="zd-pin-step-badge">✓ ' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1)) : ('STAGE ' + (idx + 1))) + '</span>';
-          } else if (isLocked) {
-            stepLbl = '<span class="zd-pin-step-badge">🔒 ' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1))) + '</span>';
-          } else {
-            stepLbl = '<span class="zd-pin-step-badge">🎯 ' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1))) + '</span>';
-          }
-
-          const trialTag = (isCurrent && m.trialWeapon)
-            ? ('<span class="zd-pin-trial-tag">★ ' + (lang === 'ru' ? 'ТЕСТ СТВОЛА' : 'FREE GUN') + '</span>')
-            : '';
-
-          const pin = document.createElement('button');
-          pin.type = 'button';
-          pin.dataset.missionId = m.missionId;
-          pin.dataset.missionSlot = String(idx);
-          pin.dataset.pinState = isCurrent ? 'current' : (isLocked ? 'locked' : 'cleared');
-          pin.className = 'zd-map-pin ' + pinVariant + stateClass;
-          pin.style.left = Math.round(pos.x) + 'px';
-          pin.style.top = Math.round(pos.y) + 'px';
-          pin.innerHTML =
-            trialTag +
-            stepLbl +
-            '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v35" alt="" draggable="false" /></div>' +
-            '<span class="zd-pin-sub">' + subText + '</span>';
-          pin.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (isLocked) {
-              this._playUi('close');
-              this.showToast(lang === 'ru'
-                ? ('🔒 Сначала пройди Этап ' + (stageSt.activeIdx + 1) + ', чтобы продолжить сюжет дня!')
-                : ('🔒 Complete Stage ' + (stageSt.activeIdx + 1) + ' first!'));
-              return;
-            }
-            if (isCleared) {
-              this._playUi('tap');
-              if (stageSt.activeMission) {
-                this.showToast(lang === 'ru'
-                  ? ('✓ Этап ' + (idx + 1) + ' уже пройден! Открываю текущий Этап ' + (stageSt.activeIdx + 1) + '!')
-                  : ('✓ Stage ' + (idx + 1) + ' cleared! Opening Stage ' + (stageSt.activeIdx + 1) + '!'));
-                this.openMissionBriefing(stageSt.activeMission);
-              }
-              return;
-            }
-            this._playUi('tap');
-            this.openMissionBriefing(m);
-          });
-          sectorsLayer.appendChild(pin);
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.dataset.missionId = m.missionId;
+        pin.dataset.missionSlot = String(idx);
+        pin.dataset.pinState = 'current';
+        pin.className = 'zd-map-pin ' + pinVariant + ' zd-pin-current';
+        pin.style.left = Math.round(pos.x) + 'px';
+        pin.style.top = Math.round(pos.y) + 'px';
+        pin.innerHTML =
+          trialTag +
+          stepLbl +
+          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v36" alt="" draggable="false" /></div>' +
+          '<span class="zd-pin-sub">' + subText + '</span>';
+        pin.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._playUi('tap');
+          this.openMissionBriefing(m);
         });
+        sectorsLayer.appendChild(pin);
       }
 
       // 2. Render Permanent Comic 'ВОЛНЫ • ФАРМ $' ENDLESS SURVIVAL Medallion on the City Map!

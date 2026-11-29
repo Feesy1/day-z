@@ -45,8 +45,8 @@
 
       const p1 = cfg.img1 || './assets/comics/panel_prologue_1.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v35');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v35');
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v36');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v36');
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -59,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v35';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v36';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';
@@ -519,16 +519,19 @@
       const nxt = global.GameData.getWeaponStats(wid, lv + 1);
       const dmgCur = w.pellets > 1 ? cur.damage * w.pellets : cur.damage;
       const dmgNxt = w.pellets > 1 ? nxt.damage * w.pellets : nxt.damage;
-      const critPct = Math.round((0.08 + (w.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
+      const critPct = Math.round((0.08 + (cur.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
+      const critNxt = Math.round((0.08 + (nxt.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
       const lvWord = global.I18n.t('lvlShort');
+      const perkTxt = lang === 'ru' ? (cur.perkLabelRu || '') : (cur.perkLabelEn || '');
 
       document.getElementById('upg-modal-title').textContent = (w.name[lang] || w.name.ru).toUpperCase() + '  ' + lvWord + lv + ' ➜ ' + lvWord + (lv + 1);
       document.getElementById('upg-art-before').innerHTML = this._weaponArt(wid);
       document.getElementById('upg-art-after').innerHTML = this._weaponArt(wid);
       document.getElementById('upg-modal-bars').innerHTML =
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, 310, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
         '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, 15, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + '→' + nxt.fireRate + '</b></div>' +
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 50, null) + '<b class="zd-seg-val">' + critPct + '%</b></div>';
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, critNxt) + '<b class="zd-seg-val">' + critPct + (critNxt > critPct ? ('→' + critNxt) : '') + '%</b></div>' +
+        (perkTxt ? ('<div class="zd-upg-perk-line">★ ' + perkTxt + '</div>') : '');
       document.getElementById('upg-modal-cost').textContent = '$' + cur.upgradeCost;
       const btn = document.getElementById('btn-confirm-upgrade');
       btn.disabled = s.coins < cur.upgradeCost;
@@ -678,6 +681,17 @@
 
         document.getElementById('btn-vic-double').classList.remove('hidden');
         document.getElementById('modal-victory').classList.remove('hidden');
+
+        // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
+        const st = global.SaveManager.state;
+        const tut = st.tutorialsDone || (st.tutorialsDone = {});
+        if (!tut.firstUpgradeHint && st.coins >= 550 && (st.ownedWeapons.pistol || 1) === 1) {
+          tut.firstUpgradeHint = true;
+          global.SaveManager.save();
+          this.showToast(lang === 'ru'
+            ? '💡 Совет: в «Арсенале и Мехе» уже хватает монет ($550), чтобы прокачать Пистолет П220 до Ур. 2!'
+            : '💡 Tip: Visit the Armory to upgrade your starter SIG-P220 to Lv. 2 for $550!');
+        }
       } else {
         const defBadge = document.getElementById('defeat-badge');
         const defTitle = document.getElementById('defeat-title');
@@ -696,6 +710,22 @@
           document.getElementById('def-wave').textContent = String(res.wave);
         } else {
           waveRow.classList.add('hidden');
+        }
+        const coachEl = document.getElementById('defeat-coach-tip');
+        if (coachEl) {
+          if (res.mode !== 'training') {
+            const nextStreak = ((global.SaveManager.state.consecutiveDefeats || 0) + 1);
+            coachEl.textContent = nextStreak >= 2
+              ? (lang === 'ru'
+                ? '💡 СОВЕТ ШТАБА: Орда оказалась сильнее! Загляни в «Арсенал и Мех» — прокачай уровень оружия, увеличь ОЗ бойца или подкопи монеты в режиме «Волны ∞»!'
+                : '💡 HQ TIP: Upgrade your weapon level or Hero HP in the Armory, or farm extra coins in Endless Waves!')
+              : (lang === 'ru'
+                ? '💡 Все собранные монеты сохранены — используй «Арсенал и Мех» для прокачки стволов и брони!'
+                : '💡 Earned coins are kept — upgrade your weapons & armor in the Armory!');
+            coachEl.classList.remove('hidden');
+          } else {
+            coachEl.classList.add('hidden');
+          }
         }
         document.getElementById('btn-def-revive').classList.toggle('hidden', !res.canRevive);
         document.getElementById('modal-defeat').classList.remove('hidden');

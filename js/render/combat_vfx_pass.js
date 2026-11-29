@@ -5,23 +5,23 @@
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
     _drawDecalsPass(ctx, eng, camL, camR) {
-      // 2. Persistent street decals via pre-baked offscreen stamps (1 drawImage instead of 22 path fills per decal!)
+      // 2. Persistent flat pavement decals ONLY (ZERO floating wallSplat circles!)
       ctx.save();
+      const gy = eng.groundY || 600;
       for (let i = 0; i < eng.decals.length; i++) {
         const d = eng.decals[i];
+        if (d.kind === 'wallSplat') continue;
         if (d.x + d.r < camL || d.x - d.r > camR) continue;
         const stamp = this._getDecalStamp ? this._getDecalStamp(d.kind || 'splat', !!d.isAcid, d.seed || i) : null;
         if (!stamp) continue;
-        ctx.globalAlpha = Math.min(0.90, d.life / 3);
+        const dy = Math.max(gy - 2, Math.min(gy + 12, d.y));
+        ctx.globalAlpha = Math.min(0.88, d.life / 3);
         if (d.kind === 'scorch') {
-          ctx.drawImage(stamp, d.x - d.r, d.y - d.r * 0.36, d.r * 2, d.r * 0.72);
-        } else if (d.kind === 'wallSplat') {
-          const wr = d.r * 1.15;
-          ctx.drawImage(stamp, d.x - wr, d.y - wr, wr * 2, wr * 2);
+          ctx.drawImage(stamp, d.x - d.r, dy - d.r * 0.32, d.r * 2, d.r * 0.64);
         } else {
-          const dw = d.r * 2.25;
-          const dh = dw * (72 / 160);
-          ctx.drawImage(stamp, d.x - dw * 0.5, d.y - dh * 0.5, dw, dh);
+          const dw = d.r * 2.15;
+          const dh = dw * (58 / 160);
+          ctx.drawImage(stamp, d.x - dw * 0.5, dy - dh * 0.5, dw, dh);
         }
       }
       ctx.restore();
@@ -185,35 +185,8 @@
       }
     },
 
-    _drawCorpseGoreStump(ctx, c) {
-      if (!c || (!c.decapitated && !c.splitHalf)) return;
-      const prog = 1 - Math.max(0, c.life / c.maxLife);
-      if (prog < 0.08) return;
-      const alpha = Math.max(0, Math.min(1, c.life / Math.min(2.0, c.maxLife * 0.35)));
-      const dir = -c.facing || 1;
-      const sx = c.x + dir * (c.height * 0.34);
-      const sy = c.y - 6;
-      const isAcid = c.type === 'spitter';
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(sx, sy);
-      ctx.fillStyle = isAcid ? '#3f6212' : '#4c050d';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 10, 0.15 * dir, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = isAcid ? '#84cc16' : '#dc1424';
-      ctx.beginPath();
-      ctx.ellipse(-2 * dir, -1, 13, 7, 0.15 * dir, 0, Math.PI * 2);
-      ctx.fill();
-      // Jagged dark-crimson torn flesh splatter (ZERO cartoon white dog-bone!)
-      ctx.fillStyle = isAcid ? '#4d7c0f' : '#7f1d1d';
-      ctx.beginPath();
-      ctx.arc(6 * dir, -2, 5.5, 0, Math.PI * 2);
-      ctx.arc(11 * dir, 2, 4.0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
+    _drawCorpseGoreStump() {
+      // Clean WebGL corpse silhouettes speak for themselves — no red dot stickers drawn over piled corpses!
     },
 
     _drawMuzzleDecal(ctx, md) {
@@ -665,10 +638,50 @@
     },
 
     _drawAirstrike(ctx, as, time) {
-      // Heavy Comic Military Strike Fighter Jet streaking across the sky + heavy bombs!
+      const gy = as.groundY || 600;
+
+      // Indoor / Underground Sector Overload: high-voltage ceiling busbar surge & falling plasma bolts (ZERO sky jets indoors!)
+      if (as.isIndoorOverload) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const gSpr = this._getGlowSprite ? this._getGlowSprite('56, 189, 248') : null;
+        if (gSpr) {
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(gSpr, as.x - 95, as.y - 42, 190, 84);
+        }
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(as.x - 90, as.y);
+        for (let s = 1; s <= 6; s++) {
+          ctx.lineTo(as.x - 90 + s * 30, as.y + Math.sin(time * 55 + s * 2.3) * 14);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        for (let i = 0; i < as.bombs.length; i++) {
+          const bm = as.bombs[i];
+          const distFrac = Math.max(0, Math.min(1, (bm.y - as.y) / Math.max(1, (bm.groundY || gy) - as.y)));
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + (0.35 + distFrac * 0.55).toFixed(2) + ')';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(bm.x, (bm.groundY || gy) + 4, 42 * (0.6 + distFrac * 0.5), 11, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.ellipse(bm.x, bm.y, 7, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Heavy Comic Military Strike Fighter Jet streaking across the outdoor sky + heavy bombs!
       const jetImg = this.images.jet_fighter;
       const bombImg = this.images.airstrike_bomb;
-      const gy = as.groundY || 600;
 
       // Sweeping dark jet shadow across the asphalt below!
       ctx.save();
@@ -1037,6 +1050,44 @@
 
     _drawEnemyProjectile(ctx, ep) {
       ctx.save();
+      if (ep.isSpinningCleaver) {
+        ctx.translate(ep.x, ep.y);
+        ctx.rotate(ep.rot || 0);
+        // Spinning bloody steel Butcher Cleaver with motion trail!
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 1.4);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2.8;
+        ctx.fillRect(-6, -24, 18, 28);
+        ctx.strokeRect(-6, -24, 18, 28);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(6, -24, 6, 28);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-4, 4, 8, 18);
+        ctx.strokeRect(-4, 4, 8, 18);
+        ctx.restore();
+        return;
+      }
+      if (ep.isIncendiaryMortar) {
+        const r = ep.radius * 2.0;
+        const gSpr = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
+        if (gSpr) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(gSpr, ep.x - r, ep.y - r, r * 2, r * 2);
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ep.x, ep.y, ep.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        return;
+      }
       const r = ep.radius * 2.2;
       const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 255, 46') : null;
       if (gSpr) {

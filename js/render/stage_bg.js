@@ -354,20 +354,116 @@
       ctx.restore();
     },
 
-    _drawForegroundParallax(ctx, w, h, scrollX) {
-      // Subtle passing foreground rubble silhouettes at bottom edge for true depth!
+    _drawForegroundParallax(ctx, w, h, scrollX, biomeKey, isTrainMode) {
+      // Crisp 1.28x Comic 2.5D Foreground Depth Layer (passing low rubble/barricade silhouettes & overhead tunnel/girder accents — never obscures combat!)
       ctx.save();
-      ctx.fillStyle = 'rgba(7, 9, 14, 0.68)';
-      const step = 620;
+      const bk = biomeKey || 'suburbs';
+      const isIndoor = !!(bk === 'industrial' || bk === 'subway' || bk === 'highway' || bk === 'factory' || bk === 'slaughter' || bk === 'reactor' || isTrainMode);
+
+      // 1. Subtle 1.28x Bottom Foreground Comic Silhouettes (broken curb chunks, sandbags, rebar, cables)
+      const step = 540;
       const off = -((scrollX % step) + step) % step;
-      for (let x = off - step; x < w + step; x += step) {
+      ctx.fillStyle = 'rgba(6, 8, 14, 0.78)';
+      ctx.strokeStyle = 'rgba(2, 4, 8, 0.92)';
+      ctx.lineWidth = 2.5;
+      for (let x = off - step, k = 0; x < w + step; x += step, k++) {
         ctx.beginPath();
-        ctx.moveTo(x, h);
-        ctx.lineTo(x + 24, h - 22);
-        ctx.lineTo(x + 56, h - 14);
-        ctx.lineTo(x + 88, h);
+        if (k % 2 === 0) {
+          // Low comic sandbag / broken asphalt slab cluster
+          ctx.moveTo(x - 10, h + 2);
+          ctx.lineTo(x + 12, h - 24);
+          ctx.lineTo(x + 54, h - 28);
+          ctx.lineTo(x + 92, h - 16);
+          ctx.lineTo(x + 126, h + 2);
+        } else {
+          // Jagged concrete rubble + bent rebar silhouette
+          ctx.moveTo(x, h + 2);
+          ctx.lineTo(x + 22, h - 30);
+          ctx.lineTo(x + 48, h - 18);
+          ctx.lineTo(x + 76, h - 25);
+          ctx.lineTo(x + 108, h + 2);
+        }
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+      }
+
+      // 2. Overhead 1.28x Passing Ceiling Girders / Street Powerlines at very top edge (y = 0..26) for genuine 2.5D framing!
+      const topStep = isTrainMode ? 460 : 680;
+      const topOff = -(((scrollX * 1.06) % topStep) + topStep) % topStep;
+      ctx.fillStyle = 'rgba(5, 7, 13, 0.72)';
+      for (let tx = topOff - topStep; tx < w + topStep; tx += topStep) {
+        if (isIndoor) {
+          // Passing steel ceiling beam / tunnel rib bracket at top edge
+          ctx.fillRect(tx, 0, 34, 28);
+          ctx.beginPath();
+          ctx.moveTo(tx - 24, 0); ctx.lineTo(tx + 58, 0); ctx.lineTo(tx + 34, 18); ctx.lineTo(tx, 18);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Subtle sagging street utility cable & pole crossarm tip at top sky margin
+          ctx.strokeStyle = 'rgba(8, 11, 18, 0.55)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tx, 6);
+          ctx.quadraticCurveTo(tx + topStep * 0.5, 22, tx + topStep, 6);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+
+    _drawBlackoutShortCircuit(ctx, w, h, eng) {
+      // Motivated 1.8s Pre-Blackout Overhead Lamp Short-Circuit: strobing ceiling/street lamps, electric arcs & flickering room exposure!
+      const rem = eng.blackoutFlickerTimer || 0;
+      const prog = Math.max(0, Math.min(1, 1 - rem / 1.85));
+      const t = eng.time || 0;
+      const strobeWave = Math.sin(t * 54) * Math.cos(t * 23) + Math.sin(t * 89) * 0.5;
+      const lampOn = strobeWave > (-0.15 + prog * 0.45);
+
+      ctx.save();
+      // 1. Erratic room darkening as grid voltage collapses
+      const dimAlpha = lampOn ? (0.12 + prog * 0.22) : (0.58 + prog * 0.28);
+      ctx.fillStyle = 'rgba(4, 7, 16, ' + dimAlpha.toFixed(3) + ')';
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Three visible overhead lamp fixtures strobing & spitting electric short-circuit arcs!
+      for (let i = 0; i < 3; i++) {
+        const lx = w * (0.20 + i * 0.30);
+        const ly = 44;
+        const thisOn = ((Math.sin(t * (48 + i * 11) + i * 2.1)) > (-0.2 + prog * 0.5));
+        // Lamp housing
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#05070c';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(lx - 38, ly - 10, 76, 14);
+        ctx.strokeRect(lx - 38, ly - 10, 76, 14);
+        // Bulb tube
+        ctx.fillStyle = thisOn ? '#fef9c3' : '#334155';
+        ctx.fillRect(lx - 30, ly + 2, 60, 6);
+
+        if (thisOn) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const lg = ctx.createRadialGradient(lx, ly + 8, 4, lx, ly + 8, 125);
+          lg.addColorStop(0, 'rgba(254, 249, 195, 0.85)');
+          lg.addColorStop(0.45, 'rgba(56, 189, 248, 0.35)');
+          lg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx, ly + 8, 125, 0, Math.PI * 2); ctx.fill();
+
+          // Jagged short-circuit electric arcs snapping off the fixture!
+          ctx.strokeStyle = i % 2 === 0 ? '#fde047' : '#67e8f9';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let a = -1; a <= 1; a += 2) {
+            ctx.moveTo(lx + a * 18, ly + 5);
+            ctx.lineTo(lx + a * (28 + Math.sin(t * 70 + i) * 10), ly + 20);
+            ctx.lineTo(lx + a * 16, ly + 34);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
       }
       ctx.restore();
     },
@@ -490,15 +586,15 @@
 
       dc.globalCompositeOperation = 'destination-out';
 
-      // 1. Subtle close-quarters ambient visibility around the hero
-      const auraR = p.inMech ? 175 : 112;
-      const auraG = dc.createRadialGradient(px, py - 104, 14, px, py - 104, auraR);
-      auraG.addColorStop(0, 'rgba(0,0,0,0.88)');
-      auraG.addColorStop(0.58, 'rgba(0,0,0,0.40)');
+      // 1. Minimal front-only silhouette rim (NO circular glow halo behind the hero's back — true tense darkness!)
+      const rimX = px + dir * 14;
+      const rimR = p.inMech ? 68 : 38;
+      const auraG = dc.createRadialGradient(rimX, py - 110, 4, rimX, py - 110, rimR);
+      auraG.addColorStop(0, 'rgba(0,0,0,0.42)');
       auraG.addColorStop(1, 'rgba(0,0,0,0)');
       dc.fillStyle = auraG;
       dc.beginPath();
-      dc.arc(px, py - 104, auraR, 0, Math.PI * 2);
+      dc.arc(rimX, py - 110, rimR, 0, Math.PI * 2);
       dc.fill();
 
       // 2. Tactical Flashlight Cone anchored directly to the physical gun-rail / headband lens!

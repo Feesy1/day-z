@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v35" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v35" />
+  <link rel="stylesheet" href="./css/style.css?v=v36" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v36" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -199,18 +199,6 @@
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
             <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
             <p id="brief-story-text" class="zd-brief-desc">...</p>
-            <div id="brief-threat-card" class="zd-brief-threat hidden">
-              <div class="zd-threat-portrait-wrap">
-                <img id="brief-threat-img" src="./assets/parts/walker/head.png" alt="" draggable="false" />
-              </div>
-              <div class="zd-threat-info">
-                <div class="zd-threat-top">
-                  <span id="brief-threat-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
-                  <strong id="brief-threat-name" class="zd-threat-name">ПОЛЗУН</strong>
-                </div>
-                <p id="brief-threat-desc" class="zd-threat-desc">...</p>
-              </div>
-            </div>
             <div id="brief-reward-row" class="zd-brief-reward">
               <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
               <div class="zd-brief-reward-vals">
@@ -220,8 +208,7 @@
             </div>
           </div>
           <div class="zd-hazard-strip"></div>
-          <div class="zd-brief-foot zd-brief-foot-row">
-            <button id="btn-brief-comic" type="button" class="btn zd-btn zd-btn-amber zd-brief-comic-btn">📖 КОМИКС</button>
+          <div class="zd-brief-foot">
             <button id="btn-accept-mission" class="zd-accept-btn">В БОЙ!</button>
           </div>
         </div>
@@ -699,6 +686,8 @@
           </div>
         </div>
 
+        <div id="defeat-coach-tip" class="zd-defeat-coach-tip hidden"></div>
+
         <div class="modal-actions vic-actions">
           <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width">
             <span data-i18n="btnRevive">ВОСКРЕСНУТЬ + ЭКЗО-МЕХ!</span>
@@ -863,34 +852,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v35"></script>
-  <script src="./js/core/events.js?v=v35"></script>
-  <script src="./js/yandex.js?v=v35"></script>
-  <script src="./js/data.js?v=v35"></script>
-  <script src="./js/save.js?v=v35"></script>
-  <script src="./js/audio.js?v=v35"></script>
-  <script src="./js/systems/vfx.js?v=v35"></script>
-  <script src="./js/systems/props.js?v=v35"></script>
-  <script src="./js/systems/combat.js?v=v35"></script>
-  <script src="./js/systems/weapons.js?v=v35"></script>
-  <script src="./js/systems/enemies.js?v=v35"></script>
-  <script src="./js/systems/player.js?v=v35"></script>
-  <script src="./js/vendor/three.min.js?v=v35"></script>
-  <script src="./js/render/spine_webgl.js?v=v35"></script>
-  <script src="./js/render/zd_puppet.js?v=v35"></script>
-  <script src="./js/render/weapons_art.js?v=v35"></script>
-  <script src="./js/render/world_map.js?v=v35"></script>
-  <script src="./js/render/assets_loader.js?v=v35"></script>
-  <script src="./js/render/stage_bg.js?v=v35"></script>
-  <script src="./js/render/entities_pass.js?v=v35"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v35"></script>
-  <script src="./js/renderer.js?v=v35"></script>
-  <script src="./js/engine.js?v=v35"></script>
-  <script src="./js/ui.js?v=v35"></script>
-  <script src="./js/ui/ui_hud.js?v=v35"></script>
-  <script src="./js/ui/ui_map.js?v=v35"></script>
-  <script src="./js/ui/ui_armory.js?v=v35"></script>
-  <script src="./js/ui/ui_modals.js?v=v35"></script>
-  <script src="./js/main.js?v=v35"></script>
+  <script src="./js/i18n.js?v=v36"></script>
+  <script src="./js/core/events.js?v=v36"></script>
+  <script src="./js/yandex.js?v=v36"></script>
+  <script src="./js/data.js?v=v36"></script>
+  <script src="./js/save.js?v=v36"></script>
+  <script src="./js/audio.js?v=v36"></script>
+  <script src="./js/systems/vfx.js?v=v36"></script>
+  <script src="./js/systems/props.js?v=v36"></script>
+  <script src="./js/systems/combat.js?v=v36"></script>
+  <script src="./js/systems/weapons.js?v=v36"></script>
+  <script src="./js/systems/enemies.js?v=v36"></script>
+  <script src="./js/systems/player.js?v=v36"></script>
+  <script src="./js/vendor/three.min.js?v=v36"></script>
+  <script src="./js/render/spine_webgl.js?v=v36"></script>
+  <script src="./js/render/zd_puppet.js?v=v36"></script>
+  <script src="./js/render/weapons_art.js?v=v36"></script>
+  <script src="./js/render/world_map.js?v=v36"></script>
+  <script src="./js/render/assets_loader.js?v=v36"></script>
+  <script src="./js/render/stage_bg.js?v=v36"></script>
+  <script src="./js/render/entities_pass.js?v=v36"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v36"></script>
+  <script src="./js/renderer.js?v=v36"></script>
+  <script src="./js/engine.js?v=v36"></script>
+  <script src="./js/ui.js?v=v36"></script>
+  <script src="./js/ui/ui_hud.js?v=v36"></script>
+  <script src="./js/ui/ui_map.js?v=v36"></script>
+  <script src="./js/ui/ui_armory.js?v=v36"></script>
+  <script src="./js/ui/ui_modals.js?v=v36"></script>
+  <script src="./js/main.js?v=v36"></script>
 </body>
 </html>

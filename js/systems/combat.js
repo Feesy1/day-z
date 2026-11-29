@@ -75,10 +75,10 @@
             for (let k = hazards.length - 1; k >= 0; k--) {
               const hz = hazards[k];
               if (!hz || hz.triggered || hz.exploded) continue;
-              if (segMaxX >= hz.x - 54 && segMinX <= hz.x + 54 && Math.abs(b.y - (hz.y - 54)) < 130) {
+              if (segMaxX >= hz.x - 115 && segMinX <= hz.x + 115 && Math.abs(b.y - (hz.y - 78)) < 145) {
                 global.PropsSystem.damageStreetHazard(hz, b.damage, eng);
                 if (b.isRocket || b.isPlasma) {
-                  this.triggerExplosion(hz.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
+                  this.triggerExplosion(hz.x, hz.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
                 }
                 remove = true;
                 break;
@@ -173,14 +173,15 @@
       const vfx = global.VfxSystem;
       for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
         const ep = this.enemyProjectiles[i];
-        ep.vy += 280 * dt;
+        if (!ep.noGravity) ep.vy += 280 * dt;
+        if (ep.isSpinningCleaver) ep.rot = (ep.rot || 0) + (ep.vx >= 0 ? 18 : -18) * dt;
         ep.x += ep.vx * dt;
         ep.y += ep.vy * dt;
         ep.life -= dt;
 
         if (Math.abs(ep.x - p.x) < (p.inMech ? 68 : 42) && ep.y >= p.y - (p.inMech ? 240 : 195) && ep.y <= p.y + 12) {
           global.PlayerSystem.damagePlayer(ep.damage, eng);
-          vfx.spawnBurst(ep.x, ep.y, '#84ff2e', 10, true);
+          vfx.spawnBurst(ep.x, ep.y, ep.isSpinningCleaver ? '#fb923c' : '#84ff2e', 10, true);
           this.enemyProjectiles.splice(i, 1);
           continue;
         }
@@ -621,7 +622,8 @@
         vfx.spawnRing(z.x, z.y - z.height * 0.45, 76, '#38bdf8');
       } else {
         const wid = source ? (source.id || source.weaponId) : '';
-        const heavyBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'deagle' || wid === 'ak47' || wid === 'scar'));
+        const shotgunOrBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12'));
+        const heavyBlast = !!(shotgunOrBlast || wid === 'deagle' || wid === 'ak47' || wid === 'scar');
         const decap = !z.isBoss && !isZapKill && (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
         const floorG = (eng.groundY || eng.laneBottom) + 8;
 
@@ -682,10 +684,10 @@
           }
         }
 
-        // Persistent mangled corpse + Physical Domino Bowling when blasted at close/mid range!
+        // Persistent mangled corpse + Physical Domino Bowling ONLY on actual point-blank shotguns, explosives, or blade cleave (NEVER single-shot pistols/rifles like Deagle!)
         const distFromHero = eng.player ? Math.abs(z.x - eng.player.x) : 999;
-        const dominoEligible = !z.isBoss && !z.isCrawler && distFromHero < 390
-          && (wasCrit || heavyBlast || isBladeSplit || (source && (source.isOvercharged || source.isSniper || source.isCrossbow)));
+        const dominoEligible = !z.isBoss && !z.isCrawler && distFromHero < 285
+          && (shotgunOrBlast || isBladeSplit || (source && source.isCrossbow));
         vfx.addCorpse({
           spriteKey: z.spriteKey,
           rigKey: rigKey,
@@ -720,12 +722,11 @@
         global.PropsSystem.spawnBuffDrop(z.x, z.y);
       }
 
-      // Visceral blood spray + organic floor blood pool
-      vfx.spawnBloodSpray(z.x, z.y - z.height * 0.56, dir || 1, z.blood, z.isBoss ? 18 : 11, 1.12);
-      vfx.spawnGibs(z.x, z.y - z.height * 0.58, z.blood, z.isBoss ? 6 : 3, dir, eng.laneTop, eng.laneBottom);
+      // Visceral blood spray + organic floor blood pool ONLY on ground plane (NEVER mid-air wallSplat circles!)
+      vfx.spawnBloodSpray(z.x, z.y - z.height * 0.56, dir || 1, z.blood, z.isBoss ? 16 : 9, 1.08);
+      vfx.spawnGibs(z.x, z.y - z.height * 0.58, z.blood, z.isBoss ? 5 : 2, dir, eng.laneTop, eng.laneBottom);
       const poolCol = (z.type === 'spitter') ? 'rgba(132, 204, 22, 0.85)' : 'rgba(195, 10, 22, 0.94)';
-      vfx.addDecal(z.x + (dir || 1) * 18, z.y + 6, z.isBoss ? 115 : 74, 'splat', poolCol);
-      vfx.addDecal(z.x + (dir || 1) * 44, z.y - z.height * (0.48 + Math.random() * 0.38), z.isBoss ? 54 : 34, 'wallSplat', poolCol);
+      vfx.addDecal(z.x + (dir || 1) * 18, z.y + 6, z.isBoss ? 115 : 72, 'splat', poolCol);
 
       // TNT Dynamite Exploder massive blast!
       if (z.explodes) {

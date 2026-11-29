@@ -369,9 +369,9 @@
         armor: 0, maxArmor: 0,
         baseSpeed: 94, speed: 94,
         damage: Math.max(10, Math.round(srcZ.damage * 0.78)),
-        attackRange: 74, attackCd: 0.86,
+        attackRange: 78, attackCd: 0.86,
         attackTimer: 0.35, attackAnim: 0, attackDur: 0.36,
-        width: 128, height: 126,
+        width: Math.max(142, srcZ.width || 142), height: srcZ.height || 218,
         scaleVar: srcZ.scaleVar || 1.0,
         gaitSpeed: 1.15, phaseOffset: Math.random() * 8,
         reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
@@ -1018,6 +1018,8 @@
 
     _updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng) {
       const combat = global.CombatSystem;
+      const vfx = global.VfxSystem;
+      const lang = global.I18n.getLang();
       z.abilityCd -= dt;
 
       if (!z.summonedHalf && z.hp < z.maxHp * 0.5 && (z.type === 'overlord' || z.type === 'warden')) {
@@ -1029,11 +1031,14 @@
 
       if (z.state === 'windup') {
         z.stateTimer -= dt;
-        // Hold cleaver raised high overhead during windup!
         z.attackDur = 0.80;
         z.attackAnim = 0.68;
         if (z.stateTimer <= 0) {
-          if (z.ability === 'acidBarrage' || (z.ability === 'hybrid' && Math.random() > 0.5)) {
+          z._skillCycle = ((z._skillCycle || 0) + 1);
+          const useSignature = (z._skillCycle % 2 === 1);
+          const ab = z.ability || 'cleaveCharge';
+
+          if (ab === 'acidBarrage' || (ab === 'hybrid' && z._skillCycle % 3 === 1)) {
             z.state = 'chase';
             z.abilityCd = 4.6;
             z.attackAnim = 0.35;
@@ -1044,6 +1049,78 @@
                 vx: z.facing * (260 + k * 85), vy: -155 - k * 25,
                 damage: Math.round(z.damage * 0.72), radius: 11, life: 2.6
               });
+            }
+          } else if (useSignature && (ab === 'cleaverThrow' || (ab === 'hybrid' && z._skillCycle % 3 === 2))) {
+            // Butcher / Alpha Butcher Signature: Hurls a heavy spinning meat-cleaver horizontally down the street!
+            z.state = 'chase';
+            z.abilityCd = 4.4;
+            z.attackAnim = 0.32;
+            global.EventBus.emit('enemy:attack', { type: 'tank' });
+            vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🪓 БРОСОК ТЕСАКА!' : '🪓 CLEAVER HURL!', '#fb923c', true);
+            combat.enemyProjectiles.push({
+              x: z.x + z.facing * 68, y: z.y - 112, groundY: eng.player.y + 80,
+              vx: z.facing * 540, vy: -18,
+              noGravity: true, isSpinningCleaver: true, rot: 0,
+              damage: Math.round(z.damage * 0.92), radius: 22, life: 1.55
+            });
+          } else if (useSignature && ab === 'flameWave') {
+            // Fire Chief Signature: Rolling 3-patch napalm ground wave erupting forward!
+            z.state = 'chase';
+            z.abilityCd = 4.8;
+            z.attackAnim = 0.34;
+            eng.addShake(8.0, 0.22);
+            global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 90, y: z.y });
+            vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🔥 ОГНЕННЫЙ ВАЛ!' : '🔥 FLAME WAVE!', '#f97316', true);
+            for (let fw = 1; fw <= 3; fw++) {
+              const fx = Math.max(80, Math.min(eng.worldWidth - 80, z.x + z.facing * (115 * fw)));
+              vfx.spawnRing(fx, z.y - 12, 95, '#f97316');
+              if (global.PropsSystem && global.PropsSystem.fires) {
+                global.PropsSystem.fires.push({
+                  x: fx, y: z.y + 2, halfW: 68,
+                  life: 4.0, maxLife: 4.0
+                });
+              }
+              if (Math.abs(eng.player.x - fx) < 62) {
+                global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.78), eng);
+              }
+            }
+          } else if (useSignature && ab === 'shockVolley') {
+            // Warden / General Z Signature: 2-round arcing incendiary/concussion mortar barrage!
+            z.state = 'chase';
+            z.abilityCd = 4.8;
+            z.attackAnim = 0.34;
+            global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 50, y: z.y - 120 });
+            vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '💣 КАССЕТНЫЙ ЗАЛП!' : '💣 MORTAR VOLLEY!', '#38bdf8', true);
+            for (let m = 0; m < 2; m++) {
+              const tx = Math.max(90, Math.min(eng.worldWidth - 90, eng.player.x + (m === 0 ? -45 : 85) * z.facing));
+              const startX = z.x + z.facing * 56;
+              const startY = z.y - 135;
+              const tF = 0.72 + m * 0.12;
+              combat.enemyProjectiles.push({
+                x: startX, y: startY, groundY: eng.player.y,
+                vx: (tx - startX) / tF,
+                vy: ((eng.player.y - startY) - 0.5 * 280 * tF * tF) / tF,
+                damage: Math.round(z.damage * 0.85), radius: 13, life: 1.7,
+                isIncendiaryMortar: true
+              });
+            }
+          } else if (useSignature && (ab === 'seismicSlam' || ab === 'hybrid')) {
+            // Juggernaut / Behemoth Signature: Seismic Ground-Shockwave Slam!
+            z.state = 'chase';
+            z.abilityCd = 4.6;
+            z.attackAnim = 0.34;
+            eng.addShake(12.5, 0.28);
+            global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 75, y: z.y });
+            vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '⚡ СЕЙСМИЧЕСКИЙ УДАР!' : '⚡ SEISMIC SLAM!', '#facc15', true);
+            for (let sw = 1; sw <= 3; sw++) {
+              const sx = z.x + z.facing * (110 * sw);
+              vfx.spawnRing(sx, z.y - 10, 90 + sw * 18, sw === 1 ? '#fef08a' : '#ef4444');
+              vfx.spawnDust(sx, z.y + 4, 0, 14);
+            }
+            if (Math.abs(eng.player.x - (z.x + z.facing * 190)) <= 195) {
+              global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.05), eng);
+            } else if (!z.prologueUnkillable) {
+              z.exposedTimer = 1.25;
             }
           } else {
             z.state = 'charge';

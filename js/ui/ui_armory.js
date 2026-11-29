@@ -127,9 +127,9 @@
 
         let statusHtml = '';
         if (slotIdx !== -1) {
-          statusHtml = '<span class="zd-wrow-status eq-badge">' + this._icons.check + ' ' + global.I18n.t('btnEquipped', { n: slotIdx + 1 }) + '</span>';
+          statusHtml = '<span class="zd-wrow-status eq-badge">' + this._icons.check + ' ' + global.I18n.t('btnEquipped', { n: slotIdx + 1 }) + ' • ' + (lang === 'ru' ? 'УР.' : 'LV.') + ownedLv + '</span>';
         } else if (ownedLv > 0) {
-          statusHtml = '<span class="zd-wrow-status">' + (lang === 'ru' ? 'КУПЛЕНО' : 'OWNED') + '</span>';
+          statusHtml = '<span class="zd-wrow-status">' + (lang === 'ru' ? ('КУПЛЕНО • УР.' + ownedLv) : ('OWNED • LV.' + ownedLv)) + '</span>';
         } else if (isCrate) {
           statusHtml = '<span class="zd-wrow-status gem-badge">' + priceLabel + '</span>';
         } else {
@@ -169,7 +169,8 @@
 
       const w = global.GameData.WEAPON_MAP[this.selectedWeaponId];
       const ownedLv = s.ownedWeapons[w.id] || 0;
-      const stats = global.GameData.getWeaponStats(w.id);
+      const stats = global.GameData.getWeaponStats(w.id, ownedLv || 1);
+      const nxtStats = (ownedLv > 0 && ownedLv < 5) ? global.GameData.getWeaponStats(w.id, ownedLv + 1) : null;
       const slotIdx = s.equipped.indexOf(w.id);
       const isCrate = w.currency === 'crate';
       const isGem = w.currency === 'gems';
@@ -178,22 +179,25 @@
         : (isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US')));
 
       const dmgVal = w.pellets > 1 ? stats.damage * w.pellets : stats.damage;
-      const critPct = Math.round((0.08 + (w.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
+      const dmgNxt = nxtStats ? (w.pellets > 1 ? nxtStats.damage * w.pellets : nxtStats.damage) : null;
+      const critPct = Math.round((0.08 + (stats.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
       const ammoStr = w.infiniteAmmo ? global.I18n.t('infinite') : ('×' + (s.ammo[w.id] || 0));
+      const perkStr = lang === 'ru' ? (stats.perkLabelRu || '') : (stats.perkLabelEn || '');
 
       const detailCol = document.createElement('div');
       detailCol.className = 'zd-shop-detail';
       detailCol.innerHTML =
         '<div class="zd-detail-head">' +
           '<div class="zd-detail-name">' + (w.name[lang] || w.name.ru) + '</div>' +
-          '<span class="zd-detail-lv">' + (ownedLv > 0 ? (lang === 'ru' ? 'В АРСЕНАЛЕ' : 'OWNED') : priceLabel) + '</span>' +
+          '<span class="zd-detail-lv">' + (ownedLv > 0 ? ((lang === 'ru' ? 'УР. ' : 'LV. ') + ownedLv + ' / 5') : priceLabel) + '</span>' +
         '</div>' +
         '<div class="zd-detail-preview">' + this._weaponArt(w.id) + '</div>' +
         '<p class="zd-detail-desc">' + (w.desc[lang] || w.desc.ru) + '</p>' +
         '<div class="zd-seg-stats">' +
-          '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgVal, 340, null) + '<b class="zd-seg-val">' + dmgVal + '</b></div>' +
-          '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(stats.fireRate, 15, null) + '<b class="zd-seg-val">' + stats.fireRate + '</b></div>' +
+          '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgVal, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgVal + (dmgNxt ? ('→' + dmgNxt) : '') + '</b></div>' +
+          '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(stats.fireRate, 15, nxtStats ? nxtStats.fireRate : null) + '<b class="zd-seg-val">' + stats.fireRate + '</b></div>' +
           '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, null) + '<b class="zd-seg-val">' + critPct + '%</b></div>' +
+          (ownedLv > 0 && perkStr ? ('<div class="zd-upg-perk-line">★ ' + perkStr + '</div>') : '') +
         '</div>' +
         '<div class="zd-ammo-strip">' +
           '<span class="zd-ammo-count">' + this._icons.bullets + ' ' + ammoStr + '</span>' +
@@ -245,7 +249,7 @@
       } else {
         const eqBtn = document.createElement('button');
         eqBtn.className = 'btn zd-btn full-width ' + (slotIdx !== -1 ? 'zd-btn-steel' : 'zd-btn-green');
-        eqBtn.style.gridColumn = 'span 2';
+        if (ownedLv >= 5) eqBtn.style.gridColumn = 'span 2';
         eqBtn.textContent = slotIdx !== -1 ? global.I18n.t('btnUnequip') : global.I18n.t('btnEquip');
         eqBtn.addEventListener('click', () => {
           const res = global.SaveManager.toggleEquip(w.id);
@@ -259,6 +263,17 @@
           this.renderArmory();
         });
         actions.appendChild(eqBtn);
+
+        if (ownedLv < 5) {
+          const upBtn = document.createElement('button');
+          upBtn.className = 'btn zd-btn zd-btn-amber full-width';
+          upBtn.textContent = (lang === 'ru' ? '⬆ УЛУЧШИТЬ ($' : '⬆ UPGRADE ($') + stats.upgradeCost + ')';
+          upBtn.addEventListener('click', () => {
+            this._playUi('tap');
+            this.openUpgradeModal(w.id);
+          });
+          actions.appendChild(upBtn);
+        }
       }
 
       const eqBar = detailCol.querySelector('#zd-loadout-4');

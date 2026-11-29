@@ -64,6 +64,8 @@
       claimedDailyTasks: {},
       prologueDone: false,
       seenComics: {},
+      tutorialsDone: {},
+      consecutiveDefeats: 0,
       muted: false,
       musicOff: false,
       lang: null
@@ -111,6 +113,8 @@
       this.state.claimedAchievements = Object.assign({}, data.claimedAchievements || {});
       this.state.claimedDailyTasks = Object.assign({}, data.claimedDailyTasks || {});
       this.state.seenComics = Object.assign({}, data.seenComics || {});
+      this.state.tutorialsDone = Object.assign({}, data.tutorialsDone || {});
+      this.state.consecutiveDefeats = Math.max(0, Math.floor(Number(data.consecutiveDefeats) || 0));
       this.state.prologueDone = !!data.prologueDone;
       this.state.ownedSurvivors = Array.isArray(data.ownedSurvivors) && data.ownedSurvivors.length
         ? data.ownedSurvivors.slice() : ['alex'];
@@ -518,6 +522,7 @@
       this.state.gems += Math.round(earnedGems || 0);
       this.state.totalKills += kills;
       this.state.dailyKillsToday = (this.state.dailyKillsToday || 0) + kills;
+      this.state.consecutiveDefeats = 0;
       if (wasBoss) this.state.bossKills = (this.state.bossKills || 0) + 1;
 
       if (!this.state.clearedPins) this.state.clearedPins = {};
@@ -554,6 +559,9 @@
       this.state.coins += Math.round(salvagedCoins || 0);
       this.state.totalKills += kills;
       this.state.dailyKillsToday = (this.state.dailyKillsToday || 0) + kills;
+      if (!endlessWave) {
+        this.state.consecutiveDefeats = (this.state.consecutiveDefeats || 0) + 1;
+      }
       if (endlessWave && endlessWave > (this.state.bestEndlessWave || 0)) {
         this.state.bestEndlessWave = endlessWave;
       }

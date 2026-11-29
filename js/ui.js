@@ -280,7 +280,6 @@
           openBriefingComicFullscreen();
         });
       }
-      click('btn-brief-comic', openBriefingComicFullscreen, 'tap');
 
       click('btn-accept-mission', () => {
         document.getElementById('modal-briefing').classList.add('hidden');
@@ -291,7 +290,21 @@
         } else if (m.mode === 'endless') {
           this.launchMission({ mode: 'endless' });
         } else {
-          this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+          // Auto-present the 2-Page Hardcover Comic Book (Story + Mutant Ability Dossier) on first entry to any stage so players NEVER miss it!
+          const s = global.SaveManager.state;
+          if (!s.seenComics) s.seenComics = {};
+          const comicKey = 'pre_' + (m.missionId || ('d' + m.day + '_' + (m.slot || 0)));
+          if (!s.seenComics[comicKey] && this.openMissionFullComic) {
+            this.openMissionFullComic(m, () => {
+              s.seenComics[comicKey] = true;
+              global.SaveManager.save();
+              this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+            }, () => {
+              document.getElementById('modal-briefing').classList.remove('hidden');
+            });
+          } else {
+            this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
+          }
         }
       }, 'accept');
 

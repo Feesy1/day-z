@@ -223,12 +223,86 @@
   const WEAPON_MAP = {};
   WEAPONS.forEach(function (w) { WEAPON_MAP[w.id] = w; });
 
-  // Weapon upgrades removed by design so every gun stays authentically balanced!
-  function getWeaponStats(id) {
+  // Realistic 5-Tier Weapon Upgrade Progression (Lv 1 -> Lv 5):
+  // - Base Lv 1 damage tuned -12% so upgrades feel meaningful & rewarding!
+  // - Katana & Plasma Saber gain realistic +6px blade reach & slight blade length per level (+24px max at Lv 5)!
+  function getWeaponStats(id, overrideLv) {
     const base = WEAPON_MAP[id] || WEAPONS[0];
+    const ownedMap = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons)
+      ? global.SaveManager.state.ownedWeapons
+      : null;
+    const rawLv = overrideLv !== undefined ? overrideLv : (ownedMap ? ownedMap[base.id] : 1);
+    const lv = Math.max(1, Math.min(5, Math.floor(Number(rawLv) || 1)));
+    const u = lv - 1;
+
+    const lv1Dmg = Math.max(10, Math.round(base.damage * 0.88));
+    const dmg = Math.round(lv1Dmg * (1 + u * 0.14));
+    const isBlade = (base.meleeStyle === 'katana' || base.meleeStyle === 'lightsaber');
+    const isSaw = (base.meleeStyle === 'chainsaw');
+    const isShotgun = (base.pellets || 1) > 1;
+
+    let range = base.range;
+    let bladeVisualScale = 1.0;
+    let fireRate = base.fireRate;
+    let reloadTime = base.reloadTime;
+    let spread = base.spread;
+    let magSize = base.magSize;
+    let bonusCrit = base.bonusCrit || 0;
+    let perkLabelRu = '';
+    let perkLabelEn = '';
+
+    if (isBlade) {
+      range = base.range + u * 6;
+      bladeVisualScale = +(1 + u * 0.042).toFixed(3);
+      fireRate = +(base.fireRate * (1 + u * 0.045)).toFixed(2);
+      bonusCrit = +(bonusCrit + u * 0.02).toFixed(3);
+      perkLabelRu = 'Длина клинка: ' + range + 'px' + (lv < 5 ? (' → ' + (range + 6) + 'px') : ' (МАКС)');
+      perkLabelEn = 'Blade reach: ' + range + 'px' + (lv < 5 ? (' → ' + (range + 6) + 'px') : ' (MAX)');
+    } else if (isSaw) {
+      range = base.range + u * 4;
+      magSize = base.magSize + u * 12;
+      perkLabelRu = 'Бак топлива: ' + magSize + (lv < 5 ? (' → ' + (magSize + 12)) : ' (МАКС)');
+      perkLabelEn = 'Fuel tank: ' + magSize + (lv < 5 ? (' → ' + (magSize + 12)) : ' (MAX)');
+    } else if (isShotgun) {
+      spread = +(base.spread * Math.pow(0.93, u)).toFixed(3);
+      reloadTime = +(base.reloadTime * Math.pow(0.95, u)).toFixed(2);
+      perkLabelRu = 'Кучность картечи +' + (u * 7) + '%';
+      perkLabelEn = 'Tighter spread +' + (u * 7) + '%';
+    } else {
+      fireRate = +(base.fireRate * (1 + u * 0.035)).toFixed(2);
+      reloadTime = base.noReload ? base.reloadTime : +(base.reloadTime * Math.pow(0.94, u)).toFixed(2);
+      bonusCrit = +(bonusCrit + u * 0.015).toFixed(3);
+      perkLabelRu = base.noReload
+        ? ('Шанс крита +' + Math.round(u * 1.5) + '%')
+        : ('Перезарядка ' + reloadTime + 'с');
+      perkLabelEn = base.noReload
+        ? ('Crit +' + Math.round(u * 1.5) + '%')
+        : ('Reload ' + reloadTime + 's');
+    }
+
+    let upgradeCost = 0;
+    if (lv < 5) {
+      if (base.id === 'pistol') {
+        upgradeCost = [550, 1100, 2100, 3800][u];
+      } else {
+        const baseCost = base.currency === 'crate' ? 8500 : Math.max(950, Math.round(base.price * 0.22));
+        upgradeCost = Math.round((baseCost * Math.pow(1.52, u)) / 50) * 50;
+      }
+    }
+
     return Object.assign({}, base, {
-      level: 1,
-      upgradeCost: 0
+      level: lv,
+      damage: dmg,
+      range: range,
+      bladeVisualScale: bladeVisualScale,
+      fireRate: fireRate,
+      reloadTime: reloadTime,
+      spread: spread,
+      magSize: magSize,
+      bonusCrit: bonusCrit,
+      perkLabelRu: perkLabelRu,
+      perkLabelEn: perkLabelEn,
+      upgradeCost: upgradeCost
     });
   }
 
@@ -367,8 +441,8 @@
     },
     crawler: {
       id: 'crawler', sprite: 'z_walker', labelKey: 'zCrawler',
-      hp: 68, speed: 98, damage: 15, attackRange: 74, attackCd: 0.82,
-      width: 128, height: 126, reward: 15, blood: '#dc2626',
+      hp: 68, speed: 98, damage: 15, attackRange: 78, attackCd: 0.82,
+      width: 146, height: 218, reward: 15, blood: '#dc2626',
       isCrawler: true,
       spawnWeight: 1.8, maxSimultaneous: 4, minGap: 3.8
     }
@@ -378,17 +452,17 @@
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
       hp: 1900, armor: 520, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
-      width: 256, height: 424, reward: 2200, gems: 12, ability: 'cleaveCharge'
+      width: 256, height: 424, reward: 2200, gems: 12, ability: 'seismicSlam'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
       hp: 2850, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
-      width: 262, height: 432, reward: 2800, gems: 15, ability: 'cleaveCharge'
+      width: 262, height: 432, reward: 2800, gems: 15, ability: 'cleaverThrow'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
       hp: 3800, armor: 820, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
-      width: 268, height: 438, reward: 3400, gems: 18, ability: 'cleaveCharge', immuneFlame: true
+      width: 268, height: 438, reward: 3400, gems: 18, ability: 'flameWave', immuneFlame: true
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
@@ -398,22 +472,22 @@
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
       hp: 6600, armor: 1480, hasShield: true, speed: 108, damage: 44, attackRange: 184, attackCd: 1.22,
-      width: 276, height: 450, reward: 5200, gems: 24, ability: 'cleaveCharge'
+      width: 276, height: 450, reward: 5200, gems: 24, ability: 'shockVolley'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
       hp: 8100, armor: 1180, speed: 120, damage: 46, attackRange: 186, attackCd: 1.12,
-      width: 280, height: 456, reward: 6200, gems: 26, ability: 'hybrid'
+      width: 280, height: 456, reward: 6200, gems: 26, ability: 'shockVolley'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
       hp: 9500, speed: 124, damage: 48, attackRange: 192, attackCd: 1.08,
-      width: 288, height: 468, reward: 7200, gems: 28, ability: 'cleaveCharge'
+      width: 288, height: 468, reward: 7200, gems: 28, ability: 'cleaverThrow'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
       hp: 13200, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
-      width: 318, height: 506, reward: 8500, gems: 34, ability: 'cleaveCharge'
+      width: 318, height: 506, reward: 8500, gems: 34, ability: 'seismicSlam'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',

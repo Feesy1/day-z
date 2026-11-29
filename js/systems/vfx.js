@@ -145,18 +145,18 @@
       if (this.impactDecals.length > MAX_IMPACTS) this.impactDecals.shift();
     },
 
-    // Compact arterial burst that keeps zombies & bosses clearly readable
+    // Compact arterial burst that keeps zombies & bosses clearly readable (never lingers as floating red circles!)
     addBloodBurst(x, y, dir, radius, color) {
-      const effR = Math.min(62, (radius || 48) * 0.72);
+      const effR = Math.min(44, (radius || 38) * 0.58);
       const puffs = [];
-      const count = 6;
+      const count = 5;
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-        const dist = (0.22 + Math.random() * 0.58) * effR;
+        const dist = (0.18 + Math.random() * 0.48) * effR;
         puffs.push({
-          ox: Math.cos(ang) * dist + (dir || 1) * (5 + Math.random() * 10),
-          oy: Math.sin(ang) * dist * 0.82 - Math.random() * 8,
-          r: effR * (0.22 + Math.random() * 0.22)
+          ox: Math.cos(ang) * dist + (dir || 1) * (4 + Math.random() * 8),
+          oy: Math.sin(ang) * dist * 0.72 - Math.random() * 5,
+          r: effR * (0.18 + Math.random() * 0.16)
         });
       }
       this.bloodBursts.push({
@@ -166,8 +166,8 @@
         radius: effR,
         color: color || '#d91424',
         puffs: puffs,
-        life: 0.18,
-        maxLife: 0.18
+        life: 0.12,
+        maxLife: 0.12
       });
       if (this.bloodBursts.length > MAX_BLOOD_BURSTS) this.bloodBursts.shift();
     },
@@ -434,13 +434,17 @@
     },
 
     addDecal(x, y, r, kind, color) {
+      // Strictly floor-only flat perspective decals — NEVER spawn mid-air wallSplat circles!
+      if (kind === 'wallSplat') return;
+      const gy = (global.GameEngine && global.GameEngine.groundY) ? global.GameEngine.groundY : y;
+      const safeY = Math.max(gy - 2, Math.min(gy + 12, y));
       this._decalSeq = ((this._decalSeq || 0) + 1) & 1023;
       this.decals.push({
-        x: x, y: y, r: r, kind: kind,
+        x: x, y: safeY, r: r, kind: kind,
         seed: this._decalSeq,
         color: color || '#b90b18',
         isAcid: !!(color && color.indexOf('132') !== -1),
-        life: kind === 'miniDrop' ? 14 : 22
+        life: kind === 'miniDrop' ? 12 : 20
       });
       if (this.decals.length > MAX_DECALS) this.decals.shift();
     },

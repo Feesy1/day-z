@@ -134,6 +134,23 @@
         }
       }
       global.EventBus.emit('weapon:reloaded', { weaponId: wid });
+
+      // Contextual One-Time Active Reload Sweet-Spot Tutorial on player's very first reload!
+      if (global.SaveManager && global.SaveManager.state) {
+        const tut = global.SaveManager.state.tutorialsDone || (global.SaveManager.state.tutorialsDone = {});
+        if (!tut.activeReload && eng.mode !== 'prologue') {
+          tut.activeReload = true;
+          global.SaveManager.save();
+          const lang = global.I18n.getLang();
+          global.EventBus.emit('mission:radio', {
+            sender: lang === 'ru' ? 'ОБУЧЕНИЕ • АКТИВНЫЙ ЗАТВОР [R]' : 'TUTORIAL • ACTIVE RELOAD [R]',
+            text: lang === 'ru'
+              ? 'Нажми [R] или Огонь повторно, когда бегунок над головой в ЖЁЛТОЙ ЗОНЕ — перезарядка станет мгновенной и сохранит патроны!'
+              : 'Tap [R] or Fire again while the bar needle is in the YELLOW ZONE overhead for an instant free-ammo reload!',
+            portrait: './assets/portrait_viktor.jpg?v=v25'
+          });
+        }
+      }
     },
 
     finishReload(eng, wasPerfect) {
@@ -255,12 +272,11 @@
       }
       global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false });
 
-      if (wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'deagle' || wid === 'sniper' || wid === 'rpg' || wid === 'plasma' || wid === 'grenadelauncher' || wid === 'railgun') {
-        eng.addShake(wid === 'rpg' || wid === 'railgun' ? 11 : (wid === 'grenadelauncher' || wid === 'doublebarrel' || wid === 'sniper' ? 7.0 : 4.8), 0.15);
-      } else if (wid === 'uzi' || wid === 'mp5' || wid === 'ak47' || wid === 'm4laser' || wid === 'scar' || wid === 'm249' || wid === 'minigun') {
-        eng.addShake(2.0, 0.055);
-      } else if (wid === 'pistol') {
-        eng.addShake(1.5, 0.045);
+      // Screen shake ONLY on true heavy explosive / railgun warheads — regular gunfire uses weapon recoilOffset so background NEVER jitters!
+      if (wid === 'rpg' || wid === 'railgun') {
+        eng.addShake(7.5, 0.14);
+      } else if (wid === 'grenadelauncher') {
+        eng.addShake(4.5, 0.10);
       }
 
       const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -114 };
@@ -427,12 +443,13 @@
       if (!ws || !ws.isMelee) return;
       const isSaber = ws.meleeStyle === 'lightsaber';
       const strikeY = p.y - 108;
-      // Tight physical blade arc right along the actual sword tip path (NOT a giant screen-wide crescent!)
+      const lvBonus = Math.max(0, ((ws.level || 1) - 1) * 5);
+      // Tight physical blade arc right along the actual sword tip path (grows slightly & realistically with blade upgrade level!)
       global.VfxSystem.addSlash({
-        x: p.x + p.facing * (isSaber ? 52 : 44),
+        x: p.x + p.facing * ((isSaber ? 52 : 44) + Math.round(lvBonus * 0.45)),
         y: strikeY,
         facing: p.facing,
-        radius: isSaber ? 104 : 84,
+        radius: (isSaber ? 104 : 84) + lvBonus,
         color: isSaber ? '#38bdf8' : '#e2e8f0',
         isSteelBlade: !isSaber,
         life: isSaber ? 0.17 : 0.13,

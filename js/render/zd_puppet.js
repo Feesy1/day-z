@@ -290,9 +290,9 @@
     },
     hound_z: {
       role: 'hound_z', nativeDir: -1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 96, h: 48, piv: [0.50, 0.62], shF: [-5.8, -3.5], shB: [-9.2, -3.2], hipF: [25.5, -3.2], hipB: [22.0, -2.8] },
-      leg_front: { w: 19.5, h: 40, piv: [0.54, 0.22] },
-      leg_hind:  { w: 18.0, h: 40, piv: [0.56, 0.22] },
+      torso:     { w: 96, h: 48, piv: [0.50, 0.62], shF: [-2.2, -2.2], shB: [-7.5, -2.0], hipF: [25.8, -1.8], hipB: [21.0, -1.8] },
+      leg_front: { w: 17.5, h: 41.5, piv: [0.52, 0.16] },
+      leg_hind:  { w: 16.5, h: 41.5, piv: [0.50, 0.18] },
       blood: '#dc2626'
     },
     crawler: {
@@ -344,21 +344,21 @@
   // ============================================================================
   const TRACKS = {
     hero_idle: [
-      { t: 0.00, bob: 0.0,  torso: 0.015, head: -0.015, thF: -0.09, shF: -0.08, thB: 0.13, shB: -0.10 },
-      { t: 0.50, bob: 0.8,  torso: 0.008, head:  0.015, thF: -0.07, shF: -0.06, thB: 0.11, shB: -0.08 },
-      { t: 1.00, bob: 0.0,  torso: 0.015, head: -0.015, thF: -0.09, shF: -0.08, thB: 0.13, shB: -0.10 }
+      { t: 0.00, bob: -0.2, torso: 0.022, head: -0.024, thF: -0.10, shF: -0.09, thB: 0.14, shB: -0.11 },
+      { t: 0.50, bob:  1.35, torso: 0.006, head:  0.022, thF: -0.07, shF: -0.05, thB: 0.11, shB: -0.07 },
+      { t: 1.00, bob: -0.2, torso: 0.022, head: -0.024, thF: -0.10, shF: -0.09, thB: 0.14, shB: -0.11 }
     ],
-    // Clean, un-crossed Zombie Diary 2 run cycle: near leg (hipF=-2.4) & far leg (hipB=+2.6) alternate cleanly!
+    // Lively, athletic Zombie Diary 2 run cycle: crisp knee drive, springy bounce & un-crossed near/far hips!
     hero_run: [
-      { t: 0.000, bob:  0.5, torso: 0.030, head: -0.02, thF:  0.46, shF: -0.16, thB: -0.40, shB: -0.38 },
-      { t: 0.125, bob: -1.2, torso: 0.042, head:  0.02, thF:  0.26, shF: -0.30, thB: -0.16, shB: -0.58 },
-      { t: 0.250, bob:  0.7, torso: 0.025, head:  0.01, thF: -0.04, shF: -0.12, thB:  0.20, shB: -0.64 },
-      { t: 0.375, bob:  1.8, torso: 0.018, head: -0.02, thF: -0.32, shF: -0.22, thB:  0.44, shB: -0.26 },
-      { t: 0.500, bob:  0.5, torso: 0.030, head: -0.02, thF: -0.40, shF: -0.38, thB:  0.46, shB: -0.16 },
-      { t: 0.625, bob: -1.2, torso: 0.042, head:  0.02, thF: -0.16, shF: -0.58, thB:  0.26, shB: -0.30 },
-      { t: 0.750, bob:  0.7, torso: 0.025, head:  0.01, thF:  0.20, shF: -0.64, thB: -0.04, shB: -0.12 },
-      { t: 0.875, bob:  1.8, torso: 0.018, head: -0.02, thF:  0.44, shF: -0.26, thB: -0.32, shB: -0.22 },
-      { t: 1.000, bob:  0.5, torso: 0.030, head: -0.02, thF:  0.46, shF: -0.16, thB: -0.40, shB: -0.38 }
+      { t: 0.000, bob:  0.6, torso: 0.055, head: -0.032, thF:  0.50, shF: -0.16, thB: -0.44, shB: -0.42 },
+      { t: 0.125, bob: -1.7, torso: 0.076, head:  0.028, thF:  0.28, shF: -0.34, thB: -0.18, shB: -0.64 },
+      { t: 0.250, bob:  0.9, torso: 0.048, head:  0.015, thF: -0.04, shF: -0.12, thB:  0.22, shB: -0.70 },
+      { t: 0.375, bob:  2.3, torso: 0.038, head: -0.028, thF: -0.35, shF: -0.24, thB:  0.48, shB: -0.28 },
+      { t: 0.500, bob:  0.6, torso: 0.055, head: -0.032, thF: -0.44, shF: -0.42, thB:  0.50, shB: -0.16 },
+      { t: 0.625, bob: -1.7, torso: 0.076, head:  0.028, thF: -0.18, shF: -0.64, thB:  0.28, shB: -0.34 },
+      { t: 0.750, bob:  0.9, torso: 0.048, head:  0.015, thF:  0.22, shF: -0.70, thB: -0.04, shB: -0.12 },
+      { t: 0.875, bob:  2.3, torso: 0.038, head: -0.028, thF:  0.48, shF: -0.28, thB: -0.35, shB: -0.24 },
+      { t: 1.000, bob:  0.6, torso: 0.055, head: -0.032, thF:  0.50, shF: -0.16, thB: -0.44, shB: -0.42 }
     ],
     walker_walk: [
       { t: 0.000, bob:  0.0, torso: 0.15, head: -0.05, thF:  0.44, shF: -0.18, thB: -0.34, shB: -0.26, aF:  0.14, fF:  0.16, aB: -0.10, fB:  0.22 },
@@ -716,7 +716,7 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v35';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v36';
           }));
         });
         if (cid === 'vika') {
@@ -860,6 +860,7 @@
     _resolveZombieKey(typeKey) {
       const k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
       if (k === 'toxic') return 'spitter';
+      if (k === 'crawler') return 'walker';
       return k;
     },
 
@@ -1280,15 +1281,23 @@
         rec.dualWeapMat.map = wTex; rec.dualWeapMat.needsUpdate = true;
       }
 
-      const wDrawW = ((ws.len || 136) * (targetH / 234)) / sc;
-      const wDrawH = wDrawW / Math.max(0.8, wAsp);
+      const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
+      const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
+      const wDrawW = (((ws.len || 136) * bladeScale) * (targetH / 234)) / sc;
+      const wDrawH = (wDrawW / bladeScale) / Math.max(0.8, wAsp) * (1 + (bladeScale - 1) * 0.35);
       const kickX = ws.meleeSwing ? 0 : -Math.min(6.4, recoil * 0.62);
       const kickY = ws.meleeSwing ? 0 : Math.min(3.4, recoil * 0.32);
       const kickRot = ws.meleeSwing ? 0 : Math.min(0.20, recoil * 0.020);
       const vibY = (ws.vibrate && firing) ? (Math.sin(time * 95) * 1.8) : 0;
       const vibRot = (ws.vibrate && firing) ? (Math.cos(time * 82) * 0.045) : 0;
+      const carryBobY = (!firing && player && !player.reloading)
+        ? (mb * Math.sin(stride * 2) * 0.95 + (1 - mb) * Math.sin(time * 2.8) * 0.52)
+        : 0;
+      const carrySwayRot = (!firing && !ws.meleeSwing && player && !player.reloading)
+        ? (-mb * Math.cos(stride) * 0.024 + (1 - mb) * Math.sin(time * 2.4) * 0.018)
+        : 0;
 
-      let wRot = Math.sin(time * 3.2) * 0.014 + kickRot + vibRot;
+      let wRot = carrySwayRot + kickRot + vibRot;
       let mOffX = 0, mOffY = 0;
       let reloadProg = -1;
       if (ws.meleeSwing) {
@@ -1325,7 +1334,7 @@
       }
 
       const gripPelvisX = ws.ox + kickX + mOffX;
-      const gripPelvisY = (ws.oy - 24.5) + kickY + vibY + mOffY;
+      const gripPelvisY = (ws.oy - 24.5) + kickY + vibY + carryBobY + mOffY;
       const gOffX = (0.5 - ws.grip[0]) * wDrawW;
       const gOffY = (ws.grip[1] - 0.5) * wDrawH;
       const cR = Math.cos(wRot), sR = Math.sin(wRot);
@@ -1428,17 +1437,10 @@
     queueZombie(typeKey, opts) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
-      if ((opts && opts.isCrawler) && this._templates.crawler) {
-        this._queueCrawlerZombie(this._templates.crawler, opts);
-        return;
-      }
+      // Full-scale 1:1 Crawler uses the ACTUAL zombie's own rig ('walker'/'runner'/etc.) in belly-crawl pose (NEVER tiny mismatched crawler template!)
       const k = this._resolveZombieKey(typeKey);
-      const tpl = this._templates[k];
+      const tpl = this._templates[k] || this._templates.walker;
       if (!tpl) return;
-      if (tpl.rig.role === 'crawler') {
-        this._queueCrawlerZombie(tpl, opts);
-        return;
-      }
       if (tpl.rig.role === 'hound_z') {
         this._queueHoundZombie(tpl, opts);
         return;
@@ -1560,34 +1562,42 @@
 
       const isCrawler = !!opts.isCrawler && !rig.isBossRig;
       if (isCrawler) {
-        // Grounded belly-crawl right on the asphalt (arms compensate for torsoG rotation so hands reach FORWARD on street!)
+        // Full-Scale 1:1 Belly-Crawl using the EXACT standing zombie's head, torso & arms!
+        // Note: zombie arms natively point horizontally forward (-X at worldRot=0), so worldRot ~ +0.26 aims slightly down to the asphalt!
         rec.root.position.set(sx, sp.viewH - opts.y, 0);
         rec.root.rotation.z = 0;
+        setOrd(rec.headM, baseOrd + 22); // Chin sits naturally over shoulder sockets while hands reach forward ahead of face
         const deadCrawl = !!opts.collapseRot;
-        const crawlBob = deadCrawl ? 0 : (moving ? Math.abs(Math.sin(stride * 1.25)) * 1.4 : Math.sin(time * 3.5) * 0.4);
-        const crawlReach = deadCrawl ? 0.25 : (moving ? Math.sin(stride * 1.25) : Math.sin(time * 4.0) * 0.08);
+        const cMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
+        const cp = stride * 1.25;
+        const crawlBob = deadCrawl ? 0 : (Math.abs(Math.sin(cp)) * 1.5 * cMb + Math.sin(time * 3.5) * 0.4 * (1 - cMb));
+        const crawlReach = deadCrawl ? 0.22 : (Math.sin(cp) * cMb + Math.sin(time * 3.8) * 0.10 * (1 - cMb));
         rec.thighFG.visible = false;
         rec.thighBG.visible = false;
-        rec.pelvis.position.set(lungeShiftX, deadCrawl ? 5.8 : (7.8 + crawlBob), 0);
-        const crawlLean = deadCrawl ? 1.48 : (1.38 + (moving ? Math.sin(stride * 1.25) * 0.04 : 0) + atkTorso * 0.28);
+        rec.pelvis.position.set(lungeShiftX, deadCrawl ? 7.2 : (10.5 + crawlBob), 0);
+        const crawlLean = deadCrawl ? 1.48 : (1.34 + (Math.sin(cp * 2) * 0.045 * cMb) + atkTorso * 0.28);
         const cTorsoRot = -dir * crawlLean;
         rec.torsoG.position.set(0, 0, 0);
         rec.torsoG.rotation.z = cTorsoRot;
+        rec.headG.position.set(rig.torso.neck[0], rig.torso.neck[1] + 2.2, 0);
         rec.headG.visible = !headless;
         if (!headless) {
           rec.headG.rotation.z = deadCrawl
             ? (-cTorsoRot * 0.82 - dir * 0.10)
-            : (-cTorsoRot * 0.94 - dir * (-0.12) + dir * flinch * 0.20);
+            : (-cTorsoRot * 0.96 - dir * (-0.08) + dir * flinch * 0.20);
         }
-        // Cancel cTorsoRot first so world angle 0 = horizontal forward (-X), +0.38 = reaching forward-down to pavement!
-        rec.armBG.rotation.z = -cTorsoRot + (deadCrawl ? 0.22 : (0.42 + crawlReach * 0.36 - atkArmB * 0.4));
-        if (rec.foreBG) rec.foreBG.rotation.z = deadCrawl ? -0.16 : (-0.36 - Math.max(0, crawlReach) * 0.28);
-        rec.armFG.visible = !armLost;
+        // Tuck shoulders onto the underside of the horizontal chest so hands claw forward along the pavement ahead of the jaw!
+        rec.armFG.position.set(dir * 5.5, rig.torso.shF[1] + 4.5, 0);
+        rec.armBG.position.set(dir * 7.0, rig.torso.shB[1] + 5.5, 0);
+        rec.stumpM.position.set(dir * 5.5, rig.torso.shF[1] + 4.5, 0);
         rec.stumpM.visible = armLost;
-        rec.stumpM.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
+        const worldDownTilt = deadCrawl ? 0.18 : 0.28;
+        rec.armBG.rotation.z = -cTorsoRot - dir * (worldDownTilt + crawlReach * 0.28 - atkArmB * 0.35);
+        if (rec.foreBG) rec.foreBG.rotation.z = dir * (deadCrawl ? 0.12 : (0.20 + Math.max(0, crawlReach) * 0.22));
+        rec.armFG.visible = !armLost;
         if (!armLost) {
-          rec.armFG.rotation.z = -cTorsoRot + (deadCrawl ? 0.26 : (0.42 - crawlReach * 0.36 - atkArmF * 0.5));
-          if (rec.foreFG) rec.foreFG.rotation.z = deadCrawl ? -0.18 : (-0.36 - Math.max(0, -crawlReach) * 0.28 - atkForeF * 0.4);
+          rec.armFG.rotation.z = -cTorsoRot - dir * (worldDownTilt - crawlReach * 0.28 - atkArmF * 0.40);
+          if (rec.foreFG) rec.foreFG.rotation.z = dir * (deadCrawl ? 0.14 : (0.20 + Math.max(0, -crawlReach) * 0.22 + atkForeF * 0.35));
         }
         if (rec.shieldM) rec.shieldM.visible = false;
         this._setFlash(rec, !!opts.useWhite);
@@ -1601,6 +1611,9 @@
 
       rec.thighFG.visible = true;
       rec.thighBG.visible = true;
+      rec.headG.position.set(rig.torso.neck[0], rig.torso.neck[1], 0);
+      rec.armFG.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
+      rec.armBG.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
       rec.stumpM.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
 
       const effThB = legCrippled ? -0.38 : pose.thB;
@@ -1962,26 +1975,42 @@
         braceH = 0.36 * arc;
       }
 
-      // Smooth 4-Phase Canine Rotary Gallop with Straight Anatomical Limb Segments (ZERO crooked Z-legs!)
+      // Dynamic Predator Rotary Gallop: wide fore/hind extension + knee-tuck lift on airborne recovery + torso stretch/bunch!
       const hMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
       const ph = stride;
+      // Front lead/trail & Hind drive/trail phases (authentic rotary canine gallop!)
       const sNearF = Math.sin(ph);
-      const sFarF  = Math.sin(ph - 1.15);
-      const sNearH = -Math.sin(ph + 0.18);
-      const sFarH  = -Math.sin(ph - 0.97);
-      const gallopBob = (Math.cos(ph * 2 - 0.35) * 2.4 + 1.6) * hMb + (pant * 0.65 + biteHop) * (1 - hMb);
-      const spinePitch = (Math.sin(ph + 0.85) * 0.11) * hMb + (biteRot + pant * 0.02) * (1 - hMb);
+      const sFarF  = Math.sin(ph - 0.85);
+      const sNearH = Math.sin(ph + 2.45);
+      const sFarH  = Math.sin(ph + 1.65);
+      const liftNF = Math.max(0, Math.cos(ph));
+      const liftFF = Math.max(0, Math.cos(ph - 0.85));
+      const liftNH = Math.max(0, -Math.cos(ph + 2.45));
+      const liftFH = Math.max(0, -Math.cos(ph + 1.65));
 
-      rec.pelvis.position.set(lungeX, 34.0 + gallopBob, 0);
+      const gallopBob = (Math.sin(ph - 0.4) * 4.2 + 2.0) * hMb + (pant * 0.65 + biteHop) * (1 - hMb);
+      const spinePitch = (Math.cos(ph - 0.3) * 0.16) * hMb + (biteRot + pant * 0.02) * (1 - hMb);
+      const bodyStretch = 1.0 + (Math.sin(ph - 0.3) * 0.055) * hMb;
+
+      rec.pelvis.position.set(lungeX, 32.5 + gallopBob, 0);
       rec.torsoM.rotation.z = spinePitch;
-      rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
-      rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
-      rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
-      rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.legFF.rotation.z = (sNearF * 0.50 - 0.02) * hMb + (-0.06 + slashF + pant * 0.03) * (1 - hMb);
-      rec.legFB.rotation.z = (sFarF  * 0.45 - 0.02) * hMb + (0.06 + slashF * 0.6 - pant * 0.025) * (1 - hMb);
-      rec.legHF.rotation.z = (sNearH * 0.50 + 0.04) * hMb + (0.08 + braceH - pant * 0.025) * (1 - hMb);
-      rec.legHB.rotation.z = (sFarH  * 0.45 + 0.04) * hMb + (-0.06 + braceH * 0.6 + pant * 0.02) * (1 - hMb);
+      rec.torsoM.scale.set(bodyStretch, 2 - bodyStretch, 1);
+
+      rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1] + liftNF * 2.8 * hMb, 0);
+      rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1] + liftFF * 2.5 * hMb, 0);
+      rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1] + liftNH * 2.8 * hMb, 0);
+      rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1] + liftFH * 2.5 * hMb, 0);
+
+      // Compress Y slightly during airborne knee-tuck so paws visibly fold off the pavement instead of swinging like rigid stilts!
+      rec.legFF.scale.set(1, 1 - liftNF * 0.22 * hMb, 1);
+      rec.legFB.scale.set(1, 1 - liftFF * 0.20 * hMb, 1);
+      rec.legHF.scale.set(1, 1 - liftNH * 0.22 * hMb, 1);
+      rec.legHB.scale.set(1, 1 - liftFH * 0.20 * hMb, 1);
+
+      rec.legFF.rotation.z = (-sNearF * 0.72 - 0.06) * hMb + (-0.08 + slashF + pant * 0.03) * (1 - hMb);
+      rec.legFB.rotation.z = (-sFarF  * 0.66 - 0.04) * hMb + (0.08 + slashF * 0.6 - pant * 0.025) * (1 - hMb);
+      rec.legHF.rotation.z = (-sNearH * 0.74 + 0.10) * hMb + (0.10 + braceH - pant * 0.025) * (1 - hMb);
+      rec.legHB.rotation.z = (-sFarH  * 0.68 + 0.08) * hMb + (-0.06 + braceH * 0.6 + pant * 0.02) * (1 - hMb);
     },
 
     _queueCrawlerZombie(tpl, opts) {

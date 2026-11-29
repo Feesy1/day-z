@@ -50,6 +50,24 @@
       const shadowScale = Math.max(0.45, 1 - jumpOff / 320);
       this._drawShadow(ctx, p.x, p.y + 5, (p.inMech ? 88 : 58) * shadowScale);
 
+      // Slung Tactical Bio-Case Briefcase BEHIND Hero's Back (occluded naturally by WebGL hero pass — ZERO black square sticker!)
+      if (!p.inMech && global.PropsSystem && global.PropsSystem.carryingBioCase) {
+        const bcImg = this.images && this.images.prop_bio_case;
+        const hopBack = moving ? Math.abs(stride) * 6 : Math.sin((eng.time || 0) * 3.2) * 1.5;
+        if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
+          const iw = bcImg.naturalWidth || bcImg.width;
+          const ih = bcImg.naturalHeight || bcImg.height;
+          const dh = 50;
+          const dw = dh * (iw / ih);
+          ctx.save();
+          ctx.translate(p.x - p.facing * 20, p.y - jumpOff - 104 - hopBack);
+          ctx.scale(p.facing, 1);
+          ctx.rotate(-0.24);
+          ctx.drawImage(bcImg, -dw * 0.5, -dh * 0.5, dw, dh);
+          ctx.restore();
+        }
+      }
+
       // Fury / 2x Damage Overdrive aura ring under feet
       const hasBoost = global.PropsSystem && global.PropsSystem.dmgBoostTimer > 0;
       if (eng.furyTimer > 0 || hasBoost) {
@@ -286,27 +304,6 @@
             ctx.drawImage(mSpr, mx - glowR, my - glowR, glowR * 2, glowR * 2);
             ctx.restore();
           }
-        }
-
-        // Physical Glowing Bio-Canister Strapped to Hero's Back while carrying a Bio-Case in Relay Mode!
-        if (!p.inMech && global.PropsSystem && global.PropsSystem.carryingBioCase) {
-          ctx.save();
-          ctx.translate(p.x - p.facing * 24, p.y - jumpOff - 94 - hop * 0.7);
-          ctx.rotate(-p.facing * 0.14);
-          ctx.fillStyle = '#1e293b';
-          ctx.strokeStyle = '#05070c';
-          ctx.lineWidth = 2.8;
-          this._roundRectPath(ctx, -11, -24, 22, 48, 6);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#4ade80';
-          this._roundRectPath(ctx, -6, -16, 12, 32, 3);
-          ctx.fill();
-          ctx.fillStyle = '#dcfce7';
-          ctx.fillRect(-2.5, -13, 3.5, 26);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(-10, -21, 20, 4);
-          ctx.fillRect(-10, 17, 20, 4);
-          ctx.restore();
         }
 
         if (p.inMech) {
@@ -632,7 +629,7 @@
     _drawZombie(ctx, z, time) {
       const speedMult = z.freezeTimer > 0 ? 0.35 : 1;
       const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
-      const gaitFreq = z.type === 'hound_z' ? 5.2 : (isFast ? 9.2 : 7.4);
+      const gaitFreq = z.type === 'hound_z' ? 11.2 : (isFast ? 9.2 : 7.4);
       const stridePhase = (z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0)) * speedMult;
       const jumpOff = z.jumpZ || 0;
 
@@ -655,9 +652,9 @@
       }
 
       const flipX = -z.facing;
-      const drawH = z.isCrawler ? 216 : (z.height * 1.08);
+      const drawH = (z.height || 218) * 1.08;
       const useWhite = z.hitFlash > 0;
-      const typeKey = z.bossId || z.crawlerRig || z.type || 'walker';
+      const typeKey = z.bossId || z.crawlerRig || (z.type === 'crawler' ? 'walker' : z.type) || 'walker';
 
       ctx.save();
       if (global.ZDPuppet) {
@@ -1107,13 +1104,12 @@
 
     _drawCivilian(ctx, civ, time) {
       this._drawShadow(ctx, civ.x, civ.y + 4, 46);
+      // Use Tactical Warrior Victoria ('vika') matching her comic book outfit & aligned torso (NOT white nurse shirt 'civ_vika'!)
       const rawId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
-      const civId = (rawId === 'vika' && global.ZDPuppet && global.ZDPuppet._templates && global.ZDPuppet._templates.civ_vika)
-        ? 'civ_vika'
-        : rawId;
+      const civId = (rawId === 'civ_vika') ? 'vika' : rawId;
       if (global.ZDPuppet) {
         global.ZDPuppet.queueHero(civId, {
-          x: civ.x, y: civ.y, height: 206, flipX: civ.facing || 1,
+          x: civ.x, y: civ.y, height: 208, flipX: civ.facing || 1,
           moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
           hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
         });
@@ -1507,109 +1503,93 @@
     },
 
     _drawStreetHazard(ctx, hz, time) {
-      if (!hz || hz.exploded) return;
+      if (!hz || hz.exploded || hz.kind === 'shock_junction') return;
       const flash = hz.hitFlash > 0;
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       ctx.save();
       ctx.translate(hz.x, hz.y);
 
       if (hz.kind === 'fuel_tank') {
-        this._drawShadow(ctx, 0, 5, 76);
+        this._drawShadow(ctx, 0, 7, 108);
         const fImg = (flash && this.whiteCache.prop_fuel_tank) ? this.whiteCache.prop_fuel_tank : this.images.prop_fuel_tank;
         if (fImg && fImg.width) {
-          const dh = 104, dw = dh * (fImg.width / fImg.height);
-          ctx.drawImage(fImg, -dw * 0.5, -dh + 4, dw, dh);
+          const dh = 152, dw = dh * (fImg.width / fImg.height);
+          ctx.drawImage(fImg, -dw * 0.5, -dh + 6, dw, dh);
         } else {
           ctx.fillStyle = flash ? '#fef08a' : '#dc2626';
           ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.2;
-          this._roundRectPath(ctx, -64, -68, 128, 54, 22);
+          this._roundRectPath(ctx, -84, -96, 168, 86, 24);
           ctx.fill(); ctx.stroke();
-        }
-      } else if (hz.kind === 'shock_junction') {
-        // Persistent reflective wet street puddle underneath
-        ctx.fillStyle = 'rgba(12, 48, 78, 0.65)';
-        ctx.strokeStyle = hz.triggered ? 'rgba(56, 189, 248, 0.30)' : 'rgba(125, 211, 252, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 5, 144, 18, 0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-
-        const sImg = (flash && this.whiteCache.prop_shock_box) ? this.whiteCache.prop_shock_box : this.images.prop_shock_box;
-        if (sImg && sImg.width) {
-          ctx.save();
-          if (hz.triggered) ctx.globalAlpha = 0.68;
-          const dh = 122, dw = dh * (sImg.width / sImg.height);
-          ctx.drawImage(sImg, -dw * 0.5, -dh + 4, dw, dh);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = flash ? '#e0f2fe' : (hz.triggered ? '#334155' : '#1e3a5f');
-          ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.4;
-          this._roundRectPath(ctx, -26, -92, 52, 90, 6);
-          ctx.fill(); ctx.stroke();
-        }
-        if (!hz.triggered && Math.sin(time * 14) > -0.2) {
-          ctx.strokeStyle = '#67e8f9';
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(-10, -22); ctx.lineTo(-20 + Math.sin(time * 40) * 6, -6); ctx.lineTo(-6, 4);
-          ctx.moveTo(10, -20);  ctx.lineTo(20 + Math.cos(time * 36) * 6, -5);  ctx.lineTo(8, 5);
-          ctx.stroke();
         }
       } else if (hz.kind === 'alarm_car') {
-        this._drawShadow(ctx, 0, 7, 118);
+        // Full-Scale Comic Police Cruiser (~208px tall × ~425px long) parked along the rear curb!
+        this._drawShadow(ctx, 0, 9, 192);
         const sirenOn = hz.triggered && hz.alarmTimer > 0;
-        const shakeX = sirenOn ? Math.sin(time * 48) * 2.0 : 0;
+        const shakeX = sirenOn ? Math.sin(time * 48) * 2.4 : 0;
         ctx.translate(shakeX, 0);
 
         if (sirenOn && Math.sin(time * 18) > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+          const rGrad = ctx.createLinearGradient(168, -52, 395, -52);
+          rGrad.addColorStop(0, 'rgba(254, 240, 138, 0.34)');
+          rGrad.addColorStop(0.65, 'rgba(254, 240, 138, 0.12)');
+          rGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = rGrad;
           ctx.beginPath();
-          ctx.moveTo(104, -46); ctx.lineTo(265, -88); ctx.lineTo(265, 8); ctx.lineTo(104, -22); ctx.closePath();
-          ctx.moveTo(-104, -46); ctx.lineTo(-265, -88); ctx.lineTo(-265, 8); ctx.lineTo(-104, -22); ctx.closePath();
+          ctx.moveTo(168, -72); ctx.lineTo(395, -124); ctx.lineTo(395, 12); ctx.lineTo(168, -32); ctx.closePath();
+          ctx.fill();
+
+          const lGrad = ctx.createLinearGradient(-168, -52, -395, -52);
+          lGrad.addColorStop(0, 'rgba(254, 240, 138, 0.34)');
+          lGrad.addColorStop(0.65, 'rgba(254, 240, 138, 0.12)');
+          lGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = lGrad;
+          ctx.beginPath();
+          ctx.moveTo(-168, -72); ctx.lineTo(-395, -124); ctx.lineTo(-395, 12); ctx.lineTo(-168, -32); ctx.closePath();
           ctx.fill();
           ctx.restore();
         }
 
         const cImg = (flash && this.whiteCache.prop_alarm_car) ? this.whiteCache.prop_alarm_car : this.images.prop_alarm_car;
         if (cImg && cImg.width) {
-          const dh = 132, dw = dh * (cImg.width / cImg.height);
-          ctx.drawImage(cImg, -dw * 0.5, -dh + 6, dw, dh);
+          const dh = 208, dw = dh * (cImg.width / cImg.height);
+          ctx.drawImage(cImg, -dw * 0.5, -dh + 8, dw, dh);
         } else {
           ctx.fillStyle = flash ? '#fef08a' : '#2563eb';
           ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.5;
-          this._roundRectPath(ctx, -94, -48, 188, 38, 10);
+          this._roundRectPath(ctx, -148, -88, 296, 76, 12);
           ctx.fill(); ctx.stroke();
         }
 
-        // Flashing roof beacon glow!
-        const blink = Math.sin(time * (sirenOn ? 24 : 6)) > 0;
-        if (blink) {
+        // Flashing red/blue police roof lightbar glow!
+        const phase = Math.sin(time * (sirenOn ? 26 : 6));
+        if (Math.abs(phase) > 0.15) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const rg = ctx.createRadialGradient(0, -118, 2, 0, -118, sirenOn ? 44 : 20);
-          rg.addColorStop(0, sirenOn ? 'rgba(254, 202, 202, 0.92)' : 'rgba(248, 113, 113, 0.72)');
-          rg.addColorStop(0.5, 'rgba(239, 68, 68, 0.42)');
-          rg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          const isRed = phase > 0;
+          const rg = ctx.createRadialGradient(isRed ? -12 : 12, -186, 3, isRed ? -12 : 12, -186, sirenOn ? 64 : 28);
+          rg.addColorStop(0, isRed ? 'rgba(254, 202, 202, 0.94)' : 'rgba(191, 219, 254, 0.94)');
+          rg.addColorStop(0.5, isRed ? 'rgba(239, 68, 68, 0.45)' : 'rgba(59, 130, 246, 0.45)');
+          rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = rg;
-          ctx.beginPath(); ctx.arc(0, -118, sirenOn ? 44 : 20, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(isRed ? -12 : 12, -186, sirenOn ? 64 : 28, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
         const tag = sirenOn
-          ? ((lang === 'ru' ? 'ПРИМАНКА ' : 'LURE ') + Math.ceil(hz.alarmTimer) + 's')
+          ? ((lang === 'ru' ? '🚨 ПРИМАНКА ' : '🚨 LURE ') + Math.ceil(hz.alarmTimer) + 's')
           : (lang === 'ru' ? 'СИГНАЛКА' : 'CAR ALARM');
-        ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
-        const tw = Math.max(82, ctx.measureText(tag).width + 16);
+        ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
+        const tw = Math.max(92, ctx.measureText(tag).width + 18);
         ctx.fillStyle = sirenOn ? 'rgba(127, 29, 29, 0.95)' : 'rgba(15, 23, 42, 0.90)';
         ctx.strokeStyle = sirenOn ? '#facc15' : '#60a5fa';
-        ctx.lineWidth = 1.8;
-        this._roundRectPath(ctx, -tw * 0.5, -142, tw, 19, 5);
+        ctx.lineWidth = 2.0;
+        this._roundRectPath(ctx, -tw * 0.5, -218, tw, 22, 6);
         ctx.fill(); ctx.stroke();
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f8fafc';
-        ctx.fillText(tag, 0, -128.5);
+        ctx.fillText(tag, 0, -203);
       }
       ctx.restore();
     }

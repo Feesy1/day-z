@@ -24,6 +24,16 @@
       this._drawSeamlessBg(ctx, w, h, bg, bgScrollX, biome.tint, groundY);
       this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
 
+      // 1b. Depth-enhancing curb/road shadow gradient so every stage feels 2.5D volumetric!
+      const curbGradY = Math.min(Math.floor(h * 0.74), groundY - 18);
+      const depthG = ctx.createLinearGradient(0, curbGradY - 34, 0, h);
+      depthG.addColorStop(0, 'rgba(5, 8, 16, 0)');
+      depthG.addColorStop(0.28, 'rgba(5, 8, 16, 0.22)');
+      depthG.addColorStop(0.75, 'rgba(6, 9, 18, 0.10)');
+      depthG.addColorStop(1, 'rgba(3, 5, 11, 0.42)');
+      ctx.fillStyle = depthG;
+      ctx.fillRect(0, curbGradY - 34, w, h - (curbGradY - 34));
+
       ctx.save();
       ctx.translate(-eng.cameraX, 0);
 
@@ -263,8 +273,11 @@
 
       ctx.restore(); // end world camera
 
-      // 10.Foreground parallax silhouettes + Weather + Blackout Tactical Gun-Flashlight Cone + Flying coins!
-      if (eng.biomeKey !== 'suburbs') this._drawForegroundParallax(ctx, w, h, eng.cameraX * 1.25);
+      // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Motivated Lamp Short-Circuit Flicker + Blackout Flashlight Cone!
+      this._drawForegroundParallax(ctx, w, h, eng.cameraX * 1.28 + (isTrainMode ? (eng.trainScrollX || 0) * 1.15 : 0), eng.biomeKey, isTrainMode);
+      if (eng.blackoutFlickerTimer > 0 && this._drawBlackoutShortCircuit) {
+        this._drawBlackoutShortCircuit(ctx, w, h, eng);
+      }
       if (eng.blackoutTimer > 0 && eng.player) {
         this._drawBlackoutFlashlight(ctx, w, h, eng);
       }
