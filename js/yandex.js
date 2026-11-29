@@ -273,6 +273,7 @@
             },
             onClose: () => {
               this.adActive = false;
+              this.lastFullscreenAt = Date.now();
               if (this.resumeCallback) this.resumeCallback('ad');
               if (rewarded) rewardCb();
               closeCb(rewarded);

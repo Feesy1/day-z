@@ -70,13 +70,23 @@
       if (el) el.style.width = val;
     },
 
+    _setHudHidden(id, hide) {
+      if (!this._hudCache) this._hudCache = {};
+      const b = !!hide;
+      if (this._hudCache['h_' + id] === b) return;
+      this._hudCache['h_' + id] = b;
+      const el = this._hudEl(id);
+      if (el) el.classList.toggle('hidden', b);
+    },
+
     updateHud(forceRebuild) {
       const eng = global.GameEngine;
       const p = eng.player;
       if (!p) return;
 
       this._hudTick++;
-      if (!forceRebuild && this._hudTick % 3 !== 0) return;
+      const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
+      if (!forceRebuild && this._hudTick % hudStride !== 0) return;
       if (forceRebuild) this._hudCache = {};
 
       if (this._lastAvatarMech !== !!p.inMech || forceRebuild) {
@@ -86,7 +96,7 @@
         if (av) av.src = p.inMech ? './assets/portrait_mech.jpg?v=v24' : (surv.portraitPath || surv.imgPath);
       }
 
-      const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) * 10) / 10;
+      const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
       this._setHudWidth('hud-hp-fill', hpPct + '%');
       this._setHudTxt('hud-hp-text', Math.ceil(p.hp) + '/' + p.maxHp);
 
@@ -109,62 +119,63 @@
       }
       this._setHudTxt('hud-gems', String(curTotalGems));
 
-      const comboWrap = document.getElementById('hud-combo-wrap');
+      const comboWrap = this._hudEl('hud-combo-wrap');
       if (eng.combo >= 2) {
-        comboWrap.classList.remove('hidden');
-        document.getElementById('hud-combo').textContent = String(eng.combo);
+        this._setHudHidden('hud-combo-wrap', false);
+        this._setHudTxt('hud-combo', String(eng.combo));
         if (eng.combo !== this._lastComboShown) {
           this._lastComboShown = eng.combo;
-          comboWrap.classList.remove('combo-pop');
-          void comboWrap.offsetWidth;
-          comboWrap.classList.add('combo-pop');
+          if (!global.__IS_MOBILE_DEVICE__ && comboWrap) {
+            comboWrap.classList.remove('combo-pop');
+            void comboWrap.offsetWidth;
+            comboWrap.classList.add('combo-pop');
+          }
         }
       } else {
         this._lastComboShown = 0;
-        comboWrap.classList.add('hidden');
+        this._setHudHidden('hud-combo-wrap', true);
       }
 
-      const boostWrap = document.getElementById('hud-boost-wrap');
-      if (boostWrap && global.PropsSystem) {
+      if (global.PropsSystem) {
         if (global.PropsSystem.dmgBoostTimer > 0) {
-          boostWrap.classList.remove('hidden');
-          document.getElementById('hud-boost').textContent = global.I18n.t('hudPowerTimer', { s: Math.ceil(global.PropsSystem.dmgBoostTimer) });
+          this._setHudHidden('hud-boost-wrap', false);
+          this._setHudTxt('hud-boost', global.I18n.t('hudPowerTimer', { s: Math.ceil(global.PropsSystem.dmgBoostTimer) }));
         } else {
-          boostWrap.classList.add('hidden');
+          this._setHudHidden('hud-boost-wrap', true);
         }
       }
 
-      const dayLbl = document.getElementById('hud-day-label');
-      const objTxt = document.getElementById('hud-objective-text');
-      const progFill = document.getElementById('hud-progress-fill');
       const lang = global.I18n.getLang();
+      let dTxt = '';
+      let oTxt = '';
+      let pPct = 0;
 
       if (eng.mode === 'prologue') {
-        dayLbl.textContent = lang === 'ru' ? 'ЧАС Z • ПРОЛОГ' : 'HOUR Z • PROLOGUE';
+        dTxt = lang === 'ru' ? 'ЧАС Z • ПРОЛОГ' : 'HOUR Z • PROLOGUE';
         const left = Math.max(0, Math.ceil(33.5 - eng.elapsed));
-        objTxt.textContent = (lang === 'ru' ? 'Рубеж: ' : 'Hold: ') + left + (lang === 'ru' ? ' сек' : 's');
-        progFill.style.width = Math.min(100, (eng.elapsed / 33.5) * 100) + '%';
+        oTxt = (lang === 'ru' ? 'Рубеж: ' : 'Hold: ') + left + (lang === 'ru' ? ' сек' : 's');
+        pPct = Math.min(100, Math.round((eng.elapsed / 33.5) * 100));
       } else if (eng.mode === 'training') {
-        dayLbl.textContent = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING ($)';
-        objTxt.textContent = (lang === 'ru' ? 'Убито: ' : 'Kills: ') + eng.kills + ' (+$' + eng.lootCash + ')';
-        progFill.style.width = '100%';
+        dTxt = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING ($)';
+        oTxt = (lang === 'ru' ? 'Убито: ' : 'Kills: ') + eng.kills + ' (+$' + eng.lootCash + ')';
+        pPct = 100;
       } else if (eng.mode === 'endless') {
-        dayLbl.textContent = global.I18n.t('endlessTitle');
-        objTxt.textContent = global.I18n.t('hudEndless', { w: eng.endlessWave, k: eng.kills });
-        progFill.style.width = Math.min(100, (eng.endlessWaveKills / eng.endlessWaveGoal) * 100) + '%';
+        dTxt = global.I18n.t('endlessTitle');
+        oTxt = global.I18n.t('hudEndless', { w: eng.endlessWave, k: eng.kills });
+        pPct = Math.min(100, Math.round((eng.endlessWaveKills / eng.endlessWaveGoal) * 100));
       } else if (eng.dayConfig) {
         const cfg = eng.dayConfig;
-        dayLbl.textContent = global.I18n.t('dayPrefix') + ' ' + cfg.day;
+        dTxt = global.I18n.t('dayPrefix') + ' ' + cfg.day;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
-          objTxt.textContent = eng.kills + ' / ' + cfg.target;
-          progFill.style.width = Math.min(100, (eng.kills / cfg.target) * 100) + '%';
+          oTxt = eng.kills + ' / ' + cfg.target;
+          pPct = Math.min(100, Math.round((eng.kills / cfg.target) * 100));
         } else if (cfg.type === 'survive' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const mm = String(Math.floor(left / 60)).padStart(2, '0');
           const ss = String(left % 60).padStart(2, '0');
           const pfx = cfg.type === 'blackout_hold' ? '🔦 ' : (cfg.type === 'subway_train' ? '🚆 ' : '');
-          objTxt.textContent = pfx + mm + ' : ' + ss;
-          progFill.style.width = Math.min(100, (eng.elapsed / cfg.target) * 100) + '%';
+          oTxt = pfx + mm + ' : ' + ss;
+          pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
         } else if (cfg.type === 'bio_retrieval') {
           const totalC = Math.max(1, cfg.target || 3);
           const gotC = (global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0;
@@ -172,11 +183,11 @@
           if (carrying) {
             const dz = (global.PropsSystem && global.PropsSystem.bioDropZoneX) || 300;
             const remM = Math.max(0, Math.ceil(Math.max(0, p.x - dz) / 72));
-            objTxt.textContent = (lang === 'ru' ? '◀ Сдай кейс: ' : '◀ Deliver: ') + remM + (lang === 'ru' ? ' м' : 'm');
-            progFill.style.width = Math.min(96, ((gotC + 0.6) / totalC) * 100) + '%';
+            oTxt = (lang === 'ru' ? '◀ Сдай кейс: ' : '◀ Deliver: ') + remM + (lang === 'ru' ? ' м' : 'm');
+            pPct = Math.min(96, Math.round(((gotC + 0.6) / totalC) * 100));
           } else {
-            objTxt.textContent = (lang === 'ru' ? '▶ Кейс ' : '▶ Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
-            progFill.style.width = Math.min(95, (gotC / totalC) * 100) + '%';
+            oTxt = (lang === 'ru' ? '▶ Кейс ' : '▶ Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
+            pPct = Math.min(95, Math.round((gotC / totalC) * 100));
           }
         } else if (cfg.type === 'convoy') {
           const van = global.PropsSystem && global.PropsSystem.convoyVan;
@@ -186,59 +197,62 @@
           const frac = van ? Math.max(0, Math.min(1, (van.x - startX) / totalDist)) : 0;
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 45)));
           const vPct = van ? Math.max(0, Math.ceil((van.hp / van.maxHp) * 100)) : 100;
-          objTxt.textContent = (lang === 'ru' ? 'Конвой: ' : 'Convoy: ') + remMeters + (lang === 'ru' ? 'м • ' : 'm • ') + vPct + '%';
-          progFill.style.width = (frac * 100) + '%';
+          oTxt = (lang === 'ru' ? 'Конвой: ' : 'Convoy: ') + remMeters + (lang === 'ru' ? 'м • ' : 'm • ') + vPct + '%';
+          pPct = Math.round(frac * 100);
         } else if (cfg.type === 'defend') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const g = global.PropsSystem && global.PropsSystem.generator;
           const pct = g ? Math.ceil((g.hp / g.maxHp) * 100) : 100;
-          objTxt.textContent = global.I18n.t('hudDefend', { sec: left, hp: pct });
-          progFill.style.width = Math.min(100, (eng.elapsed / cfg.target) * 100) + '%';
+          oTxt = global.I18n.t('hudDefend', { sec: left, hp: pct });
+          pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
         } else if (cfg.type === 'rescue') {
           const totalDist = Math.max(1, eng.evacX - 300);
           const frac = Math.max(0, Math.min(1, (p.x - 300) / totalDist));
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 25)));
           const host = (global.PropsSystem && global.PropsSystem.civilians && global.PropsSystem.civilians[0]) || null;
           const hPct = host ? Math.max(0, Math.ceil((host.hp / host.maxHp) * 100)) : 100;
-          objTxt.textContent = global.I18n.t('hudRescue', { m: remMeters, hp: hPct });
-          progFill.style.width = (frac * 100) + '%';
+          oTxt = global.I18n.t('hudRescue', { m: remMeters, hp: hPct });
+          pPct = Math.round(frac * 100);
         } else if (cfg.type === 'reach') {
           const totalDist = Math.max(1, eng.evacX - 240);
           const frac = Math.max(0, Math.min(1, (p.x - 240) / totalDist));
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 20)));
-          objTxt.textContent = remMeters + (lang === 'ru' ? ' м' : 'm');
-          progFill.style.width = (frac * 100) + '%';
+          oTxt = remMeters + (lang === 'ru' ? ' м' : 'm');
+          pPct = Math.round(frac * 100);
         } else if (cfg.type === 'purge_nests') {
           const totalNests = Math.max(1, cfg.target || 3);
           const nests = (global.PropsSystem && global.PropsSystem.nests) ? global.PropsSystem.nests : [];
-          const destroyed = nests.filter((n) => n.destroyed).length;
-          objTxt.textContent = (lang === 'ru' ? 'Коконы: ' : 'Cocoons: ') + destroyed + ' / ' + totalNests;
-          progFill.style.width = Math.min(100, (destroyed / totalNests) * 100) + '%';
+          let destroyed = 0;
+          for (let ni = 0; ni < nests.length; ni++) if (nests[ni].destroyed) destroyed++;
+          oTxt = (lang === 'ru' ? 'Коконы: ' : 'Cocoons: ') + destroyed + ' / ' + totalNests;
+          pPct = Math.min(100, Math.round((destroyed / totalNests) * 100));
         } else if (cfg.type === 'hunt_elites') {
           const totalElites = Math.max(1, cfg.target || 2);
           const doneElites = eng.elitesKilled || 0;
-          objTxt.textContent = (lang === 'ru' ? 'Элита: ' : 'Elites: ') + doneElites + ' / ' + totalElites;
-          progFill.style.width = Math.min(100, (doneElites / totalElites) * 100) + '%';
+          oTxt = (lang === 'ru' ? 'Элита: ' : 'Elites: ') + doneElites + ' / ' + totalElites;
+          pPct = Math.min(100, Math.round((doneElites / totalElites) * 100));
         } else {
           const bQuota = Math.max(1, cfg.killQuota || 45);
           const kDone = Math.min(bQuota, eng.kills || 0);
           const boss = eng.getActiveBoss();
           const bossDead = eng.bossSpawned && !boss;
-          objTxt.textContent = (lang === 'ru' ? 'Зомби: ' : 'Zombies: ') + kDone + '/' + bQuota + (bossDead ? ' • ✓ БОСС' : ' • БОСС');
+          oTxt = (lang === 'ru' ? 'Зомби: ' : 'Zombies: ') + kDone + '/' + bQuota + (bossDead ? ' • ✓ БОСС' : ' • БОСС');
           const kFrac = kDone / bQuota;
           const bFrac = bossDead ? 1 : (boss ? Math.max(0, 1 - boss.hp / boss.maxHp) : 0);
-          progFill.style.width = Math.min(100, (kFrac * 0.6 + bFrac * 0.4) * 100) + '%';
+          pPct = Math.min(100, Math.round((kFrac * 0.6 + bFrac * 0.4) * 100));
         }
       }
+      this._setHudTxt('hud-day-label', dTxt);
+      this._setHudTxt('hud-objective-text', oTxt);
+      this._setHudWidth('hud-progress-fill', pPct + '%');
 
       const boss = eng.getActiveBoss();
-      const bossBar = document.getElementById('hud-boss-bar');
       if (boss) {
-        bossBar.classList.remove('hidden');
-        document.getElementById('hud-boss-name').textContent = global.I18n.t(boss.nameKey);
-        document.getElementById('hud-boss-fill').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+        this._setHudHidden('hud-boss-bar', false);
+        this._setHudTxt('hud-boss-name', global.I18n.t(boss.nameKey));
+        this._setHudWidth('hud-boss-fill', Math.max(0, Math.round((boss.hp / boss.maxHp) * 100)) + '%');
       } else {
-        bossBar.classList.add('hidden');
+        this._setHudHidden('hud-boss-bar', true);
       }
 
       const save = global.SaveManager.state;
@@ -250,14 +264,17 @@
       const mag = p.mags[p.activeWeaponId] || 0;
       const actPool = getWeaponPool(p.activeWeaponId, activeW);
       const resv = activeW.infiniteAmmo ? '∞' : String(Math.max(0, actPool - mag));
-      document.getElementById('hud-ammo-badge').textContent = p.inMech ? global.I18n.t('hudMechBadge') : (activeW.noReload ? '\u221e' : (p.reloading ? '...' : (mag + '/' + resv)));
-      const swBtn = document.getElementById('touch-switch-btn');
-      if (swBtn) swBtn.classList.toggle('hidden', p.inMech || p.equipped.length <= 1);
+      this._setHudTxt('hud-ammo-badge', p.inMech ? global.I18n.t('hudMechBadge') : (activeW.noReload ? '\u221e' : (p.reloading ? '...' : (mag + '/' + resv))));
+      this._setHudHidden('touch-switch-btn', p.inMech || p.equipped.length <= 1);
 
-      const wrap = document.getElementById('hud-weapons');
-      if (wrap) wrap.classList.toggle('many-weapons', p.equipped.length >= 3);
+      const wrap = this._hudEl('hud-weapons');
+      if (wrap && this._lastManyWeap !== (p.equipped.length >= 3)) {
+        this._lastManyWeap = (p.equipped.length >= 3);
+        wrap.classList.toggle('many-weapons', this._lastManyWeap);
+      }
       if (forceRebuild || wrap.children.length !== p.equipped.length) {
         wrap.innerHTML = '';
+        this._slotAmmoRefs = [];
         p.equipped.forEach((wid, idx) => {
           const wObj = global.GameData.WEAPON_MAP[wid];
           const btn = document.createElement('button');
@@ -277,6 +294,8 @@
               this._icons.bullets + ' <span class="slot-wammo"></span>' + priceTag +
             '</div>';
           const ammoStrip = btn.querySelector('.zd-wslot-ammo');
+          const ammoSpan = btn.querySelector('.slot-wammo');
+          this._slotAmmoRefs.push({ btn: btn, span: ammoSpan, lastTxt: '', lastAct: idx === p.slotIndex });
           if (canBuyAmmo && ammoStrip) {
             this._fastTap(ammoStrip, () => {
               if (p.slotIndex !== idx) global.GameEngine.selectWeaponSlot(idx);
@@ -295,18 +314,25 @@
         });
       }
 
-      for (let i = 0; i < p.equipped.length; i++) {
-        const wid = p.equipped[i];
-        const w = global.GameData.WEAPON_MAP[wid];
-        const slotEl = wrap.children[i];
-        if (!slotEl) continue;
-        slotEl.classList.toggle('active', !p.inMech && i === p.slotIndex);
-        const m = p.mags[wid] || 0;
-        const pool = getWeaponPool(wid, w);
-        const r = w.infiniteAmmo ? '∞' : Math.max(0, pool - m);
-        const ammoEl = slotEl.querySelector('.slot-wammo');
-        if (ammoEl) {
-          ammoEl.textContent = (i === p.slotIndex && p.reloading) ? '...' : (w.infiniteAmmo ? '∞' : String(m + r));
+      if (this._slotAmmoRefs) {
+        for (let i = 0; i < p.equipped.length; i++) {
+          const ref = this._slotAmmoRefs[i];
+          if (!ref) continue;
+          const wid = p.equipped[i];
+          const w = global.GameData.WEAPON_MAP[wid];
+          const isAct = !p.inMech && i === p.slotIndex;
+          if (ref.lastAct !== isAct) {
+            ref.lastAct = isAct;
+            ref.btn.classList.toggle('active', isAct);
+          }
+          const m = p.mags[wid] || 0;
+          const pool = getWeaponPool(wid, w);
+          const r = w.infiniteAmmo ? '∞' : Math.max(0, pool - m);
+          const nextTxt = (i === p.slotIndex && p.reloading) ? '...' : (w.infiniteAmmo ? '∞' : String(m + r));
+          if (ref.span && ref.lastTxt !== nextTxt) {
+            ref.lastTxt = nextTxt;
+            ref.span.textContent = nextTxt;
+          }
         }
       }
 

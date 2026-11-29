@@ -485,9 +485,35 @@
     return _ikOut;
   }
 
-  function makeTex(img) {
+  const IS_MOB_PUPPET = typeof navigator !== 'undefined' && (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+    (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
+  );
+
+  function makeTex(img, maxMobDim) {
     const T = global.THREE;
-    const tex = new T.Texture(img);
+    let src = img;
+    let isCanvas = false;
+    if (IS_MOB_PUPPET && src) {
+      const iw = src.naturalWidth || src.width || 0;
+      const ih = src.naturalHeight || src.height || 0;
+      const cap = maxMobDim || 216;
+      const maxSide = Math.max(iw, ih);
+      if (maxSide > cap && iw > 0 && ih > 0) {
+        const sc = cap / maxSide;
+        const dw = Math.max(2, Math.round(iw * sc));
+        const dh = Math.max(2, Math.round(ih * sc));
+        const c = document.createElement('canvas');
+        c.width = dw;
+        c.height = dh;
+        const g = c.getContext('2d');
+        g.drawImage(src, 0, 0, dw, dh);
+        src = c;
+        isCanvas = true;
+      }
+    }
+    const tex = isCanvas ? new T.CanvasTexture(src) : new T.Texture(src);
     tex.encoding = T.sRGBEncoding;
     tex.minFilter = T.LinearFilter;
     tex.magFilter = T.LinearFilter;
@@ -502,11 +528,20 @@
       map: tex,
       color: tintHex !== undefined ? tintHex : 0xffffff,
       transparent: true,
+      alphaTest: 0.03,
       depthTest: false,
       depthWrite: false,
       side: T.DoubleSide
     });
   }
+
+  function _whiteFlashBeforeCompile(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      'vec4 texelColor = texture2D( map, vUv );\nif ( texelColor.a < 0.05 ) discard;\nfloat lum = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));\nvec3 flashCol = mix(vec3(0.10, 0.06, 0.08), vec3(1.0, 0.92, 0.86), smoothstep(0.10, 0.32, lum));\ndiffuseColor = vec4( mix(texelColor.rgb, flashCol, 0.44), texelColor.a );'
+    );
+  }
+  function _whiteFlashCacheKey() { return 'zd_wflash_v1'; }
 
   function makeWhiteFlashMat(tex) {
     const T = global.THREE;
@@ -518,12 +553,8 @@
       depthWrite: false,
       side: T.DoubleSide
     });
-    m.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        'vec4 texelColor = texture2D( map, vUv );\nif ( texelColor.a < 0.05 ) discard;\nfloat lum = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));\nvec3 flashCol = mix(vec3(0.10, 0.06, 0.08), vec3(1.0, 0.92, 0.86), smoothstep(0.10, 0.32, lum));\ndiffuseColor = vec4( mix(texelColor.rgb, flashCol, 0.44), texelColor.a );'
-      );
-    };
+    m.onBeforeCompile = _whiteFlashBeforeCompile;
+    m.customProgramCacheKey = _whiteFlashCacheKey;
     return m;
   }
 
@@ -589,7 +620,7 @@
   // Spine 2D 18-Column Smooth 2-Bone Skinned Arm Mesh:
   // Bends ONE single hand-painted arm PNG cleanly at the elbow with ZERO black joint circle,
   // ZERO overlapping oval seam, and 100% rigid undistorted tactical glove!
-  const ARM_COLS = 18;
+  const ARM_COLS = IS_MOB_PUPPET ? 10 : 16;
   function createSkinnedArmGeo() {
     const T = global.THREE;
     const geo = new T.BufferGeometry();
@@ -885,13 +916,24 @@
     },
 
     beginFrame() {
+      if (this._activeRoots && this._activeRoots.length) {
+        for (let i = 0; i < this._activeRoots.length; i++) {
+          this._activeRoots[i].visible = false;
+        }
+        this._activeRoots.length = 0;
+      }
       const keys = this._poolKeys;
       if (!keys) return;
       for (let ki = 0; ki < keys.length; ki++) {
-        const k = keys[ki];
-        this._poolCursor[k] = 0;
-        const arr = this._pools[k];
-        for (let i = 0; i < arr.length; i++) arr[i].root.visible = false;
+        this._poolCursor[keys[ki]] = 0;
+      }
+    },
+
+    updateActiveMatrices() {
+      const ar = this._activeRoots;
+      if (!ar) return;
+      for (let i = 0; i < ar.length; i++) {
+        ar[i].updateMatrixWorld(true);
       }
     },
 
@@ -912,6 +954,8 @@
         this._pools[poolKey][cur] = rec;
       }
       rec.root.visible = true;
+      if (!this._activeRoots) this._activeRoots = [];
+      this._activeRoots.push(rec.root);
       sp._usedCount++;
       return rec;
     },

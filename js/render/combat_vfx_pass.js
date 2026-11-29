@@ -101,16 +101,25 @@
     },
 
     _drawParticlesPass(ctx, eng, camL, camR) {
-      // 8. Velocity-Stretched Blood Teardrops, Gunsmoke Puffs, Billowing Explosion Clouds & Shockwave Rings (camera-culled)!
+      // 8. Zero-save-stack fast particle renderer (eliminates 96 ctx.save/restore calls per frame on phones)!
+      if (!eng.particles.length) return;
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+      let usedAdditive = false;
       for (let i = 0; i < eng.particles.length; i++) {
         const p = eng.particles[i];
         if (p.x + p.size * 2 < camL || p.x - p.size * 2 > camR) continue;
-        ctx.save();
         const alpha = Math.max(0, p.life / p.maxLife);
+        const wantAdd = !!(p.additive && !isMob);
+        if (wantAdd !== usedAdditive) {
+          ctx.globalCompositeOperation = wantAdd ? 'lighter' : 'source-over';
+          usedAdditive = wantAdd;
+        }
         ctx.globalAlpha = alpha;
-        if (p.additive) ctx.globalCompositeOperation = 'lighter';
         if (p.machRing) {
-          // Supersonic .408 CheyTac vertical-ellipse Mach air-shockwave ring!
           const ry = Math.max(4, p.size * (1.35 - alpha * 0.72));
           const rx = Math.max(2, ry * 0.34);
           ctx.strokeStyle = p.color || '#fef08a';
@@ -132,24 +141,33 @@
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           ctx.fill();
         } else if (p.isBlood) {
-          // Velocity-aligned stretched comic blood teardrop with dark coagulated outline!
-          const ang = Math.atan2(p.vy || 0, p.vx || 1);
-          const spd = Math.hypot(p.vx || 0, p.vy || 0);
-          const stretch = Math.min(2.4, 1.0 + spd / 280);
           const r = Math.max(2.0, p.size * (0.45 + alpha * 0.55));
-          ctx.translate(p.x, p.y);
-          ctx.rotate(ang);
-          ctx.fillStyle = '#3b040a';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r * stretch + 1.1, r * 0.68 + 1.1, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = p.color || '#dc1424';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r * stretch, r * 0.68, 0, 0, Math.PI * 2);
-          ctx.fill();
+          if (isMob) {
+            ctx.fillStyle = p.color || '#dc1424';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const ang = Math.atan2(p.vy || 0, p.vx || 1);
+            const spd = Math.hypot(p.vx || 0, p.vy || 0);
+            const stretch = Math.min(2.4, 1.0 + spd / 280);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            ctx.fillStyle = '#3b040a';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * stretch + 1.1, r * 0.68 + 1.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = p.color || '#dc1424';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * stretch, r * 0.68, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
         } else if (p.muzzleSmoke) {
           const r = Math.max(2.5, p.size * (1.25 - alpha * 0.5));
-          ctx.fillStyle = 'rgba(148, 163, 184, ' + (alpha * 0.20).toFixed(3) + ')';
+          ctx.globalAlpha = alpha * 0.20;
+          ctx.fillStyle = '#94a3b8';
           ctx.beginPath();
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           ctx.fill();
@@ -159,30 +177,62 @@
           ctx.arc(p.x, p.y, Math.max(1.5, p.size * (p.grow ? (1.4 - alpha * 0.6) : alpha + 0.3)), 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.restore();
       }
+      if (usedAdditive) ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    },
+
+    _getTextStamp(text, color, big) {
+      if (!this._textStampCache) {
+        this._textStampCache = {};
+        this._textStampKeys = [];
+      }
+      const key = (big ? 'B|' : 'S|') + (color || '#fff') + '|' + text;
+      if (this._textStampCache[key]) return this._textStampCache[key];
+      if (this._textStampKeys.length >= 72) {
+        const oldK = this._textStampKeys.shift();
+        const oldC = this._textStampCache[oldK];
+        if (oldC) { oldC.width = 1; oldC.height = 1; }
+        delete this._textStampCache[oldK];
+      }
+      const fontPx = big ? 26 : 17;
+      const fontStr = '900 ' + fontPx + 'px "Segoe UI", system-ui, sans-serif';
+      const c = document.createElement('canvas');
+      const g = c.getContext('2d');
+      g.font = fontStr;
+      const mw = Math.ceil(g.measureText(text).width) + 16;
+      const mh = fontPx + 14;
+      c.width = Math.max(24, mw);
+      c.height = mh;
+      g.font = fontStr;
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      g.lineJoin = 'round';
+      g.lineWidth = 4.5;
+      g.strokeStyle = '#090b10';
+      g.strokeText(text, c.width * 0.5, fontPx + 3);
+      g.fillStyle = color || '#ffffff';
+      g.fillText(text, c.width * 0.5, fontPx + 3);
+      this._textStampCache[key] = c;
+      this._textStampKeys.push(key);
+      return c;
     },
 
     _drawFloatingTextsPass(ctx, eng, camL, camR) {
-      // 9. Crisp Comic Floating Damage / Crit / Loot Texts (camera-culled)
-      ctx.textAlign = 'center';
+      // 9. Cached Bitmap Stamp Floating Texts (1 drawImage instead of heavy per-frame strokeText + fillText!)
+      if (!eng.texts.length) return;
       for (let i = 0; i < eng.texts.length; i++) {
         const ft = eng.texts[i];
         if (ft.x < camL || ft.x > camR) continue;
-        ctx.save();
         const a = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
-        ctx.globalAlpha = a;
+        const stamp = this._getTextStamp(ft.text, ft.color, !!ft.big);
         const scale = ft.big ? (1.1 + Math.max(0, (ft.life - ft.maxLife * 0.75) * 1.5)) : 1;
-        ctx.translate(ft.x, ft.y);
-        ctx.scale(scale, scale);
-        ctx.font = (ft.big ? '900 26px' : '900 17px') + ' "Segoe UI", system-ui, sans-serif';
-        ctx.lineWidth = 4.5;
-        ctx.strokeStyle = '#090b10';
-        ctx.strokeText(ft.text, 0, 0);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, 0, 0);
-        ctx.restore();
+        const dw = stamp.width * scale;
+        const dh = stamp.height * scale;
+        ctx.globalAlpha = a;
+        ctx.drawImage(stamp, ft.x - dw * 0.5, ft.y - dh * 0.78, dw, dh);
       }
+      ctx.globalAlpha = 1;
     },
 
     _drawCorpseGoreStump() {

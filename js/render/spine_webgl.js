@@ -14,10 +14,37 @@
     'tesla', 'm249', 'minigun', 'rpg', 'plasma', 'railgun'
   ];
 
-  function makeTex(source) {
+  function isMobGpu() {
+    return !!(
+      global.__IS_MOBILE_DEVICE__ ||
+      (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+      (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+    );
+  }
+
+  function makeTex(source, maxMobDim) {
     const T = global.THREE;
-    const isCanvas = source && source.tagName === 'CANVAS';
-    const tex = isCanvas ? new T.CanvasTexture(source) : new T.Texture(source);
+    let src = source;
+    let isCanvas = !!(src && src.tagName === 'CANVAS');
+    if (src && !isCanvas && isMobGpu()) {
+      const iw = src.naturalWidth || src.width || 0;
+      const ih = src.naturalHeight || src.height || 0;
+      const cap = maxMobDim || 208;
+      const maxSide = Math.max(iw, ih);
+      if (maxSide > cap && iw > 0 && ih > 0) {
+        const sc = cap / maxSide;
+        const dw = Math.max(2, Math.round(iw * sc));
+        const dh = Math.max(2, Math.round(ih * sc));
+        const c = document.createElement('canvas');
+        c.width = dw;
+        c.height = dh;
+        const g = c.getContext('2d');
+        g.drawImage(src, 0, 0, dw, dh);
+        src = c;
+        isCanvas = true;
+      }
+    }
+    const tex = isCanvas ? new T.CanvasTexture(src) : new T.Texture(src);
     tex.encoding = T.sRGBEncoding;
     tex.minFilter = T.LinearFilter;
     tex.magFilter = T.LinearFilter;
@@ -29,16 +56,21 @@
   const SpineWebGL = {
     ready: false,
     canvas: null,
+    inDom: false,
     renderer: null,
     scene: null,
     camera: null,
     viewW: 1280,
     viewH: 720,
+    _lastDpr: 0,
+    _shakeX: 0,
+    _shakeY: 0,
     _weaponTex: {},
     _weaponAspect: {},
     _usedCount: 0,
     _drawSeq: 0,
     _activeFrame: false,
+    _wasEmptyCleared: true,
     _cameraX: 0,
     lastHeroMuzzle: null,
 
@@ -47,18 +79,24 @@
       if (!T) return false;
       if (this.renderer) return true;
 
-      this.canvas = document.createElement('canvas');
-      this.canvas.width = 1280;
-      this.canvas.height = 720;
-      const isMob = !!(global.__IS_MOBILE_DEVICE__ || (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice()));
+      const domCanvas = typeof document !== 'undefined' ? document.getElementById('puppet-canvas') : null;
+      this.canvas = domCanvas || document.createElement('canvas');
+      this.inDom = !!domCanvas;
+      if (!domCanvas) {
+        this.canvas.width = 1280;
+        this.canvas.height = 720;
+      }
+      const isMob = isMobGpu();
       try {
         this.renderer = new T.WebGLRenderer({
           canvas: this.canvas,
           alpha: true,
+          premultipliedAlpha: true,
           antialias: !isMob,
           depth: false,
           stencil: false,
-          powerPreference: isMob ? 'default' : 'high-performance'
+          preserveDrawingBuffer: false,
+          powerPreference: isMob ? 'low-power' : 'high-performance'
         });
       } catch (e) {
         console.warn('[SpineWebGL] WebGL unavailable:', e);
@@ -68,9 +106,11 @@
       this.renderer.outputEncoding = T.sRGBEncoding;
 
       this.scene = new T.Scene();
+      this.scene.autoUpdate = false;
       this.camera = new T.OrthographicCamera(0, 1280, 720, 0, -1000, 1000);
       this.camera.position.set(0, 0, 500);
       this.camera.lookAt(0, 0, 0);
+      this.camera.updateMatrixWorld(true);
       return true;
     },
 
@@ -83,21 +123,39 @@
     resize(w, h) {
       if (!this.renderer) return;
       const zoom = global.__WORLD_ZOOM__ || 1;
-      const isMob = !!(global.__IS_MOBILE_DEVICE__ || (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice()));
-      const maxDpr = isMob ? 1.18 : 2.0;
-      const dpr = Math.max(0.80, Math.min((global.devicePixelRatio || 1) * zoom, maxDpr));
+      const dynScale = global.__DYN_RES_SCALE__ || 1;
+      const isMob = isMobGpu();
+      const maxDpr = isMob ? 1.0 : 2.0;
+      const dpr = Math.max(0.72, Math.min((global.devicePixelRatio || 1) * zoom * dynScale, maxDpr));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;
       this.viewW = w;
       this.viewH = h;
+      this._lastDpr = dpr;
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(w, h, false);
-      this.camera.left = 0;
-      this.camera.right = w;
-      this.camera.top = h;
-      this.camera.bottom = 0;
+      this._applyCameraFrustum(w, h, this._shakeX, this._shakeY);
+    },
+
+    _applyCameraFrustum(w, h, sx, sy) {
+      if (!this.camera) return;
+      const L = -sx;
+      const R = w - sx;
+      const T = h + sy;
+      const B = sy;
+      if (this.camera.left === L && this.camera.right === R && this.camera.top === T && this.camera.bottom === B) return;
+      this.camera.left = L;
+      this.camera.right = R;
+      this.camera.top = T;
+      this.camera.bottom = B;
       this.camera.updateProjectionMatrix();
+    },
+
+    clearLayer() {
+      if (!this.renderer || this._wasEmptyCleared) return;
+      this.renderer.clear();
+      this._wasEmptyCleared = true;
     },
 
     preloadWeapons(onProgress) {
@@ -110,7 +168,7 @@
           img.onload = () => {
             const iw = img.naturalWidth || img.width;
             const ih = img.naturalHeight || img.height;
-            this._weaponTex[wid] = makeTex(img);
+            this._weaponTex[wid] = makeTex(img, 200);
             this._weaponAspect[wid] = iw / Math.max(1, ih);
             if (global.WeaponsArt && global.WeaponsArt.registerStudioSprite) {
               global.WeaponsArt.registerStudioSprite(wid, img);
@@ -129,9 +187,12 @@
       });
     },
 
-    beginFrame(viewW, viewH, cameraX) {
+    beginFrame(viewW, viewH, cameraX, shakeX, shakeY) {
       if (!this.ready || !this.renderer) return;
+      this._shakeX = shakeX || 0;
+      this._shakeY = shakeY || 0;
       this.resize(viewW, viewH);
+      this._applyCameraFrustum(viewW, viewH, this._shakeX, this._shakeY);
       this._cameraX = cameraX || 0;
       this._usedCount = 0;
       this._drawSeq = 0;
@@ -142,11 +203,21 @@
     flushTo2D(ctx2d, w, h) {
       if (!this._activeFrame || !this.ready || !this.renderer) return;
       this._activeFrame = false;
-      if (this._usedCount === 0) return;
+      if (this._usedCount === 0) {
+        this.clearLayer();
+        return;
+      }
+      if (global.ZDPuppet && global.ZDPuppet.updateActiveMatrices) {
+        global.ZDPuppet.updateActiveMatrices();
+      }
       this.renderer.render(this.scene, this.camera);
-      ctx2d.save();
-      ctx2d.drawImage(this.canvas, 0, 0, w, h);
-      ctx2d.restore();
+      this._wasEmptyCleared = false;
+      // Zero-Copy Hardware Path: when #puppet-canvas is mounted in DOM, OS GPU compositor overlays it directly with ZERO drawImage stall!
+      if (!this.inDom && ctx2d) {
+        ctx2d.save();
+        ctx2d.drawImage(this.canvas, 0, 0, w, h);
+        ctx2d.restore();
+      }
     }
   };
 

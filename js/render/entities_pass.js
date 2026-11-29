@@ -5,12 +5,10 @@
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
     _drawShadow(ctx, x, y, rx) {
-      ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
       ctx.ellipse(x, y, rx, rx * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     },
 
     _drawSpriteGrounded(ctx, img, x, y, targetH, flipX, tiltRad, sx, sy) {

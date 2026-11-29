@@ -4,19 +4,51 @@
   // Renderer Module 5/5: Main Frame Coordinator (orchestrates 2D stage, WebGL ZDPuppet pass & VFX layers)
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
-    renderWorld(ctx, w, h, eng) {
+    _curbGradCanvas: null,
+    _curbGradH: 0,
+
+    _getCurbGradStrip(spanH) {
+      const sh = Math.max(16, Math.round(spanH));
+      if (this._curbGradCanvas && this._curbGradH === sh) return this._curbGradCanvas;
+      const c = document.createElement('canvas');
+      c.width = 4;
+      c.height = sh;
+      const g = c.getContext('2d');
+      const dg = g.createLinearGradient(0, 0, 0, sh);
+      dg.addColorStop(0, 'rgba(5, 8, 16, 0)');
+      dg.addColorStop(0.28, 'rgba(5, 8, 16, 0.22)');
+      dg.addColorStop(0.75, 'rgba(6, 9, 18, 0.10)');
+      dg.addColorStop(1, 'rgba(3, 5, 11, 0.42)');
+      g.fillStyle = dg;
+      g.fillRect(0, 0, 4, sh);
+      this._curbGradCanvas = c;
+      this._curbGradH = sh;
+      return c;
+    },
+
+    renderWorld(ctx, w, h, eng, fxCtx) {
       this._ensureAmbient();
       const biome = global.GameData.BIOMES[eng.biomeKey] || global.GameData.BIOMES.suburbs;
       const bg = this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
       const groundY = eng.groundY || Math.floor(h * 0.85);
       const camL = eng.cameraX - 200;
       const camR = eng.cameraX + w + 200;
+      const useFxLayer = !!(fxCtx && global.SpineWebGL && global.SpineWebGL.inDom);
+      const oc = useFxLayer ? fxCtx : ctx;
+      if (useFxLayer) {
+        oc.clearRect(0, 0, w + 2, h + 2);
+      }
 
-      ctx.save();
+      let shakeX = 0;
+      let shakeY = 0;
       if (eng.shakeTime > 0) {
         const mag = eng.shakeMag * Math.min(1, eng.shakeTime / 0.22);
-        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        shakeX = (Math.random() - 0.5) * mag * 2;
+        shakeY = (Math.random() - 0.5) * mag * 2;
       }
+
+      ctx.save();
+      if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
       // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (or high-speed rushing tunnel in 'subway_train'!)
       const isTrainMode = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
@@ -24,15 +56,10 @@
       this._drawSeamlessBg(ctx, w, h, bg, bgScrollX, biome.tint, groundY);
       this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
 
-      // 1b. Depth-enhancing curb/road shadow gradient so every stage feels 2.5D volumetric!
-      const curbGradY = Math.min(Math.floor(h * 0.74), groundY - 18);
-      const depthG = ctx.createLinearGradient(0, curbGradY - 34, 0, h);
-      depthG.addColorStop(0, 'rgba(5, 8, 16, 0)');
-      depthG.addColorStop(0.28, 'rgba(5, 8, 16, 0.22)');
-      depthG.addColorStop(0.75, 'rgba(6, 9, 18, 0.10)');
-      depthG.addColorStop(1, 'rgba(3, 5, 11, 0.42)');
-      ctx.fillStyle = depthG;
-      ctx.fillRect(0, curbGradY - 34, w, h - (curbGradY - 34));
+      // 1b. Cached depth-enhancing curb/road shadow strip (0 per-frame CanvasGradient allocations!)
+      const curbTop = Math.min(Math.floor(h * 0.74), groundY - 18) - 34;
+      const curbSpan = Math.max(16, h - curbTop);
+      ctx.drawImage(this._getCurbGradStrip(curbSpan), 0, curbTop, w, curbSpan);
 
       ctx.save();
       ctx.translate(-eng.cameraX, 0);
@@ -85,8 +112,8 @@
 
       this._drawShellsPass(ctx, eng, camL, camR);
 
-      // Begin synchronized GPU Spine-WebGL studio character pass (1:1 pixel-locked to eng.cameraX!)
-      if (global.SpineWebGL) global.SpineWebGL.beginFrame(w, h, eng.cameraX);
+      // Begin synchronized GPU Spine-WebGL studio character pass (1:1 pixel-locked to eng.cameraX & shake!)
+      if (global.SpineWebGL) global.SpineWebGL.beginFrame(w, h, eng.cameraX, shakeX, shakeY);
 
       // 5. Modular Ragdoll Collapsing, Decapitated & Blade-Split Corpses (camera-culled)!
       if (eng.corpses && eng.corpses.length && global.ZDPuppet) {
@@ -217,108 +244,112 @@
           global.ZDPuppet.queueSeveredLeg(fl.rigKey || fl.type || 'walker', fl.x, fl.y, fl.height, fl.flipX, fl.rot);
         }
       }
-      // Composite the GPU Spine-WebGL studio models onto the 2D arena cleanly ABOVE ground decals/shadows & BELOW overlays/VFX/bullets/texts!
+      // Flush GPU Spine-WebGL studio models directly to #puppet-canvas (ZERO cross-context drawImage stall!)
       if (global.SpineWebGL) {
-        ctx.save();
-        ctx.translate(eng.cameraX, 0);
-        global.SpineWebGL.flushTo2D(ctx, w, h);
-        ctx.restore();
-      }
-      // Bloody ragged neck/rib stumps on crumpled corpses (camera-culled)
-      if (eng.corpses && eng.corpses.length) {
-        for (let i = 0; i < eng.corpses.length; i++) {
-          const c = eng.corpses[i];
-          if (c.x + 180 >= camL && c.x - 180 <= camR) this._drawCorpseGoreStump(ctx, c);
+        if (useFxLayer) {
+          global.SpineWebGL.flushTo2D(null, w, h);
+        } else {
+          ctx.save();
+          ctx.translate(eng.cameraX, 0);
+          global.SpineWebGL.flushTo2D(ctx, w, h);
+          ctx.restore();
         }
       }
+
+      if (useFxLayer) {
+        ctx.restore(); // end world camera on #game-canvas
+        ctx.restore(); // end shake on #game-canvas
+        oc.save();
+        if (shakeX || shakeY) oc.translate(shakeX, shakeY);
+        oc.save();
+        oc.translate(-eng.cameraX, 0);
+      }
+
       // Draw crisp 2D combat overlays ABOVE the 3D WebGL character pass
-      this._drawEntityOverlays(ctx, eng, camL, camR);
+      this._drawEntityOverlays(oc, eng, camL, camR);
 
       if (eng.bloodBursts && eng.bloodBursts.length) {
         for (let i = 0; i < eng.bloodBursts.length; i++) {
           const bb = eng.bloodBursts[i];
-          if (bb.x >= camL && bb.x <= camR) this._drawBloodBurst(ctx, bb);
+          if (bb.x >= camL && bb.x <= camR) this._drawBloodBurst(oc, bb);
         }
       }
 
       for (let i = 0; i < eng.gibs.length; i++) {
         const gb = eng.gibs[i];
-        if (gb.x >= camL && gb.x <= camR) this._drawComicGib(ctx, gb);
+        if (gb.x >= camL && gb.x <= camR) this._drawComicGib(oc, gb);
       }
 
       // 7. Special Projectiles, Piercing Beams, Muzzle Decals, Impact Decals, Airstrike Drone, Katana Slashes, Tesla Lightning
       if (eng.beams && eng.beams.length) {
-        for (let i = 0; i < eng.beams.length; i++) this._drawLaserBeam(ctx, eng.beams[i]);
+        for (let i = 0; i < eng.beams.length; i++) this._drawLaserBeam(oc, eng.beams[i]);
       }
-      for (let i = 0; i < eng.bullets.length; i++) this._drawBullet(ctx, eng.bullets[i]);
-      for (let i = 0; i < eng.enemyProjectiles.length; i++) this._drawEnemyProjectile(ctx, eng.enemyProjectiles[i]);
-      for (let i = 0; i < eng.grenades.length; i++) this._drawGrenade(ctx, eng.grenades[i]);
-      for (let i = 0; i < eng.slashes.length; i++) this._drawSlash(ctx, eng.slashes[i]);
-      for (let i = 0; i < eng.lightnings.length; i++) this._drawLightning(ctx, eng.lightnings[i]);
+      for (let i = 0; i < eng.bullets.length; i++) this._drawBullet(oc, eng.bullets[i]);
+      for (let i = 0; i < eng.enemyProjectiles.length; i++) this._drawEnemyProjectile(oc, eng.enemyProjectiles[i]);
+      for (let i = 0; i < eng.grenades.length; i++) this._drawGrenade(oc, eng.grenades[i]);
+      for (let i = 0; i < eng.slashes.length; i++) this._drawSlash(oc, eng.slashes[i]);
+      for (let i = 0; i < eng.lightnings.length; i++) this._drawLightning(oc, eng.lightnings[i]);
       if (eng.muzzleDecals && eng.muzzleDecals.length) {
-        for (let i = 0; i < eng.muzzleDecals.length; i++) this._drawMuzzleDecal(ctx, eng.muzzleDecals[i]);
+        for (let i = 0; i < eng.muzzleDecals.length; i++) this._drawMuzzleDecal(oc, eng.muzzleDecals[i]);
       }
       if (eng.impactDecals && eng.impactDecals.length) {
-        for (let i = 0; i < eng.impactDecals.length; i++) this._drawImpactDecal(ctx, eng.impactDecals[i]);
+        for (let i = 0; i < eng.impactDecals.length; i++) this._drawImpactDecal(oc, eng.impactDecals[i]);
       }
       if (eng.hitStars && eng.hitStars.length) {
-        for (let i = 0; i < eng.hitStars.length; i++) this._drawHitStar(ctx, eng.hitStars[i]);
+        for (let i = 0; i < eng.hitStars.length; i++) this._drawHitStar(oc, eng.hitStars[i]);
       }
       if (eng.airstrikes && eng.airstrikes.length) {
-        for (let i = 0; i < eng.airstrikes.length; i++) this._drawAirstrike(ctx, eng.airstrikes[i], eng.time);
+        for (let i = 0; i < eng.airstrikes.length; i++) this._drawAirstrike(oc, eng.airstrikes[i], eng.time);
       }
 
-      this._drawParticlesPass(ctx, eng, camL, camR);
-      this._drawFloatingTextsPass(ctx, eng, camL, camR);
+      this._drawParticlesPass(oc, eng, camL, camR);
+      this._drawFloatingTextsPass(oc, eng, camL, camR);
 
-      ctx.restore(); // end world camera
+      oc.restore(); // end world camera
 
       // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Motivated Lamp Short-Circuit Flicker + Blackout Flashlight Cone!
-      this._drawForegroundParallax(ctx, w, h, eng.cameraX * 1.28 + (isTrainMode ? (eng.trainScrollX || 0) * 1.15 : 0), eng.biomeKey, isTrainMode);
+      this._drawForegroundParallax(oc, w, h, eng.cameraX * 1.28 + (isTrainMode ? (eng.trainScrollX || 0) * 1.15 : 0), eng.biomeKey, isTrainMode);
       if (eng.blackoutFlickerTimer > 0 && this._drawBlackoutShortCircuit) {
-        this._drawBlackoutShortCircuit(ctx, w, h, eng);
+        this._drawBlackoutShortCircuit(oc, w, h, eng);
       }
       if (eng.blackoutTimer > 0 && eng.player) {
-        this._drawBlackoutFlashlight(ctx, w, h, eng);
+        this._drawBlackoutFlashlight(oc, w, h, eng);
       }
-      this._drawWeather(ctx, w, h, eng.time, biome.rain, biome.embers);
+      this._drawWeather(oc, w, h, eng.time, biome.rain, biome.embers);
       if (eng.flyingCoins && eng.flyingCoins.length) {
-        this._drawFlyingCoins(ctx, eng.flyingCoins);
+        this._drawFlyingCoins(oc, eng.flyingCoins);
       }
 
       // 11. Off-screen zombie warnings
-      this._drawEdgeIndicators(ctx, w, eng);
+      this._drawEdgeIndicators(oc, w, eng);
 
       // 12. Fury Overdrive / Prologue Cataclysm Flash + Zombie Diary 2 Blood-Splatter Screen Border on Damage / Low HP!
       if (eng.mode === 'prologue' && eng._prologueCataclysmDone) {
         const prog = Math.max(0, Math.min(1, 1 - (eng._prologueClimaxTimer || 0) / 1.65));
         const flashA = prog < 0.25 ? (prog / 0.25) * 0.55 : (prog > 0.72 ? ((prog - 0.72) / 0.28) * 0.88 : 0.22);
-        ctx.fillStyle = prog > 0.72 ? ('rgba(7, 9, 15, ' + flashA.toFixed(3) + ')') : ('rgba(239, 68, 68, ' + flashA.toFixed(3) + ')');
-        ctx.fillRect(0, 0, w, h);
+        oc.fillStyle = prog > 0.72 ? ('rgba(7, 9, 15, ' + flashA.toFixed(3) + ')') : ('rgba(239, 68, 68, ' + flashA.toFixed(3) + ')');
+        oc.fillRect(0, 0, w, h);
       } else if (eng.mode === 'prologue' && eng.bossSpawned) {
         const klaxon = 0.08 + Math.max(0, Math.sin(eng.time * 5.5)) * 0.14;
-        const kg = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.70);
-        kg.addColorStop(0, 'rgba(0,0,0,0)');
-        kg.addColorStop(1, 'rgba(220, 38, 38, ' + klaxon.toFixed(3) + ')');
-        ctx.fillStyle = kg;
-        ctx.fillRect(0, 0, w, h);
+        oc.fillStyle = 'rgba(220, 38, 38, ' + (klaxon * 0.65).toFixed(3) + ')';
+        oc.fillRect(0, 0, w, h);
       }
       if (eng.furyTimer > 0) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 95, 30, 0.34)';
-        ctx.lineWidth = 18;
-        ctx.strokeRect(0, 0, w, h);
-        ctx.restore();
+        oc.save();
+        oc.strokeStyle = 'rgba(255, 95, 30, 0.34)';
+        oc.lineWidth = 18;
+        oc.strokeRect(0, 0, w, h);
+        oc.restore();
       }
 
       const hpRatio = eng.player.hp / eng.player.maxHp;
       const lowHpBlood = (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0;
       const bloodIntensity = Math.max(eng.hurtFlash * 0.85, lowHpBlood, (eng.screenSplatter || 0) * 0.65);
       if (bloodIntensity > 0.04) {
-        this._drawScreenBloodSplatter(ctx, w, h, Math.min(1, bloodIntensity));
+        this._drawScreenBloodSplatter(oc, w, h, Math.min(1, bloodIntensity));
       }
 
-      ctx.restore();
+      oc.restore();
     }
   });
 })(window);

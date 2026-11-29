@@ -74,6 +74,26 @@
       }
     },
 
+    _getConeSprite(rgbStr) {
+      if (!this._coneCache) this._coneCache = {};
+      if (this._coneCache[rgbStr]) return this._coneCache[rgbStr];
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 256;
+      const g = c.getContext('2d');
+      const cg = g.createLinearGradient(0, 0, 0, 256);
+      cg.addColorStop(0, 'rgba(' + rgbStr + ', 0.24)');
+      cg.addColorStop(0.65, 'rgba(' + rgbStr + ', 0.08)');
+      cg.addColorStop(1, 'rgba(' + rgbStr + ', 0)');
+      g.fillStyle = cg;
+      g.beginPath();
+      g.moveTo(66, 0); g.lineTo(94, 0); g.lineTo(158, 256); g.lineTo(2, 256);
+      g.closePath();
+      g.fill();
+      this._coneCache[rgbStr] = c;
+      return c;
+    },
+
     // Atmospheric Painted-Compatible Arena Lighting, Live Animated Stage FX & Street Details!
     _drawArenaScenery(ctx, camX, w, h, groundY, biomeKey, time) {
       const curbY = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
@@ -82,15 +102,27 @@
       const startIdx = Math.floor((camX - 260) / step);
       const endIdx = Math.ceil((camX + w + 260) / step);
       const t = time || 0;
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
 
       ctx.save();
       if (bk !== 'suburbs') {
-        const seamG = ctx.createLinearGradient(0, curbY - 26, 0, curbY + 46);
-        seamG.addColorStop(0, 'rgba(6, 8, 16, 0)');
-        seamG.addColorStop(0.52, 'rgba(6, 8, 16, 0.28)');
-        seamG.addColorStop(1, 'rgba(6, 8, 16, 0)');
-        ctx.fillStyle = seamG;
-        ctx.fillRect(camX - 20, curbY - 26, w + 40, 72);
+        if (!this._seamStrip) {
+          const sc = document.createElement('canvas');
+          sc.width = 4; sc.height = 72;
+          const sg = sc.getContext('2d');
+          const seamG = sg.createLinearGradient(0, 0, 0, 72);
+          seamG.addColorStop(0, 'rgba(6, 8, 16, 0)');
+          seamG.addColorStop(0.52, 'rgba(6, 8, 16, 0.28)');
+          seamG.addColorStop(1, 'rgba(6, 8, 16, 0)');
+          sg.fillStyle = seamG;
+          sg.fillRect(0, 0, 4, 72);
+          this._seamStrip = sc;
+        }
+        ctx.drawImage(this._seamStrip, camX - 20, curbY - 26, w + 40, 72);
       }
 
       // Distant sky lightning flash on Haunted Cemetery & Quarantine Port!
@@ -119,41 +151,37 @@
             ctx.restore();
           }
 
-          // Rising smoke puffs behind burning storefront / car wreck
-          for (let sm = 0; sm < 3; sm++) {
-            const ph = (t * 0.38 + sm * 0.33 + Math.abs(idx) * 0.19) % 1;
-            const sx = bx + 390 + Math.sin(t * 1.6 + sm + idx) * 18 + ph * 26;
-            const sy = curbY - 155 - ph * 145;
-            const sr = 16 + ph * 34;
-            ctx.fillStyle = 'rgba(30, 36, 48, ' + ((1 - ph) * 0.26).toFixed(3) + ')';
-            ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+          // Rising smoke puffs & embers (trimmed on mobile to save additive fill-rate)
+          if (!isMob) {
+            for (let sm = 0; sm < 3; sm++) {
+              const ph = (t * 0.38 + sm * 0.33 + Math.abs(idx) * 0.19) % 1;
+              const sx = bx + 390 + Math.sin(t * 1.6 + sm + idx) * 18 + ph * 26;
+              const sy = curbY - 155 - ph * 145;
+              const sr = 16 + ph * 34;
+              ctx.fillStyle = 'rgba(30, 36, 48, ' + ((1 - ph) * 0.26).toFixed(3) + ')';
+              ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let em = 0; em < 3; em++) {
+              const ep = (t * 0.65 + em * 0.31 + idx * 0.17) % 1;
+              const ex = bx + 380 + Math.sin(t * 3.2 + em * 2) * 32 + ep * 40;
+              const ey = curbY - 120 - ep * 180;
+              ctx.fillStyle = 'rgba(251, 191, 36, ' + ((1 - ep) * 0.8).toFixed(3) + ')';
+              ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
           }
-          // Drifting fire embers
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (let em = 0; em < 3; em++) {
-            const ep = (t * 0.65 + em * 0.31 + idx * 0.17) % 1;
-            const ex = bx + 380 + Math.sin(t * 3.2 + em * 2) * 32 + ep * 40;
-            const ey = curbY - 120 - ep * 180;
-            ctx.fillStyle = 'rgba(251, 191, 36, ' + ((1 - ep) * 0.8).toFixed(3) + ')';
-            ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
         } else if (bk === 'highway') {
           const sway = Math.sin(t * 1.85 + idx * 1.3) * 0.16;
           const flick = Math.sin(t * 14 + idx * 4.1) > -0.90 ? 1.0 : 0.45;
+          const coneSpr = this._getConeSprite('254, 240, 138');
           ctx.save();
           ctx.translate(bx + 260, 28);
           ctx.rotate(sway);
-          ctx.globalCompositeOperation = 'lighter';
-          const cg = ctx.createLinearGradient(0, 0, 0, curbY);
-          cg.addColorStop(0, 'rgba(254, 240, 138, ' + (0.22 * flick).toFixed(3) + ')');
-          cg.addColorStop(0.65, 'rgba(251, 191, 36, ' + (0.07 * flick).toFixed(3) + ')');
-          cg.addColorStop(1, 'rgba(251, 191, 36, 0)');
-          ctx.fillStyle = cg;
-          ctx.beginPath();
-          ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(145, curbY); ctx.lineTo(-145, curbY);
-          ctx.closePath(); ctx.fill();
+          if (!isMob) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = flick;
+          ctx.drawImage(coneSpr, -145, 0, 290, curbY);
           ctx.restore();
 
           const dp = (t * 0.72 + Math.abs(idx) * 0.37) % 1;
@@ -288,15 +316,12 @@
           }
         } else if (bk === 'docks' || bk === 'quarantine') {
           const ang = Math.sin(t * 1.15 + idx) * 0.38;
+          const coneSpr = this._getConeSprite('186, 230, 253');
           ctx.save();
           ctx.translate(bx + 260, 0);
           ctx.rotate(ang);
-          ctx.globalCompositeOperation = 'lighter';
-          const bg = ctx.createLinearGradient(0, 0, 0, curbY);
-          bg.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
-          bg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = bg;
-          ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.lineTo(130, curbY); ctx.lineTo(-130, curbY); ctx.closePath(); ctx.fill();
+          if (!isMob) ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(coneSpr, -130, 0, 260, curbY);
           ctx.restore();
 
           if (Math.sin(t * 5.5 + idx) > 0) {
@@ -558,8 +583,13 @@
         this._darkCanvas = document.createElement('canvas');
         this._darkCtx = this._darkCanvas.getContext('2d');
       }
-      // Half-resolution offscreen lighting mask (4x faster fill-rate on mobile GPUs with soft penumbra!)
-      const scale = 0.5;
+      // Low-resolution offscreen lighting mask (8x faster fill-rate on mobile GPUs with soft penumbra!)
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+      const scale = isMob ? 0.35 : 0.5;
       const cw = Math.max(1, Math.ceil(w * scale));
       const ch = Math.max(1, Math.ceil(h * scale));
       if (this._darkCanvas.width !== cw || this._darkCanvas.height !== ch) {
@@ -670,32 +700,42 @@
     },
 
     _drawWeather(ctx, w, h, time, rain, embers) {
-      if (!this._ambientParticles) return;
+      if (!this._ambientParticles || (!rain && !embers)) return;
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
       ctx.save();
       if (rain) {
+        // Batched single-draw-call rain pass (1 stroke() instead of 45 separate stroke() calls per frame!)
         ctx.strokeStyle = 'rgba(180, 215, 255, 0.22)';
         ctx.lineWidth = 1.3;
-        for (let i = 0; i < this._ambientParticles.length; i++) {
+        ctx.beginPath();
+        const step = isMob ? 2 : 1;
+        for (let i = 0; i < this._ambientParticles.length; i += step) {
           const p = this._ambientParticles[i];
           const x = ((p.rx * w - time * 180 * p.spd) % w + w) % w;
           const y = ((p.ry * h + time * 680 * p.spd) % h);
-          ctx.beginPath();
           ctx.moveTo(x, y);
           ctx.lineTo(x - 6, y + 18);
-          ctx.stroke();
         }
+        ctx.stroke();
       }
       if (embers) {
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 24; i++) {
+        // Batched single-draw-call ember pass (1 fill() instead of 24 separate fill() calls!)
+        if (!isMob) ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255, 155, 50, 0.72)';
+        ctx.beginPath();
+        const cnt = isMob ? 12 : 24;
+        for (let i = 0; i < cnt; i++) {
           const p = this._ambientParticles[i];
           const x = ((p.rx * w + Math.sin(time * 1.4 + p.phase) * 40 + time * 26 * p.spd) % w + w) % w;
           const y = ((p.ry * h - time * 42 * p.spd) % h + h) % h;
-          ctx.fillStyle = 'rgba(255, 145, 45, 0.65)';
-          ctx.beginPath();
+          ctx.moveTo(x + p.size, y);
           ctx.arc(x, y, p.size, 0, Math.PI * 2);
-          ctx.fill();
         }
+        ctx.fill();
       }
       ctx.restore();
     },

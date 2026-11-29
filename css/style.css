@@ -38,7 +38,10 @@ html, body {
 }
 
 .app-root { position: relative; width: 100%; max-width: 100vw; height: 100%; overflow: hidden; }
-#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+#game-canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.layer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#puppet-canvas { z-index: 2; }
+#fx-canvas { z-index: 3; }
 .hidden { display: none !important; }
 .overlay { position: absolute; inset: 0; z-index: 20; }
 .ui-svg-ico { width: 18px; height: 18px; flex-shrink: 0; display: block; }

@@ -84,6 +84,9 @@
     _getMapImage(chap) {
       const imgs = global.GameRenderer && global.GameRenderer.images;
       if (!imgs) return null;
+      if (chap && chap.mapKey && !imgs[chap.mapKey] && global.GameRenderer.ensureAssetLoaded) {
+        global.GameRenderer.ensureAssetLoaded(chap.mapKey);
+      }
       return imgs[chap.mapKey] || imgs.city_map_act1 || imgs.city_map_zd || null;
     },
 
@@ -124,8 +127,12 @@
     },
 
     _getSeamlessMapCanvas(mapKey, img, w, h) {
-      const isMob = !!(global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice());
-      const dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 2.0);
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+      const dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.0 : 2.0);
       const pw = Math.max(2, Math.round(w * dpr));
       const ph = Math.max(2, Math.round(h * dpr));
       const cacheKey = mapKey + '_' + pw + 'x' + ph;
@@ -181,6 +188,8 @@
         fctx.fillRect(rect.ox - 2, 0, rect.w + 4, h);
 
         octx.drawImage(fg, 0, 0, w, h);
+        fg.width = 1;
+        fg.height = 1;
       } else {
         octx.drawImage(img, rect.ox, rect.oy, rect.w, rect.h);
       }

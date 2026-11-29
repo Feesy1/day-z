@@ -172,16 +172,26 @@
           }
         }
 
+        const isMobSpawn = !!(
+          global.__IS_MOBILE_DEVICE__ ||
+          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+        );
+        const effMaxAlive = isMobSpawn ? Math.min(cfg.maxAlive, 16) : cfg.maxAlive;
+
         let rem = 999;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           rem = cfg.target - eng.kills - this.zombies.length;
         } else if (cfg.type === 'boss') {
-          const aliveFodder = this.zombies.filter((z) => !z.isBoss).length;
+          let aliveFodder = 0;
+          for (let zi = 0; zi < this.zombies.length; zi++) {
+            if (!this.zombies[zi].isBoss) aliveFodder++;
+          }
           const bossDead = eng.bossSpawned && !this.getActiveBoss();
           rem = Math.max(bossDead ? 0 : 4, bossQuota - eng.kills - aliveFodder);
         }
         this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0 && this.zombies.length < cfg.maxAlive && rem > 0) {
+        if (this.spawnTimer <= 0 && this.zombies.length < effMaxAlive && rem > 0) {
           if (isDay1) {
             this.day1Spawned += 1;
             const n = this.day1Spawned;
@@ -194,7 +204,7 @@
             this.spawnZombie(tid, cfg.hpScale, eng, null);
             // Coordinated pack spawning so zombies arrive in real waves to match street hazards & domino blasts!
             const packChance = cfg.day >= 12 ? 0.48 : (cfg.day >= 4 ? 0.35 : 0.20);
-            if (rem > 1 && this.zombies.length < cfg.maxAlive && Math.random() < packChance) {
+            if (rem > 1 && this.zombies.length < effMaxAlive && Math.random() < packChance) {
               const tid2 = this._pickWeightedZombie(cfg.pool, eng.elapsed);
               this.spawnZombie(tid2, cfg.hpScale, eng, null, 185 + Math.random() * 85);
             }
@@ -203,14 +213,17 @@
         }
       } else if (eng.mode === 'prologue') {
         // EPIC 3-ACT ZERO-HOUR BRIDGE SIEGE ("ПАДЕНИЕ БЛОКПОСТА"):
-        // Act 1 (0s-8.5s): Immediate massive swarm from BOTH sides (28 simultaneous rabid zombies + barrel explosions!)
-        // Act 2 (8.5s-17s): Twin Elite Mini-Boss Breach + Squadron Carpet-Bombing Airstrike!
-        // Act 3 (17s+): Colossal Unkillable Bio-Behemoth Z-0 storms the bridge and overwhelms the hero!
+        const isMobProl = !!(
+          global.__IS_MOBILE_DEVICE__ ||
+          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+        );
         const t = eng.elapsed;
         if (!this._prologueSwarmInit) {
           this._prologueSwarmInit = true;
           const openerTypes = ['runner', 'walker', 'hound_z', 'runner', 'walker', 'exploder', 'runner', 'hound_z'];
-          for (let i = 0; i < 16; i++) {
+          const openerCnt = isMobProl ? 12 : 16;
+          for (let i = 0; i < openerCnt; i++) {
             const side = (i % 2 === 0) ? 1 : -1;
             const dist = 290 + Math.floor(i / 2) * 68 + Math.random() * 30;
             const sx = Math.max(80, Math.min(eng.worldWidth - 80, eng.player.x + side * dist));
@@ -252,7 +265,7 @@
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
         this.spawnTimer -= dt;
-        const maxHorde = eng.bossSpawned ? 22 : 30;
+        const maxHorde = isMobProl ? (eng.bossSpawned ? 14 : 18) : (eng.bossSpawned ? 22 : 30);
         if (this.spawnTimer <= 0 && this.zombies.length < maxHorde) {
           const pool = t < 8 ? ['walker', 'runner', 'hound_z', 'exploder'] : ['walker', 'runner', 'hound_z', 'hazmat', 'screamer', 'exploder', 'leaper'];
           // Spawn in pairs so the bridge feels like a true apocalyptic flood!
@@ -264,7 +277,7 @@
         }
       } else if (eng.mode === 'training') {
         const t = eng.elapsed;
-        const maxAlive = Math.min(18, 6 + Math.floor(t / 12));
+        const maxAlive = Math.min(15, 6 + Math.floor(t / 12));
         const rate = Math.max(0.48, 1.25 - t * 0.010);
         const hpScale = 1.0 + Math.floor(t / 22) * 0.12;
         this.spawnTimer -= dt;
@@ -279,8 +292,13 @@
         }
       } else {
         // ENDLESS WAVE SURVIVAL MODE (Mini-Boss on Waves 3, 6, 9... & Full Boss on Waves 5, 10, 15...!)
+        const isMobEnd = !!(
+          global.__IS_MOBILE_DEVICE__ ||
+          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+        );
         const w = eng.endlessWave;
-        const maxAlive = Math.min(22, 7 + Math.floor(w * 1.35));
+        const maxAlive = Math.min(isMobEnd ? 16 : 22, 7 + Math.floor(w * 1.35));
         const rate = Math.max(0.44, 1.35 - w * 0.065);
         const hpScale = 0.95 + w * 0.16;
 

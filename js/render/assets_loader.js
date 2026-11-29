@@ -22,7 +22,6 @@
     turret: './assets/turret.png',
     prop_barrel: './assets/prop_barrel.png',
     prop_fuel_tank: './assets/prop_fuel_tank.png',
-    prop_shock_box: './assets/prop_shock_box.png',
     prop_alarm_car: './assets/prop_alarm_car.png',
     prop_crate: './assets/prop_crate.png',
     prop_parachute: './assets/prop_parachute.png',
@@ -47,7 +46,6 @@
   const WHITE_FLASH_PROPS = {
     prop_barrel: true,
     prop_fuel_tank: true,
-    prop_shock_box: true,
     prop_alarm_car: true,
     prop_generator: true,
     prop_convoy_van: true,
@@ -163,8 +161,54 @@
       return c;
     },
 
+    ensureAssetLoaded(key) {
+      if (!key || !ASSET_MANIFEST[key]) return;
+      if (this.images[key] || this.rawBgImages[key]) return;
+      if (!this._loadingKeys) this._loadingKeys = {};
+      if (this._loadingKeys[key]) return;
+      this._loadingKeys[key] = true;
+      const img = new Image();
+      img.onload = () => {
+        delete this._loadingKeys[key];
+        this.images[key] = img;
+        if (WHITE_FLASH_PROPS[key]) {
+          this.whiteCache[key] = this._makeWhiteSilhouette(img);
+        } else if (key.startsWith('bg_')) {
+          this.rawBgImages[key] = img;
+        }
+      };
+      img.onerror = () => {
+        delete this._loadingKeys[key];
+      };
+      img.src = ASSET_MANIFEST[key] + '?v=v37';
+    },
+
     preloadAll(onProgress) {
-      const keys = Object.keys(ASSET_MANIFEST);
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+      const curDay = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.unlockedDay) || 1;
+      const curChap = (global.GameData && global.GameData.getChapterForDay) ? global.GameData.getChapterForDay(curDay) : null;
+      const activeMapKey = (curChap && curChap.mapKey) || 'city_map_act1';
+      const dayMissions = (global.GameData && global.GameData.getDayMissions) ? global.GameData.getDayMissions(curDay) : [];
+      const neededBgs = { bg_zd_street: true, bg_zd_docks: true, bg_zd_overpass: true };
+      for (let i = 0; i < dayMissions.length; i++) {
+        const bm = global.GameData.BIOMES[dayMissions[i].biome];
+        if (bm && bm.bg) neededBgs[bm.bg] = true;
+      }
+
+      const allKeys = Object.keys(ASSET_MANIFEST);
+      // On mobile, lazy-load non-active 1600x900 stage backgrounds & other act maps on demand (saves ~55 MB decoded RAM!)
+      const keys = isMob
+        ? allKeys.filter((k) => {
+            if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
+            if (k.startsWith('bg_')) return !!neededBgs[k];
+            return true;
+          })
+        : allKeys;
+
       let done = 0;
       const total = Math.max(1, keys.length);
       let prog2d = 0;
@@ -204,7 +248,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v32';
+          img.src = ASSET_MANIFEST[key] + '?v=v37';
         });
       });
 
@@ -221,36 +265,52 @@
       if (!bgKey) return null;
       if (this._seamlessCache[bgKey]) return this._seamlessCache[bgKey];
       const raw = this.rawBgImages[bgKey] || this.images[bgKey];
-      if (!raw) return null;
-      const built = this._makeSeamlessBg(raw);
-      // LRU cap of 2 seamless offscreen canvases (~10 MB max instead of 40+ MB!)
-      if (this._seamlessKeys.length >= 2) {
+      if (!raw) {
+        this.ensureAssetLoaded(bgKey);
+        return null;
+      }
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+      const maxSlots = isMob ? 1 : 2;
+      while (this._seamlessKeys.length >= maxSlots) {
         const evict = this._seamlessKeys.shift();
         const oldC = this._seamlessCache[evict];
         if (oldC && oldC.tagName === 'CANVAS') { oldC.width = 1; oldC.height = 1; }
         delete this._seamlessCache[evict];
+        if (isMob && evict !== 'bg_zd_street' && evict !== bgKey) {
+          delete this.rawBgImages[evict];
+          delete this.images[evict];
+        }
       }
+      const built = this._makeSeamlessBg(raw, isMob);
       this._seamlessCache[bgKey] = built;
       this._seamlessKeys.push(bgKey);
       return built;
     },
 
-    _makeSeamlessBg(img) {
+    _makeSeamlessBg(img, isMob) {
       try {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
+        const rawW = img.naturalWidth || img.width;
+        const rawH = img.naturalHeight || img.height;
+        // Pre-scale seamless background height to 540px on phones (-64% per-frame GPU texture read bandwidth!)
+        const scale = (isMob && rawH > 540) ? (540 / rawH) : 1;
+        const w = Math.max(64, Math.round(rawW * scale));
+        const h = Math.max(64, Math.round(rawH * scale));
         const blend = Math.floor(w * 0.06);
         const outW = w - blend;
         const c = document.createElement('canvas');
         c.width = outW;
         c.height = h;
         const g = c.getContext('2d');
-        g.drawImage(img, 0, 0, outW, h, 0, 0, outW, h);
+        g.drawImage(img, 0, 0, rawW - Math.floor(rawW * 0.06), rawH, 0, 0, outW, h);
         const strip = document.createElement('canvas');
         strip.width = blend;
         strip.height = h;
         const sg = strip.getContext('2d');
-        sg.drawImage(img, outW, 0, blend, h, 0, 0, blend, h);
+        sg.drawImage(img, rawW - Math.floor(rawW * 0.06), 0, Math.floor(rawW * 0.06), rawH, 0, 0, blend, h);
         sg.globalCompositeOperation = 'destination-in';
         const grad = sg.createLinearGradient(0, 0, blend, 0);
         grad.addColorStop(0, 'rgba(0,0,0,1)');
@@ -258,6 +318,8 @@
         sg.fillStyle = grad;
         sg.fillRect(0, 0, blend, h);
         g.drawImage(strip, 0, 0);
+        strip.width = 1;
+        strip.height = 1;
         return c;
       } catch (_) {
         return img;

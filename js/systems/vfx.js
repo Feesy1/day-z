@@ -3,24 +3,25 @@
 
   const IS_MOBILE_VFX = typeof navigator !== 'undefined' && (
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
     (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
   );
 
-  const MAX_PARTICLES = IS_MOBILE_VFX ? 48 : 130;
-  const MAX_SHELLS = IS_MOBILE_VFX ? 16 : 60;
-  const MAX_GIBS = IS_MOBILE_VFX ? 22 : 76;
-  const MAX_DECALS = IS_MOBILE_VFX ? 24 : 80;
-  const MAX_TEXTS = IS_MOBILE_VFX ? 20 : 36;
-  const MAX_CORPSES = IS_MOBILE_VFX ? 8 : 24;
-  const MAX_HEADS = IS_MOBILE_VFX ? 6 : 20;
-  const MAX_ARMS = IS_MOBILE_VFX ? 6 : 18;
-  const MAX_LEGS = IS_MOBILE_VFX ? 6 : 18;
-  const MAX_HITSTARS = IS_MOBILE_VFX ? 8 : 20;
+  const MAX_PARTICLES = IS_MOBILE_VFX ? 34 : 130;
+  const MAX_SHELLS = IS_MOBILE_VFX ? 10 : 60;
+  const MAX_GIBS = IS_MOBILE_VFX ? 14 : 76;
+  const MAX_DECALS = IS_MOBILE_VFX ? 18 : 80;
+  const MAX_TEXTS = IS_MOBILE_VFX ? 14 : 36;
+  const MAX_CORPSES = IS_MOBILE_VFX ? 5 : 24;
+  const MAX_HEADS = IS_MOBILE_VFX ? 4 : 20;
+  const MAX_ARMS = IS_MOBILE_VFX ? 4 : 18;
+  const MAX_LEGS = IS_MOBILE_VFX ? 4 : 18;
+  const MAX_HITSTARS = IS_MOBILE_VFX ? 6 : 20;
   const MAX_BEAMS = 14;
   const MAX_SNAPS = 12;
-  const MAX_MUZZLES = IS_MOBILE_VFX ? 8 : 16;
-  const MAX_IMPACTS = IS_MOBILE_VFX ? 8 : 18;
-  const MAX_BLOOD_BURSTS = IS_MOBILE_VFX ? 4 : 9;
+  const MAX_MUZZLES = IS_MOBILE_VFX ? 6 : 16;
+  const MAX_IMPACTS = IS_MOBILE_VFX ? 6 : 18;
+  const MAX_BLOOD_BURSTS = IS_MOBILE_VFX ? 3 : 9;
 
   function fastRemove(arr, idx) {
     const last = arr.length - 1;

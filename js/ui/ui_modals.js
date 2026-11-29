@@ -45,8 +45,8 @@
 
       const p1 = cfg.img1 || './assets/comics/panel_prologue_1.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v36');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v36');
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v37');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v37');
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -59,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v36';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v37';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';

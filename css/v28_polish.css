@@ -844,3 +844,45 @@
   line-height: 1.35;
   text-align: center;
 }
+
+/* ============================================================================
+   v37 MOBILE GPU COMPOSITOR & THERMAL FAST-PATH
+   Eliminates offscreen CSS Gaussian blur surfaces (drop-shadow / backdrop-filter)
+   and continuous HUD bar width-transition layout reflows on smartphones!
+   ============================================================================ */
+#hud {
+  contain: layout style;
+}
+
+html.is-mobile-gpu *,
+html.is-mobile-gpu *::before,
+html.is-mobile-gpu *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.is-mobile-gpu #hud *,
+html.is-mobile-gpu .top-bar *,
+html.is-mobile-gpu .zd-map-pin,
+html.is-mobile-gpu .zd-map-pin *,
+html.is-mobile-gpu .zd-map-star-btn,
+html.is-mobile-gpu .zd-map-star-btn *,
+html.is-mobile-gpu .armory-grid * {
+  filter: none !important;
+}
+
+html.is-mobile-gpu .zd-hp-fill,
+html.is-mobile-gpu .zd-mini-seg-fill,
+html.is-mobile-gpu .zd-slash-fill,
+html.is-mobile-gpu .boss-hp-fill {
+  transition: none !important;
+}
+
+@media (max-height: 500px) {
+  .hud-banner {
+    top: 15% !important;
+    max-width: 66vw !important;
+    font-size: clamp(17px, 3.2vw, 23px) !important;
+    line-height: 1.15 !important;
+  }
+}

@@ -2,7 +2,10 @@
   'use strict';
 
   const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
+  const puppetCanvas = document.getElementById('puppet-canvas');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
   let worldZoom = 1;
@@ -10,7 +13,15 @@
   let worldH = window.innerHeight;
   let lastTime = performance.now();
   let lastRenderTime = 0;
+  let lastMapRenderTime = 0;
   let menuAnimTime = 0;
+  let dynResScale = 1.0;
+  let rollingFrameMs = 16.0;
+  let dynResCooldown = 0;
+  let combatLayersVisible = false;
+  let frozenCombatDrawn = false;
+  let staticMenuPainted = false;
+  let lastObservedScreen = '';
   const pauseReasons = new Set();
 
   // Single uniform 1:1 world viewport scale (closer camera on mobile landscape + zero aspect distortion!)
@@ -29,17 +40,25 @@
   }
   global.computeWorldViewport = computeWorldViewport;
 
-  // Fast cached mobile detection + thermal-safe DPR cap (1.25x on phones cuts GPU fill-rate by ~60% with zero overheating!)
-  const IS_MOBILE_HARDWARE = typeof navigator !== 'undefined' && (
+  // Fast cached mobile detection + thermal-safe DPR cap (1.0x base + adaptive dynamic resolution on phones = cool 60 FPS!)
+  const FORCE_MOBILE_QA = typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search);
+  const IS_MOBILE_HARDWARE = FORCE_MOBILE_QA || (typeof navigator !== 'undefined' && (
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
-  );
+  ));
   global.__IS_MOBILE_DEVICE__ = IS_MOBILE_HARDWARE;
+  global.__DYN_RES_SCALE__ = 1.0;
+  if (IS_MOBILE_HARDWARE && typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.add('is-mobile-gpu');
+  }
 
   function isMobileFast() {
     if (IS_MOBILE_HARDWARE || global.__IS_MOBILE_DEVICE__) return true;
     if (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice()) {
       global.__IS_MOBILE_DEVICE__ = true;
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.classList.add('is-mobile-gpu');
+      }
       return true;
     }
     return false;
@@ -47,7 +66,21 @@
 
   function getOptimalDpr() {
     const raw = window.devicePixelRatio || 1;
-    return isMobileFast() ? Math.min(raw, 1.25) : Math.min(raw, 2.0);
+    if (isMobileFast()) {
+      return Math.max(0.75, Math.min(raw, 1.0) * dynResScale);
+    }
+    return Math.min(raw, 2.0);
+  }
+
+  function syncCombatLayers(show) {
+    if (combatLayersVisible === show) return;
+    combatLayersVisible = show;
+    if (puppetCanvas) puppetCanvas.classList.toggle('hidden', !show);
+    if (fxCanvas) fxCanvas.classList.toggle('hidden', !show);
+    if (!show) {
+      if (global.SpineWebGL && global.SpineWebGL.clearLayer) global.SpineWebGL.clearLayer();
+      if (fxCtx && fxCanvas) fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    }
   }
 
   function resizeCanvas() {
@@ -59,9 +92,24 @@
     worldW = wv.w;
     worldH = wv.h;
     global.__WORLD_ZOOM__ = worldZoom;
-    canvas.width = Math.max(1, Math.floor(viewW * dpr));
-    canvas.height = Math.max(1, Math.floor(viewH * dpr));
+    const cw = Math.max(1, Math.floor(viewW * dpr));
+    const ch = Math.max(1, Math.floor(viewH * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    if (fxCanvas) {
+      const fxDpr = isMobileFast() ? Math.min(1.0, dpr) : dpr;
+      const fw = Math.max(1, Math.floor(viewW * fxDpr));
+      const fh = Math.max(1, Math.floor(viewH * fxDpr));
+      if (fxCanvas.width !== fw || fxCanvas.height !== fh) {
+        fxCanvas.width = fw;
+        fxCanvas.height = fh;
+      }
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    staticMenuPainted = false;
+    frozenCombatDrawn = false;
     global.GameEngine.setViewport(worldW, worldH, global.GameUI && global.GameUI.touchVisible);
     if (global.GameUI && global.GameUI.syncRotateHint) {
       global.GameUI.syncRotateHint();
@@ -393,13 +441,28 @@
     }
   }
 
+  function isBlockingModalOpen() {
+    const ids = ['modal-comic', 'modal-briefing', 'modal-slots', 'modal-controls', 'modal-dev'];
+    for (let i = 0; i < ids.length; i++) {
+      const el = document.getElementById(ids[i]);
+      if (el && !el.classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
 
-    // Smooth 60 FPS frame pacer on mobile/high-refresh (120Hz ProMotion) screens:
-    // halves GPU/CPU power draw and prevents iPhone thermal throttling while keeping 100% Retina sharpness!
+    if (document.hidden) {
+      lastTime = now;
+      return;
+    }
+
+    // VSync-safe 60 FPS cap for 120Hz ProMotion screens:
+    // 11.2ms skips odd 8.33ms ticks cleanly while NEVER dropping jittered 15.0-16.7ms ticks on 60Hz phones!
     const isMob = isMobileFast();
-    if (isMob && lastRenderTime > 0 && (now - lastRenderTime) < 15.6) {
+    const rawDeltaMs = lastRenderTime > 0 ? (now - lastRenderTime) : 16.6;
+    if (isMob && lastRenderTime > 0 && rawDeltaMs < 11.2) {
       return;
     }
     lastRenderTime = now;
@@ -409,24 +472,77 @@
     if (viewW < 2 || viewH < 2 || canvas.width < 2 || canvas.height < 2) return;
 
     try {
-      const dpr = getOptimalDpr();
       const eng = global.GameEngine;
+      const curScr = (global.GameUI && global.GameUI.currentScreen) || 'menu';
+      if (curScr !== lastObservedScreen) {
+        lastObservedScreen = curScr;
+        staticMenuPainted = false;
+      }
+
       if ((!eng.active || eng.paused || eng.ended) && (eng.touchState.left || eng.touchState.right || eng.touchState.fire || eng.pointerShooting)) {
         if (global.resetAllInputs) global.resetAllInputs();
       }
+
       if (eng.active) {
+        syncCombatLayers(true);
+        // Zero-Watt Pause / Victory / Defeat Freeze: render 1 crisp frame then let the GPU sleep!
+        if (eng.paused || eng.ended) {
+          if (frozenCombatDrawn) return;
+          frozenCombatDrawn = true;
+        } else {
+          frozenCombatDrawn = false;
+          // Smooth Adaptive Resolution Governor on phones during extreme horde waves
+          if (isMob && rawDeltaMs < 80) {
+            rollingFrameMs = rollingFrameMs * 0.88 + rawDeltaMs * 0.12;
+            if (dynResCooldown > 0) dynResCooldown -= dt;
+            if (dynResCooldown <= 0) {
+              if (rollingFrameMs > 20.5 && dynResScale > 0.84) {
+                dynResScale = Math.max(0.82, +(dynResScale - 0.09).toFixed(2));
+                global.__DYN_RES_SCALE__ = dynResScale;
+                dynResCooldown = 1.6;
+                resizeCanvas();
+              } else if (rollingFrameMs < 14.2 && dynResScale < 0.99) {
+                dynResScale = Math.min(1.0, +(dynResScale + 0.09).toFixed(2));
+                global.__DYN_RES_SCALE__ = dynResScale;
+                dynResCooldown = 2.2;
+                resizeCanvas();
+              }
+            }
+          }
+        }
+
+        const dpr = getOptimalDpr();
         ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
+        if (fxCtx) {
+          const fxDpr = isMob ? Math.min(1.0, dpr) : dpr;
+          fxCtx.setTransform(fxDpr * worldZoom, 0, 0, fxDpr * worldZoom, 0, 0);
+        }
         eng.update(dt);
-        global.GameRenderer.renderWorld(ctx, worldW, worldH, eng);
-      } else if (global.GameUI && global.GameUI.currentScreen === 'journal' && global.WorldMapRenderer) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        menuAnimTime += dt;
-        const selDay = global.GameData.DAYS[global.GameUI.selectedDayIndex] || global.GameData.DAYS[0];
-        global.WorldMapRenderer.render(ctx, viewW, viewH, menuAnimTime, selDay ? selDay.biome : 'suburbs');
+        global.GameRenderer.renderWorld(ctx, worldW, worldH, eng, fxCtx);
       } else {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        menuAnimTime += dt;
-        global.GameRenderer.renderMenuBackground(ctx, viewW, viewH, menuAnimTime);
+        syncCombatLayers(false);
+        frozenCombatDrawn = false;
+        // Zero-Watt Armory & Modal Sleep: don't burn battery redrawing canvas hidden under opaque UI!
+        if (curScr === 'armory') return;
+        if (isMob && isBlockingModalOpen() && staticMenuPainted) return;
+
+        const dpr = getOptimalDpr();
+        if (curScr === 'journal' && global.WorldMapRenderer) {
+          // Throttle idle map radar sweep to 24 FPS on phones (-60% idle GPU heat!)
+          if (isMob && (now - lastMapRenderTime) < 40) return;
+          lastMapRenderTime = now;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          menuAnimTime += isMob ? 0.041 : dt;
+          const selDay = global.GameData.DAYS[global.GameUI.selectedDayIndex] || global.GameData.DAYS[0];
+          global.WorldMapRenderer.render(ctx, viewW, viewH, menuAnimTime, selDay ? selDay.biome : 'suburbs');
+          staticMenuPainted = true;
+        } else {
+          // Static Menu Key-Art needs ONLY 1 paint until resize or screen change (0 FPS idle drain!)
+          if (staticMenuPainted) return;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          global.GameRenderer.renderMenuBackground(ctx, viewW, viewH, menuAnimTime);
+          staticMenuPainted = true;
+        }
       }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) {
