@@ -359,125 +359,7 @@
         });
       });
 
-      // Test / Sandbox Panel
-      const devModal = document.getElementById('modal-dev');
-      const syncDevBalances = () => {
-        const st = global.SaveManager.state;
-        const cEl = document.getElementById('dev-cur-cash');
-        const gEl = document.getElementById('dev-cur-gems');
-        if (cEl) cEl.textContent = '$' + st.coins;
-        if (gEl) gEl.textContent = st.gems + ' GEM';
-      };
-      const addDevCash = (amt) => {
-        const n = Math.floor(Number(amt) || 0);
-        if (n <= 0) return;
-        global.SaveManager.addCoins(n);
-        this.updateTopBar();
-        this.refreshCurrentScreen();
-        syncDevBalances();
-        this.showToast('+$' + n);
-      };
-      const addDevGems = (amt) => {
-        const n = Math.floor(Number(amt) || 0);
-        if (n <= 0) return;
-        global.SaveManager.addGems(n);
-        this.updateTopBar();
-        this.refreshCurrentScreen();
-        syncDevBalances();
-        this.showToast('+' + n + ' GEM');
-      };
-      let devResetArmed = false;
-      let devResetTimer = null;
-      const disarmDevReset = () => {
-        devResetArmed = false;
-        clearTimeout(devResetTimer);
-        const rBtn = document.getElementById('btn-dev-reset-save');
-        if (rBtn) {
-          rBtn.textContent = 'Сбросить прогресс';
-          rBtn.classList.remove('dev-reset-armed');
-        }
-      };
-
-      click('btn-open-dev', () => {
-        disarmDevReset();
-        syncDevBalances();
-        if (devModal) devModal.classList.remove('hidden');
-      });
-      click('btn-close-dev', () => {
-        disarmDevReset();
-        if (devModal) devModal.classList.add('hidden');
-      }, 'close');
-      if (devModal) {
-        devModal.addEventListener('click', (e) => {
-          if (e.target === devModal) {
-            disarmDevReset();
-            devModal.classList.add('hidden');
-          }
-        });
-      }
-      document.querySelectorAll('.dev-add-cash').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          global.AudioEngine.unlock();
-          global.AudioEngine.playUiClick();
-          addDevCash(btn.getAttribute('data-amt'));
-        });
-      });
-      document.querySelectorAll('.dev-add-gems').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          global.AudioEngine.unlock();
-          global.AudioEngine.playUiClick();
-          addDevGems(btn.getAttribute('data-amt'));
-        });
-      });
-      click('btn-dev-add-cash', () => {
-        const inp = document.getElementById('dev-cash-input');
-        addDevCash(inp ? inp.value : 0);
-      });
-      click('btn-dev-add-gems', () => {
-        const inp = document.getElementById('dev-gems-input');
-        addDevGems(inp ? inp.value : 0);
-      });
-      click('btn-dev-next-day', () => {
-        const st = global.SaveManager.state;
-        st.unlockedDay = Math.min(global.GameData.DAYS.length, (st.unlockedDay || 1) + 1);
-        this.mapChapterId = null;
-        global.SaveManager.save();
-        if (devModal) devModal.classList.add('hidden');
-        this.refreshCurrentScreen();
-        this.showToast('Открыт День ' + st.unlockedDay + '!');
-      }, 'accept');
-      click('btn-dev-plus5-day', () => {
-        const st = global.SaveManager.state;
-        st.unlockedDay = Math.min(global.GameData.DAYS.length, (st.unlockedDay || 1) + 5);
-        this.mapChapterId = null;
-        global.SaveManager.save();
-        if (devModal) devModal.classList.add('hidden');
-        this.refreshCurrentScreen();
-        this.showToast('Открыт День ' + st.unlockedDay + '!');
-      }, 'accept');
-      click('btn-dev-reset-save', () => {
-        const rBtn = document.getElementById('btn-dev-reset-save');
-        if (!devResetArmed) {
-          devResetArmed = true;
-          if (rBtn) {
-            rBtn.textContent = 'Нажми ещё раз!';
-            rBtn.classList.add('dev-reset-armed');
-          }
-          clearTimeout(devResetTimer);
-          devResetTimer = setTimeout(disarmDevReset, 4000);
-          return;
-        }
-        disarmDevReset();
-        global.SaveManager.resetAll();
-        this.selectedDayIndex = 0;
-        this.selectedMissionSlot = 0;
-        this.selectedWeaponId = 'pistol';
-        if (devModal) devModal.classList.add('hidden');
-        this.refreshCurrentScreen();
-        this.showToast(global.I18n.t('resetDone'));
-      });
-
-      // Lucky Slots & Weapon Upgrade Modal
+      // Weapon Upgrade Modal
       click('btn-close-upgrade', () => document.getElementById('modal-upgrade').classList.add('hidden'), 'close');
       const upgBtn = document.getElementById('btn-confirm-upgrade');
       if (upgBtn) {
@@ -497,15 +379,6 @@
           }
         });
       }
-      click('btn-open-slots', () => this.openSlotsModal(), 'tap');
-      click('btn-close-slots', () => document.getElementById('modal-slots').classList.add('hidden'), 'close');
-      const slModal = document.getElementById('modal-slots');
-      if (slModal) slModal.addEventListener('click', (e) => { if (e.target === slModal) { this._playUi('close'); slModal.classList.add('hidden'); } });
-      click('btn-spin-gems', () => this._runSlotSpin('gems'), 'buy');
-      click('btn-spin-cash', () => this._runSlotSpin('cash'), 'buy');
-      click('btn-spin-ad', () => {
-        global.YandexSDK.showRewardedAd(() => this._runSlotSpin('ad'));
-      }, 'accept');
 
       // Armory Tabs
       document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -714,7 +587,7 @@
     },
 
     hideAllModals() {
-      ['modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-slots', 'modal-dev', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-leaderboard', 'modal-comic'].forEach((id) => {
+      ['modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-leaderboard', 'modal-comic'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });

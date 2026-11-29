@@ -113,11 +113,8 @@
       global.GameData.WEAPONS.filter(matchFilter).forEach((w) => {
         const ownedLv = s.ownedWeapons[w.id] || 0;
         const slotIdx = s.equipped.indexOf(w.id);
-        const isCrate = w.currency === 'crate';
         const isGem = w.currency === 'gems';
-        const priceLabel = isCrate
-          ? (lang === 'ru' ? '📦 КЕЙС Z' : '📦 Z-CRATE')
-          : (isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price));
+        const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price);
         const catLabel = w.category ? global.I18n.t('cat_' + w.category) : '';
 
         const row = document.createElement('div');
@@ -130,8 +127,6 @@
           statusHtml = '<span class="zd-wrow-status eq-badge">' + this._icons.check + ' ' + global.I18n.t('btnEquipped', { n: slotIdx + 1 }) + ' • ' + (lang === 'ru' ? 'УР.' : 'LV.') + ownedLv + '</span>';
         } else if (ownedLv > 0) {
           statusHtml = '<span class="zd-wrow-status">' + (lang === 'ru' ? ('КУПЛЕНО • УР.' + ownedLv) : ('OWNED • LV.' + ownedLv)) + '</span>';
-        } else if (isCrate) {
-          statusHtml = '<span class="zd-wrow-status gem-badge">' + priceLabel + '</span>';
         } else {
           statusHtml = '<span class="zd-wrow-status' + (isGem ? ' gem-badge' : '') + '">' + this._icons.lock + ' ' + priceLabel + '</span>';
         }
@@ -172,11 +167,8 @@
       const stats = global.GameData.getWeaponStats(w.id, ownedLv || 1);
       const nxtStats = (ownedLv > 0 && ownedLv < 5) ? global.GameData.getWeaponStats(w.id, ownedLv + 1) : null;
       const slotIdx = s.equipped.indexOf(w.id);
-      const isCrate = w.currency === 'crate';
       const isGem = w.currency === 'gems';
-      const priceLabel = isCrate
-        ? (lang === 'ru' ? '📦 ЭКСКЛЮЗИВ КЕЙСА Z' : '📦 Z-CRATE EXCLUSIVE')
-        : (isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US')));
+      const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US'));
 
       const dmgVal = w.pellets > 1 ? stats.damage * w.pellets : stats.damage;
       const dmgNxt = nxtStats ? (w.pellets > 1 ? nxtStats.damage * w.pellets : nxtStats.damage) : null;
@@ -219,19 +211,9 @@
       }
 
       const actions = detailCol.querySelector('#zd-detail-actions');
-      if (ownedLv === 0 && isCrate) {
-        const crateBtn = document.createElement('button');
-        crateBtn.className = 'btn zd-btn zd-btn-purple full-width';
-        crateBtn.style.gridColumn = 'span 2';
-        crateBtn.textContent = lang === 'ru' ? '📦 ВЫБИТЬ В ОРУЖЕЙНОМ КЕЙСЕ Z' : '📦 UNLOCK IN ARSENAL Z CRATE';
-        crateBtn.addEventListener('click', () => {
-          this._playUi('tap');
-          this.openSlotsModal();
-        });
-        actions.appendChild(crateBtn);
-      } else if (ownedLv === 0) {
+      if (ownedLv === 0) {
         const buyBtn = document.createElement('button');
-        buyBtn.className = 'btn zd-btn zd-btn-red full-width';
+        buyBtn.className = 'btn zd-btn ' + (isGem ? 'zd-btn-purple' : 'zd-btn-red') + ' full-width';
         buyBtn.style.gridColumn = 'span 2';
         buyBtn.textContent = global.I18n.t('btnBuy', { p: priceLabel });
         buyBtn.disabled = !global.SaveManager.canAfford(w.price, w.currency);

@@ -45,8 +45,8 @@
 
       const p1 = cfg.img1 || './assets/bg_zd_overpass.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v38');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v38');
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v39');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v39');
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -59,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v38';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v39';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';
@@ -452,96 +452,6 @@
           '<span class="zd-lb-kills">' + row.kills + '</span>';
         list.appendChild(div);
       });
-    },
-
-    _refreshCrateModalUI() {
-      const s = global.SaveManager.state;
-      const lang = global.I18n.getLang();
-      const grid = document.getElementById('crate-exclusives-grid');
-      const exclusives = (global.GameData.WEAPONS || []).filter((w) => w.exclusiveCrate);
-      if (grid) {
-        grid.innerHTML = '';
-        exclusives.forEach((w) => {
-          const owned = !!s.ownedWeapons[w.id];
-          const chip = document.createElement('div');
-          chip.className = 'zd-crate-item' + (owned ? ' is-owned' : '');
-          chip.innerHTML =
-            '<div class="zd-crate-item-art">' + this._weaponArt(w.id) + '</div>' +
-            '<div class="zd-crate-item-name">' + (w.name[lang] || w.name.ru) + '</div>' +
-            '<span class="zd-crate-item-tag">' + (owned ? (lang === 'ru' ? '✓ В АРСЕНАЛЕ' : '✓ OWNED') : (lang === 'ru' ? '★ ЭКСКЛЮЗИВ' : '★ EXCLUSIVE')) + '</span>';
-          grid.appendChild(chip);
-        });
-      }
-      const pityEl = document.getElementById('crate-pity-lbl');
-      if (pityEl) {
-        const unownedCnt = exclusives.filter((w) => !s.ownedWeapons[w.id]).length;
-        if (unownedCnt === 0) {
-          pityEl.textContent = lang === 'ru'
-            ? 'Все 4 эксклюзивных ствола собраны! Удвоенный куш монет в кейсах!'
-            : 'All 4 exclusive weapons unlocked! Double cash bounty active!';
-        } else {
-          const rem = Math.max(1, 4 - (s.cratePity || 0));
-          pityEl.textContent = lang === 'ru'
-            ? ('Шанс эксклюзива 28% • 100% гарант ствола через ' + rem + ' откр.')
-            : ('28% Exclusive chance • 100% guaranteed weapon in ' + rem + ' opens');
-        }
-      }
-      const bGems = document.getElementById('btn-spin-gems');
-      const bCash = document.getElementById('btn-spin-cash');
-      if (bGems) bGems.disabled = (s.gems || 0) < 25 || !!this._crateBusy;
-      if (bCash) bCash.disabled = (s.coins || 0) < 18000 || !!this._crateBusy;
-    },
-
-    openSlotsModal() {
-      this._crateBusy = false;
-      const artEl = document.getElementById('crate-reveal-art');
-      const msgEl = document.getElementById('slots-result-msg');
-      if (artEl) artEl.innerHTML = '📦';
-      if (msgEl) msgEl.textContent = global.I18n.t('slotsPrompt');
-      this._refreshCrateModalUI();
-      document.getElementById('modal-slots').classList.remove('hidden');
-    },
-
-    _runSlotSpin(payMode) {
-      if (this._crateBusy) return;
-      const res = global.SaveManager.openWeaponCrate(payMode);
-      if (!res) {
-        this._playUi('close');
-        this.showToast(global.I18n.t('notEnoughMoney'));
-        return;
-      }
-      this._crateBusy = true;
-      this.updateTopBar();
-      this._refreshCrateModalUI();
-
-      const artEl = document.getElementById('crate-reveal-art');
-      const msgEl = document.getElementById('slots-result-msg');
-      const exclusives = (global.GameData.WEAPONS || []).filter((w) => w.exclusiveCrate);
-      const previewCycle = exclusives.map((w) => this._weaponArt(w.id)).concat(['💰', '🔫', '💎']);
-      let ticks = 0;
-      if (msgEl) msgEl.textContent = global.I18n.getLang() === 'ru' ? 'Вскрываем замки контейнера...' : 'Unlocking armored seals...';
-      const iv = setInterval(() => {
-        ticks++;
-        if (artEl && ticks < 12) {
-          artEl.innerHTML = previewCycle[ticks % previewCycle.length];
-        }
-        if (ticks >= 12) {
-          clearInterval(iv);
-          this._crateBusy = false;
-          if (artEl) {
-            if (res.kind === 'weapon' && res.weaponId) artEl.innerHTML = this._weaponArt(res.weaponId);
-            else if (res.kind === 'ammo') artEl.innerHTML = this._icons.ammoPack;
-            else if (res.kind === 'gems') artEl.innerHTML = '💎';
-            else artEl.innerHTML = '💰';
-          }
-          if (msgEl) msgEl.textContent = res.label;
-          global.AudioEngine.playVictory();
-          this.updateTopBar();
-          this._refreshCrateModalUI();
-          if (this.currentScreen === 'armory') this.renderArmory();
-          this.showToast(res.label);
-        }
-      }, 55);
     },
 
     openUpgradeModal(wid) {

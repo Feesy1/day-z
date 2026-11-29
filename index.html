@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v38" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v38" />
+  <link rel="stylesheet" href="./css/style.css?v=v39" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v39" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -84,7 +84,6 @@
           <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
-          <button id="btn-open-dev" class="pill-btn dev-pill-btn" title="Панель тестирования (деньги, алмазы, сброс)">ТЕСТ</button>
         </div>
 
         <div class="top-bar-center">
@@ -180,15 +179,11 @@
       <!-- Compact Bottom-Center City Region Switcher (Zero top-of-map overlap!) -->
       <div id="wmap-chapter-tabs" class="wmap-chapter-tabs"></div>
 
-      <!-- Bottom-Left Red Return Button & Bottom-Right Lucky Slots Button -->
+      <!-- Bottom-Left Red Return Button -->
       <button id="btn-wmap-back" class="zd-map-return-btn" title="В главное меню">
         <svg viewBox="0 0 28 28" width="26" height="26">
           <path fill="#fff" stroke="#450a0a" stroke-width="1.2" d="M12 5L4 12l8 7v-4.5c6 0 9.5 1.8 12 6.5-1-6.8-4.5-11.5-12-11.5V5z"/>
         </svg>
-      </button>
-
-      <button id="btn-open-slots" class="zd-map-slots-btn" title="Спец-кейс с эксклюзивным оружием">
-        📦 <span data-i18n="btnSlots">КЕЙС Z</span>
       </button>
     </section>
 
@@ -668,28 +663,6 @@
       </div>
     </div>
 
-    <!-- MILITARY EXCLUSIVE WEAPON SUPPLY CRATE MODAL -->
-    <div id="modal-slots" class="modal-backdrop hidden">
-      <div class="modal-card zd-slots-card zd-crate-card">
-        <button id="btn-close-slots" class="zd-close-x" aria-label="Close">×</button>
-        <h2 data-i18n="slotsTitle">ОРУЖЕЙНЫЙ КЕЙС «АРСЕНАЛ Z»</h2>
-        <p class="panel-sub" data-i18n="slotsSub">Выбивай 4 эксклюзивных ствола (без повторов!), полный боекомплект или крупный куш!</p>
-        <div id="crate-exclusives-grid" class="zd-crate-exclusives"></div>
-        <div id="crate-reveal-stage" class="zd-crate-stage">
-          <div id="crate-reveal-art" class="zd-crate-art">📦</div>
-          <div id="slots-result-msg" class="zd-slots-res" data-i18n="slotsPrompt">Вскрой бронированный контейнер «Арсенал Z»!</div>
-          <small id="crate-pity-lbl" class="zd-crate-pity"></small>
-        </div>
-        <div class="modal-actions zd-crate-actions">
-          <div class="modal-row">
-            <button id="btn-spin-gems" class="btn zd-btn zd-btn-purple btn-lg full-width" data-i18n="btnCrateGems">ОТКРЫТЬ (25 💎)</button>
-            <button id="btn-spin-cash" class="btn zd-btn zd-btn-amber btn-lg full-width" data-i18n="btnSpinCash">ОТКРЫТЬ ($18 000)</button>
-          </div>
-          <button id="btn-spin-ad" class="btn zd-btn zd-btn-green full-width" data-i18n="btnSpinAd">БЕСПЛАТНЫЙ КЕЙС (ВИДЕО)</button>
-        </div>
-      </div>
-    </div>
-
     <!-- DEFEAT Comic Survival Battle Dossier Modal -->
     <div id="modal-defeat" class="modal-backdrop hidden">
       <div class="modal-card result-card defeat-card comic-dossier-card defeat-dossier-card">
@@ -783,55 +756,6 @@
       </div>
     </div>
 
-    <!-- Test / Sandbox Cheat & Reset Modal -->
-    <div id="modal-dev" class="modal-backdrop hidden">
-      <div class="modal-card dev-modal-card">
-        <button id="btn-close-dev" class="zd-close-x" aria-label="Close">×</button>
-        <h2>ПАНЕЛЬ ТЕСТА</h2>
-        <p class="panel-sub">Добавляй любое количество денег и алмазов, переключай день или сбрасывай прогресс.</p>
-
-        <div class="dev-section">
-          <div class="dev-section-head">
-            <span class="text-gold">ДЕНЬГИ ($)</span>
-            <strong id="dev-cur-cash" class="text-gold">$0</strong>
-          </div>
-          <div class="dev-quick-row">
-            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="1000">+$1 000</button>
-            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="10000">+$10 000</button>
-            <button type="button" class="btn zd-btn zd-btn-amber btn-sm dev-add-cash" data-amt="100000">+$100 000</button>
-          </div>
-          <div class="dev-input-row">
-            <input id="dev-cash-input" class="dev-num-input" type="number" min="1" step="100" value="10000" placeholder="Любая сумма $" />
-            <button id="btn-dev-add-cash" type="button" class="btn zd-btn zd-btn-green btn-sm">Добавить $</button>
-          </div>
-        </div>
-
-        <div class="dev-section">
-          <div class="dev-section-head">
-            <span class="text-gem">АЛМАЗЫ (GEM)</span>
-            <strong id="dev-cur-gems" class="text-gem">0 GEM</strong>
-          </div>
-          <div class="dev-quick-row">
-            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="25">+25 GEM</button>
-            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="100">+100 GEM</button>
-            <button type="button" class="btn zd-btn zd-btn-purple btn-sm dev-add-gems" data-amt="1000">+1 000 GEM</button>
-          </div>
-          <div class="dev-input-row">
-            <input id="dev-gems-input" class="dev-num-input" type="number" min="1" step="10" value="100" placeholder="Любое кол-во GEM" />
-            <button id="btn-dev-add-gems" type="button" class="btn zd-btn zd-btn-green btn-sm">Добавить GEM</button>
-          </div>
-        </div>
-
-        <div class="dev-section dev-progress-section">
-          <div class="modal-row">
-            <button id="btn-dev-next-day" type="button" class="btn zd-btn zd-btn-steel btn-sm full-width">+1 День</button>
-            <button id="btn-dev-plus5-day" type="button" class="btn zd-btn zd-btn-purple btn-sm full-width">+5 Дней</button>
-          </div>
-          <button id="btn-dev-reset-save" type="button" class="btn zd-btn zd-btn-red btn-sm full-width">Сбросить прогресс</button>
-        </div>
-      </div>
-    </div>
-
     <!-- Open Hardcover Graphic-Novel Comic Book Spread («Книжка-комикс День Z») -->
     <div id="modal-comic" class="modal-backdrop comic-cutscene-backdrop hidden">
       <div id="comic-strip-card" class="comic-strip-card comic-book-shell">
@@ -896,34 +820,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v38"></script>
-  <script src="./js/core/events.js?v=v38"></script>
-  <script src="./js/yandex.js?v=v38"></script>
-  <script src="./js/data.js?v=v38"></script>
-  <script src="./js/save.js?v=v38"></script>
-  <script src="./js/audio.js?v=v38"></script>
-  <script src="./js/systems/vfx.js?v=v38"></script>
-  <script src="./js/systems/props.js?v=v38"></script>
-  <script src="./js/systems/combat.js?v=v38"></script>
-  <script src="./js/systems/weapons.js?v=v38"></script>
-  <script src="./js/systems/enemies.js?v=v38"></script>
-  <script src="./js/systems/player.js?v=v38"></script>
-  <script src="./js/vendor/three.min.js?v=v38"></script>
-  <script src="./js/render/spine_webgl.js?v=v38"></script>
-  <script src="./js/render/zd_puppet.js?v=v38"></script>
-  <script src="./js/render/weapons_art.js?v=v38"></script>
-  <script src="./js/render/world_map.js?v=v38"></script>
-  <script src="./js/render/assets_loader.js?v=v38"></script>
-  <script src="./js/render/stage_bg.js?v=v38"></script>
-  <script src="./js/render/entities_pass.js?v=v38"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v38"></script>
-  <script src="./js/renderer.js?v=v38"></script>
-  <script src="./js/engine.js?v=v38"></script>
-  <script src="./js/ui.js?v=v38"></script>
-  <script src="./js/ui/ui_hud.js?v=v38"></script>
-  <script src="./js/ui/ui_map.js?v=v38"></script>
-  <script src="./js/ui/ui_armory.js?v=v38"></script>
-  <script src="./js/ui/ui_modals.js?v=v38"></script>
-  <script src="./js/main.js?v=v38"></script>
+  <script src="./js/i18n.js?v=v39"></script>
+  <script src="./js/core/events.js?v=v39"></script>
+  <script src="./js/yandex.js?v=v39"></script>
+  <script src="./js/data.js?v=v39"></script>
+  <script src="./js/save.js?v=v39"></script>
+  <script src="./js/audio.js?v=v39"></script>
+  <script src="./js/systems/vfx.js?v=v39"></script>
+  <script src="./js/systems/props.js?v=v39"></script>
+  <script src="./js/systems/combat.js?v=v39"></script>
+  <script src="./js/systems/weapons.js?v=v39"></script>
+  <script src="./js/systems/enemies.js?v=v39"></script>
+  <script src="./js/systems/player.js?v=v39"></script>
+  <script src="./js/vendor/three.min.js?v=v39"></script>
+  <script src="./js/render/spine_webgl.js?v=v39"></script>
+  <script src="./js/render/zd_puppet.js?v=v39"></script>
+  <script src="./js/render/weapons_art.js?v=v39"></script>
+  <script src="./js/render/world_map.js?v=v39"></script>
+  <script src="./js/render/assets_loader.js?v=v39"></script>
+  <script src="./js/render/stage_bg.js?v=v39"></script>
+  <script src="./js/render/entities_pass.js?v=v39"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v39"></script>
+  <script src="./js/renderer.js?v=v39"></script>
+  <script src="./js/engine.js?v=v39"></script>
+  <script src="./js/ui.js?v=v39"></script>
+  <script src="./js/ui/ui_hud.js?v=v39"></script>
+  <script src="./js/ui/ui_map.js?v=v39"></script>
+  <script src="./js/ui/ui_armory.js?v=v39"></script>
+  <script src="./js/ui/ui_modals.js?v=v39"></script>
+  <script src="./js/main.js?v=v39"></script>
 </body>
 </html>

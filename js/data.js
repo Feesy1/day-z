@@ -187,34 +187,34 @@
       isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 24, ammoPackSize: 12, ammoPrice: 1800, color: '#f97316'
     },
     {
-      id: 'lightsaber', category: 'MELEE', exclusiveCrate: true,
+      id: 'lightsaber', category: 'MELEE',
       name: { ru: 'Световой Клинок', en: 'Plasma Saber' },
-      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: энергетический меч без патронов разрубает до 5 врагов сквозь щиты и броню!', en: 'CRATE EXCLUSIVE: Zero-ammo energy blade slicing through shields and cleaving 5 foes!' },
-      price: 0, currency: 'crate', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
+      desc: { ru: 'Спецразработка Z-0 за кристаллы: энергетический меч без патронов разрубает до 5 врагов сквозь щиты и броню!', en: 'Special Z-0 prototype: zero-ammo energy blade slicing through shields and cleaving 5 foes!' },
+      price: 40, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
       range: 134, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
       isMelee: true, meleeStyle: 'lightsaber', bonusCrit: 0.25, infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#38bdf8'
     },
     {
-      id: 'tesla', category: 'ENERGY', exclusiveCrate: true,
+      id: 'tesla', category: 'ENERGY',
       name: { ru: 'Тесла-пушка «Гром»', en: 'Tesla Arc Cannon' },
-      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'CRATE EXCLUSIVE: Chain lightning arcing across 4 mutants through shields and shocking them!' },
-      price: 0, currency: 'crate', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
+      desc: { ru: 'Спецразработка Z-0 за кристаллы: цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'Special Z-0 prototype: chain lightning arcing across 4 mutants through shields and shocking them!' },
+      price: 60, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
       range: 600, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
       isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 1100, color: '#67e8f9'
     },
     {
-      id: 'plasma', category: 'ENERGY', exclusiveCrate: true,
+      id: 'plasma', category: 'ENERGY',
       name: { ru: 'Плазменная пушка Ω', en: 'Omega Plasma Cannon' },
-      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'CRATE EXCLUSIVE: Thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
-      price: 0, currency: 'crate', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
+      desc: { ru: 'Спецразработка Z-0 за кристаллы: термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'Special Z-0 prototype: thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
+      price: 85, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
       range: 1600, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
       isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 1450, color: '#e879f9'
     },
     {
-      id: 'railgun', category: 'ENERGY', exclusiveCrate: true,
+      id: 'railgun', category: 'ENERGY',
       name: { ru: 'Рельсотрон «Титан»', en: 'Titan Railgun' },
-      desc: { ru: 'ЭКСКЛЮЗИВ СПЕЦ-КЕЙСА: гиперзвуковой электромагнитный разряд прошивает 10 врагов (+70% по боссам)!', en: 'CRATE EXCLUSIVE: Electromagnetic hyper-beam piercing 10 foes (+70% Boss)!' },
-      price: 0, currency: 'crate', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
+      desc: { ru: 'Спецразработка Z-0 за кристаллы: гиперзвуковой электромагнитный разряд прошивает 10 врагов (+70% по боссам)!', en: 'Special Z-0 prototype: electromagnetic hyper-beam piercing 10 foes (+70% Boss)!' },
+      price: 115, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
       range: 1850, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
       isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 1750, color: '#38bdf8'
     }
@@ -285,7 +285,7 @@
       if (base.id === 'pistol') {
         upgradeCost = [550, 1100, 2100, 3800][u];
       } else {
-        const baseCost = base.currency === 'crate' ? 8500 : Math.max(950, Math.round(base.price * 0.22));
+        const baseCost = base.currency === 'gems' ? Math.round(base.price * 190) : Math.max(950, Math.round(base.price * 0.22));
         upgradeCost = Math.round((baseCost * Math.pow(1.52, u)) / 50) * 50;
       }
     }
