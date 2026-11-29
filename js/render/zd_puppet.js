@@ -56,8 +56,8 @@
     vika: {
       role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 49, piv: [0.62, 0.86] },
-      torso:    { h: 34, piv: [0.67, 0.88], neck: [-0.8, 26.8], shF: [-8.8, 20.8], shB: [8.4, 19.8], hipF: [-3.0, 4.6], hipB: [3.2, 4.6] },
-      thigh:    { w: 12.6, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
+      torso:    { w: 36.2, h: 34.0, piv: [0.665, 0.88], neck: [-0.5, 26.8], shF: [-7.6, 20.8], shB: [7.4, 19.8], hipF: [-3.0, 4.8], hipB: [3.2, 4.8] },
+      thigh:    { w: 13.0, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
       shin:     { w: 16.0, h: 27.0, piv: [0.40, 0.22], soleDrop: 20.2 },
       arm_full: { h: 8.8, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 10.6, L2: 11.2 },
       blood: '#dc2626'
