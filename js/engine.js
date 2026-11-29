@@ -246,7 +246,7 @@
         this.player.x = 340;
       }
       if (global.PropsSystem) global.PropsSystem.setupForMission(this);
-      this.cameraX = Math.max(0, Math.min(this.worldWidth - this.viewWidth, this.player.x - this.viewWidth * 0.45));
+      this.cameraX = this.player.x - this.viewWidth * 0.45;
       this.keys = {};
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
       this.pointerShooting = false;
@@ -267,16 +267,16 @@
             t: 1.2,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
             m: lang === 'ru'
-              ? 'Алекс! Орда прорвала все кордоны — жги из обоих миниганов Экзо-Меха, не дай им смять мост!'
-              : 'Alex! Thousands of infected breached the cordon — unleash the Exo-Mech twin miniguns!',
+              ? 'Алекс! Орда прорвала все кордоны — раскручивай Миниган «Вулкан», не дай им смять мост!'
+              : 'Alex! Thousands of infected breached the cordon — unleash the Vulcan Minigun!',
             p: './assets/portrait_vika.jpg?v=v22'
           },
           {
             t: 8.6,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
             m: lang === 'ru'
-              ? 'Прорыв элитных мутантов с обеих сторон! Звено штурмовиков сбрасывает напалм — прикрой фланги!'
-              : 'Elite mutants breaching both flanks! Fighter squadron dropping napalm!',
+              ? 'Прорыв элитных мутантов с обеих сторон! Используй рывок [Shift], чтобы уходить из зажима!'
+              : 'Elite mutants breaching both flanks! Use Dash [Shift] to slip out of encirclements!',
             p: './assets/portrait_viktor.jpg?v=v22'
           },
           {
@@ -434,25 +434,36 @@
       this.ended = false;
       this.paused = false;
       this.revivedOnce = true;
-      this.player.hp = this.player.maxHp;
-      this.player.invuln = 2.8;
-      global.PlayerSystem.activateMech(this, true);
+      const p = this.player;
+      p.hp = p.maxHp;
+      p.invuln = 3.6;
+      p.reloading = false;
+      p.dashCdTimer = 0;
+      if (global.PropsSystem) {
+        global.PropsSystem.dmgBoostTimer = 7.0;
+      }
+      this.addShake(12, 0.28);
+      global.VfxSystem.spawnRing(p.x, p.y - 24, 260, '#fbbf24');
+      global.VfxSystem.spawnBurst(p.x, p.y - 40, '#fde047', 20, true);
+      global.EventBus.emit('combat:explosion', { x: p.x, y: p.y - 30 });
+      const shockTargets = global.EnemySystem.zombies.slice();
+      for (let i = 0; i < shockTargets.length; i++) {
+        const z = shockTargets[i];
+        if (!z || z._dead || z.hp <= 0) continue;
+        if (Math.abs(z.x - p.x) < 280) {
+          global.CombatSystem.damageZombie(z, 220, 520, z.x >= p.x ? 1 : -1, true, { isExplosive: true }, this);
+        }
+      }
       global.YandexSDK.gameplayStart();
       global.EventBus.emit('music:mode', { mode: this.getActiveBoss() ? 'boss' : 'combat' });
       global.EventBus.emit('mission:banner', { text: global.I18n.t('revivedMsg') });
     },
 
-    deployExoMech() { global.PlayerSystem.deployExoMech(this); },
-    deployTurret() { global.PlayerSystem.deployTurret(this); },
     selectWeaponSlot(idx) { global.WeaponSystem.selectSlot(this, idx); },
     cycleWeapon(dir) { global.WeaponSystem.cycle(this, dir); },
     triggerReload() { global.WeaponSystem.triggerReload(this); },
-    triggerDash() {},
+    triggerDash() { return global.PlayerSystem.triggerDash(this); },
     triggerJump() {},
-    useMedkit() { global.PlayerSystem.useMedkit(this); },
-    throwGrenade() { global.PlayerSystem.throwGrenade(this); },
-    callAirstrike() { if (global.PropsSystem) global.PropsSystem.callAirstrike(this); },
-    useShieldPotion() { if (global.PropsSystem) global.PropsSystem.useShieldPotion(this); },
     getActiveBoss() { return global.EnemySystem.getActiveBoss(); },
 
     addShake(mag, time) {
@@ -593,8 +604,8 @@
       let desiredCam = this.cameraX;
       if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
-      const clampedCam = Math.max(0, Math.min(this.worldWidth - this.viewWidth, desiredCam));
-      this.cameraX += (clampedCam - this.cameraX) * Math.min(1, step * 9.5);
+      // 100% Infinite Left-Right Camera Follow (NEVER clamps at 0 or worldWidth)!
+      this.cameraX += (desiredCam - this.cameraX) * Math.min(1, step * 9.5);
 
       if (this.onHudUpdate) this.onHudUpdate(false);
     },

@@ -83,10 +83,13 @@
         return false;
       };
 
+      this._minGenX = 0;
+      this._maxGenX = eng.worldWidth || 5800;
+      this._genChunkSeq = 0;
+
       // 1. Place Exploding Fuel Barrels across the spacious arena (strictly >= 390px away from any Bio-Cocoon!)
       const allowBarrels = !eng.dayConfig || eng.dayConfig.allowBarrels !== false;
       if (eng.mode === 'prologue') {
-        // Epic Quarantine Bridge Siege: dense fuel barrels, roaring wreckage fires & 2 allied perimeter Auto-Turrets!
         const barXs = [620, 880, 1120, 1620, 1880, 2180, 2520, 2860, 3220];
         for (let i = 0; i < barXs.length; i++) {
           this.barrels.push({ uid: 'pbar_' + i, x: barXs[i], y: gy + 2, hp: 36, maxHp: 36, hitFlash: 0, exploded: false });
@@ -94,12 +97,6 @@
         const fireXs = [520, 1020, 1740, 2320, 2980];
         for (let i = 0; i < fireXs.length; i++) {
           this.fires.push({ x: fireXs[i], y: gy + 2, life: 99, maxLife: 99 });
-        }
-        if (global.WeaponSystem && global.WeaponSystem.turrets) {
-          global.WeaponSystem.turrets.push(
-            { x: 1090, y: gy, facing: -1, life: 16.5, maxLife: 18, fireCd: 0.08, muzzleFlash: 0, recoil: 0, damage: 34 },
-            { x: 1610, y: gy, facing: 1,  life: 16.5, maxLife: 18, fireCd: 0.12, muzzleFlash: 0, recoil: 0, damage: 34 }
-          );
         }
       } else if (allowBarrels) {
         const count = Math.max(2, Math.min(4, Math.floor(eng.worldWidth / 1250)));
@@ -415,10 +412,7 @@
       const p = eng.player;
       if (!p) return;
       const gy = eng.groundY || eng.laneBottom;
-      const isTrain = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
-      const minX = isTrain ? 500 : 200;
-      const maxX = isTrain ? 4720 : (eng.worldWidth - 200);
-      const cx = Math.max(minX, Math.min(maxX, p.x + p.facing * 150));
+      const cx = p.x + p.facing * 150;
       this.crates.push({
         x: cx, y: gy + 2, airY: -320, landed: false,
         isOverdrive: false, isTacticalSupply: true,
@@ -463,19 +457,14 @@
       }
       vfx.spawnBurst(crate.x, crate.y - 32, '#f59e0b', 10, false);
 
-      // Directly grant the supply effect on walk-over so no second pickup step is needed!
+      // Directly grant combat boost or heal on walk-over (zero consumable button bloat!)
       const roll = Math.random();
-      if (roll < 0.10) {
-        this._launchFreeAirstrike(eng);
-      } else if (roll < 0.36) {
+      if (roll < 0.38) {
         this.dmgBoostTimer = 9.0;
         vfx.addText(p.x, p.y - 218, global.I18n.t('calloutPower'), '#ef4444', true);
-      } else if (roll < 0.60) {
+      } else if (roll < 0.70) {
         this.speedTimer = 9.0;
         vfx.addText(p.x, p.y - 218, global.I18n.t('calloutSpeed'), '#38bdf8', true);
-      } else if (roll < 0.80) {
-        this.shieldTimer = 10.0;
-        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutShield'), '#facc15', true);
       } else {
         const heal = Math.round(p.maxHp * 0.35);
         p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -734,13 +723,41 @@
         }
       }
 
+      // Infinite Left-Right Road Prop Streaming: spawn fresh barrels & curb vehicles as the player explores beyond initial bounds!
+      const allowBarrelsInf = (!eng.dayConfig || eng.dayConfig.allowBarrels !== false) && !(eng.dayConfig && eng.dayConfig.type === 'subway_train');
+      if (allowBarrelsInf && this.barrels.length < 8) {
+        const spawnChunkProps = (chunkCenter) => {
+          const seq = ++this._genChunkSeq;
+          const bx = chunkCenter + (Math.random() - 0.5) * 320;
+          this.barrels.push({ uid: 'inf_bar_' + seq, x: bx, y: gy + 2, hp: 42, maxHp: 42, hitFlash: 0, exploded: false });
+          const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
+          const isIndoor = !!(biomeDef && biomeDef.indoor);
+          if (!isIndoor && seq % 2 === 0 && this.streetHazards.length < 6) {
+            const kind = (seq % 4 === 0) ? 'fuel_tank' : 'alarm_car';
+            const mHp = kind === 'fuel_tank' ? 52 : 36;
+            this.streetHazards.push({
+              uid: 'inf_haz_' + seq, kind: kind, x: bx + (seq % 3 === 0 ? -420 : 420), y: gy - 18,
+              hp: mHp, maxHp: mHp, hitFlash: 0, triggered: false, exploded: false, alarmTimer: 0, rechargeCd: 0, isAlarmLure: false
+            });
+          }
+        };
+        if (eng.cameraX - 420 < this._minGenX) {
+          this._minGenX -= 1450;
+          spawnChunkProps(this._minGenX + 725);
+        }
+        if (eng.cameraX + eng.viewWidth + 420 > this._maxGenX) {
+          this._maxGenX += 1450;
+          spawnChunkProps(this._maxGenX - 725);
+        }
+      }
+
       // Rare Parachute Supply Crate Drops (every 46-60s, max 1 crate on street, walk-over to open!)
       const allowCrates = !eng.dayConfig || eng.dayConfig.allowCrates !== false;
       if (allowCrates) {
         this.crateTimer -= dt;
         if (this.crateTimer <= 0 && this.crates.length < 1) {
           this.crateTimer = 46 + Math.random() * 14;
-          const cx = Math.max(180, Math.min(eng.worldWidth - 180, p.x + (Math.random() > 0.5 ? 1 : -1) * (260 + Math.random() * 240)));
+          const cx = p.x + (Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 220);
           this.crates.push({ x: cx, y: gy + 2, airY: -380, landed: false, hp: 1, maxHp: 1, hitFlash: 0, life: 32 });
         }
       }

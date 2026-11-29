@@ -21,7 +21,7 @@
     'zombie_kill_0', 'zombie_kill_1', 'zombie_kill_2', 'zombie_kill_3', 'zombie_kill_4',
     'zombie_slice_0', 'zombie_slice_1', 'cocoon_burst',
     'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
-    'pot_clang', 'explosion_0', 'explosion_1', 'airstrike_jet',
+    'pot_clang', 'explosion_0', 'explosion_1',
     'music_menu_grim', 'music_combat_grim', 'music_boss_grim',
     'music_menu', 'music_combat', 'music_boss'
   ];

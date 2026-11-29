@@ -89,27 +89,16 @@
       if (!forceRebuild && this._hudTick % hudStride !== 0) return;
       if (forceRebuild) this._hudCache = {};
 
-      if (this._lastAvatarMech !== !!p.inMech || forceRebuild) {
-        this._lastAvatarMech = !!p.inMech;
+      if (forceRebuild || !this._avatarSet) {
+        this._avatarSet = true;
         const av = this._hudEl('hud-avatar');
         const surv = global.SaveManager.getSelectedSurvivor();
-        if (av) av.src = p.inMech ? './assets/portrait_mech.jpg?v=v24' : (surv.portraitPath || surv.imgPath);
+        if (av && surv) av.src = surv.portraitPath || surv.imgPath;
       }
 
       const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
       this._setHudWidth('hud-hp-fill', hpPct + '%');
       this._setHudTxt('hud-hp-text', Math.ceil(p.hp) + '/' + p.maxHp);
-
-      const mechBox = this._hudEl('.zd-mech-slashes');
-      if (mechBox && this._lastMechVis !== !!p.inMech) {
-        this._lastMechVis = !!p.inMech;
-        mechBox.classList.toggle('hidden', !p.inMech);
-      }
-      if (p.inMech) {
-        const mechPct = Math.round((p.mechTimer / p.mechMaxTime) * 100);
-        this._setHudWidth('hud-mech-fill', mechPct + '%');
-        this._setHudTxt('hud-mech-text', p.mechTimer.toFixed(1) + global.I18n.t('secShort'));
-      }
 
       const curTotalCoins = global.SaveManager.state.coins + eng.lootCash;
       const curTotalGems = global.SaveManager.state.gems + eng.lootGems;
@@ -231,12 +220,13 @@
           const doneElites = eng.elitesKilled || 0;
           oTxt = (lang === 'ru' ? 'Элита: ' : 'Elites: ') + doneElites + ' / ' + totalElites;
           pPct = Math.min(100, Math.round((doneElites / totalElites) * 100));
-        } else {
+          } else {
           const bQuota = Math.max(1, cfg.killQuota || 45);
           const kDone = Math.min(bQuota, eng.kills || 0);
           const boss = eng.getActiveBoss();
           const bossDead = eng.bossSpawned && !boss;
-          oTxt = (lang === 'ru' ? 'Зомби: ' : 'Zombies: ') + kDone + '/' + bQuota + (bossDead ? ' • ✓ БОСС' : ' • БОСС');
+          const bossWord = lang === 'ru' ? 'БОСС' : 'BOSS';
+          oTxt = (lang === 'ru' ? 'Зомби: ' : 'Zombies: ') + kDone + '/' + bQuota + (bossDead ? (' • ✓ ' + bossWord) : (' • ' + bossWord));
           const kFrac = kDone / bQuota;
           const bFrac = bossDead ? 1 : (boss ? Math.max(0, 1 - boss.hp / boss.maxHp) : 0);
           pPct = Math.min(100, Math.round((kFrac * 0.6 + bFrac * 0.4) * 100));
@@ -264,8 +254,27 @@
       const mag = p.mags[p.activeWeaponId] || 0;
       const actPool = getWeaponPool(p.activeWeaponId, activeW);
       const resv = activeW.infiniteAmmo ? '∞' : String(Math.max(0, actPool - mag));
-      this._setHudTxt('hud-ammo-badge', p.inMech ? global.I18n.t('hudMechBadge') : (activeW.noReload ? '\u221e' : (p.reloading ? '...' : (mag + '/' + resv))));
-      this._setHudHidden('touch-switch-btn', p.inMech || p.equipped.length <= 1);
+      this._setHudTxt('hud-ammo-badge', activeW.noReload ? '\u221e' : (p.reloading ? '...' : (mag + '/' + resv)));
+      this._setHudHidden('touch-switch-btn', !this.touchVisible || p.equipped.length <= 1);
+
+      const dashBtn = this._hudEl('btn-use-dash');
+      const dashCd = Math.max(0, p.dashCdTimer || 0);
+      const dashAct = (p.dashTimer || 0) > 0;
+      if (dashBtn) {
+        const cooling = dashCd > 0 && !dashAct;
+        if (this._lastDashCool !== cooling) {
+          this._lastDashCool = cooling;
+          dashBtn.classList.toggle('dash-cooling', cooling);
+        }
+        if (this._lastDashAct !== dashAct) {
+          this._lastDashAct = dashAct;
+          dashBtn.classList.toggle('pressed', dashAct);
+        }
+      }
+      const dashTxt = dashAct
+        ? '⚡⚡'
+        : (dashCd > 0 ? (dashCd.toFixed(1) + (lang === 'ru' ? 'с' : 's')) : (this.touchVisible ? global.I18n.t('hudDashReady') : 'SHIFT'));
+      this._setHudTxt('hud-dash-badge', dashTxt);
 
       const wrap = this._hudEl('hud-weapons');
       if (wrap && this._lastManyWeap !== (p.equipped.length >= 3)) {
@@ -281,10 +290,10 @@
           btn.className = 'zd-wslot' + (idx === p.slotIndex ? ' active' : '');
           const isTrial = (p.trialWeapon === wid);
           const canBuyAmmo = !!(wObj && !wObj.infiniteAmmo && !isTrial && save.ownedWeapons[wid]);
-          const trialPill = isTrial ? '<span class="zd-trial-slot-tag">ТЕСТ</span>' : '';
+          const trialPill = isTrial ? ('<span class="zd-trial-slot-tag">' + (lang === 'ru' ? 'ТЕСТ' : 'TRIAL') + '</span>') : '';
           const priceTag = canBuyAmmo ? ('<em class="wslot-ammo-cost">+$' + wObj.ammoPrice + '</em>') : '';
           btn.title = canBuyAmmo
-            ? ((wObj.name[lang] || wObj.name.ru) + ' — клик по выбранному слоту или полоске патронов докупает +' + wObj.ammoPackSize + ' патр. ($' + wObj.ammoPrice + ')')
+            ? ((wObj.name[lang] || wObj.name.ru) + (lang === 'ru' ? (' — клик докупает +' + wObj.ammoPackSize + ' патр. ($' + wObj.ammoPrice + ')') : (' — click to buy +' + wObj.ammoPackSize + ' ammo ($' + wObj.ammoPrice + ')')))
             : (wObj ? (wObj.name[lang] || wObj.name.ru) : wid);
           btn.innerHTML =
             '<span class="zd-wslot-key">' + (idx + 1) + '</span>' +
@@ -303,7 +312,7 @@
             }, null);
           }
           this._fastTap(btn, () => {
-            if (!p.inMech && p.slotIndex === idx && canBuyAmmo) {
+            if (p.slotIndex === idx && canBuyAmmo) {
               this.quickBuyAmmo(wid);
             } else {
               this._playUi('tap');
@@ -320,7 +329,7 @@
           if (!ref) continue;
           const wid = p.equipped[i];
           const w = global.GameData.WEAPON_MAP[wid];
-          const isAct = !p.inMech && i === p.slotIndex;
+          const isAct = i === p.slotIndex;
           if (ref.lastAct !== isAct) {
             ref.lastAct = isAct;
             ref.btn.classList.toggle('active', isAct);

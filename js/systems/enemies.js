@@ -236,9 +236,6 @@
           this.miniBossSpawned = true;
           this.spawnMiniBoss(0.90, eng, false, 1);
           this.spawnMiniBoss(0.90, eng, false, 2);
-          if (global.PropsSystem && global.PropsSystem._launchFreeAirstrike) {
-            global.PropsSystem._launchFreeAirstrike(eng);
-          }
         }
         if (!eng.bossSpawned && t >= 17.0) {
           eng.bossSpawned = true;
@@ -246,7 +243,7 @@
           const boss = this.zombies[this.zombies.length - 1];
           if (boss) {
             boss.prologueUnkillable = true;
-            boss.x = Math.min(eng.worldWidth - 180, eng.player.x + 470);
+            boss.x = eng.player.x + 470;
             boss.facing = -1;
             boss.speed = 168;
             boss.damage = 95;
@@ -330,30 +327,11 @@
     },
 
     _pickOffscreenX(eng, forcedSide, extraPad) {
-      if (eng.dayConfig && eng.dayConfig.type === 'subway_train') {
-        // Long 6-Car Train (x = 360..4868): ALWAYS board OFF-CAMERA ('за кадром') onto neighbouring carriages, NEVER in empty air off the outer train ends!
-        const trainMinX = 485;
-        const trainMaxX = 4745;
-        const padT = Math.max(150, extraPad || (165 + Math.random() * 145));
-        const leftOff = eng.cameraX - padT;
-        const rightOff = eng.cameraX + eng.viewWidth + padT;
-        const canLeft = leftOff >= trainMinX;
-        const canRight = rightOff <= trainMaxX;
-        if (canLeft && canRight) {
-          const s = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < 0.52 ? 1 : -1);
-          return s > 0 ? Math.min(trainMaxX, rightOff) : Math.max(trainMinX, leftOff);
-        }
-        if (canRight) return Math.min(trainMaxX, rightOff);
-        if (canLeft) return Math.max(trainMinX, leftOff);
-        return (eng.player && eng.player.x > 2610) ? (trainMinX + 60) : (trainMaxX - 60);
-      }
-      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval')) ? 0.70 : 0.52;
+      // Infinite Left-Right Arena: ALWAYS spawn relative to live camera bounds (zero world-edge clamps)!
+      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval' || eng.dayConfig.type === 'convoy')) ? 0.68 : 0.50;
       const side = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < preferRight ? 1 : -1);
-      const pad = Math.max(125, extraPad || (130 + Math.random() * 135));
-      const leftBound = eng.cameraX - pad;
-      const rightBound = eng.cameraX + eng.viewWidth + pad;
-      if (side > 0) return Math.min(eng.worldWidth + 340, rightBound);
-      return Math.max(-340, leftBound);
+      const pad = Math.max(125, extraPad || (135 + Math.random() * 145));
+      return side > 0 ? (eng.cameraX + eng.viewWidth + pad) : (eng.cameraX - pad);
     },
 
     spawnZombieAt(xPos, typeId, hpScale, eng) {
@@ -567,24 +545,8 @@
       eng.addShake(isColossus ? 14.5 : (z.isBoss ? 9.5 : 5.5), isColossus ? 0.28 : 0.20);
       global.EventBus.emit('enemy:attack', { type: 'tank' });
 
-      // In Prologue, Behemoth Z-0's colossal smash rips the Exo-Mech armor straight off the hero!
+      // In Prologue, Behemoth Z-0's second colossal bridge smash collapses the bridge into Day 1!
       if (z.prologueUnkillable && Math.abs(p.x - z.x) <= z.attackRange + 85) {
-        if (p.inMech) {
-          p.inMech = false;
-          p.mechTimer = 0;
-          eng.prologueMechCores = 0;
-          p.maxHp = 150;
-          p.hp = Math.min(p.hp, 150);
-          p.invuln = 0.5;
-          global.VfxSystem.spawnRing(p.x, p.y - 90, 240, '#f97316');
-          global.VfxSystem.spawnBurst(p.x, p.y - 110, '#fde047', 28, true);
-          global.EventBus.emit('combat:explosion', { x: p.x, y: p.y - 80 });
-          global.EventBus.emit('mission:banner', {
-            text: global.I18n.getLang() === 'ru' ? '⚠ БЕГЕМОТ Z-0 РАЗОРВАЛ ЭКЗО-МЕХ!' : '⚠ BEHEMOTH Z-0 SHATTERED YOUR EXO-MECH!'
-          });
-          if (eng.onHudUpdate) eng.onHudUpdate(true);
-          return;
-        }
         z._prologueSlams = (z._prologueSlams || 0) + 1;
         if (z._prologueSlams >= 2 && eng.triggerPrologueCataclysm) {
           eng.triggerPrologueCataclysm();
@@ -714,7 +676,6 @@
           if (!z.isMiniBoss && !z.isBoss) {
             z.x += z.vx * dt;
             z.vx *= Math.pow(0.04, dt);
-            z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
             z._isMoving = !!z._feralDash;
             const wm = z._isMoving ? 1 : 0;
             z._moveBlend = (z._moveBlend === undefined ? wm : z._moveBlend + (wm - z._moveBlend) * Math.min(1, dt * 11.5));
@@ -751,9 +712,16 @@
             }
           }
 
-          const stopDist = targetingLure ? 48 : (z.attackRange - 6 + Math.min(26, (z.rankBias || 0) * 0.55));
+          // Relocate far-off stragglers on the infinite arena so kiting miles in one direction keeps the horde right on your heels!
+          if (p && !z.isHuntTarget && Math.abs(z.x - p.x) > 1850) {
+            const leadSide = (Math.abs(p.vx) > 25 ? Math.sign(p.vx) : p.facing) || 1;
+            z.x = this._pickOffscreenX(eng, leadSide, 160 + Math.random() * 140);
+            z.facing = p.x >= z.x ? 1 : -1;
+          }
+
+          const stopDist = targetingLure ? 48 : (z.attackRange - 4);
           if (z._inMeleeRange) {
-            if (absDx > stopDist + 22) z._inMeleeRange = false;
+            if (absDx > stopDist + 18) z._inMeleeRange = false;
           } else if (absDx <= stopDist) {
             z._inMeleeRange = true;
           }
@@ -770,28 +738,10 @@
               });
             }
           } else if (!z._inMeleeRange) {
-            // Check if a front-rank ally in the same depth lane is already stopped right ahead -> form crisp ranks instead of 1-pixel pancake!
-            let blockedAhead = false;
-            let slowCrowd = 1.0;
-            for (let qi = 0; qi < this.zombies.length; qi++) {
-              const oz = this.zombies[qi];
-              if (!oz || oz === z || oz._dead || oz.hp <= 0 || oz.facing !== dir) continue;
-              const fwdGap = (oz.x - z.x) * dir;
-              if (fwdGap > 1 && fwdGap < 50 && Math.abs((oz.depthJitter || 0) - (z.depthJitter || 0)) < 10) {
-                if (!oz._isMoving && absDx <= z.attackRange + 54) {
-                  blockedAhead = true;
-                  break;
-                }
-                slowCrowd = Math.min(slowCrowd, 0.42);
-              }
-            }
-            if (!blockedAhead) {
-              z.x += dir * z.speed * slowFactor * slowCrowd * dt;
-              z.animTime += dt * slowFactor * Math.max(0.65, (z.speed * slowCrowd) / 112);
-              z._isMoving = true;
-            } else {
-              z.animTime += dt * slowFactor * 0.72;
-            }
+            // Relentless Horde Rush: zombies NEVER wait politely in single file — every zombie charges straight in to stack & maul!
+            z.x += dir * z.speed * slowFactor * dt;
+            z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
+            z._isMoving = true;
           } else {
             z.animTime += dt * slowFactor * 0.85;
             const isHeavyGuard = !!(z.hasShield || z.hasPotHelmet || z.armor > 0 || z.type === 'tank' || z.type === 'firefighter');
@@ -801,7 +751,7 @@
                 z.attackDur = 0.36;
                 z.attackAnim = 0.36;
               } else if (isHeavyGuard && targetObj === p) {
-                // Windup swing so stepping back 1 step baits a whiff & opens Frontal Guard-Break!
+                // Windup swing so stepping/dashing back baits a whiff & opens Frontal Guard-Break!
                 z.attackDur = 0.48;
                 z.attackAnim = 0.48;
                 z.guardStrikePending = true;
@@ -820,7 +770,6 @@
           }
         }
 
-        z.x = Math.max(-380, Math.min(eng.worldWidth + 380, z.x));
         z.y = (eng.groundY || eng.laneBottom) + (z.depthJitter || 0);
         const wantMove = z._isMoving ? 1 : 0;
         const wantAir = (z.jumpZ || 0) > 6 ? 1 : 0;
@@ -828,51 +777,18 @@
         z._airBlend = (z._airBlend === undefined ? wantAir : z._airBlend + (wantAir - z._airBlend) * Math.min(1, dt * 14.0));
       }
 
-      // Asymmetric 2.5D Horde Formation Solver:
-      // 1) Bosses & Mini-Bosses push regular fodder aside so heavy silhouettes NEVER blur into a blob!
-      // 2) Outward-biased push (75% away from hero, 25% inward) spreads packs into readable ranks without shoving front zombies inside the hero!
-      const px = p ? p.x : 400;
+      // Only gently nudge regular fodder off giant Boss silhouettes (regular zombies CAN freely stack on top of each other to swarm & kill the player!)
       for (let i = 0; i < this.zombies.length; i++) {
         const a = this.zombies[i];
-        if (!a || a._dead || a.hp <= 0) continue;
-        const aHeavy = !!(a.isBoss || a.isMiniBoss);
-        for (let j = i + 1; j < this.zombies.length; j++) {
+        if (!a || a._dead || a.hp <= 0 || (!a.isBoss && !a.isMiniBoss)) continue;
+        for (let j = 0; j < this.zombies.length; j++) {
           const b = this.zombies[j];
-          if (!b || b._dead || b.hp <= 0) continue;
-          const bHeavy = !!(b.isBoss || b.isMiniBoss);
-          if (aHeavy && bHeavy) continue;
-
+          if (!b || b === a || b._dead || b.hp <= 0 || b.isBoss || b.isMiniBoss) continue;
           const dx = b.x - a.x;
           const absD = Math.abs(dx);
-          const sign = dx === 0 ? ((i % 2 === 0) ? 1 : -1) : (dx > 0 ? 1 : -1);
-
-          if (aHeavy !== bHeavy) {
-            const minBossSep = 74;
-            if (absD < minBossSep) {
-              const push = (minBossSep - absD) * 9.0 * dt;
-              if (aHeavy) b.x = Math.max(-380, Math.min(eng.worldWidth + 380, b.x + sign * push));
-              else a.x = Math.max(-380, Math.min(eng.worldWidth + 380, a.x - sign * push));
-            }
-            continue;
-          }
-
-          const dy = Math.abs((a.depthJitter || 0) - (b.depthJitter || 0));
-          const sameLane = dy < 9.5;
-          const minSep = sameLane
-            ? Math.max(54, Math.min(82, (a.width + b.width) * 0.35))
-            : Math.max(34, Math.min(52, (a.width + b.width) * 0.22));
-          if (absD < minSep) {
-            const totalPush = (minSep - absD) * (sameLane ? 9.5 : 5.5) * dt;
-            const aCloser = Math.abs(a.x - px) < Math.abs(b.x - px);
-            const wA = aCloser ? 0.24 : 0.76;
-            const wB = 1.0 - wA;
-            let nextAx = a.x - sign * totalPush * wA;
-            let nextBx = b.x + sign * totalPush * wB;
-            // Never shove a front-line zombie closer than 54px into the hero's body!
-            if (Math.abs(nextAx - px) < 54 && Math.abs(nextAx - px) < Math.abs(a.x - px)) nextAx = a.x;
-            if (Math.abs(nextBx - px) < 54 && Math.abs(nextBx - px) < Math.abs(b.x - px)) nextBx = b.x;
-            a.x = Math.max(-380, Math.min(eng.worldWidth + 380, nextAx));
-            b.x = Math.max(-380, Math.min(eng.worldWidth + 380, nextBx));
+          if (absD < 52) {
+            const sign = dx >= 0 ? 1 : -1;
+            b.x += sign * (52 - absD) * 6.0 * dt;
           }
         }
       }
@@ -1005,7 +921,7 @@
           z.facing = dir;
           z.eliteState = 'aim';
           z.eliteTimer = 0.72;
-          z.mortarTargetX = Math.max(80, Math.min(eng.worldWidth - 80, p.x));
+          z.mortarTargetX = p.x;
           vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '🎯 ЗАХВАТ ЛАЗЕРОМ!' : '🎯 LASER LOCK!', '#f87171', true);
           return;
         }
@@ -1089,8 +1005,9 @@
             eng.addShake(8.0, 0.22);
             global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 90, y: z.y });
             vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🔥 ОГНЕННЫЙ ВАЛ!' : '🔥 FLAME WAVE!', '#f97316', true);
+            let flameHitPlayer = false;
             for (let fw = 1; fw <= 3; fw++) {
-              const fx = Math.max(80, Math.min(eng.worldWidth - 80, z.x + z.facing * (115 * fw)));
+              const fx = z.x + z.facing * (115 * fw);
               vfx.spawnRing(fx, z.y - 12, 95, '#f97316');
               if (global.PropsSystem && global.PropsSystem.fires) {
                 global.PropsSystem.fires.push({
@@ -1098,7 +1015,8 @@
                   life: 4.0, maxLife: 4.0
                 });
               }
-              if (Math.abs(eng.player.x - fx) < 62) {
+              if (!flameHitPlayer && Math.abs(eng.player.x - fx) < 62) {
+                flameHitPlayer = true;
                 global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.78), eng);
               }
             }
@@ -1110,7 +1028,7 @@
             global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 50, y: z.y - 120 });
             vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '💣 КАССЕТНЫЙ ЗАЛП!' : '💣 MORTAR VOLLEY!', '#38bdf8', true);
             for (let m = 0; m < 2; m++) {
-              const tx = Math.max(90, Math.min(eng.worldWidth - 90, eng.player.x + (m === 0 ? -45 : 85) * z.facing));
+              const tx = eng.player.x + (m === 0 ? -45 : 85) * z.facing;
               const startX = z.x + z.facing * 56;
               const startY = z.y - 135;
               const tF = 0.72 + m * 0.12;

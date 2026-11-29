@@ -167,9 +167,9 @@
       // Monotonic progression fields never roll backward due to clock skew
       merged.unlockedDay = Math.max(localData.unlockedDay || 1, cloudData.unlockedDay || 1);
       merged.totalKills = Math.max(localData.totalKills || 0, cloudData.totalKills || 0);
-      merged.mechDrops = Math.max(localData.mechDrops || 0, cloudData.mechDrops || 0);
       merged.bestEndlessWave = Math.max(localData.bestEndlessWave || 0, cloudData.bestEndlessWave || 0);
       merged.bestEndlessKills = Math.max(localData.bestEndlessKills || 0, cloudData.bestEndlessKills || 0);
+      merged.reviewRequested = !!(localData.reviewRequested || cloudData.reviewRequested);
 
       // Merge map objects taking max level/stars per key
       const mergeMaxMap = (a, b) => {
@@ -215,6 +215,106 @@
       } catch (_) {
         return false;
       }
+    },
+
+    async getLeaderboardEntries(boardName) {
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : {};
+      const myWave = Math.max(0, Math.floor(Number(st.bestEndlessWave) || 0));
+      const myKills = Math.max(0, Math.floor(Number(st.bestEndlessKills) || 0));
+      const myScore = myWave * 1000 + myKills;
+
+      if (this.ysdk && typeof this.ysdk.getLeaderboards === 'function') {
+        try {
+          const lb = await this.ysdk.getLeaderboards();
+          const res = await lb.getLeaderboardEntries(boardName || 'endless_survival', {
+            quantityTop: 10,
+            includeUser: true,
+            quantityAround: 2
+          });
+          if (res && Array.isArray(res.entries) && res.entries.length > 0) {
+            const myUid = (this.player && typeof this.player.getUniqueID === 'function') ? this.player.getUniqueID() : null;
+            const entries = res.entries.slice(0, 10).map((e, idx) => {
+              const sc = Math.max(0, Number(e.score) || 0);
+              const w = Math.max(1, Math.floor(sc / 1000));
+              const k = sc % 1000;
+              const pName = (e.player && e.player.publicName) ? e.player.publicName : (lang === 'ru' ? ('Выживший #' + (e.rank || (idx + 1))) : ('Survivor #' + (e.rank || (idx + 1))));
+              const isMe = !!(myUid && e.player && e.player.uniqueID === myUid) || (res.userRank && e.rank === res.userRank);
+              return {
+                rank: e.rank || (idx + 1),
+                name: pName,
+                wave: w,
+                kills: k,
+                score: sc,
+                isUser: isMe
+              };
+            });
+            return { isLive: true, entries: entries, userWave: myWave, userKills: myKills };
+          }
+        } catch (_) {}
+      }
+
+      const rivals = lang === 'ru'
+        ? [
+            { name: 'Майор_Виктор', wave: 18, kills: 640 },
+            { name: 'Сталкер_Север', wave: 15, kills: 512 },
+            { name: 'Док_Виктория', wave: 13, kills: 430 },
+            { name: 'Призрак_Метро', wave: 11, kills: 355 },
+            { name: 'Охотник_Z0', wave: 9, kills: 284 },
+            { name: 'Ворон_Штурм', wave: 7, kills: 215 },
+            { name: 'Титан_Порта', wave: 6, kills: 178 },
+            { name: 'Тень_Моста', wave: 4, kills: 112 },
+            { name: 'Рейнджер_07', wave: 3, kills: 74 }
+          ]
+        : [
+            { name: 'Major_Viktor', wave: 18, kills: 640 },
+            { name: 'Stalker_North', wave: 15, kills: 512 },
+            { name: 'Doc_Victoria', wave: 13, kills: 430 },
+            { name: 'Metro_Ghost', wave: 11, kills: 355 },
+            { name: 'Hunter_Z0', wave: 9, kills: 284 },
+            { name: 'Raven_Squad', wave: 7, kills: 215 },
+            { name: 'Port_Titan', wave: 6, kills: 178 },
+            { name: 'Bridge_Scout', wave: 4, kills: 112 },
+            { name: 'Ranger_07', wave: 3, kills: 74 }
+          ];
+
+      const pool = rivals.map((r) => ({
+        name: r.name,
+        wave: r.wave,
+        kills: r.kills,
+        score: r.wave * 1000 + r.kills,
+        isUser: false
+      }));
+      pool.push({
+        name: lang === 'ru' ? 'Ты (Командир отряда)' : 'You (Squad Leader)',
+        wave: myWave,
+        kills: myKills,
+        score: myScore,
+        isUser: true
+      });
+      pool.sort((a, b) => b.score - a.score);
+      const entries = pool.slice(0, 10).map((item, i) => Object.assign({}, item, { rank: i + 1 }));
+      return { isLive: false, entries: entries, userWave: myWave, userKills: myKills };
+    },
+
+    async requestReviewIfEligible() {
+      const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
+      if (st && st.reviewRequested) return false;
+      if (st) {
+        st.reviewRequested = true;
+        global.SaveManager.save();
+      }
+      if (!this.ysdk || !this.ysdk.feedback || typeof this.ysdk.feedback.canReview !== 'function') {
+        return false;
+      }
+      try {
+        const check = await this.ysdk.feedback.canReview();
+        if (check && check.value) {
+          await this.ysdk.feedback.requestReview();
+          return true;
+        }
+      } catch (_) {}
+      return false;
     },
 
     showFullscreenAd(onDone) {

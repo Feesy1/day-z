@@ -32,20 +32,13 @@
       clearedPins: {},
       totalKills: 0,
       bossKills: 0,
-      mechDrops: 0,
       bestEndlessWave: 0,
       bestEndlessKills: 0,
       ownedWeapons: { pistol: 1 },
       ammo: { pistol: 9999 },
       equipped: ['pistol'],
       lastWeaponId: 'pistol',
-      upgrades: { hp: 0, speed: 0, crit: 0, reload: 0, mech: 0 },
-      medkits: 0,
-      grenades: 0,
-      turrets: 0,
-      mechCores: 0,
-      airstrikes: 0,
-      shieldPotions: 0,
+      upgrades: { hp: 0, speed: 0, crit: 0, reload: 0 },
       hasCyberDog: false,
       cyberDogLevel: 1,
       trainingEndTime: 0,
@@ -63,6 +56,7 @@
       dailyKillsToday: 0,
       claimedDailyTasks: {},
       prologueDone: false,
+      reviewRequested: false,
       seenComics: {},
       tutorialsDone: {},
       consecutiveDefeats: 0,
@@ -143,12 +137,7 @@
       this.state.bossKills = Math.max(0, Math.floor(Number(this.state.bossKills) || 0));
       this.state.dailyKillsToday = Math.max(0, Math.floor(Number(this.state.dailyKillsToday) || 0));
       this.state.dailyStreak = Math.max(0, Math.min(4, Math.floor(Number(this.state.dailyStreak) || 0)));
-      this.state.medkits = Math.max(0, Math.floor(Number(this.state.medkits) || 0));
-      this.state.grenades = Math.max(0, Math.floor(Number(this.state.grenades) || 0));
-      this.state.turrets = Math.max(0, Math.floor(Number(this.state.turrets) || 0));
-      this.state.mechCores = Math.max(0, Math.floor(Number(this.state.mechCores) || 0));
-      this.state.airstrikes = Math.max(0, Math.floor(Number(this.state.airstrikes) || 0));
-      this.state.shieldPotions = Math.max(0, Math.floor(Number(this.state.shieldPotions) || 0));
+      this.state.reviewRequested = !!data.reviewRequested;
       this.state.hasCyberDog = !!this.state.hasCyberDog;
       this.state.cyberDogLevel = Math.max(1, Math.min(5, Math.floor(Number(this.state.cyberDogLevel) || 1)));
       this.state.trainingEndTime = Number(this.state.trainingEndTime) || 0;
@@ -232,9 +221,7 @@
         pickupRadius: 86 + (upg.reload || 0) * 18,
         damageMult: 1 + (surv.bonusDmg || 0) + (lv - 1) * 0.02,
         cashMult: 1 + (surv.bonusCash || 0),
-        healMult: 0.6 + (surv.bonusHeal || 0),
-        mechDuration: 15 + (upg.mech || 0) * 2.5,
-        mechChargePerKill: 7.5 + (upg.mech || 0) * 1.6
+        healMult: 0.6 + (surv.bonusHeal || 0)
       };
     },
 
@@ -338,12 +325,6 @@
 
     buySupply(type) {
       const p = global.GameData.SUPPLY_PRICES;
-      if (type === 'medkit' && this.spend(p.medkit, 'cash')) { this.state.medkits += 1; this.save(); return true; }
-      if (type === 'grenade' && this.spend(p.grenade, 'cash')) { this.state.grenades += 1; this.save(); return true; }
-      if (type === 'turret' && this.spend(p.turret, 'cash')) { this.state.turrets += 1; this.save(); return true; }
-      if (type === 'mechCore' && this.spend(p.mechCore, 'cash')) { this.state.mechCores += 1; this.save(); return true; }
-      if (type === 'airstrike' && this.spend(p.airstrike, 'cash')) { this.state.airstrikes += 1; this.save(); return true; }
-      if (type === 'shieldPotion' && this.spend(p.shieldPotion, 'cash')) { this.state.shieldPotions += 1; this.save(); return true; }
       if (type === 'cyberDog' && !this.state.hasCyberDog && this.spend(p.cyberDog, 'cash')) { this.state.hasCyberDog = true; this.state.cyberDogLevel = 1; this.save(); return true; }
       if (type === 'cyberDogUpgrade' && this.state.hasCyberDog) {
         const lv = this.state.cyberDogLevel || 1;

@@ -175,6 +175,10 @@
       else if (e.code === 'KeyQ') eng.cycleWeapon(-1);
       else if (e.code === 'KeyE') eng.cycleWeapon(1);
       else if (e.code === 'KeyR') eng.triggerReload();
+      else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyF') {
+        e.preventDefault();
+        eng.triggerDash();
+      }
     });
 
     window.addEventListener('keyup', (e) => {

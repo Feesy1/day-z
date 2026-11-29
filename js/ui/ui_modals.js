@@ -43,10 +43,10 @@
       if (lbl1) lbl1.textContent = cfg.pageLbl1 || (lang === 'ru' ? 'СТРАНИЦА 01' : 'PAGE 01');
       if (lbl2) lbl2.textContent = cfg.pageLbl2 || (lang === 'ru' ? 'СТРАНИЦА 02' : 'PAGE 02');
 
-      const p1 = cfg.img1 || './assets/comics/panel_prologue_1.jpg';
+      const p1 = cfg.img1 || './assets/bg_zd_overpass.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v37');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v37');
+      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v38');
+      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v38');
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -59,7 +59,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v37';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v38';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';
@@ -150,14 +150,14 @@
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ЧАС НУЛЬ' : 'Z-DAY • ZERO HOUR',
         title: lang === 'ru' ? 'ОСАДА КАРАНТИННОГО МОСТА' : 'SIEGE OF THE QUARANTINE BRIDGE',
-        img1: './assets/comics/panel_prologue_1.jpg',
+        img1: './assets/bg_zd_overpass.jpg',
         cap1: lang === 'ru'
           ? '00:04. Тысячи заражённых смели внешний периметр! Карантинный мост пылает под натиском бесконечной орды.'
           : '00:04. Thousands of infected overran the perimeter! The quarantine bridge burns under an endless horde.',
         img2: './assets/comics/panel_convoy.jpg',
         cap2: lang === 'ru'
-          ? 'Алекс десантируется в штурмовом Экзо-Мехе с Миниганом «Вулкан» и Огнемётом, чтобы задержать прорыв ценой всего!'
-          : 'Alex drops in a Heavy Combat Exo-Mech with Vulcan Minigun & Flamethrower to hold the bridge!',
+          ? 'Передовой отряд Алекса с Миниганом «Вулкан», Дробовиком СПАС-12 и Огнемётом встаёт насмерть, чтобы задержать прорыв!'
+          : 'Alex\'s vanguard takes a desperate stand on the burning bridge with Vulcan Minigun, SPAS-12 & Flamethrower!',
         btnText: lang === 'ru' ? 'ПРИНЯТЬ УДАР ОРДЫ! →' : 'HOLD THE BRIDGE! →'
       }, () => {
         this.launchMission({ mode: 'prologue' });
@@ -173,10 +173,10 @@
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ДЕНЬ 1' : 'Z-DAY • DAY 1',
         title: lang === 'ru' ? 'ПОРАЖЕНИЕ НА МОСТУ' : 'FALL INTO THE ABYSS',
-        img1: './assets/comics/panel_prologue_2.jpg',
+        img1: './assets/comics/panel_boss_vault.jpg',
         cap1: lang === 'ru'
-          ? 'Чудовищный «Объект Z-0: Бегемот» оказался неуязвим для обычных пуль — одним сокрушительным ударом он разорвал Экзо-Мех и обрушил мост!'
-          : 'The colossal Project Z-0 Behemoth shrugged off gunfire, ripping the Exo-Mech apart and collapsing the bridge!',
+          ? 'Чудовищный «Объект Z-0: Бегемот» оказался неуязвим для обычных пуль — одним сокрушительным ударом он прорвал рубеж и обрушил мост!'
+          : 'The colossal Project Z-0 Behemoth shrugged off gunfire, shattering the defense line and collapsing the bridge!',
         img2: './assets/comics/panel_riverbank_dawn.jpg',
         cap2: lang === 'ru'
           ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +5 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
@@ -201,8 +201,8 @@
         bio:        './assets/comics/panel_bio_retrieval.jpg',
         convoy:     './assets/comics/panel_convoy.jpg',
         vault:      './assets/comics/panel_boss_vault.jpg',
-        bridge1:    './assets/comics/panel_prologue_1.jpg',
-        bridge2:    './assets/comics/panel_prologue_2.jpg',
+        bridge1:    './assets/bg_zd_overpass.jpg',
+        bridge2:    './assets/comics/panel_boss_vault.jpg',
         finale:     './assets/comics/panel_victory_finale.jpg',
         foundry:    './assets/comics/panel_foundry_forge.jpg',
         crypt:      './assets/comics/panel_cemetery_crypt.jpg',
@@ -418,6 +418,42 @@
       document.getElementById('modal-daily-tasks').classList.remove('hidden');
     },
 
+    async openLeaderboardModal() {
+      const modal = document.getElementById('modal-leaderboard');
+      const list = document.getElementById('leaderboard-list');
+      const bestEl = document.getElementById('lb-your-best');
+      if (!modal || !list) return;
+
+      global.I18n.applyDom();
+      const s = global.SaveManager.state;
+      const myW = s.bestEndlessWave || 0;
+      const myK = s.bestEndlessKills || 0;
+      if (bestEl) {
+        bestEl.textContent = global.I18n.t('lbYourRecord', { w: myW, k: myK });
+      }
+      list.innerHTML = '';
+      modal.classList.remove('hidden');
+
+      const data = await global.YandexSDK.getLeaderboardEntries('endless_survival');
+      if (!data || !Array.isArray(data.entries)) return;
+      list.innerHTML = '';
+      data.entries.forEach((row) => {
+        const div = document.createElement('div');
+        div.className = 'zd-lb-row'
+          + (row.isUser ? ' is-user' : '')
+          + (row.rank <= 3 ? (' is-top-' + row.rank) : '');
+        const medal = row.rank === 1 ? '🥇' : (row.rank === 2 ? '🥈' : (row.rank === 3 ? '🥉' : String(row.rank)));
+        const youTag = row.isUser ? (' <span class="zd-lb-you-pill">' + global.I18n.t('lbYouBadge') + '</span>') : '';
+        const safeName = String(row.name || '').replace(/[&<>"]/g, '');
+        div.innerHTML =
+          '<span class="zd-lb-rank">' + medal + '</span>' +
+          '<span class="zd-lb-name">' + safeName + youTag + '</span>' +
+          '<strong class="zd-lb-wave">' + row.wave + '</strong>' +
+          '<span class="zd-lb-kills">' + row.kills + '</span>';
+        list.appendChild(div);
+      });
+    },
+
     _refreshCrateModalUI() {
       const s = global.SaveManager.state;
       const lang = global.I18n.getLang();
@@ -628,12 +664,15 @@
 
         const stageSt = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(res.day) : null;
         const nextStage = (!res.dayAdvanced && !res.allCleared && stageSt) ? stageSt.activeMission : null;
-        if (res.dayAdvanced || res.allCleared) {
+        const isGrandFinale = !!(res.day === 30 && (res.allCleared || res.wasBoss));
+        if (res.dayAdvanced || res.allCleared || isGrandFinale) {
           this._pendingStoryDay = res.day;
         }
         const titleEl = document.getElementById('victory-title');
         if (titleEl) {
-          if (res.dayAdvanced || res.allCleared) {
+          if (isGrandFinale) {
+            titleEl.textContent = lang === 'ru' ? 'ФИНАЛ! БЕГЕМОТ Z-0 ПОВЕРЖЕН!' : 'FINALE! BEHEMOTH Z-0 DEFEATED!';
+          } else if (res.dayAdvanced || res.allCleared) {
             titleEl.textContent = (lang === 'ru' ? ('ДЕНЬ ' + res.day + ' ПОЛНОСТЬЮ ПРОЙДЕН!') : ('DAY ' + res.day + ' COMPLETE!'));
           } else if (stageSt) {
             titleEl.textContent = (lang === 'ru'
@@ -643,7 +682,9 @@
         }
         const nextLbl = document.getElementById('btn-vic-next-lbl');
         if (nextLbl) {
-          if (nextStage) {
+          if (isGrandFinale) {
+            nextLbl.textContent = lang === 'ru' ? 'ФИНАЛ ИСТОРИИ →' : 'GRAND FINALE →';
+          } else if (nextStage) {
             nextLbl.textContent = lang === 'ru'
               ? ('ДАЛЕЕ: ЭТАП ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →')
               : ('NEXT: STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →');
@@ -689,8 +730,15 @@
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           this.showToast(lang === 'ru'
-            ? '💡 Совет: в «Арсенале и Мехе» уже хватает монет ($550), чтобы прокачать Пистолет П220 до Ур. 2!'
-            : '💡 Tip: Visit the Armory to upgrade your starter SIG-P220 to Lv. 2 for $550!');
+            ? '💡 Совет: в «Магазине оружия» уже хватает монет ($550), чтобы прокачать Пистолет П220 до Ур. 2!'
+            : '💡 Tip: Visit the Weapons Shop to upgrade your starter SIG-P220 to Lv. 2 for $550!');
+        }
+
+        // Request Yandex Games player review once after defeating a Boss on Day 3+
+        if (res.wasBoss && (res.day || 0) >= 3 && global.YandexSDK && global.YandexSDK.requestReviewIfEligible) {
+          setTimeout(() => {
+            global.YandexSDK.requestReviewIfEligible();
+          }, 900);
         }
       } else {
         const defBadge = document.getElementById('defeat-badge');
@@ -717,11 +765,11 @@
             const nextStreak = ((global.SaveManager.state.consecutiveDefeats || 0) + 1);
             coachEl.textContent = nextStreak >= 2
               ? (lang === 'ru'
-                ? '💡 СОВЕТ ШТАБА: Орда оказалась сильнее! Загляни в «Арсенал и Мех» — прокачай уровень оружия, увеличь ОЗ бойца или подкопи монеты в режиме «Волны ∞»!'
-                : '💡 HQ TIP: Upgrade your weapon level or Hero HP in the Armory, or farm extra coins in Endless Waves!')
+                ? '💡 СОВЕТ ШТАБА: используй тактический рывок (Shift / ⚡), прокачай урон ствола и ОЗ бойца в «Магазине оружия» или подкопи монеты в режиме «Волны ∞»!'
+                : '💡 HQ TIP: Use Tactical Dash (Shift / ⚡), upgrade your weapon & Hero HP in the Weapons Shop, or farm coins in Endless Waves!')
               : (lang === 'ru'
-                ? '💡 Все собранные монеты сохранены — используй «Арсенал и Мех» для прокачки стволов и брони!'
-                : '💡 Earned coins are kept — upgrade your weapons & armor in the Armory!');
+                ? '💡 Все собранные монеты сохранены — загляни в «Магазин оружия» для прокачки стволов и брони!'
+                : '💡 Earned coins are kept — upgrade your weapons & armor in the Weapons Shop!');
             coachEl.classList.remove('hidden');
           } else {
             coachEl.classList.add('hidden');

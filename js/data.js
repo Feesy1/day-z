@@ -751,8 +751,8 @@
     bio:         './assets/comics/panel_bio_retrieval.jpg',
     convoy:      './assets/comics/panel_convoy.jpg',
     vault:       './assets/comics/panel_boss_vault.jpg',
-    bridge1:     './assets/comics/panel_prologue_1.jpg',
-    bridge2:     './assets/comics/panel_prologue_2.jpg',
+    bridge1:     './assets/bg_zd_overpass.jpg',
+    bridge2:     './assets/comics/panel_boss_vault.jpg',
     finale:      './assets/comics/panel_victory_finale.jpg',
     foundry:     './assets/comics/panel_foundry_forge.jpg',
     crypt:       './assets/comics/panel_cemetery_crypt.jpg',
@@ -1083,7 +1083,7 @@
         en: 'FINAL DAY 30: Every remaining mutant throws itself at us! Carve through 115 infected to enter Ground Zero!\nMISSION: HORDE BLITZ (115 KILLS).' },
       { biome: 'reactor', type: 'boss', bossId: 'overlord', killQuota: 125, comic: 'bridge2', threat: 'overlord', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'spitter', 'hazmat', 'leaper'],
         title: { ru: 'ВОЗМЕЗДИЕ ЗА ЧАС НУЛЬ: БЕГЕМОТ Z-0', en: 'RECKONING: PATIENT ZERO BEHEMOTH Z-0' },
-        ru: 'ФИНАЛЬНЫЙ БОСС ИГРЫ: Пациент Ноль «Бегемот Z-0», разорвавший твой Мех в Прологе, ревёт среди алых колб реактора! Уничтожь его навсегда и спаси город!\nЗАДАНИЕ: 125 ЗОМБИ + ПАЦИЕНТ НОЛЬ «БЕГЕМОТ Z-0».',
+        ru: 'ФИНАЛЬНЫЙ БОСС ИГРЫ: Пациент Ноль «Бегемот Z-0», обрушивший мост в Прологе, ревёт среди алых колб реактора! Уничтожь его навсегда и спаси город!\nЗАДАНИЕ: 125 ЗОМБИ + ПАЦИЕНТ НОЛЬ «БЕГЕМОТ Z-0».',
         en: 'FINAL BOSS: Patient Zero Behemoth Z-0 — the titan from Hour Zero — roars inside the crimson reactor core! End the plague forever!\nMISSION: 125 ZOMBIES + PATIENT ZERO BEHEMOTH Z-0.' }
     ]
   };
@@ -1193,12 +1193,6 @@
     DAYS: DAYS,
     ACHIEVEMENTS: ACHIEVEMENTS,
     SUPPLY_PRICES: {
-      medkit: 450,
-      grenade: 550,
-      turret: 1800,
-      mechCore: 6500,
-      airstrike: 2600,
-      shieldPotion: 1350,
       ammoPack: 1400,
       cyberDog: 9500
     }

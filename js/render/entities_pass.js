@@ -41,15 +41,14 @@
       const strideDir = (p.vx * p.facing < -5) ? -1 : 1;
       const stridePhase = p.animTime * 13 * strideDir;
       const stride = moving ? Math.sin(stridePhase) : 0;
-      const tilt = moving ? stride * (p.inMech ? 0.035 : 0.05) : 0;
-      const dropY = p.mechDropOffset || 0;
+      const tilt = p.dashTimer > 0 ? (-p.dashDir * 0.14) : (moving ? stride * 0.05 : 0);
 
-      // Ground contact shadow shrinks dynamically while jumping over the horde!
+      // Ground contact shadow
       const shadowScale = Math.max(0.45, 1 - jumpOff / 320);
-      this._drawShadow(ctx, p.x, p.y + 5, (p.inMech ? 88 : 58) * shadowScale);
+      this._drawShadow(ctx, p.x, p.y + 5, 58 * shadowScale);
 
       // Slung Tactical Bio-Case Briefcase BEHIND Hero's Back (occluded naturally by WebGL hero pass — ZERO black square sticker!)
-      if (!p.inMech && global.PropsSystem && global.PropsSystem.carryingBioCase) {
+      if (global.PropsSystem && global.PropsSystem.carryingBioCase) {
         const bcImg = this.images && this.images.prop_bio_case;
         const hopBack = moving ? Math.abs(stride) * 6 : Math.sin((eng.time || 0) * 3.2) * 1.5;
         if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
@@ -79,13 +78,13 @@
       }
 
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
-      const spriteH = p.inMech ? 326 : 212;
-      const blink = p.invuln > 0 && Math.floor(eng.time * 24) % 2 === 0;
+      const spriteH = 212;
+      const blink = p.invuln > 0 && p.dashTimer <= 0 && Math.floor(eng.time * 24) % 2 === 0;
 
       const sq = p.landSquash || 0;
-      const airStretch = jumpOff > 20 ? 0.06 : 0;
-      const squashX = 1 + sq * 0.14 - airStretch;
-      const squashY = 1 - sq * 0.14 + airStretch;
+      const dashStretch = p.dashTimer > 0 ? 0.08 : 0;
+      const squashX = 1 + sq * 0.14 + dashStretch;
+      const squashY = 1 - sq * 0.14 - dashStretch * 0.7;
       const wPose = !activeW ? null
         : (activeW.meleeStyle === 'chainsaw' ? 'chainsaw'
           : ((activeW.meleeStyle === 'katana' || activeW.meleeStyle === 'lightsaber') ? 'katana'
@@ -94,23 +93,15 @@
       ctx.save();
       if (blink) ctx.globalAlpha = 0.58;
       if (global.ZDPuppet) {
-        if (p.inMech) {
-          global.ZDPuppet.queueMech({
-            x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
-            moving: moving, moveBlend: p._moveBlend, stridePhase: stridePhase,
-            recoil: p.recoilOffset || 0, player: p, time: eng.time
-          });
-        } else {
-          const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
-          global.ZDPuppet.queueHero(survId, {
-            x: p.x, y: p.y - jumpOff - dropY, height: spriteH, flipX: p.facing,
-            moving: moving, moveBlend: p._moveBlend, airBlend: p._airBlend, leanBlend: p._leanBlend,
-            animDir: p.animDir || 1, jumpZ: jumpOff,
-            stridePhase: stridePhase, recoil: p.recoilOffset || 0,
-            squashX: squashX, squashY: squashY, tilt: tilt,
-            weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
-          });
-        }
+        const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
+        global.ZDPuppet.queueHero(survId, {
+          x: p.x, y: p.y - jumpOff, height: spriteH, flipX: p.facing,
+          moving: moving, moveBlend: p._moveBlend, airBlend: p._airBlend, leanBlend: p._leanBlend,
+          animDir: p.animDir || 1, jumpZ: jumpOff,
+          stridePhase: stridePhase, recoil: p.recoilOffset || 0,
+          squashX: squashX, squashY: squashY, tilt: tilt,
+          weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
+        });
       }
       ctx.restore();
     },
@@ -1349,72 +1340,56 @@
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(eng.cameraX - 100, railY - 4, eng.viewWidth + 200, 2);
 
-      // 2. Six Coupled Full-Body Hand-Painted Comic Subway Metro Cars (x = 360 .. 4868 -> 4,508px long armored train!)
-      const carXs = [360, 1108, 1856, 2604, 3352, 4100];
-      const visLeft = eng.cameraX - 140;
-      const visRight = eng.cameraX + eng.viewWidth + 140;
+      // 2. Infinite Coupled Full-Body Hand-Painted Comic Subway Metro Echelon (-Infinity .. +Infinity — ZERO dead-end train edges!)
+      const carStep = 748;
+      const visLeft = eng.cameraX - 180;
+      const visRight = eng.cameraX + eng.viewWidth + 180;
+      const firstCar = Math.floor((visLeft - 360) / carStep) - 1;
+      const lastCar = Math.ceil((visRight - 360) / carStep) + 1;
       ctx.save();
       ctx.translate(0, rattleY);
       if (carImg && carImg.width) {
         ctx.fillStyle = '#0f172a';
-        for (let ci = 0; ci < carXs.length - 1; ci++) {
-          const jx = carXs[ci] + carW - 28;
+        for (let ci = firstCar; ci <= lastCar; ci++) {
+          const jx = 360 + ci * carStep + carW - 28;
           if (jx + 44 >= visLeft && jx <= visRight) {
-            // Heavy steel coupler & accordion gangway between carriages
             ctx.fillRect(jx, carTopY + 14, 42, carH - 64);
           }
         }
-        for (let ci = 0; ci < carXs.length; ci++) {
-          const cx = carXs[ci];
+        for (let ci = firstCar; ci <= lastCar; ci++) {
+          const cx = 360 + ci * carStep;
           if (cx + carW >= visLeft && cx <= visRight) {
             ctx.drawImage(carImg, cx, carTopY, carW, carH);
           }
         }
       } else {
         ctx.fillStyle = '#334155';
-        ctx.fillRect(360, carTopY, 4508, 210);
+        ctx.fillRect(visLeft - 60, carTopY, (visRight - visLeft) + 120, 210);
       }
       ctx.restore();
 
-      // 3. Flying Orange Friction Sparks Shooting Back from All 12 Rail Bogies!
+      // 3. Flying Orange Friction Sparks Shooting Back from Visible Rail Bogies!
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let ci = 0; ci < carXs.length; ci++) {
-        const cx = carXs[ci];
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let ci = firstCar; ci <= lastCar; ci++) {
+        const cx = 360 + ci * carStep;
         if (cx + carW < visLeft || cx > visRight) continue;
         for (let bi = 0; bi < 2; bi++) {
           const bx = cx + (bi === 0 ? 173 : 583);
-          const bSeed = ci * 2 + bi;
-          for (let s = 0; s < 3; s++) {
-            const ph = (time * 5.8 + bSeed * 0.41 + s * 0.33) % 1;
+          const bSeed = Math.abs(ci * 2 + bi);
+          for (let s = 0; s < 2; s++) {
+            const ph = (time * 5.8 + bSeed * 0.41 + s * 0.45) % 1;
             const sx = bx - 6 - ph * 64;
             const sy = railY - 3 - Math.sin(ph * Math.PI) * (7 + s * 5);
-            ctx.strokeStyle = 'rgba(251, 191, 36, ' + ((1 - ph) * 0.88).toFixed(3) + ')';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(sx - 14, sy + 2);
-            ctx.stroke();
           }
         }
       }
-
-      // 4. Warm Lead Locomotive Headlight Cone Cutting into the Dark Tunnel Ahead!
-      const noseX = carXs[carXs.length - 1] + carW - 14;
-      if (noseX + 460 >= visLeft && noseX <= visRight) {
-        const hBeam = ctx.createLinearGradient(noseX, carTopY + 95, noseX + 440, carTopY + 110);
-        hBeam.addColorStop(0, 'rgba(254, 249, 195, 0.44)');
-        hBeam.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
-        hBeam.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        ctx.fillStyle = hBeam;
-        ctx.beginPath();
-        ctx.moveTo(noseX, carTopY + 52);
-        ctx.lineTo(noseX + 440, carTopY - 30);
-        ctx.lineTo(noseX + 440, railY + 8);
-        ctx.lineTo(noseX, carTopY + 150);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.stroke();
       ctx.restore();
 
       ctx.restore();

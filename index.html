@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v37" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v37" />
+  <link rel="stylesheet" href="./css/style.css?v=v38" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v38" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -72,6 +72,14 @@
               <rect x="10.5" y="25.4" width="11" height="1.6" rx="0.8" fill="#fde047"/>
             </svg>
             <span id="top-ach-dot" class="top-ico-dot hidden">!</span>
+          </button>
+          <button id="btn-top-leaderboard" class="zd-top-red-ico zd-top-lb-ico" title="Таблица рекордов (Выживание)">
+            <svg viewBox="0 0 28 28" width="22" height="22">
+              <rect x="3" y="13" width="6.5" height="11" rx="1.5" fill="#94a3b8" stroke="#07090d" stroke-width="1.8"/>
+              <rect x="10.75" y="7" width="6.5" height="17" rx="1.5" fill="#facc15" stroke="#07090d" stroke-width="1.8"/>
+              <rect x="18.5" y="16" width="6.5" height="8" rx="1.5" fill="#fb923c" stroke="#07090d" stroke-width="1.8"/>
+              <polygon points="14,1.8 15.3,4.4 18.2,4.8 16.1,6.8 16.6,9.6 14,8.2 11.4,9.6 11.9,6.8 9.8,4.8 12.7,4.4" fill="#fef08a" stroke="#07090d" stroke-width="1.1"/>
+            </svg>
           </button>
           <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
@@ -140,6 +148,9 @@
               </button>
               <button id="btn-daily-bonus" class="btn zd-btn zd-btn-green">
                 <span data-i18n="btnDaily">БОНУС ДНЯ</span>
+              </button>
+              <button id="btn-open-leaderboard" class="btn zd-btn zd-btn-amber">
+                <span data-i18n="btnLeaderboard">🏆 РЕКОРДЫ</span>
               </button>
               <button id="btn-open-controls" class="btn zd-btn zd-btn-steel">
                 <span data-i18n="btnControls">УПРАВЛЕНИЕ</span>
@@ -254,6 +265,26 @@
       </div>
     </div>
 
+    <!-- SURVIVOR LEADERBOARD MODAL (ENDLESS WAVES TOP-10) -->
+    <div id="modal-leaderboard" class="modal-backdrop hidden">
+      <div class="zd-dtasks-card zd-leaderboard-card">
+        <button id="btn-close-leaderboard" class="zd-brief-close" aria-label="Close">×</button>
+        <h3 class="zd-dtasks-title" data-i18n="lbTitle">ТАБЛИЦА ВЫЖИВШИХ (ВОЛНЫ ∞)</h3>
+        <p class="zd-lb-sub" data-i18n="lbSub">Лучшие бойцы бесконечного режима «Выживание» — пробейся в ТОП-10!</p>
+        <div id="lb-your-best" class="zd-lb-your-best">Твой рекорд: Волна 0 • 0 зомби</div>
+        <div class="zd-lb-head-row">
+          <span data-i18n="lbColRank">#</span>
+          <span data-i18n="lbColPlayer">Боец</span>
+          <span data-i18n="lbColWave">Волна</span>
+          <span data-i18n="lbColKills">Убито</span>
+        </div>
+        <div id="leaderboard-list" class="zd-lb-list"></div>
+        <div class="zd-lb-footer">
+          <button id="btn-lb-play-endless" type="button" class="btn zd-btn zd-btn-purple btn-lg full-width" data-i18n="lbPlayEndless">В БОЙ (ВОЛНЫ ∞) →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Military Bunker Armory / Weapon Shop Screen -->
     <section id="screen-armory" class="overlay screen-panel hidden">
       <div class="panel-shell armory-shell">
@@ -296,10 +327,6 @@
                 <div class="zd-hp-track">
                   <div id="hud-hp-fill" class="zd-hp-fill"></div>
                   <span id="hud-hp-text" class="zd-hp-text">120/120</span>
-                </div>
-                <div class="zd-mech-slashes" title="Exo-Mech Charge">
-                  <div class="zd-slash-track"><div id="hud-mech-fill" class="zd-slash-fill"></div></div>
-                  <span id="hud-mech-text" class="zd-mech-pct">30%</span>
                 </div>
               </div>
               <div class="zd-currency-row">
@@ -401,6 +428,19 @@
 
         <div class="zd-bottom-right">
           <div class="zd-action-sub">
+            <button id="btn-use-dash" class="zd-round-btn zd-dash-btn" aria-label="Dash" title="Тактический рывок (Shift / F)">
+              <svg viewBox="0 0 72 72" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="dashRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0369a1"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
+                  <linearGradient id="dashBolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#ea580c"/></linearGradient>
+                </defs>
+                <circle cx="36" cy="36" r="32" fill="#0f172a" stroke="#05070c" stroke-width="4.5"/>
+                <circle cx="36" cy="36" r="27" fill="url(#dashRim)" stroke="#7dd3fc" stroke-width="2.4"/>
+                <path d="M16 30 H26 M13 38 H23 M17 46 H26" stroke="#bae6fd" stroke-width="3.2" stroke-linecap="round"/>
+                <polygon points="40,14 23,38 35,38 30,58 51,33 38,33" fill="url(#dashBolt)" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+              </svg>
+              <span id="hud-dash-badge" class="zd-reload-badge zd-dash-badge">SHIFT</span>
+            </button>
             <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
               <svg viewBox="0 0 72 72" width="100%" height="100%">
                 <defs>
@@ -600,7 +640,7 @@
           </div>
           <div class="modal-row">
             <button id="btn-vic-armory" class="btn zd-btn zd-btn-purple full-width">
-              <span data-i18n="btnArmoryShort">АРСЕНАЛ И МЕХ</span>
+              <span data-i18n="btnArmoryShort">МАГАЗИН ОРУЖИЯ</span>
             </button>
             <button id="btn-vic-journal" class="btn zd-btn zd-btn-steel full-width">
               <span data-i18n="btnJournal">Карта города</span>
@@ -692,11 +732,11 @@
 
         <div class="modal-actions vic-actions">
           <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width">
-            <span data-i18n="btnRevive">ВОСКРЕСНУТЬ + ЭКЗО-МЕХ!</span>
+            <span data-i18n="btnRevive">ВОСКРЕСНУТЬ + УДАРНАЯ ВОЛНА!</span>
           </button>
           <button id="btn-def-retry" class="btn zd-btn zd-btn-red btn-lg full-width" data-i18n="btnRetry">Попробовать снова</button>
           <div class="modal-row">
-            <button id="btn-def-armory" class="btn zd-btn zd-btn-purple full-width" data-i18n="btnArmoryShort">Арсенал и Мех</button>
+            <button id="btn-def-armory" class="btn zd-btn zd-btn-purple full-width" data-i18n="btnArmoryShort">Магазин оружия</button>
             <button id="btn-def-journal" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnJournal">Карта города</button>
           </div>
         </div>
@@ -710,15 +750,17 @@
         <div class="controls-grid controls-grid-pc">
           <div class="ctrl-item"><kbd>A D</kbd> / <kbd>◀ ▶</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlShootKey">Пробел / ЛКМ</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
+          <div class="ctrl-item"><kbd>Shift</kbd> / <kbd>F</kbd> <span data-i18n="ctrlDash">Тактический рывок сквозь врагов</span></div>
           <div class="ctrl-item"><kbd>1 2 3 4</kbd> / <kbd>Q E</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
-          <div class="ctrl-item"><kbd>R</kbd> <span data-i18n="ctrlReload">Перезарядка / Активный затвор</span></div>
+          <div class="ctrl-item"><kbd>R</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
           <div class="ctrl-item"><kbd>Esc</kbd> / <kbd>P</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <div class="controls-grid controls-grid-touch">
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchMoveKey">◀ ▶ (слева)</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchShootKey">Кнопка прицела</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlTouchDashKey">Молния ⚡</kbd> <span data-i18n="ctrlDash">Тактический рывок сквозь врагов</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchWeaponKey">Слоты / ⇅</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
-          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Барабан 🔄</kbd> <span data-i18n="ctrlReload">Перезарядка / Активный затвор</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Барабан 🔄</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchPauseKey">Кнопка ❚❚</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
@@ -808,7 +850,7 @@
               <span id="comic-page-lbl-1" class="comic-page-num">СТРАНИЦА 01</span>
             </div>
             <div id="comic-frame-1" class="comic-panel-frame">
-              <img id="comic-panel-img-1" src="./assets/comics/panel_prologue_1.jpg" alt="" draggable="false" />
+              <img id="comic-panel-img-1" src="./assets/bg_zd_overpass.jpg" alt="" draggable="false" />
             </div>
             <div id="comic-panel-cap-1" class="comic-caption-box">Блокпост держит последний рубеж...</div>
           </div>
@@ -822,7 +864,7 @@
               <span id="comic-page-lbl-2" class="comic-page-num">СТРАНИЦА 02</span>
             </div>
             <div id="comic-frame-2" class="comic-panel-frame">
-              <img id="comic-panel-img-2" src="./assets/comics/panel_prologue_2.jpg" alt="" draggable="false" />
+              <img id="comic-panel-img-2" src="./assets/comics/panel_boss_vault.jpg" alt="" draggable="false" />
             </div>
             <div id="comic-threat-overlay" class="comic-threat-book-card hidden">
               <div class="comic-threat-fs-portrait">
@@ -854,34 +896,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v37"></script>
-  <script src="./js/core/events.js?v=v37"></script>
-  <script src="./js/yandex.js?v=v37"></script>
-  <script src="./js/data.js?v=v37"></script>
-  <script src="./js/save.js?v=v37"></script>
-  <script src="./js/audio.js?v=v37"></script>
-  <script src="./js/systems/vfx.js?v=v37"></script>
-  <script src="./js/systems/props.js?v=v37"></script>
-  <script src="./js/systems/combat.js?v=v37"></script>
-  <script src="./js/systems/weapons.js?v=v37"></script>
-  <script src="./js/systems/enemies.js?v=v37"></script>
-  <script src="./js/systems/player.js?v=v37"></script>
-  <script src="./js/vendor/three.min.js?v=v37"></script>
-  <script src="./js/render/spine_webgl.js?v=v37"></script>
-  <script src="./js/render/zd_puppet.js?v=v37"></script>
-  <script src="./js/render/weapons_art.js?v=v37"></script>
-  <script src="./js/render/world_map.js?v=v37"></script>
-  <script src="./js/render/assets_loader.js?v=v37"></script>
-  <script src="./js/render/stage_bg.js?v=v37"></script>
-  <script src="./js/render/entities_pass.js?v=v37"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v37"></script>
-  <script src="./js/renderer.js?v=v37"></script>
-  <script src="./js/engine.js?v=v37"></script>
-  <script src="./js/ui.js?v=v37"></script>
-  <script src="./js/ui/ui_hud.js?v=v37"></script>
-  <script src="./js/ui/ui_map.js?v=v37"></script>
-  <script src="./js/ui/ui_armory.js?v=v37"></script>
-  <script src="./js/ui/ui_modals.js?v=v37"></script>
-  <script src="./js/main.js?v=v37"></script>
+  <script src="./js/i18n.js?v=v38"></script>
+  <script src="./js/core/events.js?v=v38"></script>
+  <script src="./js/yandex.js?v=v38"></script>
+  <script src="./js/data.js?v=v38"></script>
+  <script src="./js/save.js?v=v38"></script>
+  <script src="./js/audio.js?v=v38"></script>
+  <script src="./js/systems/vfx.js?v=v38"></script>
+  <script src="./js/systems/props.js?v=v38"></script>
+  <script src="./js/systems/combat.js?v=v38"></script>
+  <script src="./js/systems/weapons.js?v=v38"></script>
+  <script src="./js/systems/enemies.js?v=v38"></script>
+  <script src="./js/systems/player.js?v=v38"></script>
+  <script src="./js/vendor/three.min.js?v=v38"></script>
+  <script src="./js/render/spine_webgl.js?v=v38"></script>
+  <script src="./js/render/zd_puppet.js?v=v38"></script>
+  <script src="./js/render/weapons_art.js?v=v38"></script>
+  <script src="./js/render/world_map.js?v=v38"></script>
+  <script src="./js/render/assets_loader.js?v=v38"></script>
+  <script src="./js/render/stage_bg.js?v=v38"></script>
+  <script src="./js/render/entities_pass.js?v=v38"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v38"></script>
+  <script src="./js/renderer.js?v=v38"></script>
+  <script src="./js/engine.js?v=v38"></script>
+  <script src="./js/ui.js?v=v38"></script>
+  <script src="./js/ui/ui_hud.js?v=v38"></script>
+  <script src="./js/ui/ui_map.js?v=v38"></script>
+  <script src="./js/ui/ui_armory.js?v=v38"></script>
+  <script src="./js/ui/ui_modals.js?v=v38"></script>
+  <script src="./js/main.js?v=v38"></script>
 </body>
 </html>

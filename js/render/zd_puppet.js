@@ -72,14 +72,7 @@
       blood: '#dc2626'
     },
 
-    // --- MODULAR HEAVY EXO-MECH & CYBER-HOUND COMPANION (Wide Dreadnought A-Stance & Dual-Piston Cannons!) ---
-    mech: {
-      role: 'mech', nativeDir: 1, partsList: ['torso', 'arm_fore', 'thigh', 'shin'],
-      torso:    { h: 65, piv: [0.48, 0.88], shF: [-5.5, 25.5], shB: [9.5, 26.0], hipF: [-6.8, 8.8], hipB: [7.8, 8.2] },
-      arm_fore: { w: 58.0, h: 23.6, piv: [0.15, 0.44] },
-      thigh:    { w: 16.4, h: 23.6, piv: [0.48, 0.19], boneLen: 14.2 },
-      shin:     { w: 25.2, h: 26.8, piv: [0.46, 0.19], soleDrop: 20.6 }
-    },
+    // --- CYBER-HOUND COMPANION ---
     dog: {
       role: 'dog', nativeDir: 1, partsList: ['torso', 'leg_front', 'leg_hind'],
       torso:     { w: 96, h: 54, piv: [0.48, 0.65], shF: [6.5, -4.2], shB: [11.5, -3.6], hipF: [-18.5, -2.2], hipB: [-13.5, -1.8] },
@@ -293,15 +286,6 @@
       torso:     { w: 96, h: 48, piv: [0.50, 0.62], shF: [-2.2, -2.2], shB: [-7.5, -2.0], hipF: [25.8, -1.8], hipB: [21.0, -1.8] },
       leg_front: { w: 17.5, h: 41.5, piv: [0.52, 0.16] },
       leg_hind:  { w: 16.5, h: 41.5, piv: [0.50, 0.18] },
-      blood: '#dc2626'
-    },
-    crawler: {
-      role: 'crawler', nativeDir: -1,
-      partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p'],
-      head:          { h: 39, piv: [0.68, 0.72] },
-      torso:         { w: 52, h: 34, piv: [0.50, 0.58], neck: [-20.5, 8.2], shF: [-11.0, 4.2], shB: [-18.5, 5.2] },
-      arm_weapon_1p: { w: 39, h: 16.4, piv: [0.84, 0.44] },
-      arm_back_1p:   { w: 39, h: 16.4, piv: [0.84, 0.44] },
       blood: '#dc2626'
     },
     firefighter: {
@@ -747,17 +731,9 @@
             };
             img.onload = () => { loaded[cid][pname] = img; tick(); };
             img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v36';
+            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v38';
           }));
         });
-        if (cid === 'vika') {
-          tasks.push(new Promise((resolve) => {
-            const cImg = new Image();
-            cImg.onload = () => { loaded.vika.torso_civ = cImg; resolve(); };
-            cImg.onerror = () => resolve();
-            cImg.src = './assets/parts/vika/torso_civ.png?v=v32';
-          }));
-        }
       });
 
       return Promise.all(tasks).then(() => {
@@ -786,23 +762,6 @@
           });
           this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
         });
-
-        // Dedicated slim civilian-jacket Vika template for Hostage Rescue missions (zero bulky flak-vest belly!)
-        if (this._templates.vika && loaded.vika && loaded.vika.torso_civ) {
-          const vTpl = this._templates.vika;
-          const civImg = loaded.vika.torso_civ;
-          const civTex = makeTex(civImg);
-          const gInfo = buildPartGeo(civImg.naturalWidth || civImg.width, civImg.naturalHeight || civImg.height, vTpl.rig.torso);
-          const civParts = Object.assign({}, vTpl.parts, {
-            torso: {
-              geo: gInfo.geo, w: gInfo.w, h: gInfo.h,
-              frontMat: makeMat(civTex, 0xffffff),
-              backMat: makeMat(civTex, 0x9aa6be),
-              whiteMat: makeWhiteFlashMat(civTex)
-            }
-          });
-          this._templates.civ_vika = { id: 'civ_vika', rig: vTpl.rig, parts: civParts, stumpMat: vTpl.stumpMat };
-        }
 
         // Create purple-tinted Leaper modular variant reusing Runner's chunky parts!
         if (this._templates.runner) {
@@ -1800,151 +1759,10 @@
     },
 
     // ========================================================================
-    // 3. MODULAR HEAVY EXO-MECH & CYBER-HOUND (ZERO Double-Layer Leg Gaps!)
+    // 3. CYBER-HOUND & PLAGUE HOUND
     // ========================================================================
-    queueMech(opts) {
-      const sp = global.SpineWebGL;
-      if (!sp || !sp._activeFrame || !this.ready || !this._templates.mech) return;
-      const tpl = this._templates.mech;
-      const rig = tpl.rig;
-      const P = tpl.parts;
-      const rec = this._acquire('zdp_mech', () => {
-        const T = global.THREE;
-        const root = new T.Group();
-        const pelvis = new T.Group();
-        root.add(pelvis);
-
-        const thighBG = new T.Group();
-        const thighBM = new T.Mesh(P.thigh.geo, P.thigh.backMat); thighBM.frustumCulled = false;
-        thighBG.add(thighBM);
-        const shinBG = new T.Group(); shinBG.position.set(0, -rig.thigh.boneLen, 0);
-        const shinBM = new T.Mesh(P.shin.geo, P.shin.backMat); shinBM.frustumCulled = false;
-        shinBG.add(shinBM);
-        thighBG.add(shinBG);
-        pelvis.add(thighBG);
-
-        const thighFG = new T.Group();
-        const thighFM = new T.Mesh(P.thigh.geo, P.thigh.frontMat); thighFM.frustumCulled = false;
-        thighFG.add(thighFM);
-        const shinFG = new T.Group(); shinFG.position.set(0, -rig.thigh.boneLen, 0);
-        const shinFM = new T.Mesh(P.shin.geo, P.shin.frontMat); shinFM.frustumCulled = false;
-        shinFG.add(shinFM);
-        thighFG.add(shinFG);
-        pelvis.add(thighFG);
-
-        const torsoG = new T.Group();
-        const torsoM = new T.Mesh(P.torso.geo, P.torso.frontMat); torsoM.frustumCulled = false;
-        torsoG.add(torsoM);
-
-        const gunBM = new T.Mesh(P.arm_fore.geo, P.arm_fore.backMat); gunBM.frustumCulled = false;
-        torsoG.add(gunBM);
-        const gunFM = new T.Mesh(P.arm_fore.geo, P.arm_fore.frontMat); gunFM.frustumCulled = false;
-        torsoG.add(gunFM);
-
-        pelvis.add(torsoG);
-        return {
-          root: root, pelvis: pelvis,
-          thighBG: thighBG, thighBM: thighBM, shinBG: shinBG, shinBM: shinBM,
-          thighFG: thighFG, thighFM: thighFM, shinFG: shinFG, shinFM: shinFM,
-          torsoG: torsoG, torsoM: torsoM, gunBM: gunBM, gunFM: gunFM
-        };
-      });
-      if (!rec) return;
-
-      const sc = (opts.height || 310) / 100.0;
-      const flipX = opts.flipX || 1;
-      const moving = !!opts.moving;
-      const stride = opts.stridePhase || 0;
-      const time = opts.time || 0;
-      const recoil = opts.recoil || 0;
-
-      const sx = opts.x - (sp._cameraX || 0);
-      const sy = sp.viewH - opts.y;
-      const baseOrd = ((opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq))) * 30);
-
-      // Far leg (+1/+2) & far gun (+4) behind torso (+10); Near leg (+13/+14) IN FRONT of side hip socket!
-      setOrd(rec.shinBM,  baseOrd + 1);
-      setOrd(rec.thighBM, baseOrd + 2);
-      setOrd(rec.gunBM,   baseOrd + 4);
-      setOrd(rec.torsoM,  baseOrd + 10);
-      setOrd(rec.shinFM,  baseOrd + 13);
-      setOrd(rec.thighFM, baseOrd + 14);
-      setOrd(rec.gunFM,   baseOrd + 18);
-
-      rec.root.position.set(sx, sy, 0);
-      rec.root.scale.set(flipX * sc, sc, 1);
-
-      // Smooth Move & Fire Hydraulic Blends (ZERO instant snapping, WIDE Dreadnought A-Stance — NEVER crossed knees!)
-      const mb = (opts.moveBlend !== undefined && opts.moveBlend !== null)
-        ? Math.max(0, Math.min(1, opts.moveBlend))
-        : (moving ? 1 : 0);
-      const isFiringNow = !!(recoil > 0.12 || (opts.player && opts.player.fireCooldown > 0 && !opts.player.reloading));
-      const prevT = rec._lastAnimT || time;
-      const dtM = Math.max(0.004, Math.min(0.05, time - prevT));
-      rec._lastAnimT = time;
-      const targetFb = isFiringNow ? 1 : 0;
-      rec._fireBlend = (rec._fireBlend === undefined)
-        ? targetFb
-        : (rec._fireBlend + (targetFb - rec._fireBlend) * Math.min(1, dtM * (isFiringNow ? 18.0 : 9.5)));
-      const fb = rec._fireBlend;
-
-      // 1. Wide Planted Dreadnought Idle Power-Stance:
-      //    - Far/Lead leg (B) steps BOLDLY FORWARD (+0.36) with bent hydraulic knee (-0.34)
-      //    - Near/Anchor leg (F) plants FIRMLY BACK (-0.30) pushing into the pavement!
-      const idleBreath = Math.sin(time * 2.3);
-      const idleScan = Math.sin(time * 1.45);
-      const thF_idle = -0.21 - fb * 0.05 + idleBreath * 0.02;
-      const shF_idle = -0.06 - fb * 0.06 - idleBreath * 0.025;
-      const thB_idle =  0.34 + fb * 0.06 - idleBreath * 0.02;
-      const shB_idle = -0.32 - fb * 0.06 + idleBreath * 0.025;
-      const bob_idle = idleBreath * 1.1 - fb * 1.8;
-      const lean_idle = 0.035 + fb * 0.075 + idleScan * 0.022 * (1 - fb);
-
-      // 2. Heavy Hydraulic Stomp Stride (wide piston gait + impact knee compression on each footstep!)
-      const s = Math.sin(stride);
-      const c = Math.cos(stride);
-      const stompImpact = Math.pow(Math.abs(c), 3);
-      const thF_walk = s * 0.50;
-      const shF_walk = c > 0 ? (-0.16 - c * 0.50) : (-0.14 - stompImpact * 0.12);
-      const thB_walk = -s * 0.50;
-      const shB_walk = -c > 0 ? (-0.16 + c * 0.50) : (-0.14 - stompImpact * 0.12);
-      const bob_walk = Math.abs(s) * 2.4 - stompImpact * 1.6;
-      const lean_walk = 0.075 + fb * 0.045 + s * 0.028;
-
-      const thF = thF_idle + (thF_walk - thF_idle) * mb;
-      const shF = shF_idle + (shF_walk - shF_idle) * mb;
-      const thB = thB_idle + (thB_walk - thB_idle) * mb;
-      const shB = shB_idle + (shB_walk - shB_idle) * mb;
-      const bob = bob_idle + (bob_walk - bob_idle) * mb;
-      const lean = lean_idle + (lean_walk - lean_idle) * mb;
-
-      const minSole = this._calcMinSoleY(rig, thF, shF, thB, shB, 1);
-      rec.pelvis.position.set(0, -minSole + bob * 0.45, 0);
-      rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
-      rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.thighFG.rotation.z = thF;
-      rec.shinFG.rotation.z  = shF;
-      rec.thighBG.rotation.z = thB;
-      rec.shinBG.rotation.z  = shB;
-
-      // 3. Alternating Dual-Vulcan Pneumatic Recoil Pistons (180-deg out-of-phase autocannon strokes + idle servo sweep!)
-      const altCycle = Math.sin(time * 38.0);
-      const pistonF = fb * (2.4 + altCycle * 2.8) + Math.min(2.2, recoil * 0.25);
-      const pistonB = fb * (2.4 - altCycle * 2.8) + Math.min(2.2, recoil * 0.25);
-      const vib = fb * Math.cos(time * 76.0) * 0.75;
-      const carrySway = mb * Math.sin(stride) * 0.065;
-      const servoSweepF = (1 - fb) * (1 - mb * 0.6) * Math.sin(time * 1.85) * 0.038;
-      const servoSweepB = (1 - fb) * (1 - mb * 0.6) * Math.cos(time * 1.85) * 0.032;
-
-      rec.torsoG.position.set(-fb * 1.2, Math.sin(stride * 2) * mb * 0.45, 0);
-      rec.torsoG.rotation.z = -lean + (fb * Math.sin(time * 38.0) * 0.014);
-
-      rec.gunFM.position.set(rig.torso.shF[0] - pistonF, rig.torso.shF[1] + vib - carrySway * 8, 0);
-      rec.gunFM.rotation.z = servoSweepF - carrySway + fb * (0.022 + altCycle * 0.028);
-
-      rec.gunBM.position.set(rig.torso.shB[0] - pistonB, rig.torso.shB[1] - vib + carrySway * 6, 0);
-      rec.gunBM.rotation.z = servoSweepB + carrySway * 0.8 + fb * (0.018 - altCycle * 0.026);
-    },
+    hasMech() { return false; },
+    queueMech() {},
 
     _queueHoundZombie(tpl, opts) {
       const sp = global.SpineWebGL;
@@ -2055,100 +1873,6 @@
       rec.legFB.rotation.z = (-sFarF  * 0.66 - 0.04) * hMb + (0.08 + slashF * 0.6 - pant * 0.025) * (1 - hMb);
       rec.legHF.rotation.z = (-sNearH * 0.74 + 0.10) * hMb + (0.10 + braceH - pant * 0.025) * (1 - hMb);
       rec.legHB.rotation.z = (-sFarH  * 0.68 + 0.08) * hMb + (-0.06 + braceH * 0.6 + pant * 0.02) * (1 - hMb);
-    },
-
-    _queueCrawlerZombie(tpl, opts) {
-      const sp = global.SpineWebGL;
-      const rig = tpl.rig;
-      const P = tpl.parts;
-      const rec = this._acquire('zdp_crawler', () => {
-        const T = global.THREE;
-        const root = new T.Group();
-        const pelvis = new T.Group();
-        root.add(pelvis);
-
-        const torsoG = new T.Group();
-        const torsoM = new T.Mesh(P.torso.geo, P.torso.frontMat); torsoM.frustumCulled = false;
-        torsoG.add(torsoM);
-
-        const armBG = new T.Group();
-        armBG.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
-        const armBM = new T.Mesh(P.arm_back_1p.geo, P.arm_back_1p.backMat); armBM.frustumCulled = false;
-        armBG.add(armBM);
-        torsoG.add(armBG);
-
-        const headG = new T.Group();
-        headG.position.set(rig.torso.neck[0], rig.torso.neck[1], 0);
-        const headM = new T.Mesh(P.head.geo, P.head.frontMat); headM.frustumCulled = false;
-        headG.add(headM);
-        torsoG.add(headG);
-
-        const armFG = new T.Group();
-        armFG.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
-        const armFM = new T.Mesh(P.arm_weapon_1p.geo, P.arm_weapon_1p.frontMat); armFM.frustumCulled = false;
-        armFG.add(armFM);
-        torsoG.add(armFG);
-
-        pelvis.add(torsoG);
-        return {
-          root: root, pelvis: pelvis, torsoG: torsoG, torsoM: torsoM,
-          headG: headG, headM: headM, armBG: armBG, armBM: armBM, armFG: armFG, armFM: armFM
-        };
-      });
-      if (!rec) return;
-
-      const sc = ((opts.height || 198) * (opts.scaleVar || 1)) / 100.0;
-      const flipX = opts.flipX || 1;
-      const moving = !!opts.moving;
-      const stride = opts.stridePhase || 0;
-      const time = opts.time || 0;
-      const lunge = opts.attackLunge || 0;
-      const flinch = opts.flinch || 0;
-      const deadProg = opts.collapseRot ? Math.min(1, opts.collapseRot / 1.46) : 0;
-
-      const sx = opts.x - (sp._cameraX || 0);
-      const sy = sp.viewH - opts.y;
-      const baseOrd = ((opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq))) * 30);
-      setOrd(rec.armBM,  baseOrd + 2);
-      setOrd(rec.torsoM, baseOrd + 8);
-      setOrd(rec.headM,  baseOrd + 12);
-      setOrd(rec.armFM,  baseOrd + 16);
-
-      const useW = !!opts.useWhite;
-      rec.torsoM.material = useW ? P.torso.whiteMat : P.torso.frontMat;
-      rec.headM.material  = useW ? P.head.whiteMat  : P.head.frontMat;
-      rec.armFM.material  = useW ? P.arm_weapon_1p.whiteMat : P.arm_weapon_1p.frontMat;
-      rec.armBM.material  = useW ? P.arm_back_1p.whiteMat   : P.arm_back_1p.backMat;
-
-      rec.root.position.set(sx, sy, 0);
-      rec.root.scale.set(flipX * sc, sc, 1);
-      rec.root.rotation.z = 0;
-      rec.headG.visible = !opts.headless;
-      rec.armFG.visible = !opts.armLost;
-
-      if (deadProg > 0) {
-        rec.pelvis.position.set(0, 13.5 * (1 - deadProg) + 7.5 * deadProg, 0);
-        rec.torsoG.rotation.z = 0.08 * deadProg;
-        rec.headG.rotation.z = 0.20 * deadProg;
-        rec.armFG.rotation.z = 0.14 * deadProg;
-        rec.armBG.rotation.z = 0.18 * deadProg;
-        return;
-      }
-
-      // Alternating hand-over-hand legless crawl with smooth idle <-> crawl blend!
-      const cMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
-      const cp = stride * 1.15;
-      const reachF = Math.sin(cp) * cMb + Math.sin(time * 3.2) * 0.12 * (1 - cMb);
-      const reachB = Math.sin(cp + Math.PI) * cMb - Math.sin(time * 3.2) * 0.12 * (1 - cMb);
-      const pullSurge = Math.abs(Math.cos(cp)) * 1.8 * cMb;
-      const lungeX = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 9.5) : (flinch * 3.5);
-      const lungeSwipe = lunge > 0 ? (-Math.sin((1 - lunge) * Math.PI) * 0.55) : 0;
-
-      rec.pelvis.position.set(lungeX, 13.5 + pullSurge, 0);
-      rec.torsoG.rotation.z = (Math.sin(cp * 2) * 0.055) * cMb + 0.02 * (1 - cMb);
-      rec.headG.rotation.z = -0.06 + (Math.sin(cp) * 0.065 * cMb + Math.sin(time * 3.4) * 0.04 * (1 - cMb)) - flinch * 0.18;
-      rec.armFG.rotation.z = 0.04 + reachF * 0.36 + lungeSwipe;
-      rec.armBG.rotation.z = 0.06 + reachB * 0.34;
     },
 
     queueDog(opts) {

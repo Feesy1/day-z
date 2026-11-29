@@ -62,7 +62,7 @@
       }
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v37';
+      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v38';
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = '📍 ' + locName;
@@ -211,8 +211,8 @@
             if (!unlocked) {
               this._playUi('close');
               const msg = ch.id === 2
-                ? 'Откроется на 9-й день: Сталелитейный завод и Заброшенное метро!'
-                : 'Откроется на 19-й день: Военный порт и Био-купол карантина!';
+                ? (lang === 'ru' ? 'Откроется на 9-й день: Сталелитейный завод и Заброшенное метро!' : 'Unlocks on Day 9: Molten Foundry & Subway!')
+                : (lang === 'ru' ? 'Откроется на 19-й день: Военный порт и Био-купол карантина!' : 'Unlocks on Day 19: Military Port & Bio-Dome!');
               this.showToast(msg);
               return;
             }

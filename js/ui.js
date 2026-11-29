@@ -120,8 +120,9 @@
 
       click('btn-wmap-back', () => this.showScreen('menu'), 'close');
 
-      // Top Bar Trophy (Achievements), Gear (Controls/Settings), Red SHOP
+      // Top Bar Trophy (Achievements), Leaderboard, Gear (Controls/Settings), Red SHOP
       click('btn-top-achieve', () => this._openArmoryOnTab('achieve'), 'tap');
+      click('btn-top-leaderboard', () => this.openLeaderboardModal(), 'tap');
       click('btn-top-settings', () => document.getElementById('modal-controls').classList.remove('hidden'), 'tap');
       click('btn-top-shop', () => this._openArmoryOnTab('weapons'), 'tap');
       const requestMobileFullscreen = () => {
@@ -216,6 +217,14 @@
       click('btn-open-armory', () => this._openArmoryOnTab('weapons'), 'tap');
       click('btn-play-endless', () => this.launchMission({ mode: 'endless' }), 'accept');
       click('btn-daily-bonus', () => this.openDailyRewardModal(), 'tap');
+      click('btn-open-leaderboard', () => this.openLeaderboardModal(), 'tap');
+      click('btn-close-leaderboard', () => document.getElementById('modal-leaderboard').classList.add('hidden'), 'close');
+      const lbModal = document.getElementById('modal-leaderboard');
+      if (lbModal) lbModal.addEventListener('click', (e) => { if (e.target === lbModal) { this._playUi('close'); lbModal.classList.add('hidden'); } });
+      click('btn-lb-play-endless', () => {
+        document.getElementById('modal-leaderboard').classList.add('hidden');
+        this.launchMission({ mode: 'endless' });
+      }, 'accept');
       click('btn-open-controls', () => document.getElementById('modal-controls').classList.remove('hidden'), 'tap');
       click('btn-close-controls', () => document.getElementById('modal-controls').classList.add('hidden'), 'close');
       click('btn-reset-save', () => {
@@ -522,8 +531,9 @@
         });
       });
 
-      // HUD reload button (instant pointerdown response so multi-touch works while holding move/fire!)
+      // HUD reload & tactical dash buttons (instant pointerdown response so multi-touch works while holding move/fire!)
       this._fastTap('btn-use-reload', () => global.GameEngine.triggerReload());
+      this._fastTap('btn-use-dash', () => global.GameEngine.triggerDash(), null);
 
       // Pause
       click('btn-resume', () => this.closePause());
@@ -704,7 +714,7 @@
     },
 
     hideAllModals() {
-      ['modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-slots', 'modal-dev', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-comic'].forEach((id) => {
+      ['modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-slots', 'modal-dev', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-leaderboard', 'modal-comic'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -792,6 +802,7 @@
     launchMission(options) {
       this.defeatSaved = false;
       this.lastResult = null;
+      this._avatarSet = false;
       const surv = global.SaveManager.getSelectedSurvivor();
       const avatar = document.getElementById('hud-avatar');
       if (avatar) avatar.src = surv.portraitPath || surv.imgPath;

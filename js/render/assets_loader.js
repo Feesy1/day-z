@@ -19,7 +19,6 @@
     bg_zd_overpass: './assets/bg_zd_overpass.jpg',
     bg_zd_docks: './assets/bg_zd_docks.jpg',
     bg_zd_reactor: './assets/bg_zd_reactor.jpg',
-    turret: './assets/turret.png',
     prop_barrel: './assets/prop_barrel.png',
     prop_fuel_tank: './assets/prop_fuel_tank.png',
     prop_alarm_car: './assets/prop_alarm_car.png',
@@ -35,12 +34,9 @@
     prop_cocoon: './assets/prop_cocoon.png',
     train_car_comic: './assets/train_car_comic.png',
     fire_strip: './assets/fire_strip.png',
-    jet_fighter: './assets/jet_fighter.png',
-    airstrike_bomb: './assets/airstrike_bomb.png',
     portrait_alex: './assets/portrait_alex.jpg',
     portrait_vika: './assets/portrait_vika.jpg',
-    portrait_viktor: './assets/portrait_viktor.jpg',
-    portrait_mech: './assets/portrait_mech.jpg'
+    portrait_viktor: './assets/portrait_viktor.jpg'
   };
 
   const WHITE_FLASH_PROPS = {
