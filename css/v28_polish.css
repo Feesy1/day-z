@@ -1256,3 +1256,44 @@ body.touch-ui .zd-dash-btn {
     font-size: 12px !important;
   }
 }
+
+/* === v41: Interactive Combat Onboarding Bar & Dash Prompt Pulse === */
+.hud-onboard-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 26;
+  pointer-events: none;
+  max-width: min(92vw, 680px);
+  padding: 9px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 24, 0.96) 100%);
+  border: 2.5px solid #facc15;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.28);
+  color: #fef9c3;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+.hud-onboard-bar.is-dash {
+  border-color: #38bdf8;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7), 0 0 22px rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+}
+@keyframes dashOnboardPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85), 0 0 18px rgba(250, 204, 21, 0.7); transform: scale(1); }
+  50% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0), 0 0 26px rgba(250, 204, 21, 0.95); transform: scale(1.1); }
+}
+.zd-dash-btn.onboard-pulse {
+  animation: dashOnboardPulse 1.05s infinite ease-in-out !important;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-onboard-bar {
+    bottom: 66px;
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+}

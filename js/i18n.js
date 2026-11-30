@@ -298,7 +298,22 @@
       trainBtn120: '120 сек (+1200$ +1 💎)',
       trainClaimToast: '+{cash}$ +{xp} опыта{gems}',
       rotateHintText: '📱 Поверни телефон горизонтально — так играть удобнее!',
-      rotateFsBtn: '⛶ Весь экран'
+      rotateFsBtn: '⛶ Весь экран',
+      tipBack: 'Назад',
+      tipAchieve: 'Достижения (Награды)',
+      tipLeaderboard: 'Таблица рекордов (Выживание)',
+      tipSettings: 'Управление и настройки',
+      tipCoins: 'Монеты',
+      tipGems: 'Кристаллы',
+      tipFullscreen: 'На весь экран',
+      tipTasksHint: 'Нажми, чтобы открыть текущее сюжетное задание',
+      tipDaily: 'Ежедневные задания',
+      tipMainMenu: 'В главное меню',
+      tipExpandComic: 'Нажми, чтобы раскрыть комикс на весь экран',
+      tipLeft: 'Влево (A)',
+      tipRight: 'Вправо (D)',
+      tipDash: 'Тактический рывок (Shift / F)',
+      tipSwitchWeapon: 'Смена оружия (Q / E)'
     },
     en: {
       gameTitle: 'Z-DAY: LAST STAND',
@@ -592,7 +607,22 @@
       trainBtn120: '120s (+$1200 +1 💎)',
       trainClaimToast: '+${cash} +{xp} XP{gems}',
       rotateHintText: '📱 Rotate your phone to landscape for the best view!',
-      rotateFsBtn: '⛶ Fullscreen'
+      rotateFsBtn: '⛶ Fullscreen',
+      tipBack: 'Back',
+      tipAchieve: 'Achievements & Bounties',
+      tipLeaderboard: 'Survival Leaderboard',
+      tipSettings: 'Controls & Settings',
+      tipCoins: 'Cash',
+      tipGems: 'Gems',
+      tipFullscreen: 'Fullscreen',
+      tipTasksHint: 'Click to open current story mission',
+      tipDaily: 'Daily Tasks',
+      tipMainMenu: 'Main Menu',
+      tipExpandComic: 'Click to open full comic spread',
+      tipLeft: 'Move Left (A)',
+      tipRight: 'Move Right (D)',
+      tipDash: 'Tactical Dash (Shift / F)',
+      tipSwitchWeapon: 'Switch Weapon (Q / E)'
     }
   };
 
@@ -630,6 +660,10 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       const key = el.getAttribute('data-i18n');
       if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) el.setAttribute('title', t(key));
     });
     const langBtn = document.getElementById('btn-lang');
     if (langBtn) langBtn.textContent = currentLang.toUpperCase();

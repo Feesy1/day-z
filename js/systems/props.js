@@ -670,10 +670,15 @@
                 ? ('🧪 КЕЙС #' + (i + 1) + ' ВЗЯТ! НЕСИ НАЗАД К ТОЧКЕ СБОРА (◀)!')
                 : ('🧪 CASE #' + (i + 1) + ' TAKEN! CARRY BACK TO DROP ZONE (◀)!')
             });
-            // Intercept ambush from left on the return leg!
+            // Gentle early intercept on Day <= 2; full ambush on Day 3+
             const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
-            global.EnemySystem.spawnZombie('runner', hpSc, eng, -1, 145);
-            if (i >= 1) global.EnemySystem.spawnZombie('raider', hpSc, eng, -1, 220);
+            const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
+            if (curDay <= 2) {
+              global.EnemySystem.spawnZombie('walker', hpSc, eng, -1, 180);
+            } else {
+              global.EnemySystem.spawnZombie('runner', hpSc, eng, -1, 145);
+              if (i >= 1) global.EnemySystem.spawnZombie('raider', hpSc, eng, -1, 220);
+            }
             if (eng.onHudUpdate) eng.onHudUpdate(true);
             break;
           }
@@ -703,7 +708,14 @@
               portrait: './assets/portrait_vika.jpg?v=v30'
             });
             const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
-            global.EnemySystem.spawnZombie('runner', hpSc, eng, 1, 150);
+            const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
+            // Reward safe bio-case delivery with field med-patch (+30 HP) on early days!
+            if (curDay <= 3 && p.hp < p.maxHp) {
+              const healAmt = Math.min(p.maxHp - p.hp, 30);
+              p.hp += healAmt;
+              global.VfxSystem.addText(p.x, p.y - 210, '+' + Math.round(healAmt) + ' HP', '#4ade80', true);
+            }
+            global.EnemySystem.spawnZombie(curDay <= 2 ? 'walker' : 'runner', hpSc, eng, 1, 170);
           }
           if (eng.onHudUpdate) eng.onHudUpdate(true);
         }

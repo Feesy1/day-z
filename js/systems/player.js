@@ -66,7 +66,7 @@
         spriteKey: surv.sprite || 'hero_alex_body',
         hp: heroStats.maxHp, maxHp: heroStats.maxHp,
         moveSpeed: heroStats.moveSpeed,
-        dashCooldown: 3.0,
+        dashCooldown: 2.4,
         dashCdTimer: 0, dashTimer: 0, dashDir: 1, _ghostTick: 0,
         invuln: 0.7, animTime: 0,
         equipped: equipped, slotIndex: initSlot, activeWeaponId: equipped[initSlot],
@@ -241,7 +241,7 @@
       p.dashDir = dir;
       p.facing = dir;
       p.dashTimer = 0.21;
-      p.dashCdTimer = p.dashCooldown || 3.0;
+      p.dashCdTimer = p.dashCooldown || 2.4;
       p._ghostTick = 0;
       p.invuln = Math.max(p.invuln || 0, 0.36);
 
@@ -249,6 +249,17 @@
       vfx.spawnDust(p.x, p.y + 4, -dir * 260, 8);
       vfx.addDashGhost(p.x, p.y);
       global.EventBus.emit('player:dash', { dir: dir });
+
+      // Mark interactive Dash tutorial complete on first ever Dash + reward $100!
+      if (global.SaveManager && global.SaveManager.state) {
+        const tut = global.SaveManager.state.tutorialsDone || (global.SaveManager.state.tutorialsDone = {});
+        if (!tut.dashDone) {
+          tut.dashDone = true;
+          global.SaveManager.addCoins(100);
+          const lang = global.I18n ? global.I18n.getLang() : 'en';
+          vfx.addText(p.x, p.y - 235, lang === 'ru' ? '⚡ РЫВОК ОСВОЕН! +100$' : '⚡ DASH MASTERED! +$100', '#38bdf8', true);
+        }
+      }
 
       // Shove regular zombies out of your lane as you burst through an encirclement!
       const zs = global.EnemySystem && global.EnemySystem.zombies;

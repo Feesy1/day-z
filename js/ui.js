@@ -65,6 +65,13 @@
       this.updateTopBar();
       this.updateSoundButtons();
       this.syncTouchVisibility();
+      // Hide rewarded-video buttons completely on ad-free standalone portals (itch.io / Newgrounds)
+      if (global.YandexSDK && global.YandexSDK.hasRewardedAds && !global.YandexSDK.hasRewardedAds()) {
+        ['btn-ad-cash', 'brief-rec-ad-box', 'btn-vic-double', 'btn-def-revive'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+      }
     },
 
     _playUi(kind) {

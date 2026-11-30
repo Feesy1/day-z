@@ -17,8 +17,8 @@
       window.__YANDEX_SDK_OFFLINE__ = true;
     }
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v40" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v40" />
+  <link rel="stylesheet" href="./css/style.css?v=v41" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v41" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -51,10 +51,10 @@
       <div class="zd-hazard-strip"></div>
       <div class="top-bar-inner">
         <div class="top-bar-left">
-          <button id="btn-back" class="zd-back-btn hidden" aria-label="Back" title="Назад">
+          <button id="btn-back" class="zd-back-btn hidden" aria-label="Back" title="Назад" data-i18n-title="tipBack">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 11H8.83l4.58-4.59L12 5l-7 7 7 7 1.41-1.41L8.83 13H19z"/></svg>
           </button>
-          <button id="btn-top-achieve" class="zd-top-red-ico" title="Достижения (Награды)">
+          <button id="btn-top-achieve" class="zd-top-red-ico" title="Достижения (Награды)" data-i18n-title="tipAchieve">
             <svg viewBox="0 0 32 32" width="24" height="24">
               <defs>
                 <linearGradient id="cupGold" x1="0" y1="0" x2="0" y2="1">
@@ -73,7 +73,7 @@
             </svg>
             <span id="top-ach-dot" class="top-ico-dot hidden">!</span>
           </button>
-          <button id="btn-top-leaderboard" class="zd-top-red-ico zd-top-lb-ico" title="Таблица рекордов (Выживание)">
+          <button id="btn-top-leaderboard" class="zd-top-red-ico zd-top-lb-ico" title="Таблица рекордов (Выживание)" data-i18n-title="tipLeaderboard">
             <svg viewBox="0 0 28 28" width="22" height="22">
               <rect x="3" y="13" width="6.5" height="11" rx="1.5" fill="#94a3b8" stroke="#07090d" stroke-width="1.8"/>
               <rect x="10.75" y="7" width="6.5" height="17" rx="1.5" fill="#facc15" stroke="#07090d" stroke-width="1.8"/>
@@ -81,7 +81,7 @@
               <polygon points="14,1.8 15.3,4.4 18.2,4.8 16.1,6.8 16.6,9.6 14,8.2 11.4,9.6 11.9,6.8 9.8,4.8 12.7,4.4" fill="#fef08a" stroke="#07090d" stroke-width="1.1"/>
             </svg>
           </button>
-          <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки">
+          <button id="btn-top-settings" class="zd-top-red-ico" title="Управление и настройки" data-i18n-title="tipSettings">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#f8fafc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
         </div>
@@ -91,11 +91,11 @@
             <small id="ui-day-word">ДЕНЬ</small>
             <strong id="ui-day-num">1</strong>
           </div>
-          <div class="currency-pill gold-pill" title="Монеты">
+          <div class="currency-pill gold-pill" title="Монеты" data-i18n-title="tipCoins">
             <svg class="ui-svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#facc15" stroke="#18181b" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">$</text></svg>
             <span id="ui-coins">2000</span>
           </div>
-          <div class="currency-pill gem-pill" title="Кристаллы">
+          <div class="currency-pill gem-pill" title="Кристаллы" data-i18n-title="tipGems">
             <svg class="ui-svg-ico" viewBox="0 0 24 24"><polygon points="12,2 21,9 12,22 3,9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"/><polygon points="12,2 16,9 12,22 8,9" fill="#bae6fd" opacity="0.55"/></svg>
             <span id="ui-gems">5</span>
           </div>
@@ -104,7 +104,7 @@
 
         <div class="top-bar-right">
           <button id="btn-top-shop" class="zd-top-shop-btn" data-i18n="btnTopShop">МАГАЗИН</button>
-          <button id="btn-top-fullscreen" class="icon-btn" title="На весь экран">⛶</button>
+          <button id="btn-top-fullscreen" class="icon-btn" title="На весь экран" data-i18n-title="tipFullscreen">⛶</button>
           <button id="btn-lang" class="pill-btn" title="Language">RU</button>
           <button id="btn-music" class="icon-btn" title="Music">
             <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
@@ -163,14 +163,14 @@
     <!-- Full-Screen Edge-to-Edge Illustrated 3-Region City Map -->
     <section id="screen-journal" class="overlay screen-worldmap hidden">
       <!-- Clear Current Day & Sequential Stage Banner at Top of Map -->
-      <button id="wmap-tasks-hint" type="button" class="wmap-stage-banner" title="Нажми, чтобы открыть текущее сюжетное задание">
+      <button id="wmap-tasks-hint" type="button" class="wmap-stage-banner" title="Нажми, чтобы открыть текущее сюжетное задание" data-i18n-title="tipTasksHint">
         ДЕНЬ 1 • ЭТАП 1 ИЗ 2
       </button>
 
       <!-- Left Floating Golden Star Medal: DAILY TASKS (Kill 100 / 250 / 500 -> Cash + Gems!) -->
-      <button id="btn-daily-tasks" class="zd-map-star-btn" title="Ежедневные задания">
+      <button id="btn-daily-tasks" class="zd-map-star-btn" title="Ежедневные задания" data-i18n-title="tipDaily">
         <span id="daily-tasks-arrow" class="zd-star-arrow hidden">⬆</span>
-        <img class="zd-pin-medallion" src="./assets/pins/pin_daily.png" alt="Задания" draggable="false" />
+        <img class="zd-pin-medallion" src="./assets/pins/pin_daily.png" alt="Daily Tasks" draggable="false" />
       </button>
 
       <!-- Interactive Detailed Story Pins + Purple '∞' Endless Waves Pin -->
@@ -180,7 +180,7 @@
       <div id="wmap-chapter-tabs" class="wmap-chapter-tabs"></div>
 
       <!-- Bottom-Left Red Return Button -->
-      <button id="btn-wmap-back" class="zd-map-return-btn" title="В главное меню">
+      <button id="btn-wmap-back" class="zd-map-return-btn" title="В главное меню" data-i18n-title="tipMainMenu">
         <svg viewBox="0 0 28 28" width="26" height="26">
           <path fill="#fff" stroke="#450a0a" stroke-width="1.2" d="M12 5L4 12l8 7v-4.5c6 0 9.5 1.8 12 6.5-1-6.8-4.5-11.5-12-11.5V5z"/>
         </svg>
@@ -199,7 +199,7 @@
           </div>
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-body">
-            <div id="brief-preview-box" class="zd-brief-preview" title="Нажми, чтобы раскрыть комикс на весь экран">
+            <div id="brief-preview-box" class="zd-brief-preview" title="Нажми, чтобы раскрыть комикс на весь экран" data-i18n-title="tipExpandComic">
               <img id="brief-stage-img" src="./assets/bg_zd_street.jpg" alt="Stage Preview" />
               <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
               <button id="btn-expand-brief-comic" type="button" class="zd-brief-expand-btn">⛶ НА ВЕСЬ ЭКРАН</button>
@@ -230,7 +230,7 @@
             <div id="brief-rec-price" class="zd-rec-price">$7500</div>
             <button id="btn-rec-buy" type="button" class="zd-rec-buy-btn" data-i18n="recBuyBtn">КУПИТЬ</button>
           </div>
-          <div class="zd-rec-box zd-rec-offer">
+          <div id="brief-rec-ad-box" class="zd-rec-box zd-rec-offer">
             <div class="zd-rec-item-name" data-i18n="recUrgentDrop">Срочный груз</div>
             <div class="zd-rec-coins-ico">💰 +1 000$</div>
             <button id="btn-rec-free" type="button" class="zd-rec-buy-btn" data-i18n="recFreeBtn">БЕСПЛАТНО</button>
@@ -378,6 +378,9 @@
         </div>
       </div>
 
+      <!-- Interactive Step-by-Step Combat Onboarding Bar (Days 1-2 only; auto-hides once learned!) -->
+      <div id="hud-onboard-bar" class="hud-onboard-bar hidden"></div>
+
       <div class="zd-hud-bottom">
         <div class="zd-bottom-left">
           <div class="zd-combo-stack">
@@ -390,7 +393,7 @@
             </div>
           </div>
           <div class="zd-move-arrows">
-            <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)">
+            <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)" data-i18n-title="tipLeft">
               <svg viewBox="0 0 84 84" width="100%" height="100%">
                 <defs>
                   <linearGradient id="padPlateL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
@@ -404,7 +407,7 @@
                 <path d="M64 26 L46 42 L64 58" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
               </svg>
             </button>
-            <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)">
+            <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)" data-i18n-title="tipRight">
               <svg viewBox="0 0 84 84" width="100%" height="100%">
                 <defs>
                   <linearGradient id="padPlateR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
@@ -423,7 +426,7 @@
 
         <div class="zd-bottom-right">
           <div class="zd-action-sub">
-            <button id="btn-use-dash" class="zd-round-btn zd-dash-btn" aria-label="Dash" title="Тактический рывок (Shift / F)">
+            <button id="btn-use-dash" class="zd-round-btn zd-dash-btn" aria-label="Dash" title="Тактический рывок (Shift / F)" data-i18n-title="tipDash">
               <svg viewBox="0 0 72 72" width="100%" height="100%">
                 <defs>
                   <linearGradient id="dashRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0369a1"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
@@ -461,7 +464,7 @@
               </svg>
               <span id="hud-ammo-badge" class="zd-reload-badge">∞</span>
             </button>
-            <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)">
+            <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)" data-i18n-title="tipSwitchWeapon">
               <svg viewBox="0 0 72 72" width="100%" height="100%">
                 <defs>
                   <linearGradient id="swCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
@@ -820,34 +823,34 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v40"></script>
-  <script src="./js/core/events.js?v=v40"></script>
-  <script src="./js/yandex.js?v=v40"></script>
-  <script src="./js/data.js?v=v40"></script>
-  <script src="./js/save.js?v=v40"></script>
-  <script src="./js/audio.js?v=v40"></script>
-  <script src="./js/systems/vfx.js?v=v40"></script>
-  <script src="./js/systems/props.js?v=v40"></script>
-  <script src="./js/systems/combat.js?v=v40"></script>
-  <script src="./js/systems/weapons.js?v=v40"></script>
-  <script src="./js/systems/enemies.js?v=v40"></script>
-  <script src="./js/systems/player.js?v=v40"></script>
-  <script src="./js/vendor/three.min.js?v=v40"></script>
-  <script src="./js/render/spine_webgl.js?v=v40"></script>
-  <script src="./js/render/zd_puppet.js?v=v40"></script>
-  <script src="./js/render/weapons_art.js?v=v40"></script>
-  <script src="./js/render/world_map.js?v=v40"></script>
-  <script src="./js/render/assets_loader.js?v=v40"></script>
-  <script src="./js/render/stage_bg.js?v=v40"></script>
-  <script src="./js/render/entities_pass.js?v=v40"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v40"></script>
-  <script src="./js/renderer.js?v=v40"></script>
-  <script src="./js/engine.js?v=v40"></script>
-  <script src="./js/ui.js?v=v40"></script>
-  <script src="./js/ui/ui_hud.js?v=v40"></script>
-  <script src="./js/ui/ui_map.js?v=v40"></script>
-  <script src="./js/ui/ui_armory.js?v=v40"></script>
-  <script src="./js/ui/ui_modals.js?v=v40"></script>
-  <script src="./js/main.js?v=v40"></script>
+  <script src="./js/i18n.js?v=v41"></script>
+  <script src="./js/core/events.js?v=v41"></script>
+  <script src="./js/yandex.js?v=v41"></script>
+  <script src="./js/data.js?v=v41"></script>
+  <script src="./js/save.js?v=v41"></script>
+  <script src="./js/audio.js?v=v41"></script>
+  <script src="./js/systems/vfx.js?v=v41"></script>
+  <script src="./js/systems/props.js?v=v41"></script>
+  <script src="./js/systems/combat.js?v=v41"></script>
+  <script src="./js/systems/weapons.js?v=v41"></script>
+  <script src="./js/systems/enemies.js?v=v41"></script>
+  <script src="./js/systems/player.js?v=v41"></script>
+  <script src="./js/vendor/three.min.js?v=v41"></script>
+  <script src="./js/render/spine_webgl.js?v=v41"></script>
+  <script src="./js/render/zd_puppet.js?v=v41"></script>
+  <script src="./js/render/weapons_art.js?v=v41"></script>
+  <script src="./js/render/world_map.js?v=v41"></script>
+  <script src="./js/render/assets_loader.js?v=v41"></script>
+  <script src="./js/render/stage_bg.js?v=v41"></script>
+  <script src="./js/render/entities_pass.js?v=v41"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v41"></script>
+  <script src="./js/renderer.js?v=v41"></script>
+  <script src="./js/engine.js?v=v41"></script>
+  <script src="./js/ui.js?v=v41"></script>
+  <script src="./js/ui/ui_hud.js?v=v41"></script>
+  <script src="./js/ui/ui_map.js?v=v41"></script>
+  <script src="./js/ui/ui_armory.js?v=v41"></script>
+  <script src="./js/ui/ui_modals.js?v=v41"></script>
+  <script src="./js/main.js?v=v41"></script>
 </body>
 </html>

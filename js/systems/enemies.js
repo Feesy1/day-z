@@ -203,7 +203,7 @@
             const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
             this.spawnZombie(tid, cfg.hpScale, eng, null);
             // Coordinated pack spawning so zombies arrive in real waves to match street hazards & domino blasts!
-            const packChance = cfg.day >= 12 ? 0.48 : (cfg.day >= 4 ? 0.35 : 0.20);
+            const packChance = cfg.day >= 12 ? 0.45 : (cfg.day >= 5 ? 0.30 : (cfg.day >= 3 ? 0.14 : 0.0));
             if (rem > 1 && this.zombies.length < effMaxAlive && Math.random() < packChance) {
               const tid2 = this._pickWeightedZombie(cfg.pool, eng.elapsed);
               this.spawnZombie(tid2, cfg.hpScale, eng, null, 185 + Math.random() * 85);

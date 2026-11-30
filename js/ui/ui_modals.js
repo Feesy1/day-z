@@ -130,7 +130,7 @@
       const rewardLine = (lang === 'ru' ? 'НАГРАДА: $' : 'REWARD: $') + (m.reward || 0) + '  •  💎 ' + (m.gems || 1);
 
       this.openComicCutscene({
-        tag: (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? (' • ЭТАП ' + m.stepTag) : '') + ' • 📍 ' + locName,
+        tag: (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '') + ' • 📍 ' + locName,
         title: storyHeading,
         pageLbl1: (lang === 'ru' ? 'СЮЖЕТ • ЭТАП ' : 'STORY • STAGE ') + (m.stepTag || '1/1'),
         pageLbl2: (lang === 'ru' ? 'ДОСЬЕ И ЦЕЛЬ • ' : 'DOSSIER • ') + locName,
@@ -630,7 +630,8 @@
         this._animateCount(document.getElementById('vic-total'), res.total, '$', '');
         this._startVictoryHeroAnim(surv ? surv.id : 'alex');
 
-        document.getElementById('btn-vic-double').classList.remove('hidden');
+        const hasAds = !(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds();
+        document.getElementById('btn-vic-double').classList.toggle('hidden', !hasAds);
         document.getElementById('modal-victory').classList.remove('hidden');
 
         // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
@@ -640,8 +641,8 @@
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           this.showToast(lang === 'ru'
-            ? '💡 Совет: в «Магазине оружия» уже хватает монет ($550), чтобы прокачать Пистолет П220 до Ур. 2!'
-            : '💡 Tip: Visit the Weapons Shop to upgrade your starter SIG-P220 to Lv. 2 for $550!');
+            ? '💡 Совет: прокачай Пистолет ($550) или купи новый ствол в Магазине оружия! А если нужны деньги — фарми в «Выживании ∞».'
+            : '💡 Tip: Upgrade your Pistol ($550) or buy new guns in the Weapons Shop! Need extra cash anytime? Farm Endless Survival (∞)!');
         }
 
         // Request Yandex Games player review once after defeating a Boss on Day 3+
@@ -672,20 +673,16 @@
         const coachEl = document.getElementById('defeat-coach-tip');
         if (coachEl) {
           if (res.mode !== 'training') {
-            const nextStreak = ((global.SaveManager.state.consecutiveDefeats || 0) + 1);
-            coachEl.textContent = nextStreak >= 2
-              ? (lang === 'ru'
-                ? '💡 СОВЕТ ШТАБА: используй тактический рывок (Shift / ⚡), прокачай урон ствола и ОЗ бойца в «Магазине оружия» или подкопи монеты в режиме «Волны ∞»!'
-                : '💡 HQ TIP: Use Tactical Dash (Shift / ⚡), upgrade your weapon & Hero HP in the Weapons Shop, or farm coins in Endless Waves!')
-              : (lang === 'ru'
-                ? '💡 Все собранные монеты сохранены — загляни в «Магазин оружия» для прокачки стволов и брони!'
-                : '💡 Earned coins are kept — upgrade your weapons & armor in the Weapons Shop!');
+            coachEl.textContent = lang === 'ru'
+              ? '💡 СОВЕТ ШТАБА: жми [SHIFT / ⚡] для рывка сквозь толпу! Все монеты сохранены — прокачай пушку в «Магазине оружия» или подфарми денег в режиме «Выживание ∞»!'
+              : '💡 HQ TIP: Press [SHIFT / ⚡] to Dash through crowds! Earned cash is saved — upgrade guns in the Weapons Shop or farm extra cash anytime in Endless Survival (∞)!';
             coachEl.classList.remove('hidden');
           } else {
             coachEl.classList.add('hidden');
           }
         }
-        document.getElementById('btn-def-revive').classList.toggle('hidden', !res.canRevive);
+        const canShowRevive = !!res.canRevive && (!(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds());
+        document.getElementById('btn-def-revive').classList.toggle('hidden', !canShowRevive);
         document.getElementById('modal-defeat').classList.remove('hidden');
       }
       this.updateTopBar();

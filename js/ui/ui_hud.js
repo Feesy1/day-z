@@ -351,6 +351,50 @@
       if (lb) lb.classList.toggle('pressed', !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || eng.touchState.left));
       if (rb) rb.classList.toggle('pressed', !!(eng.keys['KeyD'] || eng.keys['ArrowRight'] || eng.touchState.right));
       if (fb) fb.classList.toggle('pressed', !!(eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire));
+
+      // Interactive Combat Onboarding Bar (teaches Move/Shoot -> Shift Dash -> Bio-Case Relay clearly!)
+      const obEl = this._hudEl('hud-onboard-bar');
+      const dashBtnEl = this._hudEl('btn-use-dash');
+      if (obEl) {
+        const st = global.SaveManager && global.SaveManager.state;
+        const tut = st ? (st.tutorialsDone || (st.tutorialsDone = {})) : {};
+        const isMob = !!(this.touchVisible || global.__IS_MOBILE_DEVICE__);
+        let msg = '';
+        let pulseDash = false;
+        if (eng.mode === 'campaign' && eng.dayConfig && !eng.ended && !eng.paused) {
+          const d = eng.dayConfig.day || 1;
+          if (!tut.moveShootDone && d === 1 && eng.kills < 2) {
+            msg = isMob
+              ? (lang === 'ru' ? '① Жми ◀ ▶ чтобы бегать  •  Кнопка прицела — огонь!' : '① Hold ◀ ▶ to move  •  Tap Reticle to shoot!')
+              : (lang === 'ru' ? '① Бег: [A / D]  •  Огонь: [ПРОБЕЛ / ЛКМ] — убей 2 зомби!' : '① Move: [A / D]  •  Shoot: [SPACE / CLICK] — kill 2 zombies!');
+          } else {
+            if (!tut.moveShootDone && d === 1 && eng.kills >= 2) {
+              tut.moveShootDone = true;
+              global.SaveManager.save();
+            }
+            if (!tut.dashDone && d <= 2) {
+              pulseDash = true;
+              msg = isMob
+                ? (lang === 'ru' ? '② ⚡ Жми кнопку МОЛНИИ — РЫВОК сквозь зомби (неуязвимость)!' : '② ⚡ Tap BOLT button to DASH through zombies (Invulnerable)!')
+                : (lang === 'ru' ? '② ⚡ Нажми [SHIFT] или [F] — РЫВОК сквозь толпу зомби (неуязвимость)!' : '② ⚡ Press [SHIFT] or [F] to DASH through zombies (Invulnerable)!');
+            } else if (eng.dayConfig.type === 'bio_retrieval' && d === 2 && ((global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0) < 1) {
+              const carrying = !!(global.PropsSystem && global.PropsSystem.carryingBioCase);
+              msg = carrying
+                ? (lang === 'ru' ? '📦 Кейс у тебя! Беги НАЛЕВО (◀) к зелёной зоне сброса • Используй [SHIFT] рывок!' : '📦 Case grabbed! Run LEFT (◀) to the green Drop Zone • Use [SHIFT] Dash!')
+                : (lang === 'ru' ? '📦 Пробейся НАПРАВО (▶) к светящемуся Био-кейсу, подбери и верни его налево!' : '📦 Push RIGHT (▶) to the glowing Bio-Case, grab it, and carry it back LEFT!');
+            }
+          }
+        }
+        if (msg) {
+          this._setHudTxt('hud-onboard-bar', msg);
+          this._setHudHidden('hud-onboard-bar', false);
+          obEl.classList.toggle('is-dash', pulseDash);
+        } else {
+          this._setHudHidden('hud-onboard-bar', true);
+          obEl.classList.remove('is-dash');
+        }
+        if (dashBtnEl) dashBtnEl.classList.toggle('onboard-pulse', pulseDash);
+      }
     }
   });
 })(window);

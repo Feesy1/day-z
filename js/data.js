@@ -38,15 +38,15 @@
       id: 'pistol', category: 'SIDEARM',
       name: { ru: 'Пистолет П220', en: 'SIG-P220' },
       desc: { ru: 'Табельный 9-мм пистолет: бесконечный боезапас, стрельба на всю длину улицы и чёткая отдача.', en: '9mm service sidearm: infinite ammo, full-screen range, reliable backup.' },
-      price: 0, currency: 'cash', damage: 32, fireRate: 2.3, magSize: 99, reloadTime: 0.1,
-      range: 1500, spread: 0.015, pellets: 1, pierce: 1, knockback: 60, projectileSpeed: 4200,
+      price: 0, currency: 'cash', damage: 36, fireRate: 2.65, magSize: 99, reloadTime: 0.1,
+      range: 1500, spread: 0.015, pellets: 1, pierce: 1, knockback: 95, projectileSpeed: 4200,
       infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#fef08a'
     },
     {
       id: 'deagle', category: 'HAND CANNON',
       name: { ru: 'Пустынный Орёл .50', en: 'Desert Eagle .50' },
       desc: { ru: 'Крупнокалиберный .50: тяжёлый выстрел через весь экран, мощный отброс и +22% крита!', en: 'Heavy .50 AE magnum: full-screen stopping power, knockback, and +22% crit!' },
-      price: 6000, currency: 'cash', damage: 76, fireRate: 2.25, magSize: 10, reloadTime: 1.05,
+      price: 3400, currency: 'cash', damage: 76, fireRate: 2.25, magSize: 10, reloadTime: 1.05,
       range: 1550, spread: 0.016, pellets: 1, pierce: 1, knockback: 220, projectileSpeed: 4400,
       bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 180, color: '#fde047'
     },
@@ -54,7 +54,7 @@
       id: 'uzi', category: 'SMG',
       name: { ru: 'Микро-УЗИ', en: 'Micro UZI' },
       desc: { ru: 'Компактный скорострельный ПП ближнего боя: плотная очередь быстро сбивает каски и бегунов!', en: 'High-RPM compact SMG: rapid close-mid bursts shred helmets and rushing packs!' },
-      price: 12000, currency: 'cash', damage: 29, fireRate: 9.5, magSize: 45, reloadTime: 1.12,
+      price: 6500, currency: 'cash', damage: 29, fireRate: 9.5, magSize: 45, reloadTime: 1.12,
       range: 640, spread: 0.06, pellets: 1, pierce: 1, knockback: 55, projectileSpeed: 4100,
       infiniteAmmo: false, startAmmo: 225, ammoPackSize: 90, ammoPrice: 240, color: '#fde047'
     },
@@ -785,11 +785,11 @@
         en: 'STAGE 2: Push 38 meters past walkers and legless crawlers to the burning police cruiser\'s radio relay!\nMISSION: REACH EXTRACTION (38M).' }
     ],
     2: [
-      { biome: 'industrial', type: 'bio_retrieval', target: 3, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'scientist', 'crawler'],
+      { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist', 'crawler'],
         title: { ru: 'СИГНАЛ ВИКТОРИИ • «ГЕНОМ-Z»', en: 'VICTORIA\'S SIGNAL • BIO-LAB Z' },
-        ru: 'По рации отозвалась биолог Виктория: чтобы стабилизировать антидот, вынеси по одному 3 контейнера реагентов из крыла лаборатории!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-        en: 'Biologist Victoria answered on the radio: extract 3 reagent cases one by one from the overrun lab wing!\nMISSION: RELAY 3 BIO-CASES.' },
-      { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, pool: ['walker', 'runner', 'raider'],
+        ru: 'По рации отозвалась биолог Виктория: чтобы стабилизировать антидот, вынеси по одному 2 контейнера реагентов из крыла лаборатории!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 2 БИО-КЕЙСА.',
+        en: 'Biologist Victoria answered on the radio: extract 2 reagent cases one by one from the overrun lab wing!\nMISSION: RELAY 2 BIO-CASES.' },
+      { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'raider'],
         title: { ru: 'СПОРОВЫЕ ОЧАГИ НА ПОГОСТЕ', en: 'SPORE NESTS IN THE CEMETERY' },
         ru: 'Виктория засекла источник заражения воды на старом кладбище. Возьми выданный обрез «Анаконда» и сожги 3 био-кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
         en: 'Spore cocoons in the old cemetery are poisoning the district. Take the trial Sawed-Off Shotgun and destroy all 3 bio-nests!\nMISSION: DESTROY 3 BIO-NESTS.' }
@@ -1160,14 +1160,14 @@
         bossId: spec.bossId || null,
         reward: rewardCash,
         gems: rewardGems,
-        spawnRate: Math.max(0.36, (spec.type === 'blitz' ? 0.78 : (d === 1 ? 1.26 : 0.96)) - d * 0.016),
-        maxAlive: d === 1 ? 7 : Math.min(23, (spec.type === 'blitz' ? 12 : 10) + Math.floor(d * 0.40)),
-        hpScale: isBoss ? +(baseHp * 1.04).toFixed(2) : baseHp,
+        spawnRate: d === 1 ? 1.34 : (d === 2 ? 1.30 : (d === 3 ? 1.12 : Math.max(0.38, (spec.type === 'blitz' ? 0.78 : 0.98) - d * 0.016))),
+        maxAlive: d === 1 ? 6 : (d === 2 ? 7 : (d === 3 ? 9 : Math.min(22, (spec.type === 'blitz' ? 12 : 10) + Math.floor(d * 0.40)))),
+        hpScale: d === 1 ? 0.90 : (d === 2 ? 0.95 : (isBoss ? +(baseHp * 1.04).toFixed(2) : baseHp)),
         pool: spec.pool || ['walker', 'runner'],
         arenaWidth: arenaW,
         allowBarrels: spec.type !== 'subway_train',
         allowCrates: spec.allowCrates !== undefined ? spec.allowCrates : (d >= 2),
-        allowSurge: spec.allowSurge !== undefined ? spec.allowSurge : (d >= 2 && !isBoss),
+        allowSurge: spec.allowSurge !== undefined ? spec.allowSurge : (d >= 3 && !isBoss),
         title: stg,
         story: { ru: spec.ru, en: spec.en }
       };

@@ -57,7 +57,7 @@
       }
 
       if (!this.isYandexEnv) {
-        const navLang = navigator.language || navigator.userLanguage || 'ru';
+        const navLang = global.__DEFAULT_LANG__ || navigator.language || navigator.userLanguage || 'ru';
         global.I18n.setLang(navLang);
       }
 
@@ -315,6 +315,10 @@
         }
       } catch (_) {}
       return false;
+    },
+
+    hasRewardedAds() {
+      return !global.__STANDALONE_WEB__;
     },
 
     showFullscreenAd(onDone) {
