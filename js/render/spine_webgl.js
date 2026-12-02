@@ -174,13 +174,16 @@
         if (global.WeaponsArt && global.WeaponsArt.registerStudioSprite) {
           global.WeaponsArt.registerStudioSprite(wid, img);
         }
+        if (global.GameUI && global.GameUI.currentScreen === 'armory' && global.GameUI.selectedWeaponId === wid) {
+          global.GameUI.renderArmory();
+        }
         if (onDone) onDone();
       };
       img.onerror = () => {
         delete this._weaponLoading[wid];
         if (onDone) onDone();
       };
-      img.src = './assets/weapons/' + wid + '.png?v=v47';
+      img.src = './assets/weapons/' + wid + '.png?v=v48';
     },
 
     preloadWeapons(onProgress) {

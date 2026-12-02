@@ -272,22 +272,28 @@
       p.shotKickAnim = 1.0;
       p.kickPhase = (p.kickPhase || 0) + 1;
 
-      // Dynamic Action-Movie Firearm Stances, Hand-Swaps, Gun-Spins & Acrobatic Jump-Shots!
+      // Class-Distinct Grounded Firearm Animations (ZERO backward-lean stuck, ZERO random shooting jumps, rare earned flourishes!)
       if (!ws.isMelee) {
         const isPistolGun = (wid === 'pistol' || wid === 'deagle');
-        const isHeavyBench = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun');
-        p.shotIdleTimer = 1.40;
+        const isPumpShotgun = (wid === 'shotgun' || wid === 'spas12');
+        const isBoltSniper = (wid === 'sniper');
+        p.shotIdleTimer = 1.05;
         p.shotStanceShots = (p.shotStanceShots || 0) + 1;
+        p._burstStreak = (p._burstStreak || 0) + 1;
+        if (isPumpShotgun) p.pumpCycleAnim = 1.0;
+        if (isBoltSniper) p.boltCycleAnim = 1.0;
         if (isPistolGun) {
-          p._pendingPostBurstSpin = (p.kickPhase >= 2);
-          const shotsPerStance = 2;
-          if (p.shotStanceShots > shotsPerStance) {
+          // Rare cool post-burst wrist spin ONLY after firing 6+ rounds in a streak (NEVER on every shot!)
+          if (p._burstStreak >= 6 && p._burstStreak % 6 === 0) {
+            p._pendingPostBurstSpin = true;
+          }
+          // Smoothly alternate grounded tactical stances every 4 shots: 2-Hand Weaver -> 1-Hand Far Precision -> 1-Hand Near Cross-Grip
+          if (p.shotStanceShots > 4) {
             p.shotStanceShots = 1;
             const prevSt = p.shotStanceIdx || 0;
-            const nextSt = (prevSt + 1) % 4;
+            const nextSt = (prevSt + 1) % 3;
             p.shotStanceIdx = nextSt;
             if (nextSt === 2) {
-              // Toss pistol smoothly from right hand -> left (near) hand!
               p.shotHandSide = 1;
               p.handSwapTimer = 1.0;
             } else if (prevSt === 2 || nextSt === 0) {
@@ -296,25 +302,13 @@
                 p.handSwapTimer = 1.0;
               }
             }
-            if (nextSt === 3) {
-              // Acrobatic mid-air Jump-Shot!
-              p.jumpShotTimer = 1.0;
-              vfx.spawnDust(p.x - p.facing * 8, p.y + 4, -p.facing * 110, 5);
-            }
-          } else if ((p.shotStanceIdx || 0) === 1 && p.shotStanceShots === 2 && !p.reloading) {
-            // Stylish cowboy finger gun-spin right after hip-swagger shot!
-            p.gunSpinTimer = 1.0;
           }
         } else {
-          const shotsPerStance = ws.fireRate >= 8 ? 9 : (ws.fireRate >= 4 ? 5 : 2);
+          // Non-pistol firearms smoothly shift between 2 grounded athletic combat stances every burst
+          const shotsPerStance = ws.fireRate >= 8 ? 10 : (ws.fireRate >= 4 ? 6 : 3);
           if (p.shotStanceShots > shotsPerStance) {
             p.shotStanceShots = 1;
-            const nextSt = ((p.shotStanceIdx || 0) + 1) % 3;
-            p.shotStanceIdx = nextSt;
-            if (nextSt === 2 && !isHeavyBench) {
-              p.jumpShotTimer = 1.0;
-              vfx.spawnDust(p.x - p.facing * 8, p.y + 4, -p.facing * 105, 5);
-            }
+            p.shotStanceIdx = ((p.shotStanceIdx || 0) + 1) % 2;
           }
         }
       }
@@ -351,24 +345,25 @@
 
       if (ws.isMelee) {
         if (isBladeMelee) {
-          // 4-Style Full-Body Cinematic Katana / Lightsaber Choreography:
-          // 0: Deep Samurai Split-Lunge Iaido | 1: Leaping Dragon Knee-Drive Uppercut
-          // 2: 360° Flying-Kick Cyclone Spin | 3: Aerial 360° Somersault Ground-Slam!
+          // 4-Style Readable Cinematic Katana / Lightsaber Choreography:
+          // 0: Level Horizontal Iaido Split-Lunge | 1: Leaping Dragon Rising Uppercut
+          // 2: Mid-Air Flying-Kick Horizontal Crescent | 3: Slow Cinematic 360° Aerial Somersault Finisher!
           p.meleeComboStep = (bladeStyleIdx + 1) % 4;
-          p.meleeComboTimer = 1.65;
+          p.meleeComboTimer = 1.80;
           p.meleeStyleIdx = bladeStyleIdx;
           p.meleeSwing = 1.0;
-          p.meleeSwingSpeed = bladeStyleIdx === 3 ? 1.95 : (bladeStyleIdx === 2 ? 2.20 : (bladeStyleIdx === 1 ? 2.42 : 2.55));
+          // Move 3 (Somersault) deliberately slower (~0.78s) so every frame of the aerial flip is crystal clear & readable!
+          p.meleeSwingSpeed = bladeStyleIdx === 3 ? 1.28 : (bladeStyleIdx === 2 ? 1.78 : (bladeStyleIdx === 1 ? 2.15 : 2.35));
           if (bladeStyleIdx === 3) {
-            p.fireCooldown = Math.max(p.fireCooldown, 0.50);
+            p.fireCooldown = Math.max(p.fireCooldown, 0.74);
           } else if (bladeStyleIdx === 2) {
-            p.fireCooldown = Math.max(p.fireCooldown, 0.44);
+            p.fireCooldown = Math.max(p.fireCooldown, 0.52);
           }
           p.meleeStrikePending = true;
-          p.meleeSecondStrikePending = (bladeStyleIdx === 2 || bladeStyleIdx === 3);
+          p.meleeSecondStrikePending = (bladeStyleIdx === 3);
           p.meleeStrikeWeaponId = wid;
           if (bladeStyleIdx === 0) {
-            p.meleeLungeVx = p.facing * 235;
+            p.meleeLungeVx = p.facing * 230;
             vfx.spawnDust(p.x - p.facing * 18, p.y + 4, -p.facing * 220, 6);
           } else if (bladeStyleIdx === 1) {
             p.meleeLungeVx = p.facing * 145;
@@ -377,8 +372,10 @@
             p.meleeLungeVx = p.facing * 195;
             vfx.spawnDust(p.x, p.y + 4, -p.facing * 180, 7);
           } else if (bladeStyleIdx === 3) {
-            p.meleeLungeVx = p.facing * 210;
-            vfx.spawnDust(p.x - p.facing * 12, p.y + 4, -p.facing * 190, 8);
+            p.meleeLungeVx = p.facing * 205;
+            vfx.spawnDust(p.x - p.facing * 12, p.y + 4, -p.facing * 190, 9);
+            // Circular gleaming air-flip ring right at somersault launch so player's eye tracks the flip cleanly!
+            vfx.spawnRing(p.x + p.facing * 18, p.y - 125, ws.meleeStyle === 'lightsaber' ? 118 : 102, ws.meleeStyle === 'lightsaber' ? '#38bdf8' : '#f8fafc');
           }
         } else {
           // Chainsaw: continuous point-blank front buzzsaw contact only (never hits behind hero or far across screen!)

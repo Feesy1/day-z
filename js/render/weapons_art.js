@@ -191,6 +191,37 @@
   const WeaponsArt = {
     _iconCache: {},
     _studioSprites: {},
+    _modCanvasCache: {},
+    _modUrlCache: {},
+
+    getModClass(id) {
+      if (id === 'pistol' || id === 'deagle' || id === 'uzi') return 'pistol';
+      if (id === 'shotgun' || id === 'doublebarrel' || id === 'spas12') return 'shotgun';
+      if (id === 'katana' || id === 'lightsaber' || id === 'chainsaw') return 'melee';
+      if (id === 'cryo' || id === 'tesla' || id === 'plasma' || id === 'railgun') return 'energy';
+      if (id === 'm249' || id === 'minigun' || id === 'flamer' || id === 'grenadelauncher' || id === 'rpg') return 'heavy';
+      return 'rifle';
+    },
+
+    getModLabels(id, lang) {
+      const cls = this.getModClass(id);
+      const ru = (lang !== 'en');
+      const map = {
+        pistol:  ru ? ['Увел. магазин + ДТК', 'Коллиматор', 'Глушитель + ЛЦУ', 'Элит. доводка']
+                    : ['Ext. Mag + Comp', 'Reflex Sight', 'Suppressor + Laser', 'Elite Gunmetal'],
+        shotgun: ru ? ['Боковой патронташ', 'Коллиматор', 'Чок + ЛЦУ', 'Кожух ствола']
+                    : ['Side Shell Saddle', 'Holo Sight', 'Breacher + Laser', 'Barrel Heatshield'],
+        rifle:   ru ? ['Спаренный маг. + ДТК', 'Боевая оптика', 'Глушитель + ЛЦУ', 'Элит. доводка']
+                    : ['Twin Mag + Brake', 'Combat Optic', 'Suppressor + PEQ', 'Elite Spec'],
+        heavy:   ru ? ['Усиленный короб', 'Голо-прицел', 'Охладитель + ДТК', 'Титан. обшивка']
+                    : ['Heavy Feed Box', 'Holo Sight', 'Cooling Shroud', 'Titanium Spec'],
+        energy:  ru ? ['Доп. энергоячейка', 'Смарт-прицел', 'Катушки ускорителя', 'Разгон ядра']
+                    : ['Aux Energy Cell', 'Smart Optic', 'Accel. Coils', 'Core Overclock'],
+        melee:   ru ? ['Усиление рукояти', 'Кованая гарда', 'Закалка Хамон', 'Мастерская кромка']
+                    : ['Reinforced Hilt', 'Forged Guard', 'Hamon Temper', 'Masterwork Edge']
+      };
+      return map[cls] || map.rifle;
+    },
 
     getSocket(id) {
       return WEAPON_SOCKETS[id] || WEAPON_SOCKETS.pistol;
@@ -199,7 +230,337 @@
     registerStudioSprite(id, img) {
       if (!id || !img) return;
       this._studioSprites[id] = img;
-      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v47';
+      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v48';
+      // Invalidate any cached upgraded composites so they build freshly from this studio PNG
+      for (let lv = 2; lv <= 5; lv++) {
+        delete this._modCanvasCache[id + '_' + lv];
+        delete this._modUrlCache[id + '_' + lv];
+      }
+    },
+
+    _drawComicModOverlay(ctx, id, lv, ox, oy, iw, ih) {
+      if (lv <= 1) return;
+      const cls = this.getModClass(id);
+      const s = Math.max(0.65, ih / 120);
+      const ink = Math.max(2.2, 2.8 * s);
+      const px = (u) => ox + u * iw;
+      const py = (v) => oy + v * ih;
+      const drawBox = (x, y, w, h, r, fill, hi) => {
+        rrect(ctx, x, y, w, h, r);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (hi) {
+          ctx.fillStyle = hi;
+          ctx.fillRect(x + r * 0.4, y + ink * 0.45, Math.max(1, w - r * 0.8), Math.max(1.5, h * 0.24));
+        }
+        ctx.strokeStyle = '#07090d';
+        ctx.lineWidth = ink;
+        rrect(ctx, x, y, w, h, r);
+        ctx.stroke();
+      };
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (cls === 'pistol') {
+        const isUzi = id === 'uzi';
+        // Lv 2: Extended angled tactical mag below grip + muzzle compensator (replaced by suppressor at Lv 4)
+        if (lv >= 2) {
+          ctx.save();
+          ctx.translate(px(isUzi ? 0.39 : 0.16), py(isUzi ? 0.94 : 0.94));
+          ctx.rotate(isUzi ? 0.04 : 0.20);
+          const mw = iw * (isUzi ? 0.13 : 0.17);
+          const mh = ih * 0.22;
+          drawBox(-mw * 0.45, -ih * 0.04, mw, mh, 3 * s, '#1f2937', 'rgba(148,163,184,0.35)');
+          // Stepped baseplate + brass round witness dots
+          drawBox(-mw * 0.54, mh - ih * 0.075, mw * 1.18, ih * 0.068, 2.5 * s, '#0f172a', 'rgba(226,232,240,0.22)');
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.arc(mw * 0.12, mh * 0.28, 2.1 * s, 0, Math.PI * 2); ctx.arc(mw * 0.12, mh * 0.54, 2.1 * s, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          if (lv < 4) {
+            // Slotted steel muzzle brake
+            const bx = px(0.95), by = py(isUzi ? 0.17 : 0.13), bw = iw * 0.11, bh = ih * 0.16;
+            drawBox(bx, by, bw, bh, 2.5 * s, '#334155', 'rgba(226,232,240,0.45)');
+            ctx.fillStyle = '#07090d';
+            ctx.fillRect(bx + bw * 0.26, by + bh * 0.28, bw * 0.18, bh * 0.46);
+            ctx.fillRect(bx + bw * 0.58, by + bh * 0.28, bw * 0.18, bh * 0.46);
+          }
+        }
+        // Lv 3: Micro Reflex Red-Dot Sight on top of slide!
+        if (lv >= 3) {
+          const sx = px(isUzi ? 0.34 : 0.28), sy = py(isUzi ? 0.06 : 0.07);
+          const sw = iw * 0.20, sh = ih * 0.14;
+          drawBox(sx, sy - sh * 0.92, sw, sh, 3 * s, '#1e293b', 'rgba(148,163,184,0.42)');
+          // Beveled lens housing + glowing red optic dot
+          ctx.fillStyle = '#0b1322';
+          ctx.fillRect(sx + sw * 0.18, sy - sh * 0.72, sw * 0.64, sh * 0.52);
+          ctx.fillStyle = lv >= 5 ? '#34d399' : '#ef4444';
+          ctx.beginPath(); ctx.arc(sx + sw * 0.56, sy - sh * 0.46, 3.0 * s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(sx + sw * 0.56, sy - sh * 0.46, 1.3 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 4: Sleek Ribbed Matte-Black Tactical Suppressor + Underbarrel Laser Pod!
+        if (lv >= 4) {
+          const sx = px(0.95), sy = py(isUzi ? 0.16 : 0.12), sw = iw * 0.27, sh = ih * 0.17;
+          drawBox(sx, sy, sw, sh, 3.5 * s, '#1c2431', 'rgba(203,213,225,0.34)');
+          ctx.strokeStyle = 'rgba(7,9,13,0.72)'; ctx.lineWidth = Math.max(1.5, 1.8 * s);
+          for (let g = 1; g <= 4; g++) {
+            const gx = sx + sw * (0.18 * g);
+            ctx.beginPath(); ctx.moveTo(gx, sy + 2); ctx.lineTo(gx, sy + sh - 2); ctx.stroke();
+          }
+          // Underbarrel tactical laser sight unit
+          const lx = px(isUzi ? 0.68 : 0.64), ly = py(isUzi ? 0.38 : 0.34), lw = iw * 0.24, lh = ih * 0.12;
+          drawBox(lx, ly, lw, lh, 2.5 * s, '#0f172a', 'rgba(148,163,184,0.32)');
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(lx + lw - 3 * s, ly + lh * 0.5, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 5: Elite Gunmetal Slide Vent Ports + Subtle Crimson Tactical Band + Tritium Bead!
+        if (lv >= 5) {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(1.01), py(isUzi ? 0.17 : 0.13), iw * 0.032, ih * 0.15);
+          ctx.fillStyle = '#07090d';
+          for (let v = 0; v < 3; v++) {
+            ctx.fillRect(px(0.56 + v * 0.065), py(0.14), iw * 0.038, ih * 0.065);
+          }
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath(); ctx.arc(px(0.91), py(0.08), 2.8 * s, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (cls === 'shotgun') {
+        // Lv 2: Side-Saddle 12G Shell Carrier bolted onto receiver!
+        if (lv >= 2) {
+          const sx = px(0.32), sy = py(0.26), sw = iw * 0.17, sh = ih * 0.21;
+          drawBox(sx, sy, sw, sh, 2.5 * s, '#0f172a', null);
+          const nShell = 4;
+          for (let k = 0; k < nShell; k++) {
+            const cx = sx + sw * (0.08 + k * 0.22);
+            const cw = sw * 0.18;
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(cx, sy - ih * 0.04, cw, sh * 0.85);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(cx, sy + sh * 0.72, cw, sh * 0.30);
+            ctx.strokeStyle = '#07090d'; ctx.lineWidth = Math.max(1.2, 1.5 * s);
+            ctx.strokeRect(cx, sy - ih * 0.04, cw, sh * 1.06);
+          }
+        }
+        // Lv 3: Rugged Box Holographic Sight on receiver top!
+        if (lv >= 3) {
+          const sx = px(0.33), sy = py(0.21), sw = iw * 0.15, sh = ih * 0.17;
+          drawBox(sx, sy - sh * 0.92, sw, sh, 3 * s, '#1e293b', 'rgba(148,163,184,0.40)');
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(sx + sw * 0.18, sy - sh * 0.72, sw * 0.64, sh * 0.50);
+          ctx.fillStyle = lv >= 5 ? '#34d399' : '#f97316';
+          ctx.beginPath(); ctx.arc(sx + sw * 0.52, sy - sh * 0.47, 2.8 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 4: Serrated Breacher Choke Muzzle Brake + Underbarrel Tactical Laser/Light!
+        if (lv >= 4) {
+          const bx = px(0.95), by = py(0.21), bw = iw * 0.13, bh = ih * 0.16;
+          drawBox(bx, by, bw, bh, 2.5 * s, '#273244', 'rgba(203,213,225,0.42)');
+          ctx.fillStyle = '#07090d';
+          ctx.fillRect(bx + bw * 0.25, by + bh * 0.25, bw * 0.18, bh * 0.50);
+          ctx.fillRect(bx + bw * 0.58, by + bh * 0.25, bw * 0.18, bh * 0.50);
+          const lx = px(0.82), ly = py(0.46), lw = iw * 0.12, lh = ih * 0.12;
+          drawBox(lx, ly, lw, lh, 2.5 * s, '#0f172a', 'rgba(148,163,184,0.34)');
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(lx + lw - 2.5 * s, ly + lh * 0.5, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 5: Perforated Steel Barrel Heat-Shield + Tritium Bead!
+        if (lv >= 5) {
+          const hx = px(0.55), hy = py(0.18), hw = iw * 0.34, hh = ih * 0.085;
+          drawBox(hx, hy, hw, hh, 2.5 * s, '#334155', 'rgba(226,232,240,0.45)');
+          ctx.fillStyle = '#07090d';
+          for (let v = 0; v < 7; v++) {
+            ctx.beginPath(); ctx.arc(hx + hw * (0.08 + v * 0.14), hy + hh * 0.5, 2.0 * s, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath(); ctx.arc(px(0.94), py(0.17), 3.0 * s, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (cls === 'rifle') {
+        const isSniper = id === 'sniper';
+        const isXbow = id === 'crossbow';
+        // Lv 2: Taped Twin/Extended Mag Band + Slotted Compensator
+        if (lv >= 2) {
+          if (!isXbow) {
+            const mx = px(isSniper ? 0.44 : 0.49), my = py(0.56), mw = iw * 0.085, mh = ih * 0.28;
+            drawBox(mx, my, mw, mh, 2.5 * s, '#1f2937', 'rgba(148,163,184,0.28)');
+            // Matte tactical coupling tape stripe
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(mx - 2 * s, my + mh * 0.32, mw + 4 * s, mh * 0.24);
+            ctx.strokeStyle = '#07090d'; ctx.lineWidth = Math.max(1.4, 1.8 * s);
+            ctx.strokeRect(mx - 2 * s, my + mh * 0.32, mw + 4 * s, mh * 0.24);
+          }
+          if (lv < 4 && !isXbow) {
+            const bx = px(0.96), by = py(0.24), bw = iw * 0.095, bh = ih * 0.14;
+            drawBox(bx, by, bw, bh, 2 * s, '#334155', 'rgba(226,232,240,0.45)');
+            ctx.fillStyle = '#07090d';
+            ctx.fillRect(bx + bw * 0.28, by + bh * 0.28, bw * 0.45, bh * 0.44);
+          }
+        }
+        // Lv 3: Combat Optic (ACOG / Tactical Scope) cleanly mounted on top receiver rail!
+        if (lv >= 3) {
+          const sx = px(0.32), sy = py(isSniper ? 0.10 : 0.14);
+          const sw = iw * (isSniper ? 0.22 : 0.18), sh = ih * 0.15;
+          // Rail mount feet
+          drawBox(sx + sw * 0.16, sy - sh * 0.25, sw * 0.68, sh * 0.32, 1.5 * s, '#0f172a', null);
+          // Scope tube + flared objective bell
+          drawBox(sx, sy - sh * 1.12, sw, sh * 0.88, 3.5 * s, '#1e293b', 'rgba(148,163,184,0.42)');
+          drawBox(sx + sw * 0.72, sy - sh * 1.24, sw * 0.28, sh * 1.12, 3 * s, '#0f172a', 'rgba(148,163,184,0.32)');
+          ctx.fillStyle = lv >= 5 ? '#34d399' : '#f59e0b';
+          ctx.fillRect(sx + sw * 0.94, sy - sh * 1.12, sw * 0.06, sh * 0.88);
+        }
+        // Lv 4: Ribbed Tactical Suppressor + Underbarrel Laser/Grip Block!
+        if (lv >= 4) {
+          if (!isXbow) {
+            const sx = px(0.96), sy = py(0.22), sw = iw * 0.21, sh = ih * 0.16;
+            drawBox(sx, sy, sw, sh, 3.5 * s, '#18202c', 'rgba(203,213,225,0.36)');
+            ctx.strokeStyle = 'rgba(7,9,13,0.75)'; ctx.lineWidth = Math.max(1.4, 1.7 * s);
+            for (let g = 1; g <= 4; g++) {
+              const gx = sx + sw * (0.18 * g);
+              ctx.beginPath(); ctx.moveTo(gx, sy + 2); ctx.lineTo(gx, sy + sh - 2); ctx.stroke();
+            }
+          }
+          const lx = px(0.66), ly = py(0.33), lw = iw * 0.13, lh = ih * 0.11;
+          drawBox(lx, ly, lw, lh, 2.5 * s, '#0f172a', 'rgba(148,163,184,0.34)');
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(lx + lw - 2.5 * s, ly + lh * 0.5, 2.4 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 5: Elite Gunmetal Tactical Trim + Tritium Optic Glow!
+        if (lv >= 5) {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(isXbow ? 0.62 : 1.01), py(0.23), iw * 0.026, ih * 0.14);
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath(); ctx.arc(px(0.51), py(isSniper ? 0.04 : 0.07), 3.0 * s, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (cls === 'heavy' || cls === 'energy') {
+        const accent = (id === 'plasma') ? '#e879f9' : ((id === 'cryo' || id === 'tesla' || id === 'railgun') ? '#38bdf8' : '#f59e0b');
+        // Lv 2: Side-Mounted Capacitor Cell / Reinforced Feed Box
+        if (lv >= 2) {
+          const cx = px(0.36), cy = py(0.42), cw = iw * 0.14, ch = ih * 0.22;
+          drawBox(cx, cy, cw, ch, 3 * s, '#1e293b', 'rgba(148,163,184,0.34)');
+          ctx.fillStyle = accent;
+          ctx.fillRect(cx + cw * 0.18, cy + ch * 0.28, cw * 0.64, ch * 0.22);
+          ctx.fillRect(cx + cw * 0.18, cy + ch * 0.60, cw * 0.64, ch * 0.16);
+        }
+        // Lv 3: Armored Top Smart-Optic Rangefinder
+        if (lv >= 3) {
+          const sx = px(0.34), sy = py(0.14), sw = iw * 0.16, sh = ih * 0.15;
+          drawBox(sx, sy - sh * 0.90, sw, sh, 3 * s, '#1e293b', 'rgba(203,213,225,0.36)');
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(sx + sw * 0.18, sy - sh * 0.72, sw * 0.62, sh * 0.50);
+          ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.arc(sx + sw * 0.56, sy - sh * 0.46, 3.0 * s, 0, Math.PI * 2); ctx.fill();
+        }
+        // Lv 4: Twin Accelerator Coils / Perforated Barrel Cooling Shroud + Muzzle Accelerator
+        if (lv >= 4) {
+          for (let c = 0; c < 2; c++) {
+            const rx = px(0.68 + c * 0.12), ry = py(0.24), rw = iw * 0.055, rh = ih * 0.28;
+            drawBox(rx, ry, rw, rh, 2.5 * s, '#334155', 'rgba(226,232,240,0.45)');
+            ctx.fillStyle = accent;
+            ctx.fillRect(rx + rw * 0.28, ry + rh * 0.18, rw * 0.44, rh * 0.64);
+          }
+          const bx = px(0.95), by = py(0.28), bw = iw * 0.11, bh = ih * 0.19;
+          drawBox(bx, by, bw, bh, 2.5 * s, '#1e293b', 'rgba(203,213,225,0.36)');
+        }
+        // Lv 5: Overclocked Status Bar & Specular Core Conduit
+        if (lv >= 5) {
+          const lx = px(0.50), ly = py(0.24), lw = iw * 0.16, lh = ih * 0.07;
+          drawBox(lx, ly, lw, lh, 2 * s, '#0f172a', null);
+          ctx.fillStyle = accent;
+          ctx.fillRect(lx + 3 * s, ly + 2 * s, lw - 6 * s, lh - 4 * s);
+        }
+      } else if (cls === 'melee') {
+        const isChain = id === 'chainsaw';
+        const isSaber = id === 'lightsaber';
+        if (isChain) {
+          // Chainsaw Lv 2-5: reinforced chain guard, top handle brace, red-hot teeth sheen
+          if (lv >= 2) drawBox(px(0.24), py(0.22), iw * 0.12, ih * 0.12, 2.5 * s, '#334155', 'rgba(226,232,240,0.4)');
+          if (lv >= 3) drawBox(px(0.38), py(0.34), iw * 0.18, ih * 0.14, 2.5 * s, '#1e293b', 'rgba(250,204,21,0.45)');
+          if (lv >= 4) {
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.6 * s;
+            ctx.beginPath(); ctx.moveTo(px(0.52), py(0.36)); ctx.lineTo(px(0.94), py(0.38)); ctx.stroke();
+          }
+          if (lv >= 5) {
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2 * s;
+            ctx.beginPath(); ctx.moveTo(px(0.56), py(0.64)); ctx.lineTo(px(0.92), py(0.60)); ctx.stroke();
+          }
+        } else {
+          // Katana / Lightsaber: Lv 2 reinforced steel collar + pommel cap, Lv 3 forged steel cross-guard, Lv 4 tempered wave hamon / emitter vents, Lv 5 masterwork white-steel edge sheen!
+          if (lv >= 2) {
+            drawBox(px(0.01), py(0.24), iw * 0.045, ih * 0.34, 2 * s, '#334155', 'rgba(248,250,252,0.5)');
+            drawBox(px(0.30), py(0.26), iw * 0.048, ih * 0.34, 2 * s, '#475569', 'rgba(254,240,138,0.5)');
+          }
+          if (lv >= 3) {
+            // Forged tactical cross-guard flange (tsuba / emitter shroud)
+            drawBox(px(0.265), py(0.06), iw * 0.042, ih * 0.78, 3 * s, '#1e293b', 'rgba(226,232,240,0.55)');
+            ctx.fillStyle = isSaber ? '#38bdf8' : '#ef4444';
+            ctx.beginPath(); ctx.arc(px(0.286), py(0.45), 3.4 * s, 0, Math.PI * 2); ctx.fill();
+          }
+          if (lv >= 4) {
+            // Gleaming forged wave hamon line along the blade!
+            ctx.save();
+            ctx.strokeStyle = isSaber ? 'rgba(186,230,253,0.92)' : 'rgba(248,250,252,0.88)';
+            ctx.lineWidth = Math.max(2.0, 2.5 * s);
+            ctx.beginPath();
+            for (let k = 0; k <= 12; k++) {
+              const t = k / 12;
+              const bx = px(0.35 + t * 0.59);
+              const by = py(0.46 - t * 0.14 - Math.sin(t * Math.PI) * 0.04 + (k % 2 === 0 ? -0.025 : 0.025));
+              if (k === 0) ctx.moveTo(bx, by);
+              else ctx.lineTo(bx, by);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (lv >= 5) {
+            // Razor masterwork specular edge sheen + tip glint
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = isSaber ? 'rgba(56,189,248,0.85)' : 'rgba(255,255,255,0.72)';
+            ctx.lineWidth = Math.max(2.2, 3.0 * s);
+            ctx.beginPath();
+            ctx.moveTo(px(0.35), py(0.36));
+            ctx.quadraticCurveTo(px(0.68), py(0.30), px(0.96), py(0.14));
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(px(0.94), py(0.16), 4.0 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.restore();
+    },
+
+    // Returns { canvas, pL, pR, pT, pB } with exact normalized padding so WebGL hands stay locked 1:1 on grip!
+    getUpgradedSpriteInfo(id, level) {
+      const lv = Math.max(1, Math.min(5, Math.round(level || 1)));
+      if (lv <= 1) return null;
+      const key = id + '_' + lv;
+      if (this._modCanvasCache[key]) return this._modCanvasCache[key];
+      const img = this._studioSprites[id];
+      if (!img || !(img.naturalWidth || img.width)) return null;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const cls = this.getModClass(id);
+      const pads = cls === 'pistol'
+        ? { pL: 0.04, pR: 0.30, pT: 0.24, pB: 0.24 }
+        : (cls === 'shotgun'
+          ? { pL: 0.03, pR: 0.20, pT: 0.24, pB: 0.10 }
+          : (cls === 'melee'
+            ? { pL: 0.04, pR: 0.06, pT: 0.16, pB: 0.16 }
+            : { pL: 0.03, pR: 0.24, pT: 0.26, pB: 0.16 }));
+      const ox = Math.round(iw * pads.pL);
+      const oy = Math.round(ih * pads.pT);
+      const cw = Math.round(iw * (1 + pads.pL + pads.pR));
+      const ch = Math.round(ih * (1 + pads.pT + pads.pB));
+      const c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      const g = c.getContext('2d');
+      g.drawImage(img, ox, oy, iw, ih);
+      this._drawComicModOverlay(g, id, lv, ox, oy, iw, ih);
+      const info = { canvas: c, pL: ox / iw, pR: (cw - ox - iw) / iw, pT: oy / ih, pB: (ch - oy - ih) / ih };
+      this._modCanvasCache[key] = info;
+      return info;
     },
 
     getCanvasTexture(id) {
@@ -219,11 +580,24 @@
       }
     },
 
-    // Returns our studio-illustrated transparent comic weapon PNG directly for Armory, HUD & Upgrade Modal!
-    getIconDataUrl(id) {
+    // Returns our studio-illustrated comic weapon PNG (with live modular attachments for Lv 2-5!) for Armory, HUD & Upgrade Modal!
+    getIconDataUrl(id, level) {
+      const lv = Math.max(1, Math.min(5, Math.round(level || 1)));
+      if (lv > 1 && this._studioSprites[id]) {
+        const mKey = id + '_' + lv;
+        if (this._modUrlCache[mKey]) return this._modUrlCache[mKey];
+        const info = this.getUpgradedSpriteInfo(id, lv);
+        if (info && info.canvas) {
+          try {
+            const url = info.canvas.toDataURL('image/png');
+            this._modUrlCache[mKey] = url;
+            return url;
+          } catch (_) {}
+        }
+      }
       if (this._iconCache[id]) return this._iconCache[id];
       if (WEAPON_SOCKETS[id]) {
-        const url = './assets/weapons/' + id + '.png?v=v47';
+        const url = './assets/weapons/' + id + '.png?v=v48';
         this._iconCache[id] = url;
         return url;
       }
@@ -245,8 +619,8 @@
       }
     },
 
-    getIconHtml(id, cls) {
-      const url = this.getIconDataUrl(id);
+    getIconHtml(id, cls, level) {
+      const url = this.getIconDataUrl(id, level);
       if (!url) return '';
       return '<img class="' + (cls || 'w-art-img') + '" src="' + url + '" alt="' + id + '" draggable="false"/>';
     },

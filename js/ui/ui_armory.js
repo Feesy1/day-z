@@ -176,6 +176,17 @@
       const ammoStr = w.infiniteAmmo ? global.I18n.t('infinite') : ('×' + (s.ammo[w.id] || 0));
       const perkStr = lang === 'ru' ? (stats.perkLabelRu || '') : (stats.perkLabelEn || '');
 
+      const modLabels = (global.WeaponsArt && global.WeaponsArt.getModLabels) ? global.WeaponsArt.getModLabels(w.id, lang) : [];
+      const modsHtml = modLabels.length
+        ? ('<div class="zd-mod-strip">' + modLabels.map((lbl, idx) => {
+            const reqLv = idx + 2;
+            const unlocked = ownedLv >= reqLv;
+            const isNext = (ownedLv > 0 && ownedLv + 1 === reqLv);
+            return '<span class="zd-mod-chip' + (unlocked ? ' is-on' : (isNext ? ' is-next' : '')) + '">' +
+              (unlocked ? '✓ ' : (lang === 'ru' ? ('Ур.' + reqLv + ': ') : ('Lv.' + reqLv + ': '))) + lbl + '</span>';
+          }).join('') + '</div>')
+        : '';
+
       const detailCol = document.createElement('div');
       detailCol.className = 'zd-shop-detail';
       detailCol.innerHTML =
@@ -183,7 +194,8 @@
           '<div class="zd-detail-name">' + (w.name[lang] || w.name.ru) + '</div>' +
           '<span class="zd-detail-lv">' + (ownedLv > 0 ? ((lang === 'ru' ? 'УР. ' : 'LV. ') + ownedLv + ' / 5') : priceLabel) + '</span>' +
         '</div>' +
-        '<div class="zd-detail-preview">' + this._weaponArt(w.id) + '</div>' +
+        '<div class="zd-detail-preview">' + this._weaponArt(w.id, ownedLv || 1) + '</div>' +
+        modsHtml +
         '<p class="zd-detail-desc">' + (w.desc[lang] || w.desc.ru) + '</p>' +
         '<div class="zd-seg-stats">' +
           '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgVal, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgVal + (dmgNxt ? ('→' + dmgNxt) : '') + '</b></div>' +

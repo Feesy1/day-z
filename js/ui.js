@@ -51,9 +51,12 @@
     _hudTick: 0,
     _autoDailyShown: false,
 
-    _weaponArt(wid) {
+    _weaponArt(wid, level) {
       if (global.WeaponsArt && global.WeaponsArt.getIconHtml) {
-        return global.WeaponsArt.getIconHtml(wid, 'w-art-img');
+        const lv = (level !== undefined && level !== null)
+          ? level
+          : ((global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons && global.SaveManager.state.ownedWeapons[wid]) || 1);
+        return global.WeaponsArt.getIconHtml(wid, 'w-art-img', lv);
       }
       return global.GameData.WEAPON_SVGS[wid] || '';
     },

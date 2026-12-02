@@ -1585,3 +1585,32 @@ html.is-vk-games .indie-feedback-note {
   min-height: 48px !important;
 }
 
+/* Modular Weapon Attachments Strip in Armory (Lv 2 -> Lv 5) */
+.zd-mod-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -2px 0 2px;
+}
+.zd-mod-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+.zd-mod-chip.is-on {
+  background: rgba(6, 78, 59, 0.65);
+  border-color: rgba(52, 211, 153, 0.72);
+  color: #a7f3d0;
+}
+.zd-mod-chip.is-next {
+  background: rgba(120, 53, 15, 0.45);
+  border-color: rgba(251, 191, 36, 0.68);
+  color: #fde68a;
+}
+
+

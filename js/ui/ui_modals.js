@@ -47,7 +47,7 @@
       const p2 = cfg.img2 || p1;
       const setComicImg = (el, src) => {
         if (!el) return;
-        const full = src + (src.indexOf('?') >= 0 ? '' : '?v=v47');
+        const full = src + (src.indexOf('?') >= 0 ? '' : '?v=v48');
         if (el.getAttribute('data-url') === full && el.complete && el.naturalWidth > 0) {
           el.style.opacity = '1';
           return;
@@ -577,7 +577,7 @@
           this._vicPrintCache[cid] = im;
           drawVictoryPrint();
         };
-        im.src = './assets/victory_' + cid + '.png?v=v47';
+        im.src = './assets/victory_' + cid + '.png?v=v48';
       } else {
         drawVictoryPrint();
       }
