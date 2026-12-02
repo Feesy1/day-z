@@ -7,6 +7,9 @@
   const YandexSDK = {
     ysdk: null,
     player: null,
+    vkBridge: null,
+    isVkEnv: false,
+    vkRewardReady: false,
     ready: false,
     isYandexEnv: false,
     gameplayActive: false,
@@ -15,11 +18,73 @@
     pauseCallback: null,
     resumeCallback: null,
 
+    _vkSendSafe(method, params, timeoutMs) {
+      if (!this.vkBridge || typeof this.vkBridge.send !== 'function') {
+        return Promise.resolve(null);
+      }
+      const ms = timeoutMs || 2500;
+      return new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) { settled = true; resolve(null); }
+        }, ms);
+        try {
+          Promise.resolve(this.vkBridge.send(method, params || {}))
+            .then((res) => {
+              if (!settled) { settled = true; clearTimeout(timer); resolve(res); }
+            })
+            .catch(() => {
+              if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+            });
+        } catch (_) {
+          if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+        }
+      });
+    },
+
     async init(callbacks) {
       this.pauseCallback = callbacks && callbacks.onPause ? callbacks.onPause : null;
       this.resumeCallback = callbacks && callbacks.onResume ? callbacks.onResume : null;
 
       this._bindPlatformEvents();
+
+      const hasVkParam = typeof location !== 'undefined' && /[?&](vk_app_id|vk_platform|api_id)=/i.test(location.search);
+      const wantVk = !!(global.__VK_GAMES_ENV__ || global.__VK_GAMES_BUILD__ || hasVkParam);
+
+      if (wantVk && global.vkBridge && typeof global.vkBridge.send === 'function') {
+        this.vkBridge = global.vkBridge;
+        this.isVkEnv = true;
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.classList.add('is-vk-games');
+        }
+        try {
+          if (typeof this.vkBridge.subscribe === 'function') {
+            this.vkBridge.subscribe((evt) => {
+              const t = evt && evt.detail ? evt.detail.type : '';
+              if (t === 'VKWebAppViewHide') {
+                if (this.pauseCallback) this.pauseCallback('vk_hide');
+              } else if (t === 'VKWebAppViewRestore') {
+                if (!this.adActive && this.resumeCallback) this.resumeCallback('vk_hide');
+              }
+            });
+          }
+          await this._vkSendSafe('VKWebAppInit', {}, 1500);
+          // Warm up VK Native Ads cache asynchronously
+          this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'reward' }, 2000).then((r) => {
+            if (r && r.result) this.vkRewardReady = true;
+          });
+          this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 2000);
+        } catch (_) {}
+
+        let vkLang = 'ru';
+        try {
+          const sp = new URLSearchParams(location.search);
+          if (sp.get('vk_language')) vkLang = sp.get('vk_language');
+        } catch (_) {}
+        global.I18n.setLang(vkLang);
+        this.ready = true;
+        return true;
+      }
 
       if (typeof global.YaGames !== 'undefined' && !global.__YANDEX_SDK_OFFLINE__) {
         try {
@@ -127,6 +192,11 @@
 
     isMobileDevice() {
       try {
+        if (this.isVkEnv && typeof location !== 'undefined') {
+          const sp = new URLSearchParams(location.search);
+          const vp = (sp.get('vk_platform') || '').toLowerCase();
+          if (vp) return vp.indexOf('mobile') !== -1 || vp.indexOf('iphone') !== -1 || vp.indexOf('android') !== -1;
+        }
         if (this.ysdk && this.ysdk.deviceInfo) {
           return this.ysdk.deviceInfo.isMobile() || this.ysdk.deviceInfo.isTablet();
         }
@@ -144,7 +214,15 @@
       } catch (_) {}
 
       let cloudData = null;
-      if (this.player && typeof this.player.getData === 'function') {
+      if (this.isVkEnv && this.vkBridge) {
+        try {
+          const res = await this._vkSendSafe('VKWebAppStorageGet', { keys: [SAVE_KEY] }, 1800);
+          if (res && Array.isArray(res.keys) && res.keys[0] && res.keys[0].value) {
+            const parsed = JSON.parse(res.keys[0].value);
+            if (parsed && typeof parsed === 'object') cloudData = parsed;
+          }
+        } catch (_) {}
+      } else if (this.player && typeof this.player.getData === 'function') {
         try {
           const res = await this.player.getData();
           if (res && typeof res === 'object' && Object.keys(res).length > 0) {
@@ -193,11 +271,15 @@
 
     saveCloudData(data) {
       const payload = Object.assign({}, data, { updatedAt: Date.now() });
+      let str = '';
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        str = JSON.stringify(payload);
+        localStorage.setItem(SAVE_KEY, str);
       } catch (_) {}
 
-      if (this.player && typeof this.player.setData === 'function') {
+      if (this.isVkEnv && this.vkBridge && str && str.length <= 4000) {
+        this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: str }, 2000);
+      } else if (this.player && typeof this.player.setData === 'function') {
         try {
           this.player.setData(payload, true).catch(function () {});
         } catch (_) {}
@@ -318,15 +400,35 @@
     },
 
     hasRewardedAds() {
+      if (this.isVkEnv) return true;
       return !global.__STANDALONE_WEB__;
     },
 
     showFullscreenAd(onDone) {
       const done = typeof onDone === 'function' ? onDone : function () {};
       const now = Date.now();
-      // Respect gentle client-side cooldown (65s) in addition to Yandex platform throttling
+      // Respect gentle client-side cooldown (65s) in addition to platform throttling
       if (now - this.lastFullscreenAt < 65000) {
         done(false);
+        return;
+      }
+
+      if (this.isVkEnv && this.vkBridge) {
+        this.adActive = true;
+        if (this.pauseCallback) this.pauseCallback('ad');
+        this.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' })
+          .then((res) => {
+            this.adActive = false;
+            this.lastFullscreenAt = Date.now();
+            if (this.resumeCallback) this.resumeCallback('ad');
+            done(!!(res && res.result));
+          })
+          .catch(() => {
+            this.adActive = false;
+            this.lastFullscreenAt = Date.now();
+            if (this.resumeCallback) this.resumeCallback('ad');
+            done(false);
+          });
         return;
       }
 
@@ -362,6 +464,37 @@
     showRewardedAd(onReward, onClose) {
       const rewardCb = typeof onReward === 'function' ? onReward : function () {};
       const closeCb = typeof onClose === 'function' ? onClose : function () {};
+
+      if (this.isVkEnv && this.vkBridge) {
+        this.adActive = true;
+        if (this.pauseCallback) this.pauseCallback('ad');
+        this.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' })
+          .then((res) => {
+            const rewarded = !!(res && res.result);
+            this.adActive = false;
+            this.lastFullscreenAt = Date.now();
+            if (this.resumeCallback) this.resumeCallback('ad');
+            if (rewarded) {
+              rewardCb();
+            } else if (global.GameUI && global.GameUI.toast) {
+              global.GameUI.toast(global.I18n && global.I18n.getLang() === 'ru'
+                ? 'Реклама сейчас недоступна — попробуй чуть позже'
+                : 'Ad not available right now — try again shortly');
+            }
+            closeCb(rewarded);
+          })
+          .catch(() => {
+            this.adActive = false;
+            if (this.resumeCallback) this.resumeCallback('ad');
+            if (global.GameUI && global.GameUI.toast) {
+              global.GameUI.toast(global.I18n && global.I18n.getLang() === 'ru'
+                ? 'Реклама ещё подгружается — попробуй через пару секунд'
+                : 'Ad still loading — try again in a moment');
+            }
+            closeCb(false);
+          });
+        return;
+      }
 
       if (this.ysdk && this.ysdk.adv && typeof this.ysdk.adv.showRewardedVideo === 'function') {
         let rewarded = false;

@@ -9,17 +9,25 @@
   <meta name="theme-color" content="#07090f" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f18'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='%23f97316'%3EZ%3C/text%3E%3C/svg%3E" />
   <title>День Z</title>
-  <!-- Yandex Games SDK v2 (loaded automatically inside Yandex Games iframe; skipped on GitHub Pages / localhost) -->
+  <!-- Platform SDK Bootstrap (VK Games auto-detect via vk_app_id; Yandex Games SDK v2 inside Yandex iframe; standalone on GitHub Pages / localhost) -->
   <script>
-    if (!/github\.io$|^127\.0\.0\.1$|^localhost$/i.test(location.hostname)) {
-      document.write('<script src="/sdk.js" onerror="window.__YANDEX_SDK_OFFLINE__ = true; document.documentElement.classList.add(\'is-standalone-web\');"><\/script>');
-    } else {
-      window.__YANDEX_SDK_OFFLINE__ = true;
-      document.documentElement.classList.add('is-standalone-web');
-    }
+    (function () {
+      var isVk = /[?&](vk_app_id|vk_platform|api_id)=/i.test(location.search) || !!window.__VK_GAMES_BUILD__;
+      if (isVk) {
+        window.__VK_GAMES_ENV__ = true;
+        window.__YANDEX_SDK_OFFLINE__ = true;
+        window.__DEFAULT_LANG__ = 'ru';
+        document.documentElement.classList.add('is-vk-games');
+      } else if (!/github\.io$|^127\.0\.0\.1$|^localhost$/i.test(location.hostname)) {
+        document.write('<script src="/sdk.js" onerror="window.__YANDEX_SDK_OFFLINE__ = true; document.documentElement.classList.add(\'is-standalone-web\');"><\/script>');
+      } else {
+        window.__YANDEX_SDK_OFFLINE__ = true;
+        document.documentElement.classList.add('is-standalone-web');
+      }
+    })();
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v42" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v42" />
+  <link rel="stylesheet" href="./css/style.css?v=v43" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v43" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -37,7 +45,7 @@
         </div>
       </div>
       <div class="loading-bottom-dock">
-        <p id="loading-feedback-note" class="indie-feedback-note loading-feedback-note" data-i18n="indieFeedbackLoading">💬 Это наш первый проект! Поиграй хотя бы 5 минут и оставь короткий отзыв под игрой — будем безумно благодарны, твоё мнение правда помогает сделать игру лучше!</p>
+        <p id="loading-feedback-note" class="indie-feedback-note loading-feedback-note" data-i18n="indieFeedbackLoading">💬 Это наш первый проект! Поиграй хотя бы 5 минут и оставь короткий отзыв в комментариях или группе игры — будем безумно благодарны, мы читаем всё и сразу улучшаем игру!</p>
         <div class="loading-status-row">
           <p id="loading-text" class="loading-text" data-i18n="loading">Загрузка города и арсенала...</p>
           <strong id="loading-pct" class="loading-pct">10%</strong>
@@ -828,34 +836,35 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v42"></script>
-  <script src="./js/core/events.js?v=v42"></script>
-  <script src="./js/yandex.js?v=v42"></script>
-  <script src="./js/data.js?v=v42"></script>
-  <script src="./js/save.js?v=v42"></script>
-  <script src="./js/audio.js?v=v42"></script>
-  <script src="./js/systems/vfx.js?v=v42"></script>
-  <script src="./js/systems/props.js?v=v42"></script>
-  <script src="./js/systems/combat.js?v=v42"></script>
-  <script src="./js/systems/weapons.js?v=v42"></script>
-  <script src="./js/systems/enemies.js?v=v42"></script>
-  <script src="./js/systems/player.js?v=v42"></script>
-  <script src="./js/vendor/three.min.js?v=v42"></script>
-  <script src="./js/render/spine_webgl.js?v=v42"></script>
-  <script src="./js/render/zd_puppet.js?v=v42"></script>
-  <script src="./js/render/weapons_art.js?v=v42"></script>
-  <script src="./js/render/world_map.js?v=v42"></script>
-  <script src="./js/render/assets_loader.js?v=v42"></script>
-  <script src="./js/render/stage_bg.js?v=v42"></script>
-  <script src="./js/render/entities_pass.js?v=v42"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v42"></script>
-  <script src="./js/renderer.js?v=v42"></script>
-  <script src="./js/engine.js?v=v42"></script>
-  <script src="./js/ui.js?v=v42"></script>
-  <script src="./js/ui/ui_hud.js?v=v42"></script>
-  <script src="./js/ui/ui_map.js?v=v42"></script>
-  <script src="./js/ui/ui_armory.js?v=v42"></script>
-  <script src="./js/ui/ui_modals.js?v=v42"></script>
-  <script src="./js/main.js?v=v42"></script>
+  <script src="./js/i18n.js?v=v43"></script>
+  <script src="./js/core/events.js?v=v43"></script>
+  <script src="./js/vendor/vk-bridge.min.js?v=v43"></script>
+  <script src="./js/yandex.js?v=v43"></script>
+  <script src="./js/data.js?v=v43"></script>
+  <script src="./js/save.js?v=v43"></script>
+  <script src="./js/audio.js?v=v43"></script>
+  <script src="./js/systems/vfx.js?v=v43"></script>
+  <script src="./js/systems/props.js?v=v43"></script>
+  <script src="./js/systems/combat.js?v=v43"></script>
+  <script src="./js/systems/weapons.js?v=v43"></script>
+  <script src="./js/systems/enemies.js?v=v43"></script>
+  <script src="./js/systems/player.js?v=v43"></script>
+  <script src="./js/vendor/three.min.js?v=v43"></script>
+  <script src="./js/render/spine_webgl.js?v=v43"></script>
+  <script src="./js/render/zd_puppet.js?v=v43"></script>
+  <script src="./js/render/weapons_art.js?v=v43"></script>
+  <script src="./js/render/world_map.js?v=v43"></script>
+  <script src="./js/render/assets_loader.js?v=v43"></script>
+  <script src="./js/render/stage_bg.js?v=v43"></script>
+  <script src="./js/render/entities_pass.js?v=v43"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v43"></script>
+  <script src="./js/renderer.js?v=v43"></script>
+  <script src="./js/engine.js?v=v43"></script>
+  <script src="./js/ui.js?v=v43"></script>
+  <script src="./js/ui/ui_hud.js?v=v43"></script>
+  <script src="./js/ui/ui_map.js?v=v43"></script>
+  <script src="./js/ui/ui_armory.js?v=v43"></script>
+  <script src="./js/ui/ui_modals.js?v=v43"></script>
+  <script src="./js/main.js?v=v43"></script>
 </body>
 </html>
