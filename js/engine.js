@@ -320,8 +320,12 @@
             p: './assets/portrait_viktor.jpg?v=v25'
           });
         } else {
+          const ttlObj = this.dayConfig && this.dayConfig.title;
+          const ttlStr = ttlObj ? (ttlObj[lang] || ttlObj.ru || '') : '';
           global.EventBus.emit('mission:banner', {
-            text: global.I18n.t('dayPrefix') + ' ' + this.dayConfig.day + ' — ' + (this.dayConfig.title[lang] || this.dayConfig.title.ru)
+            text: this.biomeKey === 'art_test'
+              ? (ttlStr || 'ART_TEST_LOCATION')
+              : (global.I18n.t('dayPrefix') + ' ' + this.dayConfig.day + (ttlStr ? (' — ' + ttlStr) : ''))
           });
         }
 
@@ -370,7 +374,7 @@
             m: lang === 'ru'
               ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
               : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
-            p: './assets/portrait_viktor.jpg?v=v50'
+            p: './assets/portrait_viktor.jpg?v=v51'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -400,7 +404,7 @@
           }
         }
 
-        if (this.dayConfig.day >= 2 && mType !== 'boss' && mType !== 'blackout_hold' && ((this.dayConfig.day + (this.dayConfig.slot || 0)) % 3 === 1)) {
+        if (this.biomeKey !== 'art_test' && this.dayConfig.day >= 2 && mType !== 'boss' && mType !== 'blackout_hold' && ((this.dayConfig.day + (this.dayConfig.slot || 0)) % 3 === 1)) {
           this._scheduledBlackoutAt = 14 + Math.random() * 5;
         }
       }
@@ -605,6 +609,10 @@
       global.CombatSystem.update(step, this);
       if (global.PropsSystem) global.PropsSystem.update(step, this);
       global.VfxSystem.update(step, this.laneBottom);
+      if (global.ArtTestLocation) {
+        if (this.biomeKey === 'art_test') global.ArtTestLocation.update(step, this);
+        else if (global.ArtLighting) global.ArtLighting.disable();
+      }
       this._checkMissionObjective();
 
       const screenX = this.player.x - this.cameraX;

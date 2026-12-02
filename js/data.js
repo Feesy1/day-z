@@ -624,7 +624,8 @@
     subway:     { id: 'subway',     bg: 'bg_zd_subway',    preview: './assets/bg_zd_subway.jpg',    tint: null, rain: false, embers: false, indoor: true  },
     docks:      { id: 'docks',      bg: 'bg_zd_docks',     preview: './assets/bg_zd_docks.jpg',     tint: null, rain: true,  embers: false, indoor: false },
     quarantine: { id: 'quarantine', bg: 'bg_zd_military',  preview: './assets/bg_zd_military.jpg',  tint: null, rain: true,  embers: true,  indoor: false },
-    reactor:    { id: 'reactor',    bg: 'bg_zd_reactor',   preview: './assets/bg_zd_reactor.jpg',   tint: null, rain: false, embers: true,  indoor: true  }
+    reactor:    { id: 'reactor',    bg: 'bg_zd_reactor',   preview: './assets/bg_zd_reactor.jpg',   tint: null, rain: false, embers: true,  indoor: true  },
+    art_test:   { id: 'art_test',   bg: 'bg_zd_subway',    preview: './assets/bg_zd_subway.jpg',    tint: null, rain: false, embers: false, indoor: true  }
   };
 
   const STAGE_TITLES = {
@@ -638,7 +639,8 @@
     subway:     { ru: 'ЗАБРОШЕННОЕ МЕТРО',         en: 'ABANDONED SUBWAY' },
     docks:      { ru: 'ШТОРМОВОЙ ПИРС ПОРТА',      en: 'STORMY NAVAL PIER' },
     quarantine: { ru: 'ВОЕННЫЙ БАСТИОН КУПОЛА',    en: 'QUARANTINE BASTION' },
-    reactor:    { ru: 'ЯДРО БИО-РЕАКТОРА Z-0',     en: 'BIO-REACTOR CORE Z-0' }
+    reactor:    { ru: 'ЯДРО БИО-РЕАКТОРА Z-0',     en: 'BIO-REACTOR CORE Z-0' },
+    art_test:   { ru: 'ART_TEST_LOCATION • СЕКТОР A-3', en: 'ART_TEST_LOCATION • SECTOR A-3' }
   };
 
   // 3 Full-Bleed City Map Chapters (unlocking at Day 1, Day 9, and Day 19!)

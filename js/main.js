@@ -149,6 +149,11 @@
         else global.GameUI.openPause();
         return;
       }
+      if (e.code === 'KeyH' && global.ArtTestLocation && global.ArtTestLocation.active) {
+        e.preventDefault();
+        global.ArtTestLocation.toggleUiHidden();
+        return;
+      }
 
       if (eng.paused || eng.ended) return;
 
@@ -624,10 +629,13 @@
 
     setLoadProg(100);
 
-    // 5. Show Menu & notify Yandex LoadingAPI.ready() after 1 rendered frame at 100%
+    // 5. Show Menu (or direct Art_Test_Location via ?art_test=1!) & notify Yandex LoadingAPI.ready()
+    const autoArtTest = typeof location !== 'undefined' && /[?&]art_test=1\b/i.test(location.search);
     requestAnimationFrame(() => {
       setTimeout(() => {
-        if (global.GameUI.currentScreen === 'loading') {
+        if (autoArtTest && global.ArtTestLocation) {
+          global.ArtTestLocation.launch();
+        } else if (global.GameUI.currentScreen === 'loading') {
           global.GameUI.showScreen('menu');
         }
         global.YandexSDK.signalLoadingReady();

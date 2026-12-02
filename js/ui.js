@@ -133,7 +133,27 @@
       // Top Bar Trophy (Achievements), Leaderboard, Gear (Controls/Settings), Red SHOP
       click('btn-top-achieve', () => this._openArmoryOnTab('achieve'), 'tap');
       click('btn-top-leaderboard', () => this.openLeaderboardModal(), 'tap');
-      click('btn-top-settings', () => document.getElementById('modal-controls').classList.remove('hidden'), 'tap');
+      const syncSettingsQualityBtns = () => {
+        const lvl = global.ArtQuality ? global.ArtQuality.getLevel() : 'high';
+        const map = { low: 'btn-q-low', medium: 'btn-q-med', high: 'btn-q-high' };
+        Object.keys(map).forEach((k) => {
+          const el = document.getElementById(map[k]);
+          if (!el) return;
+          el.classList.toggle('zd-btn-amber', k === lvl);
+          el.classList.toggle('zd-btn-steel', k !== lvl);
+        });
+      };
+      click('btn-top-settings', () => {
+        syncSettingsQualityBtns();
+        document.getElementById('modal-controls').classList.remove('hidden');
+      }, 'tap');
+      click('btn-q-low', () => { if (global.ArtQuality) global.ArtQuality.set('low'); syncSettingsQualityBtns(); }, 'tap');
+      click('btn-q-med', () => { if (global.ArtQuality) global.ArtQuality.set('medium'); syncSettingsQualityBtns(); }, 'tap');
+      click('btn-q-high', () => { if (global.ArtQuality) global.ArtQuality.set('high'); syncSettingsQualityBtns(); }, 'tap');
+      click('btn-open-art-test', () => {
+        document.getElementById('modal-controls').classList.add('hidden');
+        if (global.ArtTestLocation) global.ArtTestLocation.launch();
+      }, 'accept');
       click('btn-top-shop', () => this._openArmoryOnTab('weapons'), 'tap');
       const requestMobileFullscreen = () => {
         try {
@@ -530,6 +550,11 @@
         topBar.classList.add('hidden');
         hud.classList.remove('hidden');
       } else {
+        if (global.ArtTestLocation && global.ArtTestLocation.active) {
+          global.ArtTestLocation.active = false;
+          global.ArtTestLocation._unmountToolbar();
+        }
+        if (global.ArtLighting) global.ArtLighting.disable();
         hud.classList.add('hidden');
         topBar.classList.remove('hidden');
         backBtn.classList.toggle('hidden', name !== 'armory');

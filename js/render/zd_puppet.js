@@ -508,7 +508,7 @@
 
   function makeMat(tex, tintHex) {
     const T = global.THREE;
-    return new T.MeshBasicMaterial({
+    const m = new T.MeshBasicMaterial({
       map: tex,
       color: tintHex !== undefined ? tintHex : 0xffffff,
       transparent: true,
@@ -517,6 +517,10 @@
       depthWrite: false,
       side: T.DoubleSide
     });
+    if (global.ArtLighting && global.ArtLighting.enhanceMaterial) {
+      global.ArtLighting.enhanceMaterial(m);
+    }
+    return m;
   }
 
   function _whiteFlashBeforeCompile(shader) {
@@ -819,7 +823,7 @@
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v50';
+        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v51';
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -1086,11 +1090,13 @@
       let weapM = null, weapMat = null, dualWeapM = null, dualWeapMat = null;
       if (rig.role === 'hero') {
         weapMat = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(weapMat);
         weapM = new T.Mesh(this._sharedUnitGeo, weapMat);
         weapM.frustumCulled = false;
         pelvis.add(weapM);
 
         dualWeapMat = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(dualWeapMat);
         dualWeapM = new T.Mesh(this._sharedUnitGeo, dualWeapMat);
         dualWeapM.frustumCulled = false;
         pelvis.add(dualWeapM);
@@ -1566,16 +1572,19 @@
           legThB = legThB + (-0.60 - legThB) * sb;
           legShB = legShB + (-0.24 - legShB) * sb;
         } else if (isRifleSmgCls) {
-          torsoLean += (0.18 * standW - 0.045 * shotSnap);
-          lungeX += (3.8 * standW - 2.0 * shotSnap);
-          meleeHeadExtra += (0.08 * standW - 0.03 * shotSnap);
-          gunStanceOffX += shotStance === 1 ? 2.4 : 0.8;
-          gunStanceOffY += shotStance === 1 ? -2.2 : 1.0;
-          const sb = standW * 0.80;
-          legThF = legThF + (0.56 - legThF) * sb;
-          legShF = legShF + (-0.68 - legShF) * sb;
-          legThB = legThB + (-0.52 - legThB) * sb;
-          legShB = legShB + (-0.26 - legShB) * sb;
+          // Athletic Forward-Lean Combat Lunge (bent lead knee, planted rear leg, crisp shoulder recoil!)
+          const inArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+          const leanAdd = inArt ? 0.24 : 0.18;
+          torsoLean += (leanAdd * standW - 0.055 * shotSnap);
+          lungeX += ((inArt ? 5.2 : 3.8) * standW - 2.6 * shotSnap);
+          meleeHeadExtra += (0.09 * standW - 0.04 * shotSnap);
+          gunStanceOffX += shotStance === 1 ? 2.6 : 1.0;
+          gunStanceOffY += (inArt ? -2.6 : 0.4) + (shotStance === 1 ? -1.8 : 0.6);
+          const sb = standW * (inArt ? 0.92 : 0.80);
+          legThF = legThF + ((inArt ? 0.72 : 0.56) - legThF) * sb;
+          legShF = legShF + ((inArt ? -0.84 : -0.68) - legShF) * sb;
+          legThB = legThB + ((inArt ? -0.66 : -0.52) - legThB) * sb;
+          legShB = legShB + ((inArt ? -0.24 : -0.26) - legShB) * sb;
         } else if (isSniperCls) {
           const boltArc = (boltT > 0.10 && boltT < 0.80) ? Math.sin(((boltT - 0.10) / 0.70) * Math.PI) : 0;
           torsoLean += (0.20 * standW - 0.08 * shotSnap);
@@ -2146,10 +2155,12 @@
 
       rec.headG.visible = !headless;
       if (!headless) {
+        const jawNod = Math.sin(stride * 2.0 + time * 4.2) * 0.045 * (0.4 + zMb * 0.6);
         if (k === 'screamer') {
-          rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * pose.head + dir * flinch * 0.14;
+          rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * (pose.head + jawNod) + dir * flinch * 0.22;
         } else {
-          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * pose.head + dir * flinch * 0.24 + (opts.exhausted ? (-dir * 0.24) : 0);
+          // Expressive head/jaw bob in gait + snappy backward head snap on bullet impact!
+          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod) + dir * flinch * 0.38 + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 

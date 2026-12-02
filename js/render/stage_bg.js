@@ -619,7 +619,8 @@
       }
       const dc = this._darkCtx;
       const fade = eng.blackoutTimer < 9000 ? Math.min(1, eng.blackoutTimer / 1.0) : 1;
-      const darkAlpha = 0.89 * fade;
+      const isArtTest = eng.biomeKey === 'art_test';
+      const darkAlpha = (isArtTest ? 0.64 : 0.89) * fade;
 
       dc.setTransform(scale, 0, 0, scale, 0, 0);
       dc.globalCompositeOperation = 'source-over';
@@ -712,6 +713,37 @@
         dc.beginPath();
         dc.arc(tx, ty, 130, 0, Math.PI * 2);
         dc.fill();
+      }
+      // In Art_Test_Location, let warm wall lanterns & gunfire flashes carve real light pools through darkness!
+      if (isArtTest && global.ArtTestLocation && global.ArtTestLocation._lampsCache) {
+        const lms = global.ArtTestLocation._lampsCache;
+        for (let li = 0; li < lms.length; li++) {
+          const lm = lms[li];
+          if (!lm || lm.intensity <= 0) continue;
+          const lx = lm.x - eng.cameraX;
+          const ly = lm.y;
+          const lr = Math.max(180, (lm.radius || 460) * 0.62);
+          const lg = dc.createRadialGradient(lx, ly, 18, lx, ly, lr);
+          lg.addColorStop(0, 'rgba(0,0,0,0.92)');
+          lg.addColorStop(0.55, 'rgba(0,0,0,0.52)');
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
+          dc.fillStyle = lg;
+          dc.beginPath();
+          dc.arc(lx, ly, lr, 0, Math.PI * 2);
+          dc.fill();
+        }
+        if (global.ArtTestLocation._muzzleFlashFloor > 0.05) {
+          const mx = global.ArtTestLocation._muzzleWorldX - eng.cameraX;
+          const my = global.ArtTestLocation._muzzleWorldY;
+          const mr = 240 + global.ArtTestLocation._muzzleFlashFloor * 140;
+          const mg = dc.createRadialGradient(mx, my, 12, mx, my, mr);
+          mg.addColorStop(0, 'rgba(0,0,0,0.95)');
+          mg.addColorStop(1, 'rgba(0,0,0,0)');
+          dc.fillStyle = mg;
+          dc.beginPath();
+          dc.arc(mx, my, mr, 0, Math.PI * 2);
+          dc.fill();
+        }
       }
 
       ctx.save();

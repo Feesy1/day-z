@@ -243,11 +243,62 @@
       const a = Math.max(0, md.life / md.maxLife);
       const grow = 0.72 + (1 - a) * 0.48;
       const sc = (md.scale || 1) * grow;
+      const isArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       ctx.save();
       ctx.translate(md.x, md.y);
       ctx.scale(md.facing || 1, 1);
       ctx.rotate(md.rot || 0);
-      ctx.globalAlpha = Math.min(1, a * 1.25);
+      ctx.globalAlpha = Math.min(1, a * 1.28);
+
+      if (isArt) {
+        // Reference-grade sharp multi-layered comic wedge muzzle flash + warm additive halo!
+        const gSpr = this._getGlowSprite ? this._getGlowSprite('255, 168, 48') : null;
+        if (gSpr) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.min(0.85, a * 0.92);
+          ctx.drawImage(gSpr, -34 * sc, -54 * sc, 138 * sc, 108 * sc);
+          ctx.restore();
+        }
+        const tipX = (md.heavy ? 92 : 76) * sc;
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#180a04';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-2, -6 * sc);
+        ctx.lineTo(24 * sc, -24 * sc);
+        ctx.lineTo(18 * sc, -8 * sc);
+        ctx.lineTo(tipX, 0);
+        ctx.lineTo(18 * sc, 8 * sc);
+        ctx.lineTo(24 * sc, 24 * sc);
+        ctx.lineTo(-2, 6 * sc);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Bright golden-yellow inner spear
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(0, -4 * sc);
+        ctx.lineTo(16 * sc, -14 * sc);
+        ctx.lineTo(13 * sc, -4.5 * sc);
+        ctx.lineTo(tipX * 0.80, 0);
+        ctx.lineTo(13 * sc, 4.5 * sc);
+        ctx.lineTo(16 * sc, 14 * sc);
+        ctx.lineTo(0, 4 * sc);
+        ctx.closePath();
+        ctx.fill();
+
+        // Incandescent pure white needle core
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(1, -2.5 * sc);
+        ctx.lineTo(42 * sc, 0);
+        ctx.lineTo(1, 2.5 * sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
 
       // 1. Dark comic outline + fiery orange outer jagged muzzle blast crown!
       ctx.fillStyle = '#f97316';
@@ -321,9 +372,36 @@
         return;
       }
 
-      // Visceral Zombie Diary Flesh Entry Wound Splash Decal!
+      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Extra-dramatic hand-drawn comic fan in Art_Test_Location!)
+      const isArtBlood = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
-      const expand = 0.65 + prog * 0.62;
+      const expand = (isArtBlood ? 0.92 : 0.65) + prog * (isArtBlood ? 0.95 : 0.62);
+      if (isArtBlood && !isAcid) {
+        // Directional comic blood fan streaks erupting out of the exit wound!
+        ctx.save();
+        ctx.strokeStyle = '#2b0308';
+        ctx.lineWidth = 4.2 * a;
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 5; k++) {
+          const ang = (k - 2) * 0.34 + (imp.dir < 0 ? Math.PI : 0);
+          const len = (24 + (k % 3) * 14) * expand;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len - 4);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#dc1424';
+        ctx.lineWidth = 2.4 * a;
+        for (let k = 0; k < 5; k++) {
+          const ang = (k - 2) * 0.34 + (imp.dir < 0 ? Math.PI : 0);
+          const len = (24 + (k % 3) * 14) * expand;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len - 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       ctx.fillStyle = isAcid ? '#365314' : '#3f040b';
       ctx.beginPath();
       ctx.arc(0, 0, (imp.isCrit ? 13 : 9.5) * expand, 0, Math.PI * 2);

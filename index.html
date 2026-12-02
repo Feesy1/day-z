@@ -26,8 +26,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v50" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v50" />
+  <link rel="stylesheet" href="./css/style.css?v=v51" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v51" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -191,7 +191,7 @@
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-body">
             <div id="brief-preview-box" class="zd-brief-preview">
-              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg?v=v50" alt="Stage Preview" />
+              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg?v=v51" alt="Stage Preview" />
               <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
             </div>
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
@@ -737,6 +737,15 @@
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchPauseKey">Кнопка ❚❚</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
+        <div class="modal-row" style="margin-bottom:8px;align-items:center;gap:6px">
+          <span style="font-size:12px;font-weight:800;color:#cbd5e1;white-space:nowrap">ГРАФИКА:</span>
+          <button type="button" id="btn-q-low" class="btn zd-btn zd-btn-steel" style="flex:1;padding:6px 4px;font-size:12px">LOW</button>
+          <button type="button" id="btn-q-med" class="btn zd-btn zd-btn-steel" style="flex:1;padding:6px 4px;font-size:12px">MEDIUM</button>
+          <button type="button" id="btn-q-high" class="btn zd-btn zd-btn-amber" style="flex:1;padding:6px 4px;font-size:12px">HIGH</button>
+        </div>
+        <div class="modal-row" style="margin-bottom:8px">
+          <button type="button" id="btn-open-art-test" class="btn zd-btn zd-btn-amber full-width" style="font-size:13px">🎨 ART_TEST_LOCATION (Тест 2.5D графики)</button>
+        </div>
         <div class="modal-row">
           <button id="btn-reset-save" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnResetSave">Сбросить прогресс</button>
           <button id="btn-close-controls" class="btn zd-btn zd-btn-red full-width" data-i18n="btnOk">ОК</button>
@@ -820,35 +829,38 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v50"></script>
-  <script src="./js/core/events.js?v=v50"></script>
-  <script src="./js/vendor/vk-bridge.min.js?v=v50"></script>
-  <script src="./js/yandex.js?v=v50"></script>
-  <script src="./js/data.js?v=v50"></script>
-  <script src="./js/save.js?v=v50"></script>
-  <script src="./js/audio.js?v=v50"></script>
-  <script src="./js/systems/vfx.js?v=v50"></script>
-  <script src="./js/systems/props.js?v=v50"></script>
-  <script src="./js/systems/combat.js?v=v50"></script>
-  <script src="./js/systems/weapons.js?v=v50"></script>
-  <script src="./js/systems/enemies.js?v=v50"></script>
-  <script src="./js/systems/player.js?v=v50"></script>
-  <script src="./js/vendor/three.min.js?v=v50"></script>
-  <script src="./js/render/spine_webgl.js?v=v50"></script>
-  <script src="./js/render/zd_puppet.js?v=v50"></script>
-  <script src="./js/render/weapons_art.js?v=v50"></script>
-  <script src="./js/render/world_map.js?v=v50"></script>
-  <script src="./js/render/assets_loader.js?v=v50"></script>
-  <script src="./js/render/stage_bg.js?v=v50"></script>
-  <script src="./js/render/entities_pass.js?v=v50"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v50"></script>
-  <script src="./js/renderer.js?v=v50"></script>
-  <script src="./js/engine.js?v=v50"></script>
-  <script src="./js/ui.js?v=v50"></script>
-  <script src="./js/ui/ui_hud.js?v=v50"></script>
-  <script src="./js/ui/ui_map.js?v=v50"></script>
-  <script src="./js/ui/ui_armory.js?v=v50"></script>
-  <script src="./js/ui/ui_modals.js?v=v50"></script>
-  <script src="./js/main.js?v=v50"></script>
+  <script src="./js/i18n.js?v=v51"></script>
+  <script src="./js/core/events.js?v=v51"></script>
+  <script src="./js/vendor/vk-bridge.min.js?v=v51"></script>
+  <script src="./js/yandex.js?v=v51"></script>
+  <script src="./js/data.js?v=v51"></script>
+  <script src="./js/save.js?v=v51"></script>
+  <script src="./js/audio.js?v=v51"></script>
+  <script src="./js/systems/vfx.js?v=v51"></script>
+  <script src="./js/systems/props.js?v=v51"></script>
+  <script src="./js/systems/combat.js?v=v51"></script>
+  <script src="./js/systems/weapons.js?v=v51"></script>
+  <script src="./js/systems/enemies.js?v=v51"></script>
+  <script src="./js/systems/player.js?v=v51"></script>
+  <script src="./js/vendor/three.min.js?v=v51"></script>
+  <script src="./js/art/art_quality.js?v=v51"></script>
+  <script src="./js/art/art_lighting_shader.js?v=v51"></script>
+  <script src="./js/art/art_test_location.js?v=v51"></script>
+  <script src="./js/render/spine_webgl.js?v=v51"></script>
+  <script src="./js/render/zd_puppet.js?v=v51"></script>
+  <script src="./js/render/weapons_art.js?v=v51"></script>
+  <script src="./js/render/world_map.js?v=v51"></script>
+  <script src="./js/render/assets_loader.js?v=v51"></script>
+  <script src="./js/render/stage_bg.js?v=v51"></script>
+  <script src="./js/render/entities_pass.js?v=v51"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v51"></script>
+  <script src="./js/renderer.js?v=v51"></script>
+  <script src="./js/engine.js?v=v51"></script>
+  <script src="./js/ui.js?v=v51"></script>
+  <script src="./js/ui/ui_hud.js?v=v51"></script>
+  <script src="./js/ui/ui_map.js?v=v51"></script>
+  <script src="./js/ui/ui_armory.js?v=v51"></script>
+  <script src="./js/ui/ui_modals.js?v=v51"></script>
+  <script src="./js/main.js?v=v51"></script>
 </body>
 </html>
