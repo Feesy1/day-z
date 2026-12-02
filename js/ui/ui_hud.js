@@ -154,7 +154,7 @@
         pPct = Math.min(100, Math.round((eng.endlessWaveKills / eng.endlessWaveGoal) * 100));
       } else if (eng.dayConfig) {
         const cfg = eng.dayConfig;
-        dTxt = global.I18n.t('dayPrefix') + ' ' + cfg.day;
+        dTxt = eng.biomeKey === 'art_test' ? 'ART TEST • A-3' : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           oTxt = eng.kills + ' / ' + cfg.target;
           pPct = Math.min(100, Math.round((eng.kills / cfg.target) * 100));

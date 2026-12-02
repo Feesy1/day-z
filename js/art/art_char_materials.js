@@ -21,13 +21,19 @@
     riot:        ['head', 'torso', 'shield', 'arm_upper', 'thigh', 'shin'],
     firefighter: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
     hazmat:      ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
-    executioner: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin']
+    executioner: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+    overlord:    ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'arm_fore', 'thigh', 'shin']
   };
+
+  const HD_WEAPONS = ['ak47', 'spas12', 'deagle', 'katana', 'uzi', 'm4laser'];
 
   const MAX_NMAP_DIM = 112;
   const _normalCache = new WeakMap();
   const _hdImgCache = {};
   const _hdTexCache = {};
+  const _hdWeapImgCache = {};
+  const _hdWeapTexCache = {};
+  let _hdBarrelImg = null;
   let _flatNormalTex = null;
 
   function getFlatNormalTex() {
@@ -239,7 +245,7 @@
       return nt;
     },
 
-    // Preload non-destructive HD comic part overrides (ONLY called when entering Art_Test_Location!)
+    // Preload non-destructive HD comic part, weapon & prop overrides (ONLY inside Art_Test_Location!)
     preloadHdParts() {
       if (this._preloadPromise) return this._preloadPromise;
       const tasks = [];
@@ -255,14 +261,49 @@
               resolve();
             };
             img.onerror = () => resolve();
-            img.src = './assets/parts_hd/' + cid + '/' + pname + '.png?v=v52';
+            img.src = './assets/parts_hd/' + cid + '/' + pname + '.png?v=v53';
           }));
         });
       });
+      HD_WEAPONS.forEach((wid) => {
+        if (_hdWeapImgCache[wid]) return;
+        tasks.push(new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            _hdWeapImgCache[wid] = img;
+            this._hdReadyCount++;
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = './assets/weapons_hd/' + wid + '.png?v=v53';
+        }));
+      });
+      if (!_hdBarrelImg) {
+        tasks.push(new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => { _hdBarrelImg = img; this._hdReadyCount++; resolve(); };
+          img.onerror = () => resolve();
+          img.src = './assets/parts_hd/prop_barrel.png?v=v53';
+        }));
+      }
       this._preloadPromise = Promise.all(tasks).then(() => {
         if (this.hdActive) this.applyToLoadedPuppets(true);
       });
       return this._preloadPromise;
+    },
+
+    getHdWeaponTex(wid) {
+      if (!this.hdActive || !wid || !global.THREE) return null;
+      if (_hdWeapTexCache[wid]) return _hdWeapTexCache[wid];
+      const img = _hdWeapImgCache[wid];
+      if (!img || !(img.naturalWidth || img.width)) return null;
+      const tex = makeHdThreeTex(img);
+      _hdWeapTexCache[wid] = { tex: tex, aspect: (img.naturalWidth || img.width) / Math.max(1, img.naturalHeight || img.height) };
+      return _hdWeapTexCache[wid];
+    },
+
+    getHdBarrelImg() {
+      return (this.hdActive && _hdBarrelImg && (_hdBarrelImg.naturalWidth || _hdBarrelImg.width)) ? _hdBarrelImg : null;
     },
 
     // Swap HD textures & deeper 3D back-limb shading ON when inside Art_Test_Location,
@@ -282,7 +323,8 @@
         // Use canonical template id (prevents aliases like crawler -> walker from overwriting walker!)
         const canonId = tpl.id || cid;
         const baseCid = (canonId === 'leaper') ? 'runner'
-          : (canonId === 'fire_chief' ? 'firefighter' : canonId);
+          : (canonId === 'fire_chief' ? 'firefighter'
+            : (canonId === 'colossus' ? 'overlord' : canonId));
         const isHero = !!(tpl.rig && tpl.rig.role === 'hero');
 
         const partNames = Object.keys(tpl.parts);

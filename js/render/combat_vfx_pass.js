@@ -251,51 +251,108 @@
       ctx.globalAlpha = Math.min(1, a * 1.28);
 
       if (isArt) {
-        // Reference-grade sharp multi-layered comic wedge muzzle flash + warm additive halo!
-        const gSpr = this._getGlowSprite ? this._getGlowSprite('255, 168, 48') : null;
+        // Weapon-distinct reference-grade multi-layered comic muzzle flashes + additive halo!
+        const wid = (global.GameEngine && global.GameEngine.player) ? global.GameEngine.player.activeWeaponId : '';
+        const isEnergy = (wid === 'm4laser' || wid === 'plasma' || wid === 'railgun' || wid === 'tesla');
+        const isShotgun = (wid === 'spas12' || wid === 'shotgun' || wid === 'doublebarrel');
+        const isDeagle = (wid === 'deagle');
+
+        const gSpr = this._getGlowSprite ? this._getGlowSprite(isEnergy ? '56, 200, 255' : '255, 168, 48') : null;
         if (gSpr) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = Math.min(0.85, a * 0.92);
-          ctx.drawImage(gSpr, -34 * sc, -54 * sc, 138 * sc, 108 * sc);
+          ctx.globalAlpha = Math.min(0.90, a * 0.96);
+          const gW = (isShotgun ? 175 : (isDeagle ? 155 : 148)) * sc;
+          const gH = (isShotgun ? 132 : (isDeagle ? 138 : 112)) * sc;
+          ctx.drawImage(gSpr, -36 * sc, -gH * 0.5, gW, gH);
           ctx.restore();
         }
-        const tipX = (md.heavy ? 92 : 76) * sc;
+
+        if (isEnergy) {
+          // Electric-cyan plasma lance flare!
+          ctx.fillStyle = '#0ea5e9';
+          ctx.strokeStyle = '#082f49';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-2, -7 * sc); ctx.lineTo(18 * sc, -24 * sc); ctx.lineTo(14 * sc, -7 * sc);
+          ctx.lineTo(106 * sc, 0); ctx.lineTo(14 * sc, 7 * sc); ctx.lineTo(18 * sc, 24 * sc); ctx.lineTo(-2, 7 * sc);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.moveTo(0, -3.2 * sc); ctx.lineTo(76 * sc, 0); ctx.lineTo(0, 3.2 * sc);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        const tipX = (isShotgun ? 104 : (isDeagle ? 88 : (md.heavy ? 98 : 88))) * sc;
+        const finY = (isShotgun ? 34 : (isDeagle ? 36 : 24)) * sc;
+        // 1. Deep fiery orange-red jagged comic blast crown with crisp charcoal ink outline
         ctx.fillStyle = '#f97316';
         ctx.strokeStyle = '#180a04';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(-2, -6 * sc);
-        ctx.lineTo(24 * sc, -24 * sc);
-        ctx.lineTo(18 * sc, -8 * sc);
+        ctx.moveTo(-2, -6.5 * sc);
+        ctx.lineTo(22 * sc, -finY);
+        ctx.lineTo(18 * sc, -10 * sc);
+        if (isShotgun) {
+          ctx.lineTo(66 * sc, -24 * sc);
+          ctx.lineTo(42 * sc, -8 * sc);
+        }
         ctx.lineTo(tipX, 0);
-        ctx.lineTo(18 * sc, 8 * sc);
-        ctx.lineTo(24 * sc, 24 * sc);
-        ctx.lineTo(-2, 6 * sc);
+        if (isShotgun) {
+          ctx.lineTo(42 * sc, 8 * sc);
+          ctx.lineTo(66 * sc, 24 * sc);
+        }
+        ctx.lineTo(18 * sc, 10 * sc);
+        ctx.lineTo(22 * sc, finY);
+        ctx.lineTo(-2, 6.5 * sc);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
 
-        // Bright golden-yellow inner spear
+        // 2. Bright golden-yellow inner spear
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
-        ctx.moveTo(0, -4 * sc);
-        ctx.lineTo(16 * sc, -14 * sc);
-        ctx.lineTo(13 * sc, -4.5 * sc);
-        ctx.lineTo(tipX * 0.80, 0);
-        ctx.lineTo(13 * sc, 4.5 * sc);
-        ctx.lineTo(16 * sc, 14 * sc);
-        ctx.lineTo(0, 4 * sc);
+        ctx.moveTo(0, -4.5 * sc);
+        ctx.lineTo(16 * sc, -finY * 0.62);
+        ctx.lineTo(13 * sc, -5.0 * sc);
+        ctx.lineTo(tipX * 0.82, 0);
+        ctx.lineTo(13 * sc, 5.0 * sc);
+        ctx.lineTo(16 * sc, finY * 0.62);
+        ctx.lineTo(0, 4.5 * sc);
         ctx.closePath();
         ctx.fill();
 
-        // Incandescent pure white needle core
+        // 3. Incandescent pure white needle core + Deagle shock-ring + muzzle sparks
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(1, -2.5 * sc);
-        ctx.lineTo(42 * sc, 0);
-        ctx.lineTo(1, 2.5 * sc);
+        ctx.moveTo(1, -2.8 * sc);
+        ctx.lineTo(tipX * 0.56, 0);
+        ctx.lineTo(1, 2.8 * sc);
         ctx.closePath();
         ctx.fill();
+
+        if (isDeagle) {
+          ctx.strokeStyle = 'rgba(254, 240, 138, ' + (0.72 * a).toFixed(2) + ')';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(26 * sc, 0, 7 * sc, 26 * sc * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (md.sparks) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < md.sparks.length; i++) {
+            const sp = md.sparks[i];
+            const d0 = sp.dist * (1 - a) * 0.68 + 10 * sc;
+            const d1 = d0 + sp.sz * 3.4 * a;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(sp.ang) * d0, Math.sin(sp.ang) * d0);
+            ctx.lineTo(Math.cos(sp.ang) * d1, Math.sin(sp.ang) * d1);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
         return;
       }
@@ -355,50 +412,66 @@
       ctx.globalAlpha = Math.min(1, a * 1.18);
 
       if (imp.isArmor) {
-        // Crisp metallic ricochet star on saucepan / riot shield!
+        // Crisp metallic ricochet star + additive flash flare on saucepan / riot shield / boss armor!
+        const isArtArm = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+        if (isArtArm) {
+          const gSpr = this._getGlowSprite ? this._getGlowSprite(imp.isPot ? '255, 210, 90' : '125, 211, 252') : null;
+          if (gSpr) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.72 * a;
+            ctx.drawImage(gSpr, -32, -32, 64, 64);
+            ctx.restore();
+          }
+        }
         ctx.strokeStyle = imp.isPot ? '#fef08a' : '#7dd3fc';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = isArtArm ? 3.2 : 2.6;
         for (let i = 0; i < imp.spikes.length; i++) {
           const sp = imp.spikes[i];
-          const r1 = sp.len * (0.35 + prog * 0.75);
+          const r1 = sp.len * (0.35 + prog * (isArtArm ? 1.05 : 0.75));
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(Math.cos(sp.ang) * r1, Math.sin(sp.ang) * r1);
           ctx.stroke();
         }
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(0, 0, 5.5 * a, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, (isArtArm ? 7.5 : 5.5) * a, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         return;
       }
 
-      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Extra-dramatic hand-drawn comic fan in Art_Test_Location!)
+      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Dense hand-inked comic blood fan in Art_Test_Location!)
       const isArtBlood = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
-      const expand = (isArtBlood ? 0.92 : 0.65) + prog * (isArtBlood ? 0.95 : 0.62);
+      const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
       if (isArtBlood && !isAcid) {
-        // Directional comic blood fan streaks erupting out of the exit wound!
+        // Cohesive 9-ray tapered comic-ink blood splatter fan erupting outward like the reference!
         ctx.save();
-        ctx.strokeStyle = '#2b0308';
-        ctx.lineWidth = 4.2 * a;
-        ctx.lineCap = 'round';
-        for (let k = 0; k < 5; k++) {
-          const ang = (k - 2) * 0.34 + (imp.dir < 0 ? Math.PI : 0);
-          const len = (24 + (k % 3) * 14) * expand;
+        const baseAng = (imp.dir < 0 ? Math.PI : 0) - 0.16;
+        const rays = 9;
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.fillStyle = pass === 0 ? '#240206' : '#c81020';
+          const pad = pass === 0 ? 1.8 : 0.0;
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len - 4);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = '#dc1424';
-        ctx.lineWidth = 2.4 * a;
-        for (let k = 0; k < 5; k++) {
-          const ang = (k - 2) * 0.34 + (imp.dir < 0 ? Math.PI : 0);
-          const len = (24 + (k % 3) * 14) * expand;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len - 4);
-          ctx.stroke();
+          for (let k = 0; k < rays; k++) {
+            const frac = (k / (rays - 1)) - 0.5;
+            const ang = baseAng + frac * 1.48;
+            const len = ((k % 2 === 0 ? 52 : 34) + (imp.isCrit ? 16 : 0)) * expand;
+            const w0 = (4.8 + pad) * a;
+            const nx = -Math.sin(ang), ny = Math.cos(ang);
+            const tx = Math.cos(ang) * len, ty = Math.sin(ang) * len;
+            ctx.moveTo(nx * w0, ny * w0);
+            ctx.lineTo(tx, ty);
+            ctx.lineTo(-nx * w0, -ny * w0);
+            ctx.closePath();
+            // Detached flying droplet beyond wedge tip
+            const dx = Math.cos(ang) * (len + 10 * expand);
+            const dy = Math.sin(ang) * (len + 10 * expand);
+            const dr = (2.4 + (k % 3) * 1.1 + pad * 0.65) * a;
+            ctx.moveTo(dx + dr, dy);
+            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          }
+          ctx.fill();
         }
         ctx.restore();
       }

@@ -101,12 +101,33 @@
       return c;
     },
 
+    _makeSteamPuff() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      // Multi-lobe painterly wispy steam puff (ZERO flat uniform circle bubbles!)
+      const blobs = [
+        [64, 64, 46, 0.34], [46, 58, 34, 0.28], [84, 56, 32, 0.26],
+        [56, 44, 28, 0.24], [74, 76, 30, 0.22], [38, 72, 24, 0.18]
+      ];
+      blobs.forEach(([bx, by, br, ba]) => {
+        const gr = g.createRadialGradient(bx, by, 2, bx, by, br);
+        gr.addColorStop(0, 'rgba(218, 232, 246, ' + ba + ')');
+        gr.addColorStop(0.55, 'rgba(182, 204, 226, ' + (ba * 0.45).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(148, 174, 200, 0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+      });
+      return c;
+    },
+
     _ensureGlows() {
       if (this._glowOrange) return;
       this._glowOrange = this._makeGlow('255, 138, 36');
       this._glowGold   = this._makeGlow('255, 224, 110');
       this._glowRed    = this._makeGlow('239, 54, 42');
       this._glowBlue   = this._makeGlow('56, 152, 238');
+      this._steamPuff  = this._makeSteamPuff();
     },
 
     // =========================================================================
@@ -528,33 +549,52 @@
       c.width = TILE_W; c.height = h;
       const g = c.getContext('2d');
 
-      // Bottom foreground dark debris/crate silhouettes (STRICTLY below groundY + 46 so gameplay stays 100% clear!)
-      const fgY = Math.min(h - 14, gy + 56);
-      g.fillStyle = '#06080f';
-      g.strokeStyle = 'rgba(255, 148, 56, 0.22)';
-      g.lineWidth = 2.2;
-      const shapes = [
-        [20, fgY + 18, 210, 90, -0.06],
-        [430, fgY + 34, 150, 70, 0.08],
-        [940, fgY + 14, 260, 100, -0.09]
-      ];
-      shapes.forEach((sh) => {
+      // Bottom foreground dark comic-inked concrete rubble, broken crate & pipe silhouettes
+      // (STRICTLY below groundY + 42 so gameplay feet & puddles stay 100% readable!)
+      const fgY = Math.min(h - 10, gy + 48);
+      const drawRubble = (pts, rimWarm) => {
         g.save();
-        g.translate(sh[0], sh[1]);
-        g.rotate(sh[4]);
-        g.fillRect(0, 0, sh[2], sh[3]);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(sh[2], 0); g.stroke();
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+        g.closePath();
+        const gr = g.createLinearGradient(0, fgY - 8, 0, h);
+        gr.addColorStop(0, '#141926');
+        gr.addColorStop(0.35, '#090c14');
+        gr.addColorStop(1, '#04060a');
+        g.fillStyle = gr;
+        g.fill();
+        g.strokeStyle = '#030408';
+        g.lineWidth = 3.2;
+        g.stroke();
+        // Top-edge warm lantern catch-light rim (ties foreground to the orange lanterns!)
+        g.strokeStyle = rimWarm ? 'rgba(255, 156, 62, 0.38)' : 'rgba(96, 148, 212, 0.28)';
+        g.lineWidth = 2.0;
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        g.lineTo(pts[1][0], pts[1][1]);
+        if (pts.length > 3) g.lineTo(pts[2][0], pts[2][1]);
+        g.stroke();
         g.restore();
-      });
+      };
 
-      // Top overhead steel I-beam edge silhouette + drooping cables
+      // Left foreground dark broken concrete chunks & girder
+      drawRubble([[0, fgY + 12], [118, fgY + 4], [248, fgY + 26], [280, h], [0, h]], true);
+      drawRubble([[150, fgY + 34], [295, fgY + 22], [390, fgY + 42], [415, h], [130, h]], false);
+      // Right foreground dark angled industrial crate & broken pipe block
+      drawRubble([[870, fgY + 28], [1045, fgY + 8], [1280, fgY - 4], [1280, h], [840, h]], true);
+      drawRubble([[610, fgY + 42], [720, fgY + 32], [785, fgY + 48], [800, h], [590, h]], false);
+
+      // Top overhead steel I-beam edge silhouette + drooping heavy industrial cables
       g.fillStyle = '#05070d';
       g.fillRect(0, 0, TILE_W, 18);
-      g.strokeStyle = '#090c14';
-      g.lineWidth = 4;
+      g.fillStyle = 'rgba(255, 146, 56, 0.16)';
+      g.fillRect(0, 17, TILE_W, 2);
+      g.strokeStyle = '#070a12';
+      g.lineWidth = 4.5;
       g.beginPath();
-      g.moveTo(0, 16); g.quadraticCurveTo(220, 62, 460, 14);
-      g.moveTo(640, 14); g.quadraticCurveTo(960, 74, 1280, 16);
+      g.moveTo(0, 16); g.quadraticCurveTo(220, 68, 460, 14);
+      g.moveTo(640, 14); g.quadraticCurveTo(960, 78, 1280, 16);
       g.stroke();
 
       this._fgTile = c;
@@ -1031,13 +1071,25 @@
         ctx.restore();
       }
 
-      // 3. Billowing Industrial Pipe Steam Wisps
+      // 3. Billowing Painterly Industrial Pipe Steam Wisps (organic wispy cloud sprite!)
       if (q.steam && this._steam.length) {
+        this._ensureGlows();
         for (let i = 0; i < this._steam.length; i++) {
           const st = this._steam[i];
-          const a = Math.sin((st.life / st.maxLife) * Math.PI) * 0.22;
-          ctx.fillStyle = 'rgba(198, 214, 232, ' + a.toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+          const pFrac = 1 - (st.life / st.maxLife);
+          const a = Math.sin((st.life / st.maxLife) * Math.PI) * 0.42;
+          const sz = st.r * 2.55;
+          ctx.save();
+          ctx.translate(st.x, st.y);
+          ctx.rotate(pFrac * 1.4 + (i % 5) * 0.8);
+          ctx.globalAlpha = a;
+          if (this._steamPuff) {
+            ctx.drawImage(this._steamPuff, -sz * 0.5, -sz * 0.5, sz, sz);
+          } else {
+            ctx.fillStyle = 'rgba(198, 214, 232, 0.35)';
+            ctx.beginPath(); ctx.arc(0, 0, st.r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         }
       }
 
@@ -1135,11 +1187,14 @@
         this._weaponCycle.forEach((wid) => global.SpineWebGL._loadWeaponSprite(wid));
       }
       if (global.ZDPuppet && global.ZDPuppet._loadCharRig) {
-        ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner'].forEach((k) => {
+        ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
           try { global.ZDPuppet._loadCharRig(k); } catch (_) {}
         });
       }
       if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(true);
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.add('art-test-remaster');
+      }
 
       ui.showScreen('game');
       eng.startMission({ mode: 'campaign', mission: artMission });
@@ -1175,6 +1230,9 @@
       this.active = false;
       if (global.ArtLighting) global.ArtLighting.disable();
       if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(false);
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('art-test-remaster');
+      }
       this._unmountToolbar();
       const eng = global.GameEngine;
       if (eng) {
@@ -1183,6 +1241,25 @@
         eng.blackoutTimer = 0;
       }
       if (global.GameUI) global.GameUI.showScreen('menu');
+    },
+
+    spawnBossShowcase() {
+      const eng = global.GameEngine;
+      const es = global.EnemySystem;
+      if (!eng || !es || !eng.player) return null;
+      this.clearEnemies();
+      es.spawnBoss('overlord', 1.0, eng);
+      const boss = es.zombies[es.zombies.length - 1];
+      if (boss) {
+        boss.x = eng.player.x + 510;
+        boss.facing = -1;
+        boss.abilityCd = 2.0;
+      }
+      // Also spawn 2 escorts so the full hierarchy (Hero vs Regular + Boss) is immediately readable!
+      es.spawnZombieAt(eng.player.x + 280, 'walker', 1.0, eng);
+      es.spawnZombieAt(eng.player.x + 380, 'riot', 1.0, eng);
+      if (global.GameUI && global.GameUI.updateHud) global.GameUI.updateHud(true);
+      return boss;
     },
 
     spawnEliteAt(xPos) {
@@ -1280,6 +1357,7 @@
         + '<button data-q="high" style="' + btnCss + '">HIGH</button>'
         + '<button data-act="cast" style="' + btnCss + 'border-color:#f59e0b;color:#fde68a">🎭 Каст</button>'
         + '<button data-act="elite" style="' + btnCss + 'border-color:#dc2626;color:#fca5a5">💀 Элита</button>'
+        + '<button data-act="boss" style="' + btnCss + 'border-color:#ea580c;color:#fed7aa">👑 Босс</button>'
         + '<button data-act="wave" style="' + btnCss + '">+ Волна</button>'
         + '<button data-act="horde" style="' + btnCss + 'border-color:#ef4444;color:#fecaca">🔥 Орда (22)</button>'
         + '<button data-act="weapon" style="' + btnCss + '">🔫 Оружие</button>'
@@ -1298,6 +1376,7 @@
           this._syncQualityButtons();
         } else if (act === 'cast') this.spawnCastShowcase();
         else if (act === 'elite') this.spawnEliteAt((global.GameEngine.player ? global.GameEngine.player.x : 2900) + 460);
+        else if (act === 'boss') this.spawnBossShowcase();
         else if (act === 'wave') this.spawnShowcaseWave(6);
         else if (act === 'horde') this.spawnShowcaseWave(22);
         else if (act === 'weapon') this.cycleWeapon();

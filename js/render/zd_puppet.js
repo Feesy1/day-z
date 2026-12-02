@@ -1753,7 +1753,13 @@
       let wTex = sp._weaponTex[wid];
       let wAsp = sp._weaponAspect[wid] || 2.1;
       let padInfo = null;
-      if (wLv > 1 && global.WeaponsArt && global.WeaponsArt.getUpgradedSpriteInfo) {
+      if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive && global.ArtCharMaterials.getHdWeaponTex) {
+        const hdW = global.ArtCharMaterials.getHdWeaponTex(wid);
+        if (hdW && hdW.tex) {
+          wTex = hdW.tex;
+          wAsp = hdW.aspect;
+        }
+      } else if (wLv > 1 && global.WeaponsArt && global.WeaponsArt.getUpgradedSpriteInfo) {
         const upg = global.WeaponsArt.getUpgradedSpriteInfo(wid, wLv);
         if (upg && upg.canvas) {
           const modKey = wid + '_lv' + wLv;

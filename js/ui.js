@@ -558,6 +558,7 @@
         if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
           global.ArtCharMaterials.applyToLoadedPuppets(false);
         }
+        if (document.body) document.body.classList.remove('art-test-remaster');
         hud.classList.add('hidden');
         topBar.classList.remove('hidden');
         backBtn.classList.toggle('hidden', name !== 'armory');

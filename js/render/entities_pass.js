@@ -1039,7 +1039,9 @@
 
     _drawBarrel(ctx, bar, time) {
       this._drawShadow(ctx, bar.x, bar.y + 4, 42);
-      const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : this.images.prop_barrel;
+      const hdBar = (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && global.ArtCharMaterials && global.ArtCharMaterials.getHdBarrelImg)
+        ? global.ArtCharMaterials.getHdBarrelImg() : null;
+      const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : (hdBar || this.images.prop_barrel);
       if (img) {
         this._drawSpriteGrounded(ctx, img, bar.x, bar.y, 102, 1, 0, 1, 1);
       }
