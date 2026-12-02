@@ -313,7 +313,10 @@
       tipLeft: 'Влево (A)',
       tipRight: 'Вправо (D)',
       tipDash: 'Тактический рывок (Shift / F)',
-      tipSwitchWeapon: 'Смена оружия (Q / E)'
+      tipSwitchWeapon: 'Смена оружия (Q / E)',
+      indieFeedbackLoading: '💬 Это наш первый проект! Поиграй хотя бы 5 минут и оставь короткий отзыв под игрой — будем безумно благодарны, твоё мнение правда помогает сделать игру лучше!',
+      indieFeedbackMenu: '💬 Наш первый проект! Будем безумно благодарны, если поиграешь 5 минут и оставишь хотя бы пару слов в комментариях — твоё мнение очень важно для нас!',
+      indieFeedbackResult: '💬 Это наша первая игра! Понравилось или нашёл что улучшить? Даже пара слов в комментариях под игрой нам безумно поможет — спасибо!'
     },
     en: {
       gameTitle: 'Z-DAY: LAST STAND',
@@ -622,7 +625,10 @@
       tipLeft: 'Move Left (A)',
       tipRight: 'Move Right (D)',
       tipDash: 'Tactical Dash (Shift / F)',
-      tipSwitchWeapon: 'Switch Weapon (Q / E)'
+      tipSwitchWeapon: 'Switch Weapon (Q / E)',
+      indieFeedbackLoading: '💬 This is our very first game! Play for 5 minutes and leave even a short comment below — we\'d be hugely grateful, your honest feedback really helps us improve it!',
+      indieFeedbackMenu: '💬 First indie project! If you play for 5 minutes and drop even a quick comment on the page, we\'d be hugely grateful — your opinion means a lot to us!',
+      indieFeedbackResult: '💬 Our first game! Liked it or spotted something rough? Even a quick 1-line comment below the game helps us improve it a ton — thank you!'
     }
   };
 
