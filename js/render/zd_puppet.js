@@ -17,7 +17,7 @@
   const WEAPON_SPECS = {
     pistol:          { len: 66,  grip: [0.22, 0.44], fore: [0.30, 0.48], muz: [0.98, 0.24], ox: 11.0, oy: 35.0 },
     deagle:          { len: 74,  grip: [0.21, 0.44], fore: [0.31, 0.48], muz: [0.98, 0.24], ox: 11.2, oy: 35.2 },
-    uzi:             { len: 72,  grip: [0.37, 0.50], fore: [0.68, 0.42], muz: [0.98, 0.26], ox: 9.4,  oy: 34.4, dual: true, vibrate: true },
+    uzi:             { len: 74,  grip: [0.37, 0.50], fore: [0.68, 0.42], muz: [0.98, 0.26], ox: 9.4,  oy: 34.4, vibrate: true },
     doublebarrel:    { len: 118, grip: [0.24, 0.58], fore: [0.64, 0.48], muz: [0.99, 0.34], ox: 6.4,  oy: 34.6 },
     shotgun:         { len: 128, grip: [0.25, 0.56], fore: [0.64, 0.52], muz: [0.99, 0.32], ox: 6.2,  oy: 34.6, pump: true },
     mp5:             { len: 116, grip: [0.34, 0.60], fore: [0.66, 0.48], muz: [0.99, 0.36], ox: 7.4,  oy: 34.8, vibrate: true },
@@ -819,7 +819,7 @@
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v48';
+        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v49';
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -1219,6 +1219,8 @@
 
       const wid = player ? player.activeWeaponId : null;
       const ws = WEAPON_SPECS[wid || 'pistol'] || WEAPON_SPECS.pistol;
+      const wStatsPre = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
+      const isDualNow = !!(ws.dual || (wStatsPre && wStatsPre.dualWield));
       const isPistol = (wid === 'pistol' || wid === 'deagle');
       const isHeavyGun = (wid === 'deagle' || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'sniper' || wid === 'rpg' || wid === 'railgun' || wid === 'minigun');
       const shotActive = !!(player && !ws.meleeSwing && !player.reloading && ((player.shotIdleTimer || 0) > 0 || (player.shotKickAnim || 0) > 0 || (player.gunSpinTimer || 0) > 0 || (player.jumpShotTimer || 0) > 0));
@@ -1307,192 +1309,180 @@
       const shotSettle = (shotKick > 0 && shotKick < 0.56) ? (-Math.sin(((0.56 - shotKick) / 0.56) * Math.PI) * 0.16) : 0;
 
       if (wid === 'chainsaw') {
-        torsoLean += 0.08; lungeX = 2.8;
+        const sawFiring = !!(player && (firing || (player.shotIdleTimer || 0) > 0.65));
+        torsoLean += sawFiring ? 0.24 : 0.08;
+        lungeX = sawFiring ? (6.5 + Math.sin(time * 52) * 1.6) : 2.8;
+        if (sawFiring && mb < 0.35) {
+          const sb = (1 - mb / 0.35) * 0.82;
+          legThF = legThF + (0.70 - legThF) * sb;
+          legShF = legShF + (-0.82 - legShF) * sb;
+          legThB = legThB + (-0.64 - legThB) * sb;
+          legShB = legShB + (-0.24 - legShB) * sb;
+        }
       } else if (ws.meleeSwing && meleeSwing > 0) {
+        // 4 GROUNDED, SNAPPY, INSTANT-SYNC CINEMATIC KATANA / LIGHTSABER STRIKES (ZERO AERIAL JUMPS!)
         const tn = 1 - meleeSwing;
         const ss = (v) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
         const eo3 = (v) => { const c = Math.max(0, Math.min(1, v)); return 1 - Math.pow(1 - c, 3); };
         let mThF = legThF, mShF = legShF, mThB = legThB, mShB = legShB;
-        let stanceBlend = Math.sin(Math.min(1, tn / 0.95) * Math.PI) * (mb > 0.2 ? 0.86 : 0.98);
+        let stanceBlend = Math.sin(Math.min(1, tn / 0.94) * Math.PI) * (mb > 0.2 ? 0.72 : 0.94);
 
         if (meleeStyleIdx === 0) {
-          // MOVE 0 — ГЛУБОКИЙ ВЫПАД ИАЙДО (Deep Samurai Split-Lunge, LEVEL CHEST-HEIGHT HORIZONTAL CUT — never dips into floor!)
-          if (tn < 0.20) {
-            const e = ss(tn / 0.20);
-            torsoLean = pose.torso * (1 - e) + 0.34 * e;
-            lungeX = -6.0 * e;
-            meleeHeadExtra = 0.07 * e;
-            meleePoseWRot = 0.48 - 0.56 * e; // coils cleanly level (-0.08 rad) at hip!
-            meleeOffX = -11.0 * e;
-            meleeOffY = -3.0 * e;
-            mThF = 0.90; mShF = -1.16; mThB = -0.80; mShB = -0.44;
-            meleeOffArmA1 = -1.36 + 0.14 * e;
-            meleeOffArmA2 = 0.72 + 0.72 * e;
-          } else if (tn < 0.58) {
-            const u = (tn - 0.20) / 0.38;
+          // STRIKE 0 — Быстрый диагональный разрез сверху (Grounded Kesagiri!)
+          if (tn < 0.14) {
+            const e = ss(tn / 0.14);
+            torsoLean = pose.torso * (1 - e) - 0.08 * e;
+            lungeX = -4.0 * e;
+            meleePoseWRot = 0.48 + 1.25 * e;
+            meleeOffX = -4.5 * e;
+            meleeOffY = 12.5 * e;
+            mThF = 0.48; mShF = -0.58; mThB = -0.44; mShB = -0.30;
+            meleeOffArmA1 = -1.36 + 0.42 * e;
+            meleeOffArmA2 = 0.72 + 0.42 * e;
+          } else if (tn < 0.50) {
+            const u = (tn - 0.14) / 0.36;
             const e = eo3(u);
-            torsoLean = 0.34 + 0.08 * e;
-            lungeX = -6.0 + 27.5 * e;
-            meleeHeadExtra = 0.07 + 0.06 * e;
-            // Blade drives cleanly FORWARD & LEVEL (+0.10 -> +0.02 rad, NEVER pointing downward into ground!)
-            meleePoseWRot = -0.08 + 0.20 * Math.sin(u * Math.PI) + 0.08 * e;
-            meleeOffX = -11.0 + 38.0 * e;
-            meleeOffY = -3.0 + 9.5 * e;
-            mThF = 1.08; mShF = -1.14; mThB = -1.00; mShB = -0.18;
-            meleeOffArmA1 = -1.22 - 1.44 * e;
-            meleeOffArmA2 = 1.44 - 1.14 * e;
+            torsoLean = -0.08 + 0.42 * e;
+            lungeX = -4.0 + 19.0 * e;
+            meleeHeadExtra = 0.08 * e;
+            meleePoseWRot = 1.73 - 2.15 * e; // clean diagonal-to-waist follow-through (-0.42 rad!)
+            meleeOffX = -4.5 + 24.5 * e;
+            meleeOffY = 12.5 - 15.5 * e;
+            mThF = 0.78; mShF = -0.86; mThB = -0.70; mShB = -0.22;
+            meleeOffArmA1 = -0.94 - 1.56 * e;
+            meleeOffArmA2 = 1.14 - 0.78 * e;
           } else {
-            const e = ss((tn - 0.58) / 0.42);
-            torsoLean = 0.42 + (pose.torso - 0.42) * e;
-            lungeX = 21.5 * (1 - e);
-            meleeHeadExtra = 0.13 * (1 - e);
-            meleePoseWRot = 0.00 + 0.48 * e;
-            meleeOffX = 27.0 * (1 - e);
-            meleeOffY = 6.5 * (1 - e);
-            mThF = 1.08 * (1 - e) + pose.thF * e; mShF = -1.14 * (1 - e) + pose.shF * e;
-            mThB = -1.00 * (1 - e) + pose.thB * e; mShB = -0.18 * (1 - e) + pose.shB * e;
-            meleeOffArmA1 = -2.66 + (-1.36 + 2.66) * e;
-            meleeOffArmA2 = 0.30 + (0.72 - 0.30) * e;
+            const e = ss((tn - 0.50) / 0.50);
+            torsoLean = 0.34 + (pose.torso - 0.34) * e;
+            lungeX = 15.0 * (1 - e);
+            meleeHeadExtra = 0.08 * (1 - e);
+            meleePoseWRot = -0.42 + (0.48 + 0.42) * e;
+            meleeOffX = 20.0 * (1 - e);
+            meleeOffY = -3.0 * (1 - e);
+            mThF = 0.78 * (1 - e) + pose.thF * e; mShF = -0.86 * (1 - e) + pose.shF * e;
+            mThB = -0.70 * (1 - e) + pose.thB * e; mShB = -0.22 * (1 - e) + pose.shB * e;
+            meleeOffArmA1 = -2.50 + (-1.36 + 2.50) * e;
+            meleeOffArmA2 = 0.36 + (0.72 - 0.36) * e;
           }
         } else if (meleeStyleIdx === 1) {
-          // MOVE 1 — ВОСХОДЯЩИЙ ПРЫЖОК ДРАКОНА (Leaping Knee-Drive Rising Dragon Uppercut!)
-          if (tn < 0.16) {
-            const e = ss(tn / 0.16);
-            torsoLean = pose.torso * (1 - e) + 0.30 * e;
+          // STRIKE 1 — Восходящий срез от бедра (Grounded Athletic Rising Cut!)
+          if (tn < 0.14) {
+            const e = ss(tn / 0.14);
+            torsoLean = pose.torso * (1 - e) + 0.26 * e;
             lungeX = -4.0 * e;
-            meleeHeadExtra = 0.07 * e;
-            meleePoseWRot = 0.48 - 1.42 * e;
-            meleeOffX = -7.5 * e;
-            meleeOffY = -8.5 * e;
-            mThF = 0.86; mShF = -1.14; mThB = -0.66; mShB = -0.56;
-            meleeOffArmA1 = -1.36 + 0.30 * e;
-            meleeOffArmA2 = 0.72 + 0.46 * e;
-          } else if (tn < 0.66) {
-            const u = (tn - 0.16) / 0.50;
+            meleePoseWRot = 0.48 - 1.24 * e;
+            meleeOffX = -6.0 * e;
+            meleeOffY = -6.5 * e;
+            mThF = 0.74; mShF = -0.94; mThB = -0.58; mShB = -0.42;
+            meleeOffArmA1 = -1.36 + 0.24 * e;
+            meleeOffArmA2 = 0.72 + 0.48 * e;
+          } else if (tn < 0.52) {
+            const u = (tn - 0.14) / 0.38;
             const e = eo3(u);
-            const airCurve = Math.sin(u * Math.PI);
-            torsoLean = 0.30 - 0.58 * e;
-            lungeX = -4.0 + 18.5 * e;
-            meleeHopY = airCurve * 38.0;
-            meleeHeadExtra = 0.07 - 0.24 * e;
-            meleePoseWRot = -0.94 + 3.16 * e;
-            meleeOffX = -7.5 + 24.5 * e;
-            meleeOffY = -8.5 + 34.0 * e;
-            mThF = 1.32; mShF = -1.62; mThB = -0.72; mShB = -0.20;
-            stanceBlend = 0.98;
-            meleeOffArmA1 = -1.06 - 1.38 * e;
-            meleeOffArmA2 = 1.18 - 0.84 * e;
+            torsoLean = 0.26 - 0.32 * e;
+            lungeX = -4.0 + 18.0 * e;
+            meleeHeadExtra = -0.08 * e;
+            meleePoseWRot = -0.76 + 2.66 * e;
+            meleeOffX = -6.0 + 23.0 * e;
+            meleeOffY = -6.5 + 23.5 * e;
+            mThF = 0.62; mShF = -0.66; mThB = -0.64; mShB = -0.22;
+            meleeOffArmA1 = -1.12 - 1.28 * e;
+            meleeOffArmA2 = 1.20 - 0.76 * e;
           } else {
-            const e = ss((tn - 0.66) / 0.34);
-            torsoLean = -0.28 + (pose.torso + 0.28) * e;
-            lungeX = 14.5 * (1 - e);
-            meleeHeadExtra = -0.17 * (1 - e);
-            meleePoseWRot = 2.22 + (0.48 - 2.22) * e;
+            const e = ss((tn - 0.52) / 0.48);
+            torsoLean = -0.06 + (pose.torso + 0.06) * e;
+            lungeX = 14.0 * (1 - e);
+            meleeHeadExtra = -0.08 * (1 - e);
+            meleePoseWRot = 1.90 + (0.48 - 1.90) * e;
             meleeOffX = 17.0 * (1 - e);
-            meleeOffY = 25.5 * (1 - e);
-            mThF = 0.68 * (1 - e) + pose.thF * e; mShF = -0.88 * (1 - e) + pose.shF * e;
-            mThB = -0.44 * (1 - e) + pose.thB * e; mShB = -0.40 * (1 - e) + pose.shB * e;
-            meleeOffArmA1 = -2.44 + (-1.36 + 2.44) * e;
-            meleeOffArmA2 = 0.34 + (0.72 - 0.34) * e;
+            meleeOffY = 17.0 * (1 - e);
+            mThF = 0.62 * (1 - e) + pose.thF * e; mShF = -0.66 * (1 - e) + pose.shF * e;
+            mThB = -0.64 * (1 - e) + pose.thB * e; mShB = -0.22 * (1 - e) + pose.shB * e;
+            meleeOffArmA1 = -2.40 + (-1.36 + 2.40) * e;
+            meleeOffArmA2 = 0.44 + (0.72 - 0.44) * e;
           }
         } else if (meleeStyleIdx === 2) {
-          // MOVE 2 — ВОЗДУШНЫЙ УДАР НОГОЙ И КРУГОВОЕ РАССЕЧЕНИЕ (Clean Readable Flying-Kick Crescent — ZERO glitchy scaleX squish!)
-          if (tn >= 0.08 && tn <= 0.84) {
-            const ju = (tn - 0.08) / 0.76;
-            meleeHopY = Math.sin(ju * Math.PI) * 32.0;
-          }
-          if (tn < 0.16) {
-            const e = ss(tn / 0.16);
-            torsoLean = pose.torso * (1 - e) + 0.24 * e;
-            lungeX = -4.5 * e;
-            meleePoseWRot = 0.48 + 1.24 * e;
-            meleeOffX = -6.0 * e;
-            meleeOffY = 12.0 * e;
-            mThF = 0.78; mShF = -1.04; mThB = -0.52; mShB = -0.68;
-            meleeOffArmA1 = -1.36 - 0.55 * e;
-            meleeOffArmA2 = 0.72 - 0.20 * e;
-          } else if (tn < 0.70) {
-            const u = (tn - 0.16) / 0.54;
+          // STRIKE 2 — Молниеносный выпад Иайдо (Grounded Level Samurai Split-Thrust!)
+          if (tn < 0.14) {
+            const e = ss(tn / 0.14);
+            torsoLean = pose.torso * (1 - e) + 0.30 * e;
+            lungeX = -5.5 * e;
+            meleePoseWRot = 0.48 - 0.54 * e;
+            meleeOffX = -10.0 * e;
+            meleeOffY = -2.5 * e;
+            mThF = 0.84; mShF = -1.06; mThB = -0.72; mShB = -0.38;
+            meleeOffArmA1 = -1.36 + 0.16 * e;
+            meleeOffArmA2 = 0.72 + 0.66 * e;
+          } else if (tn < 0.52) {
+            const u = (tn - 0.14) / 0.38;
             const e = eo3(u);
-            torsoLean = 0.24 - 0.36 * Math.sin(u * Math.PI);
-            lungeX = -4.5 + 21.5 * Math.sin(u * Math.PI);
-            meleeHeadExtra = -0.06;
-            // Clean sweeping high-to-horizontal cleave right above the flying karate kick!
-            meleePoseWRot = 1.72 - 1.80 * e;
-            meleeOffX = -6.0 + 30.0 * e;
-            meleeOffY = 12.0 - 7.5 * e;
-            // Crisp flying forward karate kick leg + tightly tucked trailing knee!
-            mThF = 1.34; mShF = -0.14; mThB = -0.64; mShB = -1.44;
-            stanceBlend = 0.98;
-            meleeOffArmA1 = -1.91 - 0.75 * e;
-            meleeOffArmA2 = 0.52 - 0.30 * e;
+            torsoLean = 0.30 + 0.08 * e;
+            lungeX = -5.5 + 27.5 * e;
+            meleeHeadExtra = 0.08 * e;
+            meleePoseWRot = -0.06 + 0.14 * Math.sin(u * Math.PI) + 0.06 * e;
+            meleeOffX = -10.0 + 36.5 * e;
+            meleeOffY = -2.5 + 8.0 * e;
+            mThF = 0.98; mShF = -1.04; mThB = -0.92; mShB = -0.18;
+            meleeOffArmA1 = -1.20 - 1.44 * e;
+            meleeOffArmA2 = 1.38 - 1.04 * e;
           } else {
-            const e = ss((tn - 0.70) / 0.30);
-            torsoLean = 0.12 + (pose.torso - 0.12) * e;
-            lungeX = 0;
-            meleeHeadExtra = -0.06 * (1 - e);
-            meleePoseWRot = -0.08 + (0.48 + 0.08) * e;
-            meleeOffX = 24.0 * (1 - e);
-            meleeOffY = 4.5 * (1 - e);
-            mThF = 0.68 * (1 - e) + pose.thF * e; mShF = -0.82 * (1 - e) + pose.shF * e;
-            mThB = -0.45 * (1 - e) + pose.thB * e; mShB = -0.45 * (1 - e) + pose.shB * e;
-            meleeOffArmA1 = -2.66 + (-1.36 + 2.66) * e;
-            meleeOffArmA2 = 0.22 + (0.72 - 0.22) * e;
+            const e = ss((tn - 0.52) / 0.48);
+            torsoLean = 0.38 + (pose.torso - 0.38) * e;
+            lungeX = 22.0 * (1 - e);
+            meleeHeadExtra = 0.08 * (1 - e);
+            meleePoseWRot = 0.00 + 0.48 * e;
+            meleeOffX = 26.5 * (1 - e);
+            meleeOffY = 5.5 * (1 - e);
+            mThF = 0.98 * (1 - e) + pose.thF * e; mShF = -1.04 * (1 - e) + pose.shF * e;
+            mThB = -0.92 * (1 - e) + pose.thB * e; mShB = -0.18 * (1 - e) + pose.shB * e;
+            meleeOffArmA1 = -2.64 + (-1.36 + 2.64) * e;
+            meleeOffArmA2 = 0.34 + (0.72 - 0.34) * e;
           }
         } else {
-          // MOVE 3 — КИНЕМАТОГРАФИЧНОЕ САЛЬТО 360° + РАССЕЧЕНИЕ (Slow Readable 0.78s Aerial Flip + Realistic Horizontal-Diagonal Finish!)
-          if (tn < 0.16) {
-            const e = ss(tn / 0.16);
-            torsoLean = pose.torso * (1 - e) + 0.28 * e;
-            lungeX = -4.5 * e;
-            meleePoseWRot = 0.48 + 1.56 * e;
-            meleeOffX = -4.5 * e;
-            meleeOffY = 15.0 * e;
-            mThF = 0.86; mShF = -1.14; mThB = -0.62; mShB = -0.58;
-            meleeOffArmA1 = -1.36 + 0.52 * e;
-            meleeOffArmA2 = 0.72 + 0.76 * e;
-          } else if (tn < 0.64) {
-            // Smooth, slower, 100% readable 360° high aerial somersault!
-            const u = (tn - 0.16) / 0.48;
-            const flipE = ss(u);
-            meleeHopY = Math.sin(u * Math.PI) * 76.0;
-            pelvisSpin = flipE * Math.PI * 2;
-            torsoLean = 0.22;
-            lungeX = 16.0 * u;
-            meleeHeadExtra = 0.14;
-            meleePoseWRot = 2.04 + 0.22 * Math.sin(u * Math.PI);
-            meleeOffX = 6.5;
-            meleeOffY = 17.0;
-            mThF = 1.28; mShF = -1.72; mThB = 0.78; mShB = -1.68;
-            stanceBlend = 1.0;
-            meleeOffArmA1 = -0.76;
-            meleeOffArmA2 = 1.50;
-          } else if (tn < 0.84) {
-            // Athletic Landing Follow-Through: crisp diagonal-to-level chest cleave (NEVER stabs vertically into ground!)
-            const u = (tn - 0.64) / 0.20;
+          // STRIKE 3 — Двойной крестовой росчерк на земле (Grounded Fast X-Cross Slash!)
+          if (tn < 0.12) {
+            const e = ss(tn / 0.12);
+            torsoLean = pose.torso * (1 - e) - 0.06 * e;
+            lungeX = -3.0 * e;
+            meleePoseWRot = 0.48 + 1.24 * e;
+            meleeOffX = -4.0 * e;
+            meleeOffY = 12.0 * e;
+            mThF = 0.58; mShF = -0.72; mThB = -0.48; mShB = -0.32;
+            meleeOffArmA1 = -1.36 - 0.35 * e;
+            meleeOffArmA2 = 0.72 + 0.25 * e;
+          } else if (tn < 0.42) {
+            const u = (tn - 0.12) / 0.30;
             const e = eo3(u);
-            torsoLean = 0.22 + 0.18 * e;
-            lungeX = 16.0 + 7.5 * e;
-            meleeHeadExtra = 0.10;
-            meleePoseWRot = 2.04 - 2.26 * e; // sweeps smoothly from overhead +2.04 to clean forward -0.22 rad!
-            meleeOffX = 6.5 + 17.5 * e;
-            meleeOffY = 17.0 - 15.0 * e;
-            mThF = 0.98; mShF = -1.14; mThB = -0.82; mShB = -0.52;
-            stanceBlend = 0.96;
-            meleeOffArmA1 = -0.76 - 1.84 * e;
-            meleeOffArmA2 = 1.50 - 1.18 * e;
+            torsoLean = -0.06 + 0.36 * e;
+            lungeX = -3.0 + 18.0 * e;
+            meleePoseWRot = 1.72 - 2.38 * e;
+            meleeOffX = -4.0 + 23.0 * e;
+            meleeOffY = 12.0 - 17.0 * e;
+            mThF = 0.84; mShF = -0.92; mThB = -0.74; mShB = -0.22;
+            meleeOffArmA1 = -1.71 - 0.70 * e;
+            meleeOffArmA2 = 0.97 - 0.55 * e;
+          } else if (tn < 0.72) {
+            const u = (tn - 0.42) / 0.30;
+            const e = eo3(u);
+            torsoLean = 0.30 - 0.24 * e;
+            lungeX = 15.0 + 5.0 * e;
+            meleePoseWRot = -0.66 + 2.48 * e;
+            meleeOffX = 19.0 + 4.0 * e;
+            meleeOffY = -5.0 + 21.0 * e;
+            mThF = 0.74; mShF = -0.78; mThB = -0.68; mShB = -0.24;
+            meleeOffArmA1 = -2.41 - 0.16 * e;
+            meleeOffArmA2 = 0.42;
           } else {
-            const e = ss((tn - 0.84) / 0.16);
-            torsoLean = 0.40 + (pose.torso - 0.40) * e;
-            lungeX = 23.5 * (1 - e);
-            meleeHeadExtra = 0.10 * (1 - e);
-            meleePoseWRot = -0.22 + (0.48 + 0.22) * e;
-            meleeOffX = 24.0 * (1 - e);
-            meleeOffY = 2.0 * (1 - e);
-            mThF = 0.98 * (1 - e) + pose.thF * e; mShF = -1.14 * (1 - e) + pose.shF * e;
-            mThB = -0.82 * (1 - e) + pose.thB * e; mShB = -0.52 * (1 - e) + pose.shB * e;
-            meleeOffArmA1 = -2.60 + (-1.36 + 2.60) * e;
-            meleeOffArmA2 = 0.32 + (0.72 - 0.32) * e;
+            const e = ss((tn - 0.72) / 0.28);
+            torsoLean = 0.06 + (pose.torso - 0.06) * e;
+            lungeX = 20.0 * (1 - e);
+            meleePoseWRot = 1.82 + (0.48 - 1.82) * e;
+            meleeOffX = 23.0 * (1 - e);
+            meleeOffY = 16.0 * (1 - e);
+            mThF = 0.74 * (1 - e) + pose.thF * e; mShF = -0.78 * (1 - e) + pose.shF * e;
+            mThB = -0.68 * (1 - e) + pose.thB * e; mShB = -0.24 * (1 - e) + pose.shB * e;
+            meleeOffArmA1 = -2.57 + (-1.36 + 2.57) * e;
+            meleeOffArmA2 = 0.42 + (0.72 - 0.42) * e;
           }
         }
 
@@ -1501,23 +1491,31 @@
         legThB = legThB + (mThB - legThB) * stanceBlend;
         legShB = legShB + (mShB - legShB) * stanceBlend;
       } else if (player && shotActive) {
-        // CLASS-DISTINCT GROUNDED FIREARM SHOOTING ANIMATIONS:
-        // - ZERO awkward backward lean getting stuck! (Always athletic forward/upright combat posture!)
-        // - ZERO random jumping while shooting!
-        // - Distinct stances & mechanical actions for Pistols, Shotguns (pump rack), Rifles/SMGs (cheek-weld), Dual Uzi, Heavy, and Sniper (bolt cycle)!
+        // CLASS-DISTINCT GROUNDED FIREARM SHOOTING ANIMATIONS FOR ALL 24 WEAPONS!
         const standW = mb < 0.38 ? (1 - mb / 0.38) : 0.20;
         const spinT = player.gunSpinTimer || 0;
         const swapT = player.handSwapTimer || 0;
         const pumpT = player.pumpCycleAnim || 0;
         const boltT = player.boltCycleAnim || 0;
         const isShotgunCls = (wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel');
-        const isRifleSmgCls = (wid === 'mp5' || wid === 'ak47' || wid === 'm4laser' || wid === 'scar');
+        const isRifleSmgCls = (wid === 'mp5' || wid === 'uzi' || wid === 'ak47' || wid === 'm4laser' || wid === 'scar');
         const isSniperCls = (wid === 'sniper' || wid === 'railgun' || wid === 'plasma' || wid === 'crossbow');
+        const isBeamStream = (wid === 'flamer' || wid === 'cryo' || wid === 'tesla');
 
-        if (isPistol) {
+        if (isDualNow) {
+          // Lv.5 Evolved Dual UZI / Dual MP5: Aggressive Forward Alternating Akimbo Spray!
+          torsoLean += (0.18 * standW - 0.04 * shotSnap);
+          lungeX += (4.2 * standW - 1.8 * shotSnap);
+          meleeHeadExtra += (0.06 * standW);
+          gunStanceOffX += 3.4;
+          const sb = standW * 0.82;
+          legThF = legThF + (0.62 - legThF) * sb;
+          legShF = legShF + (-0.74 - legShF) * sb;
+          legThB = legThB + (-0.56 - legThB) * sb;
+          legShB = legShB + (-0.24 - legShB) * sb;
+        } else if (isPistol) {
           const pKick = wid === 'deagle' ? 1.25 : 0.92;
           if (shotStance === 0) {
-            // Pistol Stance 0: Tight Two-Hand Tactical Weaver Crouch (athletic forward lean!)
             torsoLean += (0.18 * standW - 0.06 * shotSnap * pKick);
             lungeX += (3.6 * standW - 2.4 * shotSnap * pKick);
             meleeHeadExtra += (0.05 * standW - 0.04 * shotSnap);
@@ -1529,7 +1527,6 @@
             legThB = legThB + (-0.50 - legThB) * sb;
             legShB = legShB + (-0.30 - legShB) * sb;
           } else if (shotStance === 1) {
-            // Pistol Stance 1: John Wick Forward 1-Hand Extended Aim (off-hand tucked defensively at chest — NEVER leaning backward!)
             torsoLean += (0.14 * standW - 0.06 * shotSnap * pKick);
             lungeX += (3.0 * standW - 2.4 * shotSnap * pKick);
             meleeHeadExtra += (0.04 * standW - 0.04 * shotSnap);
@@ -1543,7 +1540,6 @@
             legThB = legThB + (-0.54 - legThB) * sb;
             legShB = legShB + (-0.24 - legShB) * sb;
           } else {
-            // Pistol Stance 2: Near-Hand Cross-Grip Precision Aim (forward grounded stance, zero backward slump!)
             torsoLean += (0.12 * standW - 0.06 * shotSnap * pKick);
             lungeX += (2.8 * standW - 2.4 * shotSnap * pKick);
             meleeHeadExtra += (0.04 * standW - 0.04 * shotSnap);
@@ -1557,32 +1553,19 @@
             legThB = legThB + (-0.48 - legThB) * sb;
             legShB = legShB + (-0.28 - legShB) * sb;
           }
-        } else if (ws.dual) {
-          // Dual Uzi: Aggressive Forward Akimbo Spray!
-          torsoLean += (0.18 * standW - 0.04 * shotSnap);
-          lungeX += (4.0 * standW - 1.8 * shotSnap);
-          meleeHeadExtra += (0.06 * standW);
-          gunStanceOffX += 3.2;
-          const sb = standW * 0.82;
-          legThF = legThF + (0.60 - legThF) * sb;
-          legShF = legShF + (-0.72 - legShF) * sb;
-          legThB = legThB + (-0.56 - legThB) * sb;
-          legShB = legShB + (-0.24 - legShB) * sb;
         } else if (isShotgunCls) {
-          // Shotguns: Heavy Planted Brace + Visible Forend Pump-Rack Tilt!
           const pumpArc = (pumpT > 0.12 && pumpT < 0.82) ? Math.sin(((pumpT - 0.12) / 0.70) * Math.PI) : 0;
           torsoLean += (0.16 * standW - 0.09 * shotSnap);
           lungeX += (2.5 * standW - 4.2 * shotSnap);
           meleeHeadExtra += (0.05 * standW - 0.05 * shotSnap);
           gunStanceOffY += (shotStance === 1 ? -3.0 : 0.5) + pumpArc * 2.2;
-          gunStanceRot += pumpArc * 0.13;
+          gunStanceRot += pumpArc * 0.13 + (wid === 'doublebarrel' ? shotSnap * 0.18 : 0);
           const sb = standW * 0.86;
           legThF = legThF + (0.64 - legThF) * sb;
           legShF = legShF + (-0.78 - legShF) * sb;
           legThB = legThB + (-0.60 - legThB) * sb;
           legShB = legShB + (-0.24 - legShB) * sb;
         } else if (isRifleSmgCls) {
-          // Assault Rifles & SMGs: Tight Cheek-Weld Tactical Burst Stance!
           torsoLean += (0.18 * standW - 0.045 * shotSnap);
           lungeX += (3.8 * standW - 2.0 * shotSnap);
           meleeHeadExtra += (0.08 * standW - 0.03 * shotSnap);
@@ -1594,24 +1577,36 @@
           legThB = legThB + (-0.52 - legThB) * sb;
           legShB = legShB + (-0.26 - legShB) * sb;
         } else if (isSniperCls) {
-          // Sniper / Precision: Low Locked Marksman Hold + Crisp Bolt-Action Cycle!
           const boltArc = (boltT > 0.10 && boltT < 0.80) ? Math.sin(((boltT - 0.10) / 0.70) * Math.PI) : 0;
           torsoLean += (0.20 * standW - 0.08 * shotSnap);
           lungeX += (2.0 * standW - 4.5 * shotSnap);
           meleeHeadExtra += (0.09 * standW - 0.05 * shotSnap);
           gunStanceOffY += -1.5 + boltArc * 1.8;
-          gunStanceRot += boltArc * 0.09;
+          gunStanceRot += boltArc * 0.09 + (wid === 'crossbow' ? -shotSnap * 0.10 : 0);
           const sb = standW * 0.88;
           legThF = legThF + (0.68 - legThF) * sb;
           legShF = legShF + (-0.86 - legShF) * sb;
           legThB = legThB + (-0.62 - legThB) * sb;
           legShB = legShB + (-0.26 - legShB) * sb;
+        } else if (isBeamStream) {
+          // Flamer / Cryo / Tesla: Sweeping Thermal-Hose Stance with Smooth Nozzle Arc!
+          const sweep = firing ? Math.sin(time * 7.5) : 0;
+          torsoLean += (0.15 * standW + sweep * 0.04);
+          lungeX += (2.2 * standW - 1.5 * shotSnap);
+          gunStanceOffY += -2.5 + sweep * 2.4;
+          gunStanceRot += sweep * 0.09;
+          const sb = standW * 0.86;
+          legThF = legThF + (0.68 - legThF) * sb;
+          legShF = legShF + (-0.82 - legShF) * sb;
+          legThB = legThB + (-0.64 - legThB) * sb;
+          legShB = legShB + (-0.24 - legShB) * sb;
         } else {
-          // Heavy Weapons (Minigun, M249, Flamer, RPG, Tesla, Cryo): Wide Anchored Power-Brace!
-          torsoLean += (0.12 * standW - 0.07 * shotSnap);
-          lungeX += (1.5 * standW - 3.6 * shotSnap);
+          // Heavy Weapons (Minigun, M249, Grenade Launcher, RPG): Deep Power-Brace Anchor!
+          torsoLean += (0.12 * standW - 0.08 * shotSnap);
+          lungeX += (1.5 * standW - (wid === 'rpg' ? 6.5 : 3.8) * shotSnap);
           meleeHeadExtra += (0.04 * standW - 0.04 * shotSnap);
-          gunStanceOffY += -2.8;
+          gunStanceOffY += wid === 'rpg' ? 1.5 : -2.8;
+          gunStanceRot += wid === 'rpg' ? (shotSnap * 0.18) : 0;
           const sb = standW * 0.88;
           legThF = legThF + (0.72 - legThF) * sb;
           legShF = legShF + (-0.86 - legShF) * sb;
@@ -1619,7 +1614,6 @@
           legShB = legShB + (-0.22 - legShB) * sb;
         }
 
-        // Smooth Hand-to-Hand Transfer when switching Pistol hands (Stance 1 -> 2)
         if (swapT > 0 && isPistol) {
           const su = 1 - swapT;
           const tossArc = Math.sin(su * Math.PI);
@@ -1627,7 +1621,6 @@
           gunStanceOffX += tossArc * 2.5;
           gunSpinRot += tossArc * 0.85;
         }
-        // Rare, Earned 360° Post-Burst Pistol Wrist-Spin (ONLY when pausing fire after 6+ shots!)
         if (spinT > 0 && isPistol && !firing) {
           const spU = 1 - spinT;
           const spEase = 1 - Math.pow(1 - spU, 2.4);
@@ -1837,13 +1830,13 @@
         facing: flipX
       };
 
-      if (ws.dual && wTex) {
+      if (isDualNow && wTex) {
         const dualAlt = (player && (player.kickPhase || 0) % 2 === 1) ? 1 : -1;
         const dualKick = shotSnap * 3.4 * dualAlt;
         rec.dualWeapM.visible = true;
-        rec.dualWeapM.position.set(wCenterX + 6.5 - dualKick, wCenterY + 4.5 + Math.abs(dualKick) * 0.5, 0);
-        rec.dualWeapM.rotation.z = wRot + 0.05 + dualAlt * shotSnap * 0.16;
-        rec.dualWeapM.scale.set(wDrawW * 0.92, wDrawH * 0.92, 1);
+        rec.dualWeapM.position.set(wCenterX + 7.5 - dualKick, wCenterY + 5.0 + Math.abs(dualKick) * 0.5, 0);
+        rec.dualWeapM.rotation.z = wRot + 0.06 + dualAlt * shotSnap * 0.16;
+        rec.dualWeapM.scale.set(wDrawW * 0.94, wDrawH * 0.94, 1);
       } else {
         rec.dualWeapM.visible = false;
       }
@@ -1897,8 +1890,8 @@
         }
       }
 
-      if (ws.dual) {
-        this._poseSkinnedHeroArm(rig, rec.armBM, rec.torsoG, rig.torso.shB, gripPelvisX + 6.5, reloadProg >= 0 ? reloadHandY : (gripPelvisY + 4.5), -1);
+      if (isDualNow) {
+        this._poseSkinnedHeroArm(rig, rec.armBM, rec.torsoG, rig.torso.shB, gripPelvisX + 7.5, reloadProg >= 0 ? reloadHandY : (gripPelvisY + 5.0), -1);
         this._poseSkinnedHeroArm(rig, rec.armFM, rec.torsoG, rig.torso.shF, gripPelvisX, gripPelvisY, -1);
       } else if (pistolGripMode === 'near' && reloadProg < 0) {
         // Cross-Hand Swapped Pistol: FRONT/NEAR arm shoots pistol while far arm sweeps behind for counterbalance!

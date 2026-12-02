@@ -53,10 +53,10 @@
     {
       id: 'uzi', category: 'SMG',
       name: { ru: 'Микро-УЗИ', en: 'Micro UZI' },
-      desc: { ru: 'Компактный скорострельный ПП ближнего боя: плотная очередь быстро сбивает каски и бегунов!', en: 'High-RPM compact SMG: rapid close-mid bursts shred helmets and rushing packs!' },
-      price: 6500, currency: 'cash', damage: 29, fireRate: 9.5, magSize: 45, reloadTime: 1.12,
-      range: 640, spread: 0.06, pellets: 1, pierce: 1, knockback: 55, projectileSpeed: 4100,
-      infiniteAmmo: false, startAmmo: 225, ammoPackSize: 90, ammoPrice: 240, color: '#fde047'
+      desc: { ru: 'Компактный скорострельный ПП ближнего боя: плотная очередь быстро сбивает каски и бегунов! На Ур.5 — Парные УЗИ ×2!', en: 'High-RPM compact SMG shredding rushing packs! Lv.5 Evolution unlocks Dual UZI ×2!' },
+      price: 6500, currency: 'cash', damage: 35, fireRate: 10.0, magSize: 48, reloadTime: 1.10,
+      range: 650, spread: 0.055, pellets: 1, pierce: 1, knockback: 60, projectileSpeed: 4100,
+      infiniteAmmo: false, startAmmo: 240, ammoPackSize: 96, ammoPrice: 240, color: '#fde047'
     },
     {
       id: 'katana', category: 'MELEE',
@@ -223,9 +223,9 @@
   const WEAPON_MAP = {};
   WEAPONS.forEach(function (w) { WEAPON_MAP[w.id] = w; });
 
-  // Realistic 5-Tier Weapon Upgrade Progression (Lv 1 -> Lv 5):
-  // - Base Lv 1 damage tuned -12% so upgrades feel meaningful & rewarding!
-  // - Katana & Plasma Saber gain realistic +6px blade reach & slight blade length per level (+24px max at Lv 5)!
+  // 5-Tier Weapon Upgrade & Lv.5 EVOLUTION System:
+  // - Lv 1 -> Lv 4: Steady damage upgrade + visible tactical visual module at every step (NO early gimmicks)
+  // - Lv 5 (EVOLUTION): Unlocks EACH weapon's signature special bonus + final visual evolution (Dual UZI/MP5, 50% Crit Pistol, 20% Pierce Deagle, Long Katana, +3 Shells & Range Shotguns, etc.)!
   function getWeaponStats(id, overrideLv) {
     const base = WEAPON_MAP[id] || WEAPONS[0];
     const ownedMap = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons)
@@ -234,51 +234,150 @@
     const rawLv = overrideLv !== undefined ? overrideLv : (ownedMap ? ownedMap[base.id] : 1);
     const lv = Math.max(1, Math.min(5, Math.floor(Number(rawLv) || 1)));
     const u = lv - 1;
+    const isEvo = (lv >= 5);
 
-    const lv1Dmg = Math.max(10, Math.round(base.damage * 0.88));
-    const dmg = Math.round(lv1Dmg * (1 + u * 0.14));
-    const isBlade = (base.meleeStyle === 'katana' || base.meleeStyle === 'lightsaber');
-    const isSaw = (base.meleeStyle === 'chainsaw');
-    const isShotgun = (base.pellets || 1) > 1;
-
+    const lv1Dmg = Math.max(10, Math.round(base.damage * 0.90));
+    let dmg = Math.round(lv1Dmg * (1 + u * 0.13));
     let range = base.range;
     let bladeVisualScale = 1.0;
     let fireRate = base.fireRate;
     let reloadTime = base.reloadTime;
     let spread = base.spread;
     let magSize = base.magSize;
+    let pierce = base.pierce || 1;
     let bonusCrit = base.bonusCrit || 0;
-    let perkLabelRu = '';
-    let perkLabelEn = '';
+    let bossMult = base.bossMult || 1.0;
+    let splashRadius = base.splashRadius || 0;
+    let dualWield = false;
+    let evoPierceChance = 0;
+    let evoBurnChance = 0;
+    let evoCritRefund = false;
+    let evoArmorMult = 1.0;
+    let evoExplosiveBolt = false;
+    let evoFrostShatter = false;
+    let evoFreeAmmoChance = 0;
+    let evoExtraChain = 0;
+    let evoClusterCount = 0;
+    let evoLabelRu = '';
+    let evoLabelEn = '';
 
-    if (isBlade) {
-      range = base.range + u * 6;
-      bladeVisualScale = +(1 + u * 0.042).toFixed(3);
-      fireRate = +(base.fireRate * (1 + u * 0.045)).toFixed(2);
-      bonusCrit = +(bonusCrit + u * 0.02).toFixed(3);
-      perkLabelRu = 'Длина клинка: ' + range + 'px' + (lv < 5 ? (' → ' + (range + 6) + 'px') : ' (МАКС)');
-      perkLabelEn = 'Blade reach: ' + range + 'px' + (lv < 5 ? (' → ' + (range + 6) + 'px') : ' (MAX)');
-    } else if (isSaw) {
-      range = base.range + u * 4;
-      magSize = base.magSize + u * 12;
-      perkLabelRu = 'Бак топлива: ' + magSize + (lv < 5 ? (' → ' + (magSize + 12)) : ' (МАКС)');
-      perkLabelEn = 'Fuel tank: ' + magSize + (lv < 5 ? (' → ' + (magSize + 12)) : ' (MAX)');
-    } else if (isShotgun) {
-      spread = +(base.spread * Math.pow(0.93, u)).toFixed(3);
-      reloadTime = +(base.reloadTime * Math.pow(0.95, u)).toFixed(2);
-      perkLabelRu = 'Кучность картечи +' + (u * 7) + '%';
-      perkLabelEn = 'Tighter spread +' + (u * 7) + '%';
-    } else {
-      fireRate = +(base.fireRate * (1 + u * 0.035)).toFixed(2);
-      reloadTime = base.noReload ? base.reloadTime : +(base.reloadTime * Math.pow(0.94, u)).toFixed(2);
-      bonusCrit = +(bonusCrit + u * 0.015).toFixed(3);
-      perkLabelRu = base.noReload
-        ? ('Шанс крита +' + Math.round(u * 1.5) + '%')
-        : ('Перезарядка ' + reloadTime + 'с');
-      perkLabelEn = base.noReload
-        ? ('Crit +' + Math.round(u * 1.5) + '%')
-        : ('Reload ' + reloadTime + 's');
+    // Signature Lv.5 Evolution Definitions (shown as preview at Lv 1-4, ACTIVE ONLY at Lv 5!)
+    if (base.id === 'pistol') {
+      evoLabelRu = 'Шанс крита взлетает до 50%!';
+      evoLabelEn = 'Crit chance boosted to 50%!';
+      if (isEvo) bonusCrit = 0.42; // 8% base + 42% = 50% crit!
+    } else if (base.id === 'deagle') {
+      evoLabelRu = '20% шанс пробить врагов навылет!';
+      evoLabelEn = '20% chance for piercing through-shots!';
+      if (isEvo) evoPierceChance = 0.20;
+    } else if (base.id === 'uzi') {
+      evoLabelRu = 'Парные УЗИ ×2 (+50% урона и магазина)!';
+      evoLabelEn = 'Dual UZI ×2 (+50% dmg & mag)!';
+      if (isEvo) {
+        dualWield = true;
+        dmg = Math.round(dmg * 1.50);
+        magSize = Math.round(base.magSize * 1.50);
+        fireRate = +(base.fireRate * 1.15).toFixed(2);
+      }
+    } else if (base.id === 'mp5') {
+      evoLabelRu = 'Парные МП-5 ×2 (+40% урона и магазина)!';
+      evoLabelEn = 'Dual MP5 ×2 (+40% dmg & mag)!';
+      if (isEvo) {
+        dualWield = true;
+        dmg = Math.round(dmg * 1.40);
+        magSize = Math.round(base.magSize * 1.40);
+        fireRate = +(base.fireRate * 1.12).toFixed(2);
+      }
+    } else if (base.id === 'katana') {
+      evoLabelRu = 'Удлинённый клинок (+42px, +1 цель)!';
+      evoLabelEn = 'Extended masterwork blade (+42px, +1 cleave)!';
+      if (isEvo) {
+        bladeVisualScale = 1.34;
+        range = base.range + 42;
+        pierce = (base.pierce || 3) + 1;
+      }
+    } else if (base.id === 'lightsaber') {
+      evoLabelRu = 'Удлинённый плазменный клинок (+38px, +1 цель)!';
+      evoLabelEn = 'Extended plasma blade (+38px, +1 cleave)!';
+      if (isEvo) {
+        bladeVisualScale = 1.30;
+        range = base.range + 38;
+        pierce = (base.pierce || 4) + 1;
+      }
+    } else if (base.id === 'doublebarrel' || base.id === 'spas12') {
+      evoLabelRu = 'Дальность +38% и +3 патрона в магазине!';
+      evoLabelEn = '+38% range & +3 shells in magazine!';
+      if (isEvo) {
+        range = Math.round(base.range * 1.38);
+        magSize = base.magSize + 3;
+      }
+    } else if (base.id === 'ak47') {
+      evoLabelRu = '25% шанс зажигательной пули (горение)!';
+      evoLabelEn = '25% chance for incendiary burn rounds!';
+      if (isEvo) evoBurnChance = 0.25;
+    } else if (base.id === 'm4laser') {
+      evoLabelRu = 'Каждый крит возвращает 1 патрон в магазин!';
+      evoLabelEn = 'Every crit refunds 1 round into mag!';
+      if (isEvo) evoCritRefund = true;
+    } else if (base.id === 'chainsaw') {
+      evoLabelRu = 'Удлинённая шина (+28px и +30 топлива)!';
+      evoLabelEn = 'Extended saw bar (+28px & +30 fuel)!';
+      if (isEvo) {
+        range = base.range + 28;
+        magSize = base.magSize + 30;
+      }
+    } else if (base.id === 'crossbow') {
+      evoLabelRu = 'Разрывные болты (взрыв при попадании)!';
+      evoLabelEn = 'Explosive barbed bolts on impact!';
+      if (isEvo) evoExplosiveBolt = true;
+    } else if (base.id === 'flamer') {
+      evoLabelRu = 'Дальность пламени +28% и +25 топлива!';
+      evoLabelEn = '+28% flame reach & +25 fuel!';
+      if (isEvo) { range = Math.round(base.range * 1.28); magSize = base.magSize + 25; }
+    } else if (base.id === 'scar') {
+      evoLabelRu = 'Бронебойные пули (+45% урона по броне и щитам)!';
+      evoLabelEn = 'AP core (+45% damage vs armor & shields)!';
+      if (isEvo) evoArmorMult = 1.45;
+    } else if (base.id === 'cryo') {
+      evoLabelRu = 'Ледяной раскол при смерти замороженных врагов!';
+      evoLabelEn = 'Frozen enemies shatter in frost splash!';
+      if (isEvo) evoFrostShatter = true;
+    } else if (base.id === 'sniper') {
+      evoLabelRu = '+2 цели навылет и +25% урона по боссам!';
+      evoLabelEn = '+2 pierce & +25% boss damage!';
+      if (isEvo) { pierce += 2; bossMult = +(bossMult + 0.25).toFixed(2); }
+    } else if (base.id === 'grenadelauncher') {
+      evoLabelRu = 'Кассетный подрыв (+2 мини-гранаты)!';
+      evoLabelEn = 'Cluster warhead (+2 sub-grenades)!';
+      if (isEvo) { evoClusterCount = 2; splashRadius = Math.round(splashRadius * 1.22); }
+    } else if (base.id === 'tesla') {
+      evoLabelRu = '+2 дополнительные дуги цепной молнии!';
+      evoLabelEn = '+2 extra chain-lightning arcs!';
+      if (isEvo) evoExtraChain = 2;
+    } else if (base.id === 'm249') {
+      evoLabelRu = '22% шанс выстрела без расхода патрона!';
+      evoLabelEn = '22% chance not to consume ammo!';
+      if (isEvo) evoFreeAmmoChance = 0.22;
+    } else if (base.id === 'minigun') {
+      evoLabelRu = 'Разгон стволов (+20% темп и +1 цель навылет)!';
+      evoLabelEn = 'Overclocked barrels (+20% RoF & +1 pierce)!';
+      if (isEvo) { fireRate = +(base.fireRate * 1.20).toFixed(2); pierce += 1; }
+    } else if (base.id === 'rpg') {
+      evoLabelRu = 'Термобарический заряд (+32% радиус взрыва)!';
+      evoLabelEn = 'Thermobaric warhead (+32% blast radius)!';
+      if (isEvo) splashRadius = Math.round(splashRadius * 1.32);
+    } else if (base.id === 'plasma') {
+      evoLabelRu = 'Перегретая плазма (+1 цель и +25% по броне)!';
+      evoLabelEn = 'Superheated plasma (+1 pierce & +25% vs armor)!';
+      if (isEvo) { pierce += 1; evoArmorMult = 1.25; }
+    } else if (base.id === 'railgun') {
+      evoLabelRu = 'Импульс рельсотрона (+25% урона по боссам)!';
+      evoLabelEn = 'Railgun overdrive (+25% boss damage)!';
+      if (isEvo) bossMult = +(bossMult + 0.25).toFixed(2);
     }
+
+    const perkLabelRu = (isEvo ? '⚡ ЭВОЛЮЦИЯ АКТИВНА: ' : '🔒 ЭВОЛЮЦИЯ (УР.5): ') + evoLabelRu;
+    const perkLabelEn = (isEvo ? '⚡ EVOLUTION ACTIVE: ' : '🔒 EVOLUTION (LV.5): ') + evoLabelEn;
 
     let upgradeCost = 0;
     if (lv < 5) {
@@ -292,6 +391,7 @@
 
     return Object.assign({}, base, {
       level: lv,
+      isEvolved: isEvo,
       damage: dmg,
       range: range,
       bladeVisualScale: bladeVisualScale,
@@ -299,7 +399,20 @@
       reloadTime: reloadTime,
       spread: spread,
       magSize: magSize,
+      pierce: pierce,
       bonusCrit: bonusCrit,
+      bossMult: bossMult,
+      splashRadius: splashRadius,
+      dualWield: dualWield,
+      evoPierceChance: evoPierceChance,
+      evoBurnChance: evoBurnChance,
+      evoCritRefund: evoCritRefund,
+      evoArmorMult: evoArmorMult,
+      evoExplosiveBolt: evoExplosiveBolt,
+      evoFrostShatter: evoFrostShatter,
+      evoFreeAmmoChance: evoFreeAmmoChance,
+      evoExtraChain: evoExtraChain,
+      evoClusterCount: evoClusterCount,
       perkLabelRu: perkLabelRu,
       perkLabelEn: perkLabelEn,
       upgradeCost: upgradeCost

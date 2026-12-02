@@ -198,7 +198,7 @@
             }
           } else {
             vfx.addDecal(ep.x, py, 26, 'acid', 'rgba(132, 255, 46, 0.45)');
-            if (global.PropsSystem) global.PropsSystem.addAcidPool(ep.x, py, 42);
+            if (global.PropsSystem) global.PropsSystem.addAcidPool(ep.x, py, 54);
             vfx.spawnBurst(ep.x, py, '#84ff2e', 8, true);
           }
           this.enemyProjectiles.splice(i, 1);
@@ -318,8 +318,19 @@
 
       if (hurtPlayer) {
         const pDist = Math.abs(eng.player.x - x);
-        if (pDist <= radius * 0.8) {
-          global.PlayerSystem.damagePlayer(Math.round(28 * (1 - pDist / radius)), eng);
+        if (pDist <= radius * 0.85) {
+          const blastDmg = Math.round(28 * (1 - pDist / radius));
+          if (blastDmg > 0) {
+            const pBefore = eng.player.hp;
+            global.PlayerSystem.damagePlayer(blastDmg, eng);
+            // Exploder blast ignites the hero for 2.0s of light burning DoT if it actually hurt the player!
+            if (source && source.fromExploder && eng.player.hp < pBefore && eng.player.hp > 0) {
+              eng.player.burnTimer = 2.0;
+              eng.player.burnTick = 0.42;
+              const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+              vfx.addText(eng.player.x, eng.player.y - 230, langB === 'ru' ? '🔥 ГОРЕНИЕ!' : '🔥 BURNING!', '#fb923c', true);
+            }
+          }
         }
       }
     },
@@ -331,9 +342,23 @@
       const furyMult = eng.furyTimer > 0 ? 1.25 : 1.0;
       const boostMult = (global.PropsSystem && global.PropsSystem.dmgBoostTimer > 0) ? 1.85 : 1.0;
       const bossMult = (z.isBoss && source && source.bossMult) ? source.bossMult : 1.0;
+      const armorEvoMult = (z.armor > 0 && source && source.evoArmorMult) ? source.evoArmorMult : 1.0;
       const bonusCrit = source && source.bonusCrit ? source.bonusCrit : 0;
       const isCrit = !isSecondary && Math.random() < (stats.critChance + bonusCrit);
-      let dmg = Math.round(rawDamage * stats.damageMult * furyMult * boostMult * bossMult * (isCrit ? stats.critMult : 1));
+      let dmg = Math.round(rawDamage * stats.damageMult * furyMult * boostMult * bossMult * armorEvoMult * (isCrit ? stats.critMult : 1));
+      // Lv.5 Evolution Hooks: M4A1 crit ammo refund, AK-47 25% incendiary burn, Crossbow explosive bolt!
+      if (isCrit && source && source.evoCritRefund && eng.player && source.id) {
+        const curM = eng.player.mags[source.id] || 0;
+        if (curM < (source.magSize || 36)) eng.player.mags[source.id] = curM + 1;
+      }
+      if (!isSecondary && source && source.evoBurnChance && Math.random() < source.evoBurnChance && !z.immuneFlame) {
+        z.burnTimer = Math.max(z.burnTimer || 0, 2.2);
+        z.burnDps = Math.max(z.burnDps || 0, Math.round(rawDamage * 0.45));
+        vfx.spawnBurst(z.x, z.y - z.height * 0.55, '#fb923c', 5, true);
+      }
+      if (!isSecondary && source && source.evoExplosiveBolt) {
+        this.triggerExplosion(z.x, z.y - z.height * 0.5, 92, Math.round(rawDamage * 0.55), false, '#fb923c', { isExplosive: true }, eng);
+      }
       let hitArmor = false;
       let hitPot = false;
 
@@ -556,7 +581,7 @@
       // Hazmat Bio-Zombie leaves a bubbling toxic puddle on death so you step out of the splash zone!
       const zDef = global.GameData.ZOMBIES[z.type];
       if (zDef && zDef.dropsAcidOnDeath && global.PropsSystem) {
-        global.PropsSystem.addAcidPool(z.x, (eng.groundY || eng.laneBottom) + 4, 46);
+        global.PropsSystem.addAcidPool(z.x, (eng.groundY || eng.laneBottom) + 4, 58);
       }
       eng.combo += (eng.blackoutTimer > 0 ? 2 : 1);
       eng.comboTimer = 4.0;
@@ -727,9 +752,22 @@
       const poolCol = (z.type === 'spitter') ? 'rgba(132, 204, 22, 0.85)' : 'rgba(195, 10, 22, 0.94)';
       vfx.addDecal(z.x + (dir || 1) * 18, z.y + 6, z.isBoss ? 115 : 72, 'splat', poolCol);
 
-      // TNT Dynamite Exploder massive blast!
+      // TNT Dynamite Exploder massive blast (sets hero burning for 2s if caught in blast radius)!
       if (z.explodes) {
-        this.triggerExplosion(z.x, z.y - 42, z.explodeRadius, 155, true, '#f97316', { isExplosive: true }, eng);
+        this.triggerExplosion(z.x, z.y - 42, z.explodeRadius, 155, true, '#f97316', { isExplosive: true, fromExploder: true }, eng);
+      }
+      // Lv.5 Cryo Evolution: Frozen zombies shatter into frosty splinters on death!
+      if (source && source.evoFrostShatter && (z.freezeTimer || 0) > 0) {
+        vfx.spawnRing(z.x, z.y - z.height * 0.45, 95, '#38bdf8');
+        vfx.spawnBurst(z.x, z.y - z.height * 0.45, '#bae6fd', 10, true);
+        const zs = global.EnemySystem.zombies;
+        for (let k = 0; k < zs.length; k++) {
+          const oz = zs[k];
+          if (oz && oz !== z && !oz._dead && oz.hp > 0 && Math.abs(oz.x - z.x) <= 95) {
+            oz.freezeTimer = Math.max(oz.freezeTimer || 0, 2.0);
+            this.damageZombie(oz, Math.round((source.damage || 30) * 0.65), 80, oz.x >= z.x ? 1 : -1, true, { isCryo: true }, eng);
+          }
+        }
       }
 
       // Per-Zombie Coin Drops ONLY in Endless Horde Waves (tightly balanced so money never inflates!)

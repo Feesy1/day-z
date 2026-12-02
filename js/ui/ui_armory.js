@@ -187,6 +187,7 @@
           }).join('') + '</div>')
         : '';
 
+      const perkClass = ownedLv >= 5 ? 'zd-upg-perk-line is-evolved' : 'zd-upg-perk-line is-locked-evo';
       const detailCol = document.createElement('div');
       detailCol.className = 'zd-shop-detail';
       detailCol.innerHTML =
@@ -201,7 +202,7 @@
           '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgVal, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgVal + (dmgNxt ? ('→' + dmgNxt) : '') + '</b></div>' +
           '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(stats.fireRate, 15, nxtStats ? nxtStats.fireRate : null) + '<b class="zd-seg-val">' + stats.fireRate + '</b></div>' +
           '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, null) + '<b class="zd-seg-val">' + critPct + '%</b></div>' +
-          (ownedLv > 0 && perkStr ? ('<div class="zd-upg-perk-line">★ ' + perkStr + '</div>') : '') +
+          (perkStr ? ('<div class="' + perkClass + '">' + perkStr + '</div>') : '') +
         '</div>' +
         '<div class="zd-ammo-strip">' +
           '<span class="zd-ammo-count">' + this._icons.bullets + ' ' + ammoStr + '</span>' +

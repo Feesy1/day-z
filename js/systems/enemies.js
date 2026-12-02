@@ -729,6 +729,18 @@
             z._screechCd = 1.85;
             global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.72, 180, '#22d3ee');
           }
+          // Screamer 1.5s Sonic Hypnosis Pull: when her sonic aura reaches the hero, slowly pulls hero in & silences attacks!
+          z._pullCd = (z._pullCd === undefined ? 1.4 : Math.max(0, z._pullCd - dt));
+          if (p && !p.inMech && z._pullCd <= 0 && !(p.screamerPullTimer > 0) && !(p.dashTimer > 0) && Math.abs(p.x - z.x) <= 270 && Math.abs(p.x - z.x) > 62) {
+            p.screamerPullTimer = 1.5;
+            p.screamerPullSource = z;
+            z._pullCd = 7.5;
+            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.70, 250, '#c084fc');
+            global.VfxSystem.spawnRing(p.x, p.y - 115, 92, '#22d3ee');
+            const langS = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+            global.VfxSystem.addText(p.x, p.y - 235, langS === 'ru' ? '🌀 ПРИТЯНУТ КРИКОМ!' : '🌀 SONIC PULL!', '#c084fc', true);
+            global.EventBus.emit('enemy:attack', { type: 'screamer' });
+          }
         }
         const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0) * (z.legCrippled ? 0.56 : 1.0) * ((z.sonicBoost > 0 && z.type !== 'screamer') ? 1.45 : 1.0);
 

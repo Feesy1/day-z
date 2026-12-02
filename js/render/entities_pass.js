@@ -225,6 +225,80 @@
               textCol: '#ecfdf5'
             });
           }
+          if (p.burnTimer > 0) {
+            // Visible flickering comic flames on burning hero (from Exploder blast!)
+            ctx.save();
+            const fSpr = this._getGlowSprite ? this._getGlowSprite('249, 115, 22') : null;
+            if (fSpr) {
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.globalAlpha = 0.48 + Math.sin(time * 24) * 0.14;
+              ctx.drawImage(fSpr, p.x - 58, p.y - 156, 116, 132);
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            for (let fl = 0; fl < 3; fl++) {
+              const fx = p.x + (fl - 1) * 18 + Math.sin(time * 20 + fl * 2.1) * 4;
+              const fy = p.y - 46 - fl * 18;
+              const fh = 24 + Math.sin(time * 26 + fl * 1.7) * 8;
+              ctx.fillStyle = '#f97316';
+              ctx.strokeStyle = '#07090d';
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(fx - 8, fy);
+              ctx.quadraticCurveTo(fx - 10, fy - fh * 0.6, fx, fy - fh);
+              ctx.quadraticCurveTo(fx + 10, fy - fh * 0.6, fx + 8, fy);
+              ctx.closePath();
+              ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.arc(fx, fy - fh * 0.35, 3.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+            const langF = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+            activeBadges.push({
+              txt: (langF === 'ru' ? '🔥 ГОРЕНИЕ ' : '🔥 BURN ') + p.burnTimer.toFixed(1) + (langF === 'ru' ? 'с' : 's'),
+              bg: '#c2410c', border: '#fde047', textCol: '#fef9c3'
+            });
+          }
+          if (p.screamerPullTimer > 0 && p.screamerPullSource) {
+            // Violet-Cyan Sonic Hypnosis Pull Waves tethering Screamer -> Hero + Overhead Stun Halo!
+            const src = p.screamerPullSource;
+            ctx.save();
+            const x1 = src.x, y1 = src.y - (src.height || 200) * 0.72;
+            const x2 = p.x, y2 = p.y - 122;
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.80)';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            for (let s = 0; s <= 14; s++) {
+              const t = s / 14;
+              const lx = x1 + (x2 - x1) * t;
+              const ly = y1 + (y2 - y1) * t + Math.sin(t * Math.PI * 4 - time * 24) * 10 * Math.sin(t * Math.PI);
+              if (s === 0) ctx.moveTo(lx, ly);
+              else ctx.lineTo(lx, ly);
+            }
+            ctx.stroke();
+            for (let r = 0; r < 3; r++) {
+              const ph = (1 - ((time * 2.1 + r * 0.33) % 1));
+              const rx = x1 + (x2 - x1) * ph;
+              const ry = y1 + (y2 - y1) * ph;
+              ctx.strokeStyle = r % 2 === 0 ? 'rgba(34, 211, 238, 0.88)' : 'rgba(192, 132, 252, 0.88)';
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.ellipse(rx, ry, 7, 22, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y - spriteH - 6, 30, 8, Math.sin(time * 12) * 0.12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            const langSc = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+            activeBadges.push({
+              txt: (langSc === 'ru' ? '🌀 КРИК ' : '🌀 SONIC ') + p.screamerPullTimer.toFixed(1) + (langSc === 'ru' ? 'с' : 's'),
+              bg: '#6b21a8', border: '#22d3ee', textCol: '#f3e8ff'
+            });
+          }
           ctx.save();
           ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
           for (let bi = 0; bi < activeBadges.length; bi++) {

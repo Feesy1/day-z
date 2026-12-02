@@ -100,12 +100,11 @@
         }
       }
       if (p.meleeSwing > 0) {
-        p.meleeSwing = Math.max(0, p.meleeSwing - dt * (p.meleeSwingSpeed || 2.35));
+        p.meleeSwing = Math.max(0, p.meleeSwing - dt * (p.meleeSwingSpeed || 3.15));
         const stIdx = p.meleeStyleIdx || 0;
-        // Style-exact impact frames synced to our 4 Readable Cinematic Combos:
-        // 0 = Level Iaido Split-Lunge (0.60), 1 = Dragon Knee-Leap Uppercut (0.60), 2 = Flying-Kick Crescent (0.58), 3 = Slow 360° Somersault Cleave (0.52 + 0.28)
-        const hit1At = stIdx === 3 ? 0.52 : (stIdx === 2 ? 0.58 : 0.60);
-        const hit2At = 0.28;
+        // Instant-Sync impact frames (fires ~0.05s from click right on the blade whip — ZERO delayed disconnect!)
+        const hit1At = 0.84;
+        const hit2At = 0.44;
         if (p.meleeStrikePending && p.meleeSwing <= hit1At) {
           p.meleeStrikePending = false;
           if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
@@ -115,10 +114,49 @@
         if (p.meleeSecondStrikePending && p.meleeSwing <= hit2At) {
           p.meleeSecondStrikePending = false;
           const strikeWid = p.meleeStrikeWeaponId || p.activeWeaponId;
-          global.EventBus.emit('weapon:fired', { weaponId: strikeWid, isMech: false, pitch: stIdx === 3 ? 0.88 : 1.24, vol: 0.88 });
+          global.EventBus.emit('weapon:fired', { weaponId: strikeWid, isMech: false, pitch: 1.24, vol: 0.88 });
           if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
             global.WeaponSystem.deliverMeleeStrike(eng, strikeWid, 2);
           }
+        }
+      }
+      // Exploder 2.0s Light Burn DoT on Player (~3 HP per tick every 0.42s = ~12-15 HP total, flickering flame wisps!)
+      if (p.burnTimer > 0) {
+        p.burnTimer = Math.max(0, p.burnTimer - dt);
+        p.burnTick = (p.burnTick || 0.42) - dt;
+        if (Math.random() < 0.45 && global.VfxSystem) {
+          global.VfxSystem.particles.push({
+            x: p.x + (Math.random() - 0.5) * 44,
+            y: p.y - 36 - Math.random() * 96,
+            vx: (Math.random() - 0.5) * 26,
+            vy: -55 - Math.random() * 45,
+            gravity: -24,
+            size: 4.5 + Math.random() * 3.5,
+            color: Math.random() < 0.5 ? '#fb923c' : '#fde047',
+            life: 0.24, maxLife: 0.24
+          });
+        }
+        if (p.burnTick <= 0 && !eng.ended) {
+          p.burnTick = 0.42;
+          if (!p.inMech && p.hp > 1) {
+            const bDmg = 3;
+            p.hp = Math.max(1, p.hp - bDmg);
+            eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.22);
+            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - 196, '-' + bDmg + ' 🔥', '#fb923c', false);
+            if (eng.onHudUpdate) eng.onHudUpdate(true);
+          }
+        }
+      }
+      // Screamer 1.5s Sonic Hypnosis Pull (slowly pulls hero toward Screamer & silences attacks!)
+      let sonicPulled = false;
+      if (p.screamerPullTimer > 0) {
+        const src = p.screamerPullSource;
+        if (!src || src._dead || src.hp <= 0 || p.inMech) {
+          p.screamerPullTimer = 0;
+          p.screamerPullSource = null;
+        } else {
+          p.screamerPullTimer = Math.max(0, p.screamerPullTimer - dt);
+          sonicPulled = p.screamerPullTimer > 0;
         }
       }
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
@@ -180,47 +218,50 @@
       else if (leftHeld) mx = -1;
       else if (rightHeld) mx = 1;
 
-      const wantShoot = eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire;
+      const wantShoot = !sonicPulled && (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire);
       const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
       p._prevWantShoot = !!wantShoot;
 
       // One-tap Active Reload: tapping Fire (or Reload) inside the sweet-spot zone instantly loads Overcharged Rounds!
-      if (p.reloading && !p.inMech && fireJustPressed && (p.reloadTotal - p.reloadTimer) > 0.16 && global.WeaponSystem.tryActiveReload) {
+      if (!sonicPulled && p.reloading && !p.inMech && fireJustPressed && (p.reloadTotal - p.reloadTimer) > 0.16 && global.WeaponSystem.tryActiveReload) {
         global.WeaponSystem.tryActiveReload(eng);
       }
 
-      // Instant responsive turning while attacking:
-      // - Holding Space / J / Touch Fire + pressing A/D or Left/Right IMMEDIATELY turns & fires in that direction!
-      // - Holding Left Mouse Button aims strictly toward the cursor so you can also backpedal while aiming manually!
-      if (eng.pointerShooting) {
-        const worldX = eng.pointerScreenX + eng.cameraX;
-        p.facing = worldX >= p.x ? 1 : -1;
-      } else if (mx !== 0) {
-        p.facing = mx > 0 ? 1 : -1;
-      }
-
-      const backpedaling = mx !== 0 && (mx * p.facing < 0);
-      const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
-      const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
-      // Authentic Zombie Diary 2 weapon weight feel: pistol/SMG nimble, Minigun/RPG heavier!
-      const wid = p.activeWeaponId;
-      const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
-      const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
-      const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
-
-      if (p.dashTimer > 0) {
-        p.dashTimer = Math.max(0, p.dashTimer - dt);
-        p.vx = p.dashDir * 1040;
-        p._ghostTick = (p._ghostTick || 0) - dt;
-        if (p._ghostTick <= 0) {
-          p._ghostTick = 0.045;
-          global.VfxSystem.addDashGhost(p.x, p.y);
-        }
+      if (sonicPulled && p.screamerPullSource) {
+        const pullDir = p.screamerPullSource.x >= p.x ? 1 : -1;
+        p.facing = pullDir;
+        p.vx = Math.abs(p.screamerPullSource.x - p.x) > 74 ? (pullDir * 98) : 0;
+        p.dashTimer = 0;
       } else {
-        p.vx = mx * spd;
+        if (eng.pointerShooting) {
+          const worldX = eng.pointerScreenX + eng.cameraX;
+          p.facing = worldX >= p.x ? 1 : -1;
+        } else if (mx !== 0) {
+          p.facing = mx > 0 ? 1 : -1;
+        }
+
+        const backpedaling = mx !== 0 && (mx * p.facing < 0);
+        const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
+        const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
+        const wid = p.activeWeaponId;
+        const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
+        const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
+        const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
+
+        if (p.dashTimer > 0) {
+          p.dashTimer = Math.max(0, p.dashTimer - dt);
+          p.vx = p.dashDir * 1040;
+          p._ghostTick = (p._ghostTick || 0) - dt;
+          if (p._ghostTick <= 0) {
+            p._ghostTick = 0.045;
+            global.VfxSystem.addDashGhost(p.x, p.y);
+          }
+        } else {
+          p.vx = mx * spd;
+        }
+        p.animDir = p.dashTimer > 0 ? 1 : (backpedaling ? -1 : 1);
       }
       p.vy = 0;
-      p.animDir = p.dashTimer > 0 ? 1 : (backpedaling ? -1 : 1);
 
       // 100% Infinite Left-Right Scrolling Arena: ZERO invisible walls trapping you in corners!
       p.x = p.x + (p.vx + (p.meleeLungeVx || 0)) * dt;
@@ -280,7 +321,7 @@
 
     triggerDash(eng) {
       const p = eng && eng.player;
-      if (!p || eng.paused || eng.ended) return false;
+      if (!p || eng.paused || eng.ended || (p.screamerPullTimer || 0) > 0) return false;
       if (p.dashCdTimer > 0 || p.dashTimer > 0) return false;
 
       const leftHeld = !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || eng.touchState.left);

@@ -607,23 +607,76 @@
     },
 
     _drawAcidPool(ctx, pool, time) {
-      const a = Math.min(0.85, pool.life / 1.4);
+      const a = Math.min(0.96, pool.life / 1.1);
+      const rx = pool.r * 1.18;
+      const ry = Math.max(20, pool.r * 0.44);
       ctx.save();
       ctx.globalAlpha = a;
-      const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 225, 32') : null;
+
+      // 1. Soft Radioactive Floor Spill Glow
+      const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 235, 32') : null;
       if (gSpr) {
-        ctx.drawImage(gSpr, pool.x - pool.r, pool.y - pool.r * 0.38, pool.r * 2, pool.r * 0.76);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.55;
+        ctx.drawImage(gSpr, pool.x - rx * 1.35, pool.y - ry * 1.55, rx * 2.7, ry * 3.1);
+        ctx.restore();
       }
 
-      ctx.strokeStyle = '#ecfccb';
-      ctx.lineWidth = 1.8;
-      for (let i = 0; i < 3; i++) {
-        const ph = (time * 2.2 + i * 0.33 + pool.x * 0.01) % 1;
-        const bx = pool.x + Math.sin(i * 2.7 + pool.x) * pool.r * 0.52;
-        const by = pool.y + Math.cos(i * 3.1) * pool.r * 0.14 - ph * 9;
+      // 2. Bold Organic Comic Acid Puddle Body (UNMISTAKABLE high-contrast silhouette on dark asphalt!)
+      const wob = Math.sin(time * 4.5 + pool.x * 0.05) * 2.5;
+      ctx.beginPath();
+      ctx.ellipse(pool.x, pool.y, rx + wob, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#15803d';
+      ctx.fill();
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+
+      // Inner bright toxic lime puddle sheen
+      ctx.beginPath();
+      ctx.ellipse(pool.x, pool.y - 1.5, rx * 0.84, ry * 0.72, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#65a30d';
+      ctx.fill();
+      ctx.strokeStyle = '#bef264';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      // Glowing acid core swirl
+      ctx.beginPath();
+      ctx.ellipse(pool.x - rx * 0.14, pool.y - 2.5, rx * 0.42, ry * 0.36, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#bef264';
+      ctx.fill();
+
+      // 3. 5 Animated Swelling & Popping Toxic Acid Bubbles + Rising Green Vapor Wisps!
+      for (let i = 0; i < 5; i++) {
+        const ph = (time * 1.85 + i * 0.21 + pool.x * 0.013) % 1;
+        const bx = pool.x + Math.sin(i * 2.4 + pool.x) * rx * 0.64;
+        const by = pool.y + Math.cos(i * 3.3) * ry * 0.42 - ph * 14;
+        const br = (3.4 + ph * 6.2) * (1 - Math.max(0, (ph - 0.82) * 5));
+        if (br > 1) {
+          ctx.fillStyle = 'rgba(190, 242, 100, 0.85)';
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx - br * 0.3, by - br * 0.3, Math.max(1, br * 0.28), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Rising toxic vapor fume curls (38px tall so puddle is impossible to miss!)
+        const fph = (time * 0.95 + i * 0.37) % 1;
+        const fx = pool.x + Math.sin(i * 1.9 + time * 2.2) * rx * 0.45;
+        const fy = pool.y - 8 - fph * 38;
+        ctx.save();
+        ctx.globalAlpha = a * Math.sin(fph * Math.PI) * 0.42;
+        ctx.fillStyle = '#a3e635';
         ctx.beginPath();
-        ctx.arc(bx, by, 2.8 + ph * 4.8, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(fx, fy, 4 + fph * 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     },
@@ -1360,15 +1413,59 @@
         ctx.restore();
         return;
       }
-      const r = ep.radius * 2.2;
+      // Rich Animated Organic Comic Acid Comet Glob (NO boring flat green ball!)
+      const ang = Math.atan2(ep.vy || 0, ep.vx || 1);
+      const rad = Math.max(10, (ep.radius || 11) * 1.15);
+      const t = (global.GameEngine && global.GameEngine.time) ? global.GameEngine.time : (performance.now() * 0.001);
+      const wob = Math.sin(t * 24 + ep.x * 0.08) * 0.14;
+
       const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 255, 46') : null;
       if (gSpr) {
+        ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(gSpr, ep.x - r, ep.y - r, r * 2, r * 2);
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(gSpr, ep.x - rad * 2.5, ep.y - rad * 2.5, rad * 5.0, rad * 5.0);
+        ctx.restore();
       }
-      ctx.fillStyle = '#ecfccb';
+
+      ctx.translate(ep.x, ep.y);
+      ctx.rotate(ang);
+      ctx.scale(1.22 + wob, 0.86 - wob * 0.5);
+
+      // Trailing dripping acid droplets behind the flying glob
+      ctx.fillStyle = '#84cc16';
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 2.0;
+      for (let d = 1; d <= 3; d++) {
+        const dx = -rad * (1.25 + d * 0.72);
+        const dy = Math.sin(t * 22 + d * 2.1) * (rad * 0.42);
+        const dr = rad * (0.44 - d * 0.09);
+        ctx.beginPath();
+        ctx.arc(dx, dy, Math.max(2.2, dr), 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Elongated undulating organic acid teardrop body with bold comic ink outline!
       ctx.beginPath();
-      ctx.arc(ep.x, ep.y, ep.radius * 0.65, 0, Math.PI * 2);
+      ctx.moveTo(rad * 1.15, 0);
+      ctx.bezierCurveTo(rad * 0.95, -rad * 0.95, -rad * 0.55, -rad * 1.05, -rad * 1.45, -rad * 0.18);
+      ctx.quadraticCurveTo(-rad * 1.85, 0, -rad * 1.45, rad * 0.22);
+      ctx.bezierCurveTo(-rad * 0.55, rad * 1.05, rad * 0.95, rad * 0.95, rad * 1.15, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#4ade80';
+      ctx.fill();
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Blazing toxic lime-white specular core + organic surface bubble
+      ctx.fillStyle = '#d9f99d';
+      ctx.beginPath();
+      ctx.ellipse(rad * 0.22, -rad * 0.14, rad * 0.58, rad * 0.36, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(rad * 0.45, -rad * 0.26, rad * 0.18, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     },
