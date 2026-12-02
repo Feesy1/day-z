@@ -179,8 +179,8 @@
           : 'The colossal Project Z-0 Behemoth shrugged off gunfire, shattering the defense line and collapsing the bridge!',
         img2: './assets/comics/panel_riverbank_dawn.jpg',
         cap2: lang === 'ru'
-          ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +5 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
-          : 'Washed ashore in Old Town with only your sidearm (+1,500$ & +5 Gems). Build an arsenal across 30 Days and slay Behemoth Z-0!',
+          ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +2 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
+          : 'Washed ashore in Old Town with only your sidearm (+1,500$ & +2 Gems). Build an arsenal across 30 Days and slay Behemoth Z-0!',
         btnText: lang === 'ru' ? 'НАЧАТЬ ПУТЬ МЕСТИ →' : 'BEGIN DAY 1 →'
       }, () => {
         if (!hadAutoDaily && global.SaveManager.canClaimDaily()) {

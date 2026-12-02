@@ -1226,29 +1226,243 @@
 
       let torsoLean = player ? pose.torso : 0.0;
       let lungeX = 0;
-      if (wid === 'chainsaw') { torsoLean += 0.08; lungeX = 2.8; }
-      else if (ws.meleeSwing && meleeSwing > 0) {
+      let meleeHopY = 0;
+      let meleeHeadExtra = 0;
+      let meleeScaleX = 1.0;
+      let meleeScaleY = 1.0;
+      let meleePoseWRot = null;
+      let meleeOffX = 0;
+      let meleeOffY = 0;
+      let meleeOffArmA1 = null;
+      let meleeOffArmA2 = null;
+
+      let legThF = pose.thF, legShF = pose.shF, legThB = pose.thB, legShB = pose.shB;
+      const meleeStyleIdx = (player && player.meleeStyleIdx) || 0;
+
+      if (wid === 'chainsaw') {
+        torsoLean += 0.08; lungeX = 2.8;
+      } else if (ws.meleeSwing && meleeSwing > 0) {
         const tn = 1 - meleeSwing;
-        torsoLean = tn < 0.22 ? (-0.18 * (tn / 0.22)) : (0.24 * Math.sin(Math.min(1, (tn - 0.22) / 0.5) * Math.PI));
-        lungeX = tn >= 0.2 ? Math.sin(Math.min(1, (tn - 0.2) / 0.52) * Math.PI) * 8.0 : -3.2;
+        const ss = (v) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+        const eo3 = (v) => { const c = Math.max(0, Math.min(1, v)); return 1 - Math.pow(1 - c, 3); };
+        let mThF = legThF, mShF = legShF, mThB = legThB, mShB = legShB;
+        let stanceBlend = Math.sin(Math.min(1, tn / 0.90) * Math.PI) * (mb > 0.2 ? 0.62 : 0.96);
+
+        if (meleeStyleIdx === 1) {
+          // STYLE 1 — ГЯКУ-КЭСАГИРИ (Deep Crouch -> Explosive Rising Uppercut!)
+          if (tn < 0.24) {
+            const e = 1 - Math.pow(1 - tn / 0.24, 2);
+            torsoLean = pose.torso * (1 - e) + 0.30 * e;
+            lungeX = -4.2 * e;
+            meleeHeadExtra = 0.06 * e;
+            meleePoseWRot = 0.48 - 1.66 * e;
+            meleeOffX = -6.0 * e;
+            meleeOffY = -7.5 * e;
+            mThF = 0.72; mShF = -0.96; mThB = -0.56; mShB = -0.50;
+            meleeOffArmA1 = -1.36 + 0.32 * e;
+            meleeOffArmA2 = 0.72 + 0.38 * e;
+          } else if (tn < 0.58) {
+            const u = (tn - 0.24) / 0.34;
+            const e = eo3(u);
+            torsoLean = 0.30 - 0.50 * e;
+            lungeX = -4.2 + 14.8 * e;
+            meleeHopY = Math.sin(u * Math.PI) * 5.5;
+            meleeHeadExtra = 0.06 - 0.20 * e;
+            meleePoseWRot = -1.18 + 3.22 * e;
+            meleeOffX = -6.0 + 20.0 * e;
+            meleeOffY = -7.5 + 23.5 * e;
+            mThF = 0.72 - 0.46 * e; mShF = -0.96 + 0.78 * e;
+            mThB = -0.56 + 0.22 * e; mShB = -0.50 + 0.32 * e;
+            meleeOffArmA1 = -1.04 - 1.18 * e;
+            meleeOffArmA2 = 1.10 - 0.46 * e;
+            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.04;
+            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
+          } else {
+            const e = ss((tn - 0.58) / 0.42);
+            torsoLean = -0.20 + (pose.torso + 0.20) * e;
+            lungeX = 10.6 * (1 - e);
+            meleeHeadExtra = -0.14 * (1 - e);
+            meleePoseWRot = 2.04 + (0.48 - 2.04) * e;
+            meleeOffX = 14.0 * (1 - e);
+            meleeOffY = 16.0 * (1 - e);
+            mThF = 0.26; mShF = -0.18; mThB = -0.34; mShB = -0.18;
+            meleeOffArmA1 = -2.22 + (-1.36 + 2.22) * e;
+            meleeOffArmA2 = 0.64 + (0.72 - 0.64) * e;
+          }
+        } else if (meleeStyleIdx === 2) {
+          // STYLE 2 — ИАЙДО (Coiled Hip Draw -> Supersonic Horizontal Piercing Thrust!)
+          if (tn < 0.20) {
+            const e = 1 - Math.pow(1 - tn / 0.20, 2);
+            torsoLean = pose.torso * (1 - e) + 0.26 * e;
+            lungeX = -5.5 * e;
+            meleeHeadExtra = 0.04 * e;
+            meleePoseWRot = 0.48 - 0.42 * e;
+            meleeOffX = -11.0 * e;
+            meleeOffY = -2.0 * e;
+            mThF = 0.70; mShF = -0.94; mThB = -0.58; mShB = -0.48;
+            meleeOffArmA1 = -1.36 + 0.12 * e;
+            meleeOffArmA2 = 0.72 + 0.70 * e;
+          } else if (tn < 0.54) {
+            const u = (tn - 0.20) / 0.34;
+            const e = 1 - Math.pow(1 - u, 4);
+            torsoLean = 0.26 + 0.08 * e;
+            lungeX = -5.5 + 20.0 * e;
+            meleeHeadExtra = 0.04 + 0.04 * e;
+            meleePoseWRot = 0.06 - 0.08 * e;
+            meleeOffX = -11.0 + 30.0 * e;
+            meleeOffY = -2.0 + 7.2 * e;
+            mThF = 0.68; mShF = -0.64; mThB = -0.80; mShB = -0.16;
+            meleeOffArmA1 = -1.24 - 1.38 * e;
+            meleeOffArmA2 = 1.42 - 1.04 * e;
+            const spk = Math.sin(u * Math.PI);
+            meleeScaleX = 1 + spk * 0.07;
+            meleeScaleY = 1 - spk * 0.04;
+          } else {
+            const e = ss((tn - 0.54) / 0.46);
+            torsoLean = 0.34 + (pose.torso - 0.34) * e;
+            lungeX = 14.5 * (1 - e);
+            meleeHeadExtra = 0.08 * (1 - e);
+            meleePoseWRot = -0.02 + (0.48 + 0.02) * e;
+            meleeOffX = 19.0 * (1 - e);
+            meleeOffY = 5.2 * (1 - e);
+            mThF = 0.68; mShF = -0.64; mThB = -0.80; mShB = -0.16;
+            meleeOffArmA1 = -2.62 + (-1.36 + 2.62) * e;
+            meleeOffArmA2 = 0.38 + (0.72 - 0.38) * e;
+          }
+        } else if (meleeStyleIdx === 3) {
+          // STYLE 3 — ВИХРЕВОЙ КРЕСТ (Athletic Mid-Air Leap + Double X-Cross Finisher!)
+          if (tn >= 0.06 && tn <= 0.78) {
+            const ju = (tn - 0.06) / 0.72;
+            meleeHopY = Math.sin(ju * Math.PI) * 23.5;
+          }
+          if (tn < 0.16) {
+            const e = ss(tn / 0.16);
+            torsoLean = pose.torso * (1 - e) - 0.16 * e;
+            lungeX = -2.5 * e;
+            meleeHeadExtra = -0.05 * e;
+            meleePoseWRot = 0.48 + 1.62 * e;
+            meleeOffX = -5.0 * e;
+            meleeOffY = 16.0 * e;
+            mThF = 0.68; mShF = -0.96; mThB = -0.44; mShB = -0.62;
+            meleeOffArmA1 = -1.36 - 0.50 * e;
+            meleeOffArmA2 = 0.72 + 0.20 * e;
+          } else if (tn < 0.38) {
+            // Mid-air Diagonal Slash #1 (Downward)
+            const u = (tn - 0.16) / 0.22;
+            const e = eo3(u);
+            torsoLean = -0.16 + 0.46 * e;
+            lungeX = -2.5 + 14.5 * e;
+            meleeHeadExtra = -0.05 + 0.13 * e;
+            meleePoseWRot = 2.10 - 3.35 * e;
+            meleeOffX = -5.0 + 20.5 * e;
+            meleeOffY = 16.0 - 23.5 * e;
+            mThF = 0.84; mShF = -1.16; mThB = -0.46; mShB = -0.76;
+            stanceBlend = 1.0;
+            meleeOffArmA1 = -1.86 - 0.56 * e;
+            meleeOffArmA2 = 0.92 - 0.36 * e;
+            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.14;
+            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
+          } else if (tn < 0.68) {
+            // Instant Mid-Air Counter-Diagonal Rebound Slash #2 (Rising!)
+            const u = (tn - 0.38) / 0.30;
+            const e = eo3(u);
+            torsoLean = 0.30 - 0.48 * e;
+            lungeX = 12.0 - 2.0 * e;
+            meleeHeadExtra = 0.08 - 0.22 * e;
+            meleePoseWRot = -1.25 + 3.22 * e;
+            meleeOffX = 15.5 - 1.5 * e;
+            meleeOffY = -7.5 + 23.5 * e;
+            mThF = 0.80 - 0.22 * e; mShF = -1.12 + 0.30 * e;
+            mThB = -0.46 + 0.10 * e; mShB = -0.76 + 0.28 * e;
+            stanceBlend = 1.0;
+            meleeOffArmA1 = -2.42 - 0.26 * e;
+            meleeOffArmA2 = 0.56 - 0.14 * e;
+            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.12;
+            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
+          } else {
+            // Athletic Landing Cushion & Ready Guard Recovery
+            const e = ss((tn - 0.68) / 0.32);
+            torsoLean = -0.18 + (pose.torso + 0.18) * e;
+            lungeX = 10.0 * (1 - e);
+            meleeHeadExtra = -0.14 * (1 - e);
+            meleePoseWRot = 1.97 + (0.48 - 1.97) * e;
+            meleeOffX = 14.0 * (1 - e);
+            meleeOffY = 16.0 * (1 - e);
+            mThF = 0.54; mShF = -0.72; mThB = -0.36; mShB = -0.40;
+            stanceBlend = (1 - e) * 0.92;
+            meleeOffArmA1 = -2.68 + (-1.36 + 2.68) * e;
+            meleeOffArmA2 = 0.42 + (0.72 - 0.42) * e;
+            const landSq = Math.sin(Math.min(1, (tn - 0.68) / 0.18) * Math.PI);
+            meleeScaleX = 1 + landSq * 0.06;
+            meleeScaleY = 1 - landSq * 0.06;
+          }
+        } else {
+          // STYLE 0 — КЭСАГИРИ (Full-Body Heavy Overhead Diagonal Cleave!)
+          if (tn < 0.22) {
+            const e = ss(tn / 0.22);
+            torsoLean = pose.torso * (1 - e) - 0.22 * e;
+            lungeX = -4.5 * e;
+            meleeHeadExtra = -0.06 * e;
+            meleePoseWRot = 0.48 + 1.66 * e;
+            meleeOffX = -6.0 * e;
+            meleeOffY = 16.5 * e;
+            mThF = 0.36; mShF = -0.42; mThB = -0.24; mShB = -0.28;
+            meleeOffArmA1 = -1.36 + 0.55 * e;
+            meleeOffArmA2 = 0.72 + 0.45 * e;
+          } else if (tn < 0.54) {
+            const u = (tn - 0.22) / 0.32;
+            const e = eo3(u);
+            torsoLean = -0.22 + 0.54 * e;
+            lungeX = -4.5 + 16.0 * e;
+            meleeHeadExtra = -0.06 + 0.14 * e;
+            meleePoseWRot = 2.14 - 3.46 * e;
+            meleeOffX = -6.0 + 21.5 * e;
+            meleeOffY = 16.5 - 24.5 * e;
+            mThF = 0.62; mShF = -0.64; mThB = -0.58; mShB = -0.22;
+            meleeOffArmA1 = -0.81 - 1.48 * e;
+            meleeOffArmA2 = 1.17 - 0.52 * e;
+          } else {
+            const e = ss((tn - 0.54) / 0.46);
+            torsoLean = 0.32 + (pose.torso - 0.32) * e;
+            lungeX = 11.5 * (1 - e);
+            meleeHeadExtra = 0.08 * (1 - e);
+            meleePoseWRot = -1.32 + (0.48 + 1.32) * e;
+            meleeOffX = 15.5 * (1 - e);
+            meleeOffY = -8.0 * (1 - e);
+            mThF = 0.62; mShF = -0.64; mThB = -0.58; mShB = -0.22;
+            meleeOffArmA1 = -2.29 + (-1.36 + 2.29) * e;
+            meleeOffArmA2 = 0.65 + (0.72 - 0.65) * e;
+          }
+        }
+
+        legThF = legThF + (mThF - legThF) * stanceBlend;
+        legShF = legShF + (mShF - legShF) * stanceBlend;
+        legThB = legThB + (mThB - legThB) * stanceBlend;
+        legShB = legShB + (mShB - legShB) * stanceBlend;
       }
       torsoLean -= Math.min(0.06, recoil * 0.006);
 
-      const minSole = this._calcMinSoleY(rig, pose.thF, pose.shF, pose.thB, pose.shB, dir);
-      const pelvisY = isAir ? (31.0 + pose.bob) : (-minSole + Math.max(0, pose.bob * 0.35));
+      rec.root.scale.set(
+        flipX * sc * (opts.squashX || 1) * meleeScaleX,
+        sc * (opts.squashY || 1) * meleeScaleY,
+        1
+      );
+
+      const minSole = this._calcMinSoleY(rig, legThF, legShF, legThB, legShB, dir);
+      const pelvisY = (isAir ? (31.0 + pose.bob) : (-minSole + Math.max(0, pose.bob * 0.35))) + meleeHopY;
 
       rec.pelvis.position.set(lungeX, pelvisY, 0);
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.thighFG.rotation.z = dir * pose.thF;
-      rec.shinFG.rotation.z  = dir * pose.shF;
-      rec.thighBG.rotation.z = dir * pose.thB;
-      rec.shinBG.rotation.z  = dir * pose.shB;
+      rec.thighFG.rotation.z = dir * legThF;
+      rec.shinFG.rotation.z  = dir * legShF;
+      rec.thighBG.rotation.z = dir * legThB;
+      rec.shinBG.rotation.z  = dir * legShB;
 
       const torsoRotZ = -dir * torsoLean;
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
-      rec.headG.rotation.z = -torsoRotZ * 0.45 - dir * pose.head + (firing ? 0.045 : 0);
+      rec.headG.rotation.z = -torsoRotZ * 0.45 - dir * (pose.head + meleeHeadExtra) + (firing ? 0.045 : 0);
 
       // Unarmed Hero / Rescue Civilian (Vika calling "СПАСИ!" or running "ПРИКРОЙ!")
       if (!player) {
@@ -1304,11 +1518,10 @@
       let mOffX = 0, mOffY = 0;
       let reloadProg = -1;
       if (ws.meleeSwing) {
-        if (meleeSwing > 0) {
-          const tn = 1 - meleeSwing;
-          if (tn < 0.20) { const u = tn / 0.20; wRot = 0.52 + u * 1.45; mOffX = -5 * u; mOffY = 17 * u; }
-          else if (tn < 0.54) { const u = (tn - 0.20) / 0.34; const e = 1 - Math.pow(1 - u, 3); wRot = 1.97 - e * 3.10; mOffX = -5 + e * 21; mOffY = 17 - e * 24; }
-          else { const u = (tn - 0.54) / 0.46; const e = u * u * (3 - 2 * u); wRot = -1.13 + (0.52 + 1.13) * e; mOffX = 16 * (1 - e); mOffY = -7 * (1 - e); }
+        if (meleeSwing > 0 && meleePoseWRot !== null) {
+          wRot = meleePoseWRot;
+          mOffX = meleeOffX;
+          mOffY = meleeOffY;
         } else {
           wRot = 0.48 + Math.sin(time * 3.2) * 0.035;
         }
@@ -1420,10 +1633,13 @@
           // Left hand actively loads fresh mag into pistol grip & racks top slide!
           this._poseSkinnedHeroArm(rig, rec.armFM, rec.torsoG, rig.torso.shF, reloadHandX, reloadHandY, -1);
         } else if (ws.meleeSwing) {
-          // Visible martial-arts counter-balance near arm on Katana & Lightsaber (100% visible in idle, run & slash!)
+          // Visible martial-arts counter-balance near arm on Katana & Lightsaber (synced to all 4 combo styles!)
           const strideSw = mb * Math.sin(stride) * 0.48 + (1 - mb) * Math.sin(time * 3.0) * 0.08;
-          const slashBack = meleeSwing > 0 ? (-Math.sin((1 - meleeSwing) * Math.PI) * 0.65) : 0;
-          this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, -1.36 + strideSw + slashBack, 0.72);
+          if (meleeSwing > 0 && meleeOffArmA1 !== null) {
+            this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, meleeOffArmA1 + strideSw * 0.2, meleeOffArmA2);
+          } else {
+            this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, -1.36 + strideSw, 0.72);
+          }
         } else {
           const swing = mb * Math.sin(stride) * 0.42 + (1 - mb) * Math.sin(time * 2.8) * 0.05;
           this._poseSkinnedHeroArmFK(rig, rec.armFM, rec.torsoG, rig.torso.shF, -1.78 + swing, 0.46 + Math.abs(swing) * 0.25);

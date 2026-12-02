@@ -43,8 +43,13 @@
       const stride = moving ? Math.sin(stridePhase) : 0;
       const tilt = p.dashTimer > 0 ? (-p.dashDir * 0.14) : (moving ? stride * 0.05 : 0);
 
-      // Ground contact shadow
-      const shadowScale = Math.max(0.45, 1 - jumpOff / 320);
+      // Ground contact shadow (shrinks dynamically during aerial Katana X-Cross leap!)
+      let meleeHopPx = 0;
+      if (p.meleeStyleIdx === 3 && p.meleeSwing > 0) {
+        const tn = 1 - p.meleeSwing;
+        if (tn >= 0.06 && tn <= 0.78) meleeHopPx = Math.sin(((tn - 0.06) / 0.72) * Math.PI) * 52;
+      }
+      const shadowScale = Math.max(0.45, 1 - (jumpOff + meleeHopPx) / 260);
       this._drawShadow(ctx, p.x, p.y + 5, 58 * shadowScale);
 
       // Slung Tactical Bio-Case Briefcase BEHIND Hero's Back (occluded naturally by WebGL hero pass — ZERO black square sticker!)

@@ -1011,66 +1011,187 @@
       ctx.save();
       const a = Math.max(0, sl.life / sl.maxLife);
       const prog = 1 - a;
+      const st = sl.slashType || 'down';
       ctx.translate(sl.x, sl.y);
       ctx.scale(sl.facing, 1);
 
-      if (sl.isSteelBlade) {
-        // Authentic Razor-Sharp Silver-Steel Katana Wind Crescent (ZERO oversized sci-fi laser!)
-        const r = sl.radius * (0.88 + prog * 0.14);
-        ctx.globalAlpha = Math.min(1, a * 1.15);
+      const isSteel = !!sl.isSteelBlade;
+      const col = isSteel ? '#cbd5e1' : (sl.color || '#38bdf8');
+      const r = sl.radius * (0.88 + prog * 0.16);
 
-        // Cold blue-steel outer air-cut shadow
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+      if (st === 'thrust') {
+        // STYLE 2 — Supersonic Horizontal Iaido Piercing Lance + Sonic Shock Ring!
+        const len = r * (1.36 + prog * 0.22);
+        const halfH = (isSteel ? 13 : 19) * (0.45 + a * 0.75);
+        ctx.globalAlpha = Math.min(1, a * 1.2);
+
+        // Vertical pressure shock ellipse right at the blade guard
+        ctx.strokeStyle = isSteel ? 'rgba(203, 213, 225, 0.85)' : col;
+        ctx.lineWidth = Math.max(1.8, (isSteel ? 3.5 : 5.5) * a);
         ctx.beginPath();
-        ctx.arc(0, 0, r + 6 * a, -0.88, 0.82);
-        ctx.arc(-10, 0, Math.max(12, r - 11 * a), 0.82, -0.88, true);
+        ctx.ellipse(-6 + prog * 16, 0, 8 + prog * 10, (isSteel ? 26 : 34) * (0.75 + prog * 0.45), 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Outer steel-air / energy lance silhouette
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = isSteel ? 'rgba(148, 163, 184, 0.85)' : col;
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(len * 0.28, -halfH);
+        ctx.lineTo(len, 0);
+        ctx.lineTo(len * 0.28, halfH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Razor white-hot needle core
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(len * 0.34, -halfH * 0.42);
+        ctx.lineTo(len * 1.05, 0);
+        ctx.lineTo(len * 0.34, halfH * 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        // Twin supersonic horizontal speed lines flanking the blade
+        ctx.strokeStyle = isSteel ? 'rgba(248, 250, 252, 0.9)' : '#e0f2fe';
+        ctx.lineWidth = Math.max(1.2, 2.6 * a);
+        ctx.lineCap = 'round';
+        for (let k = -1; k <= 1; k += 2) {
+          ctx.beginPath();
+          ctx.moveTo(-18 + prog * 28, k * (halfH + 8));
+          ctx.lineTo(len * 0.78 + prog * 18, k * (halfH + 4));
+          ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (st === 'cross1' || st === 'cross2') {
+        // STYLE 3 — Aerial Leap Double X-Cross Finisher (bold diagonal steel/plasma blades + star gleam!)
+        const ang = st === 'cross1' ? 0.56 : -0.58;
+        const len = r * (1.28 + prog * 0.14);
+        const thick = (isSteel ? 11 : 17) * (0.4 + a * 0.8);
+        ctx.save();
+        ctx.translate(22, 0);
+        ctx.rotate(ang);
+        ctx.globalAlpha = Math.min(1, a * 1.25);
+
+        // Outer metallic/energy slash ribbon
+        ctx.fillStyle = isSteel ? 'rgba(148, 163, 184, 0.82)' : col;
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.65, 0);
+        ctx.quadraticCurveTo(0, -thick * 1.15, len * 0.85, 0);
+        ctx.quadraticCurveTo(0, thick * 0.75, -len * 0.65, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Incandescent white-gold core streak
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = st === 'cross2' ? '#fef9c3' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.52, 0);
+        ctx.quadraticCurveTo(0, -thick * 0.48, len * 0.90, 0);
+        ctx.quadraticCurveTo(0, thick * 0.34, -len * 0.52, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Bright diamond impact star at the X-cross center on the finisher second strike!
+        if (st === 'cross2') {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.min(1, a * 1.15);
+          const sr = (isSteel ? 26 : 36) * (0.65 + prog * 0.45);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(22, -sr);
+          ctx.lineTo(22 + sr * 0.24, -sr * 0.24);
+          ctx.lineTo(22 + sr, 0);
+          ctx.lineTo(22 + sr * 0.24, sr * 0.24);
+          ctx.lineTo(22, sr);
+          ctx.lineTo(22 - sr * 0.24, sr * 0.24);
+          ctx.lineTo(22 - sr, 0);
+          ctx.lineTo(22 - sr * 0.24, -sr * 0.24);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // STYLE 0 ('down' Overhead Cleave: thick glowing leading edge at BOTTOM!)
+      // STYLE 1 ('up' Rising Uppercut: mirrored bottom-to-top with thick glowing leading edge at TOP!)
+      if (st === 'up') {
+        ctx.scale(1, -1);
+        ctx.rotate(-0.18);
+      } else {
+        ctx.rotate(0.16);
+      }
+
+      if (isSteel) {
+        // Asymmetric directional comet-crescent (tapers razor-thin at origin tail, bold & bright at leading blade tip!)
+        ctx.globalAlpha = Math.min(1, a * 1.18);
+
+        // Cold blue-steel outer air-cut shadow (shifted slightly toward tail so leading tip flares widest!)
+        ctx.fillStyle = st === 'up' ? 'rgba(125, 211, 252, 0.72)' : 'rgba(148, 163, 184, 0.78)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 9 * a, -1.16, 0.94);
+        ctx.arc(-15, -14, Math.max(10, r - 12 * a), 0.94, -1.16, true);
         ctx.closePath();
         ctx.fill();
 
         // Crisp pure silver-white blade gleam
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = st === 'up' ? '#e0f2fe' : '#f8fafc';
         ctx.beginPath();
-        ctx.arc(2, 0, r + 2 * a, -0.80, 0.76);
-        ctx.arc(-6, 0, Math.max(14, r - 6 * a), 0.76, -0.80, true);
+        ctx.arc(2, 1, r + 3 * a, -1.04, 0.88);
+        ctx.arc(-9, -10, Math.max(12, r - 7 * a), 0.88, -1.04, true);
         ctx.closePath();
         ctx.fill();
 
+        // Blazing leading edge stroke concentrated on the strike-front half of the sweep
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1.5, 3.8 * a);
+        ctx.lineWidth = Math.max(1.8, 4.6 * a);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(3, 0, r + 1, -0.74, 0.70);
+        ctx.arc(3, 1, r + 2, -0.35, 0.86);
         ctx.stroke();
+
+        // Crisp metallic trailing sparks streaming from the leading tip!
+        ctx.fillStyle = st === 'up' ? '#bae6fd' : '#fef9c3';
+        for (let i = 0; i < 4; i++) {
+          const ang = -0.30 + i * 0.36 + prog * 0.35;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * (r + 6), Math.sin(ang) * (r + 6), (2.0 + i * 0.5) * a, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
         return;
       }
 
       ctx.globalAlpha = a;
       ctx.globalCompositeOperation = 'lighter';
-      const r = sl.radius * (0.9 + prog * 0.16);
-      const col = sl.color || '#38bdf8';
 
-      // Wide luminous energy crescent (Plasma Lightsaber / Boss heavy cleave!)
+      // Wide luminous directional energy crescent (Plasma Lightsaber / Boss heavy cleave!)
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 14 * a, -1.12, 1.05);
-      ctx.arc(-14, 0, Math.max(10, r - 24 * a), 1.05, -1.12, true);
+      ctx.arc(0, 0, r + 16 * a, -1.18, 1.05);
+      ctx.arc(-18, -16, Math.max(10, r - 24 * a), 1.05, -1.18, true);
       ctx.closePath();
       ctx.fill();
 
       // Razor white-hot leading edge
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(2, 7.5 * a);
+      ctx.lineWidth = Math.max(2, 7.8 * a);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(4, 0, r + 2, -1.0, 0.96);
+      ctx.arc(4, 1, r + 2, -0.45, 0.98);
       ctx.stroke();
 
       // Trailing spark streaks along the arc
       ctx.fillStyle = '#fef9c3';
       for (let i = 0; i < 4; i++) {
-        const ang = -0.8 + i * 0.55 + prog * 0.4;
+        const ang = -0.4 + i * 0.45 + prog * 0.4;
         ctx.beginPath();
         ctx.arc(Math.cos(ang) * (r + 8), Math.sin(ang) * (r + 8), 3.5 * a, 0, Math.PI * 2);
         ctx.fill();

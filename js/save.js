@@ -2,17 +2,17 @@
   'use strict';
 
   const DAILY_TASKS = [
-    { id: 'dt_100', target: 100, rewardCash: 1600, rewardGems: 8,  title: { ru: 'УНИЧТОЖИТЬ 100 ЗОМБИ', en: 'KILL 100 ZOMBIES' } },
-    { id: 'dt_250', target: 250, rewardCash: 3200, rewardGems: 15, title: { ru: 'УНИЧТОЖИТЬ 250 ЗОМБИ', en: 'KILL 250 ZOMBIES' } },
-    { id: 'dt_500', target: 500, rewardCash: 6000, rewardGems: 25, title: { ru: 'УНИЧТОЖИТЬ 500 ЗОМБИ', en: 'KILL 500 ZOMBIES' } }
+    { id: 'dt_100', target: 100, rewardCash: 1600, rewardGems: 1, title: { ru: 'УНИЧТОЖИТЬ 100 ЗОМБИ', en: 'KILL 100 ZOMBIES' } },
+    { id: 'dt_250', target: 250, rewardCash: 3200, rewardGems: 2, title: { ru: 'УНИЧТОЖИТЬ 250 ЗОМБИ', en: 'KILL 250 ZOMBIES' } },
+    { id: 'dt_500', target: 500, rewardCash: 6000, rewardGems: 4, title: { ru: 'УНИЧТОЖИТЬ 500 ЗОМБИ', en: 'KILL 500 ZOMBIES' } }
   ];
 
   const DAILY_REWARDS = [
-    { day: 1, cash: 1000, gems: 3 },
-    { day: 2, cash: 1800, gems: 5 },
-    { day: 3, cash: 2600, gems: 8 },
-    { day: 4, cash: 3600, gems: 12 },
-    { day: 5, cash: 5000, gems: 20 }
+    { day: 1, cash: 1000, gems: 1 },
+    { day: 2, cash: 1800, gems: 1 },
+    { day: 3, cash: 2600, gems: 2 },
+    { day: 4, cash: 3600, gems: 3 },
+    { day: 5, cash: 5000, gems: 5 }
   ];
 
   function todayStr() {
@@ -22,7 +22,7 @@
   function createDefaultState() {
     return {
       coins: 600,
-      gems: 5,
+      gems: 2,
       heroLevel: 1,
       heroXp: 0,
       unlockedDay: 1,

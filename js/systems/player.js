@@ -27,7 +27,9 @@
           trialWeapon: null, trialAmmo: pAmmo,
           mags: pMags, fireCooldown: 0,
           reloading: false, reloadTimer: 0, reloadTotal: 1,
-          muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
+          muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+          meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false,
+          barrelHeat: 0, _smokeTick: 0,
           inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
           stats: Object.assign({}, heroStats, { damageMult: 1.65 })
         };
@@ -74,7 +76,9 @@
         mags: mags, fireCooldown: 0,
         reloading: false, reloadTimer: 0, reloadTotal: 1, _activeReloadTried: false,
         overchargeRounds: 0, overdriveWeapon: null, overdriveTimer: 0, overdriveMaxTime: 12,
-        muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, barrelHeat: 0, _smokeTick: 0,
+        muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+        meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false,
+        barrelHeat: 0, _smokeTick: 0,
         inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
         stats: heroStats
       };
@@ -85,13 +89,30 @@
       if (p.invuln > 0) p.invuln -= dt;
       if (p.fireCooldown > 0) p.fireCooldown -= dt;
       if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
+      if (p.meleeComboTimer > 0) {
+        p.meleeComboTimer = Math.max(0, p.meleeComboTimer - dt);
+        if (p.meleeComboTimer <= 0 && p.meleeSwing <= 0) {
+          p.meleeComboStep = 0;
+        }
+      }
       if (p.meleeSwing > 0) {
-        p.meleeSwing = Math.max(0, p.meleeSwing - dt * 3.5);
-        // Trigger sword cleave ONLY at the exact forward-downswing impact moment (tn = 0.34, blade crossing horizontal)!
-        if (p.meleeStrikePending && p.meleeSwing <= 0.66) {
+        p.meleeSwing = Math.max(0, p.meleeSwing - dt * (p.meleeSwingSpeed || 3.2));
+        const stIdx = p.meleeStyleIdx || 0;
+        // Style-exact impact frames:
+        // 0 = Overhead Cleave (0.66), 1 = Rising Uppercut (0.64), 2 = Iaido Thrust (0.72), 3 = Aerial X-Cross (0.72 + 0.42)
+        const hit1At = (stIdx === 2 || stIdx === 3) ? 0.72 : (stIdx === 1 ? 0.64 : 0.66);
+        if (p.meleeStrikePending && p.meleeSwing <= hit1At) {
           p.meleeStrikePending = false;
           if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
-            global.WeaponSystem.deliverMeleeStrike(eng, p.meleeStrikeWeaponId || p.activeWeaponId);
+            global.WeaponSystem.deliverMeleeStrike(eng, p.meleeStrikeWeaponId || p.activeWeaponId, 1);
+          }
+        }
+        if (p.meleeSecondStrikePending && p.meleeSwing <= 0.42) {
+          p.meleeSecondStrikePending = false;
+          const strikeWid = p.meleeStrikeWeaponId || p.activeWeaponId;
+          global.EventBus.emit('weapon:fired', { weaponId: strikeWid, isMech: false, pitch: 1.28, vol: 0.84 });
+          if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
+            global.WeaponSystem.deliverMeleeStrike(eng, strikeWid, 2);
           }
         }
       }

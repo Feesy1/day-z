@@ -190,7 +190,7 @@
       id: 'lightsaber', category: 'MELEE',
       name: { ru: 'Световой Клинок', en: 'Plasma Saber' },
       desc: { ru: 'Спецразработка Z-0 за кристаллы: энергетический меч без патронов разрубает до 5 врагов сквозь щиты и броню!', en: 'Special Z-0 prototype: zero-ammo energy blade slicing through shields and cleaving 5 foes!' },
-      price: 40, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
+      price: 55, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
       range: 134, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
       isMelee: true, meleeStyle: 'lightsaber', bonusCrit: 0.25, infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#38bdf8'
     },
@@ -198,7 +198,7 @@
       id: 'tesla', category: 'ENERGY',
       name: { ru: 'Тесла-пушка «Гром»', en: 'Tesla Arc Cannon' },
       desc: { ru: 'Спецразработка Z-0 за кристаллы: цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'Special Z-0 prototype: chain lightning arcing across 4 mutants through shields and shocking them!' },
-      price: 60, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
+      price: 90, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
       range: 600, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
       isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 1100, color: '#67e8f9'
     },
@@ -206,7 +206,7 @@
       id: 'plasma', category: 'ENERGY',
       name: { ru: 'Плазменная пушка Ω', en: 'Omega Plasma Cannon' },
       desc: { ru: 'Спецразработка Z-0 за кристаллы: термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'Special Z-0 prototype: thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
-      price: 85, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
+      price: 140, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
       range: 1600, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
       isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 1450, color: '#e879f9'
     },
@@ -214,7 +214,7 @@
       id: 'railgun', category: 'ENERGY',
       name: { ru: 'Рельсотрон «Титан»', en: 'Titan Railgun' },
       desc: { ru: 'Спецразработка Z-0 за кристаллы: гиперзвуковой электромагнитный разряд прошивает 10 врагов (+70% по боссам)!', en: 'Special Z-0 prototype: electromagnetic hyper-beam piercing 10 foes (+70% Boss)!' },
-      price: 115, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
+      price: 200, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
       range: 1850, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
       isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 1750, color: '#38bdf8'
     }
@@ -285,7 +285,7 @@
       if (base.id === 'pistol') {
         upgradeCost = [550, 1100, 2100, 3800][u];
       } else {
-        const baseCost = base.currency === 'gems' ? Math.round(base.price * 190) : Math.max(950, Math.round(base.price * 0.22));
+        const baseCost = base.currency === 'gems' ? Math.round(base.price * 125) : Math.max(950, Math.round(base.price * 0.22));
         upgradeCost = Math.round((baseCost * Math.pow(1.52, u)) / 50) * 50;
       }
     }
@@ -452,47 +452,47 @@
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
       hp: 1900, armor: 520, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
-      width: 256, height: 424, reward: 2200, gems: 12, ability: 'seismicSlam'
+      width: 256, height: 424, reward: 2200, gems: 3, ability: 'seismicSlam'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
       hp: 2850, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
-      width: 262, height: 432, reward: 2800, gems: 15, ability: 'cleaverThrow'
+      width: 262, height: 432, reward: 2800, gems: 4, ability: 'cleaverThrow'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
       hp: 3800, armor: 820, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
-      width: 268, height: 438, reward: 3400, gems: 18, ability: 'flameWave', immuneFlame: true
+      width: 268, height: 438, reward: 3400, gems: 5, ability: 'flameWave', immuneFlame: true
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
       hp: 4750, speed: 114, damage: 38, attackRange: 178, attackCd: 1.18,
-      width: 270, height: 442, reward: 4200, gems: 20, ability: 'acidBarrage'
+      width: 270, height: 442, reward: 4200, gems: 6, ability: 'acidBarrage'
     },
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
       hp: 6600, armor: 1480, hasShield: true, speed: 108, damage: 44, attackRange: 184, attackCd: 1.22,
-      width: 276, height: 450, reward: 5200, gems: 24, ability: 'shockVolley'
+      width: 276, height: 450, reward: 5200, gems: 7, ability: 'shockVolley'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
       hp: 8100, armor: 1180, speed: 120, damage: 46, attackRange: 186, attackCd: 1.12,
-      width: 280, height: 456, reward: 6200, gems: 26, ability: 'shockVolley'
+      width: 280, height: 456, reward: 6200, gems: 8, ability: 'shockVolley'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
       hp: 9500, speed: 124, damage: 48, attackRange: 192, attackCd: 1.08,
-      width: 288, height: 468, reward: 7200, gems: 28, ability: 'cleaverThrow'
+      width: 288, height: 468, reward: 7200, gems: 9, ability: 'cleaverThrow'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
       hp: 13200, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
-      width: 318, height: 506, reward: 8500, gems: 34, ability: 'seismicSlam'
+      width: 318, height: 506, reward: 8500, gems: 10, ability: 'seismicSlam'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
       hp: 17800, armor: 3400, speed: 130, damage: 64, attackRange: 222, attackCd: 1.02,
-      width: 328, height: 518, reward: 12000, gems: 45, ability: 'hybrid'
+      width: 328, height: 518, reward: 12000, gems: 15, ability: 'hybrid'
     }
   };
 
@@ -588,15 +588,15 @@
   const DAYS = Array.from({ length: 30 }, (_, i) => ({ day: i + 1 }));
 
   const ACHIEVEMENTS = [
-    { id: 'first_blood', title: { ru: 'ПЕРВАЯ КРОВЬ', en: 'FIRST BLOOD' }, desc: { ru: 'Уничтожить первого зомби', en: 'Kill 1 zombie' }, check: (s) => (s.totalKills || 0) >= 1, progress: (s) => [Math.min(1, s.totalKills || 0), 1], rewardCash: 800, rewardGems: 4 },
-    { id: 'kills_100',   title: { ru: 'ОХОТНИК УЛИЦ', en: 'STREET HUNTER' }, desc: { ru: 'Уничтожить 100 зомби', en: 'Kill 100 zombies' }, check: (s) => (s.totalKills || 0) >= 100, progress: (s) => [Math.min(100, s.totalKills || 0), 100], rewardCash: 2200, rewardGems: 8 },
-    { id: 'kills_500',   title: { ru: 'НЕУДЕРЖИМЫЙ', en: 'UNSTOPPABLE' }, desc: { ru: 'Уничтожить 500 зомби', en: 'Kill 500 zombies' }, check: (s) => (s.totalKills || 0) >= 500, progress: (s) => [Math.min(500, s.totalKills || 0), 500], rewardCash: 5500, rewardGems: 15 },
-    { id: 'kills_2000',  title: { ru: 'ЖНЕЦ МЕРТВЕЦОВ', en: 'GRIM REAPER' }, desc: { ru: 'Уничтожить 2 000 зомби', en: 'Kill 2,000 zombies' }, check: (s) => (s.totalKills || 0) >= 2000, progress: (s) => [Math.min(2000, s.totalKills || 0), 2000], rewardCash: 14000, rewardGems: 30 },
-    { id: 'sector_2',    title: { ru: 'ПРОРЫВ В ПРОМЗОНУ', en: 'INDUSTRIAL BREACH' }, desc: { ru: 'Открыть Район II (День 9)', en: 'Unlock Sector II (Day 9)' }, check: (s) => (s.unlockedDay || 1) >= 9, progress: (s) => [Math.min(9, s.unlockedDay || 1), 9], rewardCash: 8500, rewardGems: 18 },
-    { id: 'sector_3',    title: { ru: 'ШТУРМ ПОРТА', en: 'PORT ASSAULT' }, desc: { ru: 'Открыть Район III (День 19)', en: 'Unlock Sector III (Day 19)' }, check: (s) => (s.unlockedDay || 1) >= 19, progress: (s) => [Math.min(19, s.unlockedDay || 1), 19], rewardCash: 18000, rewardGems: 35 },
-    { id: 'guns_6',      title: { ru: 'ОРУЖЕЙНЫЙ БАРОН', en: 'ARMS DEALER' }, desc: { ru: 'Собрать 6 видов оружия', en: 'Own 6 weapons' }, check: (s) => Object.keys(s.ownedWeapons || {}).length >= 6, progress: (s) => [Math.min(6, Object.keys(s.ownedWeapons || {}).length), 6], rewardCash: 12000, rewardGems: 22 },
-    { id: 'endless_5',   title: { ru: 'ЖЕЛЕЗНЫЙ РУБЕЖ', en: 'IRON BASTION' }, desc: { ru: 'Дойти до 5-й волны в Выживании', en: 'Reach Wave 5 in Endless' }, check: (s) => (s.bestEndlessWave || 0) >= 5, progress: (s) => [Math.min(5, s.bestEndlessWave || 0), 5], rewardCash: 9000, rewardGems: 18 },
-    { id: 'day_30',      title: { ru: 'ЛЕГЕНДА ВЫЖИВАНИЯ', en: 'SURVIVAL LEGEND' }, desc: { ru: 'Пройти все 30 дней', en: 'Complete all 30 Days' }, check: (s) => (s.dayStars && s.dayStars[30] || 0) > 0, progress: (s) => [(s.dayStars && s.dayStars[30] || 0) > 0 ? 1 : 0, 1], rewardCash: 45000, rewardGems: 80 }
+    { id: 'first_blood', title: { ru: 'ПЕРВАЯ КРОВЬ', en: 'FIRST BLOOD' }, desc: { ru: 'Уничтожить первого зомби', en: 'Kill 1 zombie' }, check: (s) => (s.totalKills || 0) >= 1, progress: (s) => [Math.min(1, s.totalKills || 0), 1], rewardCash: 800, rewardGems: 1 },
+    { id: 'kills_100',   title: { ru: 'ОХОТНИК УЛИЦ', en: 'STREET HUNTER' }, desc: { ru: 'Уничтожить 100 зомби', en: 'Kill 100 zombies' }, check: (s) => (s.totalKills || 0) >= 100, progress: (s) => [Math.min(100, s.totalKills || 0), 100], rewardCash: 2200, rewardGems: 2 },
+    { id: 'kills_500',   title: { ru: 'НЕУДЕРЖИМЫЙ', en: 'UNSTOPPABLE' }, desc: { ru: 'Уничтожить 500 зомби', en: 'Kill 500 zombies' }, check: (s) => (s.totalKills || 0) >= 500, progress: (s) => [Math.min(500, s.totalKills || 0), 500], rewardCash: 5500, rewardGems: 4 },
+    { id: 'kills_2000',  title: { ru: 'ЖНЕЦ МЕРТВЕЦОВ', en: 'GRIM REAPER' }, desc: { ru: 'Уничтожить 2 000 зомби', en: 'Kill 2,000 zombies' }, check: (s) => (s.totalKills || 0) >= 2000, progress: (s) => [Math.min(2000, s.totalKills || 0), 2000], rewardCash: 14000, rewardGems: 8 },
+    { id: 'sector_2',    title: { ru: 'ПРОРЫВ В ПРОМЗОНУ', en: 'INDUSTRIAL BREACH' }, desc: { ru: 'Открыть Район II (День 9)', en: 'Unlock Sector II (Day 9)' }, check: (s) => (s.unlockedDay || 1) >= 9, progress: (s) => [Math.min(9, s.unlockedDay || 1), 9], rewardCash: 8500, rewardGems: 5 },
+    { id: 'sector_3',    title: { ru: 'ШТУРМ ПОРТА', en: 'PORT ASSAULT' }, desc: { ru: 'Открыть Район III (День 19)', en: 'Unlock Sector III (Day 19)' }, check: (s) => (s.unlockedDay || 1) >= 19, progress: (s) => [Math.min(19, s.unlockedDay || 1), 19], rewardCash: 18000, rewardGems: 8 },
+    { id: 'guns_6',      title: { ru: 'ОРУЖЕЙНЫЙ БАРОН', en: 'ARMS DEALER' }, desc: { ru: 'Собрать 6 видов оружия', en: 'Own 6 weapons' }, check: (s) => Object.keys(s.ownedWeapons || {}).length >= 6, progress: (s) => [Math.min(6, Object.keys(s.ownedWeapons || {}).length), 6], rewardCash: 12000, rewardGems: 5 },
+    { id: 'endless_5',   title: { ru: 'ЖЕЛЕЗНЫЙ РУБЕЖ', en: 'IRON BASTION' }, desc: { ru: 'Дойти до 5-й волны в Выживании', en: 'Reach Wave 5 in Endless' }, check: (s) => (s.bestEndlessWave || 0) >= 5, progress: (s) => [Math.min(5, s.bestEndlessWave || 0), 5], rewardCash: 9000, rewardGems: 5 },
+    { id: 'day_30',      title: { ru: 'ЛЕГЕНДА ВЫЖИВАНИЯ', en: 'SURVIVAL LEGEND' }, desc: { ru: 'Пройти все 30 дней', en: 'Complete all 30 Days' }, check: (s) => (s.dayStars && s.dayStars[30] || 0) > 0, progress: (s) => [(s.dayStars && s.dayStars[30] || 0) > 0 ? 1 : 0, 1], rewardCash: 45000, rewardGems: 18 }
   ];
 
   function pickRecommendedItem(dayNum) {
@@ -1116,13 +1116,13 @@
       else if (spec.type === 'convoy' || spec.type === 'reach' || spec.type === 'rescue') arenaW = Math.max(4200, pxDist + 650);
 
       let rewardCash = Math.round(baseCash * (spec.type === 'blitz' || spec.type === 'hunt_elites' || spec.type === 'convoy' ? 1.18 : 1.08));
-      let rewardGems = d >= 12 ? 3 : 2;
+      let rewardGems = 1;
       if (isBoss && spec.bossId && BOSSES[spec.bossId]) {
         rewardCash = Math.round(baseCash * 1.48) + Math.round((BOSSES[spec.bossId].reward || 2500) * 0.35);
-        rewardGems = BOSSES[spec.bossId].gems || 12;
+        rewardGems = BOSSES[spec.bossId].gems || 4;
       } else if (d === 1) {
         rewardCash = 1400;
-        rewardGems = 3;
+        rewardGems = 1;
       }
 
       const threatObj = spec.threat ? THREAT_DOSSIERS[spec.threat] : null;

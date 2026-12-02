@@ -47,6 +47,9 @@
       p.overchargeRounds = 0;
       p.meleeSwing = 0;
       p.meleeStrikePending = false;
+      p.meleeSecondStrikePending = false;
+      p.meleeComboStep = 0;
+      p.meleeComboTimer = 0;
       if (p.activeWeaponId && p.activeWeaponId !== p.trialWeapon && global.SaveManager && global.SaveManager.state.ownedWeapons[p.activeWeaponId]) {
         global.SaveManager.state.lastWeaponId = p.activeWeaponId;
         global.SaveManager.save();
@@ -270,7 +273,14 @@
         const heatAdd = ws.fireRate >= 9 ? 0.085 : (ws.fireRate >= 5 ? 0.11 : 0.16);
         p.barrelHeat = Math.min(1.0, (p.barrelHeat || 0) + heatAdd);
       }
-      global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false });
+      let firePitch = 1.0;
+      const isBladeMelee = !!(ws.isMelee && (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber'));
+      let bladeStyleIdx = 0;
+      if (isBladeMelee) {
+        bladeStyleIdx = (p.meleeComboStep || 0) % 4;
+        firePitch = [0.96, 1.08, 1.22, 0.92][bladeStyleIdx] || 1.0;
+      }
+      global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false, pitch: firePitch });
 
       // Screen shake ONLY on true heavy explosive / railgun warheads — regular gunfire uses weapon recoilOffset so background NEVER jitters!
       if (wid === 'rpg' || wid === 'railgun') {
@@ -291,11 +301,27 @@
       const effRange = fullScreenGun ? Math.max(ws.range || 1500, (eng.viewWidth || 1280) + 140) : (ws.range || 650);
 
       if (ws.isMelee) {
-        if (ws.meleeStyle === 'katana' || ws.meleeStyle === 'lightsaber') {
-          // Start wind-up swing; actual point-accurate blade damage & slash VFX trigger at the exact forward strike frame (meleeSwing <= 0.66)!
+        if (isBladeMelee) {
+          // 4-Style Martial Arts Katana / Lightsaber Combo:
+          // 0: Overhead Heavy Cleave | 1: Low Crouch -> Rising Uppercut | 2: Lightning Iaido Thrust | 3: Aerial Double X-Cross Finisher!
+          p.meleeComboStep = (bladeStyleIdx + 1) % 4;
+          p.meleeComboTimer = 1.45;
+          p.meleeStyleIdx = bladeStyleIdx;
           p.meleeSwing = 1.0;
+          p.meleeSwingSpeed = bladeStyleIdx === 3 ? 2.35 : (bladeStyleIdx === 2 ? 3.55 : (bladeStyleIdx === 1 ? 3.15 : 3.20));
+          if (bladeStyleIdx === 3) {
+            p.fireCooldown = Math.max(p.fireCooldown, 0.47);
+          }
           p.meleeStrikePending = true;
+          p.meleeSecondStrikePending = (bladeStyleIdx === 3);
           p.meleeStrikeWeaponId = wid;
+          if (bladeStyleIdx === 2) {
+            p.x += p.facing * 22;
+            vfx.spawnDust(p.x - p.facing * 18, p.y + 4, -p.facing * 260, 7);
+          } else if (bladeStyleIdx === 3) {
+            p.x += p.facing * 16;
+            vfx.spawnDust(p.x - p.facing * 10, p.y + 4, -p.facing * 180, 8);
+          }
         } else {
           // Chainsaw: continuous point-blank front buzzsaw contact only (never hits behind hero or far across screen!)
           vfx.spawnBurst(muzzleX + p.facing * 14, muzzleY, '#fbbf24', 6, true);
@@ -435,34 +461,91 @@
       }
     },
 
-    deliverMeleeStrike(eng, weaponId) {
+    deliverMeleeStrike(eng, weaponId, strikePass) {
       const p = eng && eng.player;
       if (!p || eng.ended) return;
       const wid = weaponId || p.activeWeaponId;
       const ws = global.GameData.getWeaponStats(wid);
       if (!ws || !ws.isMelee) return;
       const isSaber = ws.meleeStyle === 'lightsaber';
-      const strikeY = p.y - 108;
+      const styleIdx = p.meleeStyleIdx || 0;
+      const pass = strikePass || 1;
       const lvBonus = Math.max(0, ((ws.level || 1) - 1) * 5);
-      // Tight physical blade arc right along the actual sword tip path (grows slightly & realistically with blade upgrade level!)
-      global.VfxSystem.addSlash({
-        x: p.x + p.facing * ((isSaber ? 52 : 44) + Math.round(lvBonus * 0.45)),
+      const vfx = global.VfxSystem;
+
+      let slashType = 'down';
+      let strikeY = p.y - 108;
+      let offX = (isSaber ? 52 : 44) + Math.round(lvBonus * 0.45);
+      let radius = (isSaber ? 104 : 84) + lvBonus;
+      let reachBonus = 0;
+      let dmgMult = 1.0;
+      let pierceBonus = 0;
+      let life = isSaber ? 0.17 : 0.14;
+
+      if (styleIdx === 1) {
+        // Style 1: Rising Uppercut (bottom-to-top crescent!)
+        slashType = 'up';
+        strikeY = p.y - 114;
+        offX += 4;
+        radius += 6;
+        reachBonus = 8;
+        dmgMult = 1.05;
+      } else if (styleIdx === 2) {
+        // Style 2: Supersonic Iaido Horizontal Draw-Thrust!
+        slashType = 'thrust';
+        strikeY = p.y - 98;
+        offX += 46;
+        radius += 18;
+        reachBonus = 26;
+        dmgMult = 1.12;
+        pierceBonus = 1;
+        life = isSaber ? 0.19 : 0.16;
+        vfx.spawnMachRing(p.x + p.facing * 82, strikeY, isSaber ? 24 : 20);
+        vfx.spawnBurst(p.x + p.facing * (offX + 58), strikeY, isSaber ? '#38bdf8' : '#f8fafc', 7, true);
+      } else if (styleIdx === 3) {
+        // Style 3: Aerial Leap Double X-Cross Finisher (cross1 lingers so BOTH halves of the glowing X shine together!)
+        slashType = pass === 2 ? 'cross2' : 'cross1';
+        strikeY = pass === 2 ? (p.y - 126) : (p.y - 132);
+        offX += (pass === 2 ? 22 : 18);
+        radius += (pass === 2 ? 16 : 12);
+        reachBonus = pass === 2 ? 24 : 18;
+        dmgMult = pass === 2 ? 0.78 : 0.65;
+        pierceBonus = pass === 2 ? 2 : 1;
+        life = pass === 1 ? (isSaber ? 0.30 : 0.27) : (isSaber ? 0.22 : 0.19);
+        if (pass === 2) {
+          vfx.spawnBurst(p.x + p.facing * (offX + 32), strikeY, isSaber ? '#7dd3fc' : '#fef08a', 10, true);
+        }
+      }
+
+      vfx.addSlash({
+        x: p.x + p.facing * offX,
         y: strikeY,
         facing: p.facing,
-        radius: (isSaber ? 104 : 84) + lvBonus,
+        radius: radius,
+        slashType: slashType,
         color: isSaber ? '#38bdf8' : '#e2e8f0',
         isSteelBlade: !isSaber,
-        life: isSaber ? 0.17 : 0.13,
-        maxLife: isSaber ? 0.17 : 0.13
+        life: life,
+        maxLife: life
       });
-      this._applyMeleeContact(eng, wid, ws, strikeY, true);
+      this._applyMeleeContact(eng, wid, ws, strikeY, true, {
+        reachBonus: reachBonus,
+        dmgMult: dmgMult,
+        pierceBonus: pierceBonus,
+        hitstop: (styleIdx === 3 && pass === 2) ? 0.044 : (styleIdx === 2 ? 0.036 : 0.030)
+      });
     },
 
-    _applyMeleeContact(eng, wid, ws, strikeY, isBladeSwing) {
+    _applyMeleeContact(eng, wid, ws, strikeY, isBladeSwing, opts) {
       const p = eng.player;
       const combat = global.CombatSystem;
       const zombies = global.EnemySystem.zombies;
-      const bladeReach = ws.range || 118;
+      const reachBonus = (opts && opts.reachBonus) || 0;
+      const dmgMult = (opts && opts.dmgMult) || 1.0;
+      const pierceBonus = (opts && opts.pierceBonus) || 0;
+      const bladeReach = (ws.range || 118) + reachBonus;
+      const hitDmg = Math.max(1, Math.round(ws.damage * dmgMult));
+      const maxPierce = (ws.pierce || 1) + pierceBonus;
 
       if (global.PropsSystem) {
         const barsSnap = global.PropsSystem.barrels.slice();
@@ -470,14 +553,14 @@
           const bar = barsSnap[k];
           if (!bar || bar.exploded) continue;
           const bdx = (bar.x - p.x) * p.facing;
-          if (bdx >= 0 && bdx <= bladeReach + 24) global.PropsSystem.damageBarrel(bar, ws.damage, eng);
+          if (bdx >= 0 && bdx <= bladeReach + 24) global.PropsSystem.damageBarrel(bar, hitDmg, eng);
         }
         const nestsSnap = (global.PropsSystem.nests || []).slice();
         for (let k = 0; k < nestsSnap.length; k++) {
           const ns = nestsSnap[k];
           if (!ns || ns.destroyed) continue;
           const ndx = (ns.x - p.x) * p.facing;
-          if (ndx >= 0 && ndx <= bladeReach + 28) global.PropsSystem.damageNest(ns, ws.damage, eng);
+          if (ndx >= 0 && ndx <= bladeReach + 28) global.PropsSystem.damageNest(ns, hitDmg, eng);
         }
       }
 
@@ -491,13 +574,13 @@
         // Strict point-accurate blade contact: ONLY enemies directly in front within physical blade reach!
         if (centerDx >= -6 && frontEdgeDx <= bladeReach) {
           const shieldWall = !!(z.hasShield && z.armor > 0 && p.facing !== z.facing && !(z.exposedTimer > 0) && ws.meleeStyle !== 'lightsaber');
-          combat.damageZombie(z, ws.damage, ws.knockback, p.facing, false, Object.assign({}, ws, { _hitY: strikeY }), eng);
+          combat.damageZombie(z, hitDmg, ws.knockback, p.facing, false, Object.assign({}, ws, { _hitY: strikeY }), eng);
           hits++;
-          if (shieldWall || hits >= ws.pierce) break;
+          if (shieldWall || hits >= maxPierce) break;
         }
       }
       if (hits > 0 && isBladeSwing) {
-        eng.hitstop = 0.032;
+        eng.hitstop = Math.max(eng.hitstop || 0, (opts && opts.hitstop) || 0.032);
       }
     },
 

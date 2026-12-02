@@ -118,7 +118,7 @@
     bindEvents(bus) {
       if (!bus || this._eventsBound) return;
       this._eventsBound = true;
-      bus.on('weapon:fired', (e) => this.playShot(e.weaponId));
+      bus.on('weapon:fired', (e) => this.playShot(e.weaponId, e));
       bus.on('weapon:reloaded', (e) => this.playReload(e && e.weaponId));
       bus.on('weapon:dry', () => this.playDryFire());
       bus.on('weapon:switched', () => this.playUiSound('equip'));
@@ -534,7 +534,7 @@
     // ========================================================================
     // DISTINCT WEAPON ACOUSTICS + CONTINUOUS FLAME / CRYO LOOPS!
     // ========================================================================
-    playShot(weaponId) {
+    playShot(weaponId, opts) {
       if (!this._canPlay()) return;
 
       // Continuous gas/nitrogen streams — NEVER machinegun clicks!
@@ -551,6 +551,8 @@
       if (!this._throttle('shot_' + weaponId, minGap)) return;
       const t = this.ctx.currentTime;
       const gBus = this.gunGain || this.sfxGain;
+      const customPitch = (opts && typeof opts.pitch === 'number') ? opts.pitch : 1.0;
+      const customVol = (opts && typeof opts.vol === 'number') ? opts.vol : null;
 
       switch (weaponId) {
         case 'pistol':       this._playBuf('gun_pistol', 0.62, 1.0, gBus); break;
@@ -578,8 +580,8 @@
           this._playBuf('katana_slash', 0.50, 1.28, gBus);
           this._playBuf('ui_equip', 0.40, 1.12, gBus);
           break;
-        case 'katana':       this._playBuf('katana_slash', 0.76, 1.0, gBus); break;
-        case 'lightsaber':   this._playBuf('lightsaber', 0.72, 1.0, gBus); break;
+        case 'katana':       this._playBuf('katana_slash', customVol || 0.76, customPitch, gBus); break;
+        case 'lightsaber':   this._playBuf('lightsaber', customVol || 0.72, customPitch, gBus); break;
         case 'chainsaw':     this._playBuf('chainsaw', 0.56, 1.0, gBus); break;
         case 'tesla':
           this._schedTone(580, 160, 0.11, 'triangle', 0.22, t, gBus, 1800);

@@ -404,7 +404,7 @@
       click('btn-ad-cash', () => {
         global.YandexSDK.showRewardedAd(() => {
           global.SaveManager.addCoins(2000);
-          global.SaveManager.addGems(3);
+          global.SaveManager.addGems(2);
           this.updateTopBar();
           this.renderArmory();
           this.showToast(global.I18n.t('rewardReceived'));

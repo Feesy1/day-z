@@ -687,7 +687,7 @@
       if (global.SaveManager && !global.SaveManager.state.prologueDone) {
         global.SaveManager.state.prologueDone = true;
         global.SaveManager.addCoins(1500);
-        global.SaveManager.addGems(5);
+        global.SaveManager.addGems(2);
         global.SaveManager.save();
       }
       if (this.onPrologueEnd) this.onPrologueEnd();
@@ -713,7 +713,7 @@
         const hpRatio = this.player.hp / this.player.maxHp;
         const stars = hpRatio >= 0.7 ? 3 : (hpRatio >= 0.35 ? 2 : 1);
         const rank = hpRatio >= 0.85 ? 'S' : (hpRatio >= 0.55 ? 'A' : (hpRatio >= 0.25 ? 'B' : 'C'));
-        const rankGemBonus = rank === 'S' ? 3 : (rank === 'A' ? 2 : (rank === 'B' ? 1 : 0));
+        const rankGemBonus = (rank === 'S' && this.dayConfig && this.dayConfig.type === 'boss') ? 1 : 0;
         const bonus = this.dayConfig ? this.dayConfig.reward : 0;
         const hpBonus = hpRatio >= 0.99 ? Math.round(bonus * 0.10) : 0;
         const mId = this.dayConfig && this.dayConfig.missionId;
