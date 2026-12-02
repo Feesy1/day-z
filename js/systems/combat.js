@@ -6,12 +6,20 @@
     enemyProjectiles: [],
     grenades: [],
     pickups: [],
+    toxicClouds: [],
+    bioCocoons: [],
+    skyStrikes: [],
+    bossBeams: [],
 
     reset() {
       this.bullets = [];
       this.enemyProjectiles = [];
       this.grenades = [];
       this.pickups = [];
+      this.toxicClouds = [];
+      this.bioCocoons = [];
+      this.skyStrikes = [];
+      this.bossBeams = [];
     },
 
     update(dt, eng) {
@@ -19,6 +27,10 @@
       this._updateEnemyProjectiles(dt, eng);
       this._updateGrenades(dt, eng);
       this._updatePickups(dt, eng);
+      this._updateToxicClouds(dt, eng);
+      this._updateBioCocoons(dt, eng);
+      this._updateSkyStrikes(dt, eng);
+      this._updateBossBeams(dt, eng);
     },
 
     _updateBullets(dt, eng) {
@@ -105,6 +117,27 @@
             }
           }
         }
+        // 2b. Shootable Matriarch Live Bio-Cocoons (destroy before 4s hatch!)
+        if (!remove && this.bioCocoons.length) {
+          for (let k = this.bioCocoons.length - 1; k >= 0; k--) {
+            const cc = this.bioCocoons[k];
+            if (!cc || cc.hp <= 0) continue;
+            if (segMaxX >= cc.x - 38 && segMinX <= cc.x + 38 && Math.abs(b.y - (cc.y - 42)) < 98) {
+              cc.hp -= b.damage;
+              cc.hitFlash = 0.08;
+              vfx.spawnBurst(cc.x, cc.y - 36, '#84cc16', 6, true);
+              if (cc.hp <= 0) {
+                vfx.spawnRing(cc.x, cc.y - 32, 62, '#a3e635');
+                const langC = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+                vfx.addText(cc.x, cc.y - 96, langC === 'ru' ? '💥 КОКОН РАЗБИТ!' : '💥 COCOON CRUSHED!', '#a3e635', true);
+                this.bioCocoons.splice(k, 1);
+              }
+              b.pierceLeft--;
+              if (b.pierceLeft <= 0) remove = true;
+              break;
+            }
+          }
+        }
 
         if (!remove) {
           // Continuous swept segment hit-test sorted strictly by forward distance from hero!
@@ -171,19 +204,85 @@
     _updateEnemyProjectiles(dt, eng) {
       const p = eng.player;
       const vfx = global.VfxSystem;
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
         const ep = this.enemyProjectiles[i];
-        if (!ep.noGravity) ep.vy += 280 * dt;
-        if (ep.isSpinningCleaver) ep.rot = (ep.rot || 0) + (ep.vx >= 0 ? 18 : -18) * dt;
+        if (!ep.noGravity) ep.vy += (ep.gravity || 280) * dt;
+        if (ep.isSpinningCleaver || ep.isBoomerangCleaver || ep.isConcreteRock) {
+          ep.rot = (ep.rot || 0) + (ep.vx >= 0 ? 18 : -18) * dt;
+        }
+        // Alpha Butcher Boomerang Cleaver reverses flight back to owner mid-air!
+        if (ep.isBoomerangCleaver) {
+          ep.age = (ep.age || 0) + dt;
+          if (!ep.returning && ep.age >= 0.72) {
+            ep.returning = true;
+            ep.vx = -ep.vx * 1.05;
+            ep._hitPlayer = false;
+            vfx.spawnRing(ep.x, ep.y, 44, '#ef4444');
+          }
+          if (ep.returning && ep.owner && !ep.owner._dead && Math.abs(ep.x - ep.owner.x) < 62) {
+            this.enemyProjectiles.splice(i, 1);
+            continue;
+          }
+        }
         ep.x += ep.vx * dt;
         ep.y += ep.vy * dt;
         ep.life -= dt;
 
-        if (Math.abs(ep.x - p.x) < (p.inMech ? 68 : 42) && ep.y >= p.y - (p.inMech ? 240 : 195) && ep.y <= p.y + 12) {
-          global.PlayerSystem.damagePlayer(ep.damage, eng);
-          vfx.spawnBurst(ep.x, ep.y, ep.isSpinningCleaver ? '#fb923c' : '#84ff2e', 10, true);
+        // Butcher Chain Hook: if owner dies, cancel chain!
+        if (ep.isButcherHook && ep.owner && (ep.owner._dead || ep.owner.hp <= 0)) {
           this.enemyProjectiles.splice(i, 1);
           continue;
+        }
+
+        const hitW = (p.inMech ? 68 : (ep.isEnergySlash || ep.isReactorWave ? 48 : 42));
+        const hitPlayer = !ep._hitPlayer && Math.abs(ep.x - p.x) < hitW && ep.y >= p.y - (p.inMech ? 240 : 195) && ep.y <= p.y + 18;
+        if (hitPlayer) {
+          if (p.dashTimer > 0 || p.invuln > 0) {
+            // Player dashed through Butcher Hook -> snaps chain & exposes Butcher!
+            if (ep.isButcherHook && ep.owner && !ep.owner._dead) {
+              ep.owner.exposedTimer = Math.max(ep.owner.exposedTimer || 0, 1.65);
+              vfx.spawnRing(p.x, p.y - 98, 95, '#38bdf8');
+              vfx.addText(p.x, p.y - 230, lang === 'ru' ? '⚡ УШЁЛ ОТ КРЮКА!' : '⚡ HOOK DODGED!', '#38bdf8', true);
+              this.enemyProjectiles.splice(i, 1);
+              continue;
+            }
+          } else {
+            if (ep.isButcherHook) {
+              global.PlayerSystem.damagePlayer(Math.round(ep.damage * 0.65), eng);
+              if (!p.inMech && ep.owner && !ep.owner._dead) {
+                p.hookPullTimer = 0.95;
+                p.hookPullSource = ep.owner;
+                vfx.addText(p.x, p.y - 236, lang === 'ru' ? '🪝 ПОЙМАН КРЮКОМ! ЖМИ [SHIFT]!' : '🪝 HOOKED! PRESS [SHIFT]!', '#f87171', true);
+              }
+              vfx.spawnBurst(ep.x, ep.y, '#fb923c', 12, true);
+              this.enemyProjectiles.splice(i, 1);
+              continue;
+            } else if (ep.isFlashbang) {
+              if (!p.inMech) p.flashblindTimer = 1.1;
+              vfx.spawnRing(ep.x, ep.y, 175, '#f8fafc');
+              vfx.addText(p.x, p.y - 230, lang === 'ru' ? '⚡ ОСЛЕПЛЁН!' : '⚡ FLASHBANG!', '#f8fafc', true);
+              this.enemyProjectiles.splice(i, 1);
+              continue;
+            } else if (ep.isBoomerangCleaver || ep.isEnergySlash || ep.isReactorWave) {
+              ep._hitPlayer = true;
+              global.PlayerSystem.damagePlayer(ep.damage, eng);
+              vfx.spawnBurst(ep.x, ep.y, ep.isEnergySlash ? '#f43f5e' : (ep.isReactorWave ? '#f59e0b' : '#fb923c'), 12, true);
+              if (!ep.isBoomerangCleaver) {
+                this.enemyProjectiles.splice(i, 1);
+                continue;
+              }
+            } else {
+              global.PlayerSystem.damagePlayer(ep.damage, eng);
+              if (ep.isConcreteRock && !p.inMech) {
+                p.x += (ep.vx >= 0 ? 1 : -1) * 32;
+                eng.addShake(7.5, 0.18);
+              }
+              vfx.spawnBurst(ep.x, ep.y, ep.isConcreteRock ? '#94a3b8' : (ep.isSpinningCleaver ? '#fb923c' : '#84ff2e'), 10, true);
+              this.enemyProjectiles.splice(i, 1);
+              continue;
+            }
+          }
         }
         if (ep.y >= ep.groundY || ep.life <= 0) {
           const py = Math.min(ep.y, eng.laneBottom);
@@ -196,12 +295,119 @@
                 dps: Math.max(18, Math.round(ep.damage * 0.55))
               });
             }
+          } else if (ep.isFlashbang) {
+            vfx.spawnRing(ep.x, py - 18, 195, '#ffffff');
+            vfx.spawnBurst(ep.x, py - 18, '#fef9c3', 14, true);
+            if (p && !p.inMech && !(p.dashTimer > 0) && Math.abs(p.x - ep.x) <= 220) {
+              p.flashblindTimer = 1.1;
+              vfx.addText(p.x, p.y - 230, lang === 'ru' ? '⚡ ОСЛЕПЛЁН!' : '⚡ FLASHBANG!', '#f8fafc', true);
+            }
+          } else if (ep.isConcreteRock) {
+            vfx.spawnDust(ep.x, py + 2, ep.vx * 0.25, 16);
+            vfx.spawnBurst(ep.x, py - 8, '#94a3b8', 10, true);
+            eng.addShake(5.0, 0.14);
+          } else if (ep.isSpinningCleaver || ep.isBoomerangCleaver || ep.isButcherHook || ep.isEnergySlash || ep.isReactorWave) {
+            vfx.spawnBurst(ep.x, py - 12, ep.isEnergySlash ? '#f43f5e' : '#fb923c', 6, true);
           } else {
             vfx.addDecal(ep.x, py, 26, 'acid', 'rgba(132, 255, 46, 0.45)');
             if (global.PropsSystem) global.PropsSystem.addAcidPool(ep.x, py, 54);
             vfx.spawnBurst(ep.x, py, '#84ff2e', 8, true);
           }
           this.enemyProjectiles.splice(i, 1);
+        }
+      }
+    },
+
+    _updateToxicClouds(dt, eng) {
+      const p = eng.player;
+      for (let i = this.toxicClouds.length - 1; i >= 0; i--) {
+        const tc = this.toxicClouds[i];
+        tc.life -= dt;
+        tc.tickCd = (tc.tickCd || 0.45) - dt;
+        if (p && !p.inMech && !eng.ended && tc.tickCd <= 0 && Math.abs(p.x - tc.x) <= tc.r) {
+          tc.tickCd = 0.48;
+          global.PlayerSystem.damagePlayer(5, eng);
+        }
+        if (tc.life <= 0) this.toxicClouds.splice(i, 1);
+      }
+    },
+
+    _updateBioCocoons(dt, eng) {
+      const vfx = global.VfxSystem;
+      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      for (let i = this.bioCocoons.length - 1; i >= 0; i--) {
+        const cc = this.bioCocoons[i];
+        if (cc.hitFlash > 0) cc.hitFlash -= dt;
+        cc.timer -= dt;
+        if (cc.timer <= 0) {
+          vfx.spawnRing(cc.x, cc.y - 26, 75, '#84cc16');
+          vfx.spawnBurst(cc.x, cc.y - 30, '#a3e635', 12, true);
+          vfx.addText(cc.x, cc.y - 105, lang === 'ru' ? '☣ ВЫЛУПИЛСЯ!' : '☣ HATCHED!', '#a3e635', true);
+          if (global.EnemySystem && global.EnemySystem.spawnZombieAt) {
+            const hpSc = eng.dayConfig ? eng.dayConfig.hpScale * 0.78 : 1.0;
+            global.EnemySystem.spawnZombieAt(cc.x, Math.random() < 0.55 ? 'leaper' : 'hound_z', hpSc, eng);
+          }
+          this.bioCocoons.splice(i, 1);
+        }
+      }
+    },
+
+    _updateSkyStrikes(dt, eng) {
+      const p = eng.player;
+      const vfx = global.VfxSystem;
+      for (let i = this.skyStrikes.length - 1; i >= 0; i--) {
+        const st = this.skyStrikes[i];
+        st.timer -= dt;
+        if (st.timer <= 0) {
+          const gy = eng.groundY || eng.laneBottom;
+          if (st.kind === 'lightning') {
+            vfx.spawnLightning([{ x: st.x + (Math.random() - 0.5) * 28, y: 0 }, { x: st.x + (Math.random() - 0.5) * 42, y: gy * 0.45 }, { x: st.x, y: gy - 12 }]);
+            vfx.spawnRing(st.x, gy - 12, st.radius, '#38bdf8');
+            vfx.spawnBurst(st.x, gy - 20, '#bae6fd', 14, true);
+            eng.addShake(9.5, 0.22);
+            global.EventBus.emit('combat:explosion', { x: st.x, y: gy });
+            if (p && !(p.dashTimer > 0) && Math.abs(p.x - st.x) <= st.radius) {
+              global.PlayerSystem.damagePlayer(st.damage, eng);
+            }
+          } else if (st.kind === 'acid_rain') {
+            if (global.PropsSystem) global.PropsSystem.addAcidPool(st.x, gy + 2, 54);
+            vfx.spawnRing(st.x, gy - 8, st.radius, '#84cc16');
+            vfx.spawnBurst(st.x, gy - 14, '#a3e635', 10, true);
+            if (p && !(p.dashTimer > 0) && Math.abs(p.x - st.x) <= st.radius) {
+              global.PlayerSystem.damagePlayer(st.damage, eng);
+            }
+          } else if (st.kind === 'debris') {
+            this.triggerExplosion(st.x, gy - 16, st.radius, st.damage, true, '#ef4444', { isExplosive: true }, eng);
+          }
+          this.skyStrikes.splice(i, 1);
+        }
+      }
+    },
+
+    _updateBossBeams(dt, eng) {
+      const p = eng.player;
+      for (let i = this.bossBeams.length - 1; i >= 0; i--) {
+        const bm = this.bossBeams[i];
+        if (!bm.owner || bm.owner._dead || bm.owner.hp <= 0) {
+          this.bossBeams.splice(i, 1);
+          continue;
+        }
+        bm.x = bm.owner.x + bm.dir * 66;
+        bm.y = bm.owner.y - bm.owner.height * 0.50;
+        if (bm.charge > 0) {
+          bm.charge -= dt;
+        } else {
+          bm.active -= dt;
+          bm.tickCd = (bm.tickCd || 0) - dt;
+          if (bm.tickCd <= 0 && p && !(p.dashTimer > 0) && !eng.ended) {
+            const dx = (p.x - bm.x) * bm.dir;
+            if (dx >= 0 && dx <= bm.length) {
+              bm.tickCd = 0.28;
+              global.PlayerSystem.damagePlayer(bm.damage, eng);
+              eng.addShake(6.5, 0.14);
+            }
+          }
+          if (bm.active <= 0) this.bossBeams.splice(i, 1);
         }
       }
     },
@@ -315,6 +521,18 @@
           }
         }
       }
+      if (this.bioCocoons && this.bioCocoons.length) {
+        for (let i = this.bioCocoons.length - 1; i >= 0; i--) {
+          const cc = this.bioCocoons[i];
+          if (cc && Math.abs(cc.x - x) <= radius + 24) {
+            cc.hp -= Math.round(damage * 0.9);
+            if (cc.hp <= 0) {
+              vfx.spawnRing(cc.x, cc.y - 32, 62, '#a3e635');
+              this.bioCocoons.splice(i, 1);
+            }
+          }
+        }
+      }
 
       if (hurtPlayer) {
         const pDist = Math.abs(eng.player.x - x);
@@ -363,10 +581,12 @@
       let hitPot = false;
 
       const hittingFront = (dir !== z.facing);
+      const langZ = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+      const srcWid = source ? (source.id || source.weaponId || '') : '';
       const counterHit = !isSecondary && (z.exposedTimer > 0 || (z._counterGrace && eng.time < z._counterGrace));
       if (counterHit) {
         if (z.exposedTimer > 0) {
-          vfx.addText(z.x, z.y - z.height - 20, global.I18n.getLang() === 'ru' ? 'КОНТР-УДАР!' : 'COUNTER HIT!', '#38bdf8', true);
+          vfx.addText(z.x, z.y - z.height - 20, langZ === 'ru' ? 'КОНТР-УДАР!' : 'COUNTER HIT!', '#38bdf8', true);
           vfx.spawnBurst(z.x, z.y - z.height * 0.56, '#38bdf8', 12, true);
         }
         z.exposedTimer = 0;
@@ -374,18 +594,93 @@
         dmg = Math.round(dmg * 1.75);
         z.stagger = Math.max(z.stagger || 0, z.isBoss ? 0.10 : 0.26);
       }
+
+      // Executioner Saw Stuck in Asphalt -> x2.0 Bonus Damage!
+      if (z.sawStuckTimer > 0) {
+        dmg = Math.round(dmg * 2.0);
+        if (!z._lastStuckPop || (eng.time - z._lastStuckPop) > 0.38) {
+          z._lastStuckPop = eng.time;
+          vfx.addText(z.x, z.y - z.height - 28, langZ === 'ru' ? '🔥 КЛИН! ×2 УРОН!' : '🔥 STUCK! ×2 DMG!', '#fde047', true);
+        }
+      }
+      // Scientist Mutagen Buff (-25% incoming damage on buffed zombies!)
+      if (z._mutagenBuffTimer > 0 && !z.isBoss) {
+        dmg = Math.max(1, Math.round(dmg * 0.75));
+      }
+      // Boss Warden Volt-Shield: reflects frontal bullets with blue lightning sparks for 2.5s!
+      if (z.voltShieldTimer > 0 && hittingFront && !counterHit && !isSecondary) {
+        dmg = Math.max(2, Math.round(dmg * 0.15));
+        hitArmor = true;
+        vfx.spawnBurst(z.x + z.facing * 42, z.y - z.height * 0.52, '#38bdf8', 10, true);
+        if (!z._lastVoltPop || (eng.time - z._lastVoltPop) > 0.48) {
+          z._lastVoltPop = eng.time;
+          vfx.addText(z.x, z.y - z.height - 16, langZ === 'ru' ? '⚡ ЭЛЕКТРО-ЩИТ!' : '⚡ VOLT SHIELD!', '#38bdf8', true);
+          if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+        }
+      }
+      // Boss Colossus Reactor Armor Shield (-50% regular damage; Crits or Heavy guns shatter it!)
+      if (z.reactorShieldTimer > 0) {
+        const isHeavyBreak = !!(isCrit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isExplosive || rawDamage >= 110)));
+        if (isHeavyBreak) {
+          z.reactorShieldHp = (z.reactorShieldHp || 650) - dmg;
+          vfx.spawnBurst(z.x, z.y - z.height * 0.55, '#fbbf24', 8, true);
+          if (z.reactorShieldHp <= 0) {
+            z.reactorShieldTimer = 0;
+            z.exposedTimer = Math.max(z.exposedTimer || 0, 1.75);
+            vfx.spawnRing(z.x, z.y - z.height * 0.52, 165, '#f59e0b');
+            vfx.addText(z.x, z.y - z.height - 26, langZ === 'ru' ? '💥 ПАНЦИРЬ ПРОБИТ!' : '💥 ARMOR SHATTERED!', '#fde047', true);
+            eng.addShake(9.5, 0.22);
+          }
+        } else {
+          dmg = Math.max(4, Math.round(dmg * 0.50));
+          hitArmor = true;
+        }
+      }
+      // Fire Chief Overheated Jet-Tank Weakspot from behind after Rocket Rush!
+      if (z.type === 'fire_chief' && z.backWeakTimer > 0 && (!hittingFront || isCrit) && !isSecondary) {
+        z.backWeakTimer = 0;
+        const tankBonus = Math.round(z.maxHp * 0.11);
+        dmg += tankBonus;
+        z.exposedTimer = Math.max(z.exposedTimer || 0, 1.75);
+        vfx.spawnRing(z.x - z.facing * 45, z.y - z.height * 0.55, 160, '#f97316');
+        vfx.spawnBurst(z.x - z.facing * 45, z.y - z.height * 0.55, '#fef08a', 18, true);
+        vfx.addText(z.x, z.y - z.height - 26, langZ === 'ru' ? '💥 БАЛЛОН ВЗОРВАН!' : '💥 TANK DETONATED!', '#fde047', true);
+        eng.addShake(11, 0.26);
+        global.EventBus.emit('combat:explosion', { x: z.x, y: z.y - z.height * 0.5 });
+      }
+      // Regular Firefighter Explosive Air-Tank Breach (on Crit OR rear hit -> hisses 1.5s then EXPLODES!)
+      if (z.type === 'firefighter' && !z.tankBreached && !isSecondary && z.hp > 0 && (isCrit || !hittingFront)) {
+        z.tankBreached = 1.5;
+        vfx.spawnBurst(z.x - z.facing * 26, z.y - z.height * 0.62, '#fb923c', 10, true);
+        vfx.addText(z.x, z.y - z.height - 18, langZ === 'ru' ? '🔥 БАЛЛОН ПРОБИТ!' : '🔥 TANK BREACHED!', '#fb923c', true);
+      }
+
       const bypassPot = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
       // Intact Riot Shield MUST be broken first before bullets/pierce/explosions hurt the shield bearer or allies behind him!
       const bypassRiotShield = counterHit || (source && (source.isFlame || source.isTesla || source.meleeStyle === 'lightsaber'));
 
-      // 1. Bucket-Head Metal Saucepan Helmet (Day 5 signature mechanic!)
+      // 1. Bucket-Head Metal Saucepan Helmet + Small-Caliber Ricochet!
       if (z.hasPotHelmet && z.armor > 0 && !bypassPot) {
         hitArmor = true;
         hitPot = true;
-        const absorbed = Math.min(z.armor, Math.round(dmg * 0.78));
-        z.armor -= absorbed;
-        dmg = Math.max(4, dmg - absorbed);
-        vfx.spawnBurst(z.x, z.y - z.height * 0.84, '#fef08a', 6, true);
+        const isPotBreaker = !!(isCrit || (source && (source.isMelee || srcWid === 'doublebarrel' || srcWid === 'spas12' || srcWid === 'shotgun' || rawDamage >= 62)));
+        if (!isPotBreaker && !isSecondary) {
+          // Small caliber ricochets off saucepan with metallic sparks & CLANG!
+          const chipped = Math.max(4, Math.round(dmg * 0.34));
+          z.armor = Math.max(0, z.armor - chipped);
+          dmg = 2;
+          vfx.spawnBurst(z.x, z.y - z.height * 0.86, '#fef08a', 9, true);
+          if (!z._lastDingAt || (eng.time - z._lastDingAt) > 0.42) {
+            z._lastDingAt = eng.time;
+            vfx.addText(z.x, z.y - z.height - 14, langZ === 'ru' ? 'ДИНЬ!' : 'RICOCHET!', '#fde047', false);
+            if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+          }
+        } else {
+          const absorbed = Math.min(z.armor, Math.round(dmg * 0.78));
+          z.armor -= absorbed;
+          dmg = Math.max(4, dmg - absorbed);
+          vfx.spawnBurst(z.x, z.y - z.height * 0.84, '#fef08a', 6, true);
+        }
         if (z.armor <= 0 && !z.potLost) {
           z.potLost = true;
           vfx.spawnFlyingPot(z.x, z.y - z.height * 0.86, eng.groundY || eng.laneBottom, dir);
@@ -578,11 +873,21 @@
           text: (global.I18n.getLang() === 'ru' ? 'ЦЕЛЬ ЛИКВИДИРОВАНА! (' : 'ELITE DOWN! (') + eng.elitesKilled + '/' + (eng.dayConfig ? eng.dayConfig.target : 1) + ')'
         });
       }
-      // Hazmat Bio-Zombie leaves a bubbling toxic puddle on death so you step out of the splash zone!
+      // Hazmat Bio-Zombie leaves BOTH a bubbling toxic puddle AND a 3.0s lingering Poison Gas Cloud!
       const zDef = global.GameData.ZOMBIES[z.type];
-      if (zDef && zDef.dropsAcidOnDeath && global.PropsSystem) {
-        global.PropsSystem.addAcidPool(z.x, (eng.groundY || eng.laneBottom) + 4, 58);
+      if (zDef && zDef.dropsAcidOnDeath) {
+        if (global.PropsSystem) global.PropsSystem.addAcidPool(z.x, (eng.groundY || eng.laneBottom) + 4, 58);
+        this.toxicClouds.push({
+          x: z.x, y: (eng.groundY || eng.laneBottom) - 72,
+          r: 108, life: 3.0, maxLife: 3.0, tickCd: 0.45
+        });
       }
+      // Breached Firefighter Air-Tank explodes immediately on death!
+      if (z.type === 'firefighter' && z.tankBreached > 0 && !z._tankDetonated) {
+        z._tankDetonated = true;
+        this.triggerExplosion(z.x, z.y - 62, 165, 160, false, '#f97316', { isExplosive: true }, eng);
+      }
+      if (z.type === 'overlord') eng.bossPhase3Red = false;
       eng.combo += (eng.blackoutTimer > 0 ? 2 : 1);
       eng.comboTimer = 4.0;
 

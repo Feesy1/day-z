@@ -147,6 +147,52 @@
           }
         }
       }
+      // Plague Hound 1.5s Light Bleed DoT on Player (~2 HP per tick every 0.45s, red blood drops!)
+      if (p.bleedTimer > 0) {
+        p.bleedTimer = Math.max(0, p.bleedTimer - dt);
+        p.bleedTick = (p.bleedTick || 0.45) - dt;
+        if (Math.random() < 0.35 && global.VfxSystem) {
+          global.VfxSystem.particles.push({
+            x: p.x + (Math.random() - 0.5) * 34,
+            y: p.y - 36 - Math.random() * 72,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -15 - Math.random() * 25,
+            gravity: 340,
+            size: 3.8 + Math.random() * 2.5,
+            color: '#ef4444',
+            isBlood: true,
+            life: 0.28, maxLife: 0.28
+          });
+        }
+        if (p.bleedTick <= 0 && !eng.ended) {
+          p.bleedTick = 0.45;
+          if (!p.inMech && p.hp > 1) {
+            const blDmg = 2;
+            p.hp = Math.max(1, p.hp - blDmg);
+            eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.14);
+            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - 188, '-' + blDmg + ' 🩸', '#f87171', false);
+            if (eng.onHudUpdate) eng.onHudUpdate(true);
+          }
+        }
+      }
+      // Crawler Leg Snare (-35% speed for 1.2s; instantly cleared by [SHIFT] Dash!)
+      if (p.snareTimer > 0) p.snareTimer = Math.max(0, p.snareTimer - dt);
+      // Commando Z Flashbang Blind glare (soft edge flash 1.1s)
+      if (p.flashblindTimer > 0) p.flashblindTimer = Math.max(0, p.flashblindTimer - dt);
+
+      // Butcher Chain Hook Pull (reels player toward Butcher — pressing [SHIFT] snaps the chain & stuns Butcher!)
+      let hookPulled = false;
+      if (p.hookPullTimer > 0) {
+        const hSrc = p.hookPullSource;
+        if (!hSrc || hSrc._dead || hSrc.hp <= 0 || p.inMech || Math.abs(hSrc.x - p.x) <= 105) {
+          p.hookPullTimer = 0;
+          p.hookPullSource = null;
+        } else {
+          p.hookPullTimer = Math.max(0, p.hookPullTimer - dt);
+          hookPulled = p.hookPullTimer > 0;
+        }
+      }
+
       // Screamer 1.5s Sonic Hypnosis Pull (slowly pulls hero toward Screamer & silences attacks!)
       let sonicPulled = false;
       if (p.screamerPullTimer > 0) {
@@ -232,6 +278,10 @@
         p.facing = pullDir;
         p.vx = Math.abs(p.screamerPullSource.x - p.x) > 74 ? (pullDir * 98) : 0;
         p.dashTimer = 0;
+      } else if (hookPulled && p.hookPullSource) {
+        const hDir = p.hookPullSource.x >= p.x ? 1 : -1;
+        p.facing = hDir;
+        p.vx = hDir * 290;
       } else {
         if (eng.pointerShooting) {
           const worldX = eng.pointerScreenX + eng.cameraX;
@@ -242,10 +292,11 @@
 
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
+        const snareMult = (p.snareTimer > 0 && !p.inMech) ? 0.65 : 1.0;
         const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
         const wid = p.activeWeaponId;
         const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
-        const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
+        const baseSpd = (p.moveSpeed * weightMult * carryWeight * snareMult * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
         const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
 
         if (p.dashTimer > 0) {
@@ -339,6 +390,26 @@
       p.invuln = Math.max(p.invuln || 0, 0.36);
 
       const vfx = global.VfxSystem;
+      const langD = global.I18n ? global.I18n.getLang() : 'ru';
+      // [SHIFT] Dash instantly breaks Crawler Leg Snare & snaps Butcher's Chain Hook (stunning Butcher)!
+      if (p.snareTimer > 0) {
+        p.snareTimer = 0;
+        vfx.spawnBurst(p.x, p.y - 24, '#fb923c', 8, true);
+        vfx.addText(p.x, p.y - 220, langD === 'ru' ? '⚡ ВЫРВАЛСЯ!' : '⚡ BROKE FREE!', '#38bdf8', true);
+      }
+      if (p.hookPullTimer > 0) {
+        const bSrc = p.hookPullSource;
+        p.hookPullTimer = 0;
+        p.hookPullSource = null;
+        if (bSrc && !bSrc._dead && bSrc.hp > 0) {
+          bSrc.exposedTimer = Math.max(bSrc.exposedTimer || 0, 1.85);
+          bSrc.stagger = Math.max(bSrc.stagger || 0, 0.85);
+          bSrc.exhaustedTimer = Math.max(bSrc.exhaustedTimer || 0, 1.25);
+          vfx.spawnBurst(bSrc.x, bSrc.y - bSrc.height * 0.55, '#facc15', 14, true);
+        }
+        vfx.spawnRing(p.x, p.y - 95, 115, '#38bdf8');
+        vfx.addText(p.x, p.y - 236, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
+      }
       vfx.spawnDust(p.x, p.y + 4, -dir * 260, 8);
       vfx.addDashGhost(p.x, p.y);
       global.EventBus.emit('player:dash', { dir: dir });

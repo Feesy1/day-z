@@ -621,6 +621,22 @@
           if ((hitBehind ? Math.abs(ndx) : ndx) >= 0 && (hitBehind ? Math.abs(ndx) : ndx) <= bladeReach + 28) global.PropsSystem.damageNest(ns, hitDmg, eng);
         }
       }
+      if (combat && combat.bioCocoons && combat.bioCocoons.length) {
+        for (let k = combat.bioCocoons.length - 1; k >= 0; k--) {
+          const cc = combat.bioCocoons[k];
+          if (!cc || cc.hp <= 0) continue;
+          const cdx = (cc.x - p.x) * p.facing;
+          if ((hitBehind ? Math.abs(cdx) : cdx) >= -12 && (hitBehind ? Math.abs(cdx) : cdx) <= bladeReach + 26) {
+            cc.hp -= hitDmg;
+            cc.hitFlash = 0.08;
+            global.VfxSystem.spawnBurst(cc.x, cc.y - 34, '#84cc16', 7, true);
+            if (cc.hp <= 0) {
+              global.VfxSystem.spawnRing(cc.x, cc.y - 32, 62, '#a3e635');
+              combat.bioCocoons.splice(k, 1);
+            }
+          }
+        }
+      }
 
       let hits = 0;
       const meleeSnap = zombies.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
@@ -674,6 +690,14 @@
         }
         // NOTE: Supply crates are intentionally NOT in targets so bullets NEVER hit crates instead of zombies!
       }
+      if (combat && combat.bioCocoons && combat.bioCocoons.length) {
+        for (let i = 0; i < combat.bioCocoons.length; i++) {
+          const cc = combat.bioCocoons[i];
+          if (!cc || cc.hp <= 0) continue;
+          const fwd = (cc.x - originX) * dir;
+          if (fwd >= 10 && fwd <= reachX) targets.push({ kind: 'cocoon', dist: fwd, ref: cc });
+        }
+      }
 
       for (let i = 0; i < zombies.length; i++) {
         const z = zombies[i];
@@ -708,6 +732,22 @@
           if (!t.ref.destroyed) {
             global.PropsSystem.damageNest(t.ref, damage, eng);
             global.VfxSystem.addImpactDecal(t.ref.x - dir * 20, t.ref.y - 52, dir, '#84cc16', false, false, false);
+            remPierce -= 1;
+            if (remPierce <= 0) break;
+          }
+        } else if (t.kind === 'cocoon') {
+          const cc = t.ref;
+          if (cc && cc.hp > 0) {
+            cc.hp -= damage;
+            cc.hitFlash = 0.08;
+            global.VfxSystem.spawnBurst(cc.x, cc.y - 36, '#84cc16', 7, true);
+            if (cc.hp <= 0) {
+              global.VfxSystem.spawnRing(cc.x, cc.y - 32, 62, '#a3e635');
+              const idxC = combat.bioCocoons.indexOf(cc);
+              if (idxC !== -1) combat.bioCocoons.splice(idxC, 1);
+              const langC = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+              global.VfxSystem.addText(cc.x, cc.y - 96, langC === 'ru' ? '💥 КОКОН РАЗБИТ!' : '💥 COCOON CRUSHED!', '#a3e635', true);
+            }
             remPierce -= 1;
             if (remPierce <= 0) break;
           }

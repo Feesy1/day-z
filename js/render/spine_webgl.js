@@ -183,7 +183,7 @@
         delete this._weaponLoading[wid];
         if (onDone) onDone();
       };
-      img.src = './assets/weapons/' + wid + '.png?v=v49';
+      img.src = './assets/weapons/' + wid + '.png?v=v50';
     },
 
     preloadWeapons(onProgress) {

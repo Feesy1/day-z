@@ -94,6 +94,21 @@
           if (sz.x + hw >= camL && sz.x - hw <= camR) this._drawShockZone(ctx, sz, eng.time);
         }
       }
+      if (global.CombatSystem) {
+        const cs = global.CombatSystem;
+        if (cs.skyStrikes && cs.skyStrikes.length && this._drawSkyStrike) {
+          for (let i = 0; i < cs.skyStrikes.length; i++) {
+            const st = cs.skyStrikes[i];
+            if (st.x + st.radius >= camL && st.x - st.radius <= camR) this._drawSkyStrike(ctx, st, groundY, eng.time);
+          }
+        }
+        if (cs.bioCocoons && cs.bioCocoons.length && this._drawBioCocoon) {
+          for (let i = 0; i < cs.bioCocoons.length; i++) {
+            const cc = cs.bioCocoons[i];
+            if (cc.x + 80 >= camL && cc.x - 80 <= camR) this._drawBioCocoon(ctx, cc, eng.time);
+          }
+        }
+      }
 
       // 3. Extraction Beacon / Bio-Vaccine Drop Zone
       if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'convoy')) {
@@ -286,6 +301,18 @@
       }
       for (let i = 0; i < eng.bullets.length; i++) this._drawBullet(oc, eng.bullets[i]);
       for (let i = 0; i < eng.enemyProjectiles.length; i++) this._drawEnemyProjectile(oc, eng.enemyProjectiles[i]);
+      if (global.CombatSystem) {
+        const cs = global.CombatSystem;
+        if (cs.toxicClouds && cs.toxicClouds.length && this._drawToxicCloud) {
+          for (let i = 0; i < cs.toxicClouds.length; i++) {
+            const tc = cs.toxicClouds[i];
+            if (tc.x + tc.r >= camL && tc.x - tc.r <= camR) this._drawToxicCloud(oc, tc, eng.time);
+          }
+        }
+        if (cs.bossBeams && cs.bossBeams.length && this._drawBossBeam) {
+          for (let i = 0; i < cs.bossBeams.length; i++) this._drawBossBeam(oc, cs.bossBeams[i], eng.time);
+        }
+      }
       for (let i = 0; i < eng.grenades.length; i++) this._drawGrenade(oc, eng.grenades[i]);
       for (let i = 0; i < eng.slashes.length; i++) this._drawSlash(oc, eng.slashes[i]);
       for (let i = 0; i < eng.lightnings.length; i++) this._drawLightning(oc, eng.lightnings[i]);
@@ -376,6 +403,18 @@
         oc.lineWidth = 18;
         oc.strokeRect(0, 0, w, h);
         oc.restore();
+      }
+      // Overlord Phase 3 Crimson Arena Pulse (30% HP Last Stand!)
+      if (eng.bossPhase3Red) {
+        const p3A = 0.10 + Math.abs(Math.sin(eng.time * 4.5)) * 0.12;
+        oc.fillStyle = 'rgba(220, 38, 38, ' + p3A.toFixed(3) + ')';
+        oc.fillRect(0, 0, w, h);
+      }
+      // Commando Z Flashbang Soft White Glare (fades cleanly over 1.1s!)
+      if (eng.player && eng.player.flashblindTimer > 0) {
+        const flA = Math.min(0.62, (eng.player.flashblindTimer / 1.1) * 0.62);
+        oc.fillStyle = 'rgba(248, 250, 252, ' + flA.toFixed(3) + ')';
+        oc.fillRect(0, 0, w, h);
       }
 
       const hpRatio = eng.player.hp / eng.player.maxHp;

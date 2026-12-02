@@ -176,7 +176,7 @@
       img.onerror = () => {
         delete this._loadingKeys[key];
       };
-      img.src = ASSET_MANIFEST[key] + '?v=v49';
+      img.src = ASSET_MANIFEST[key] + '?v=v50';
     },
 
     preloadAll(onProgress) {
@@ -238,7 +238,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v49';
+          img.src = ASSET_MANIFEST[key] + '?v=v50';
         });
       });
 
@@ -272,12 +272,12 @@
 
       // 2. Preload Victory prints + upcoming Day N / N+1 comic panels & threat icons into browser HTTP cache!
       const rawUrls = [
-        './assets/victory_alex.png?v=v49',
-        './assets/victory_vika.png?v=v49',
-        './assets/victory_viktor.png?v=v49',
-        './assets/comics/panel_boss_vault.jpg?v=v49',
-        './assets/comics/panel_riverbank_dawn.jpg?v=v49',
-        './assets/comics/panel_convoy.jpg?v=v49'
+        './assets/victory_alex.png?v=v50',
+        './assets/victory_vika.png?v=v50',
+        './assets/victory_viktor.png?v=v50',
+        './assets/comics/panel_boss_vault.jpg?v=v50',
+        './assets/comics/panel_riverbank_dawn.jpg?v=v50',
+        './assets/comics/panel_convoy.jpg?v=v50'
       ];
       if (global.GameData && global.GameData.getDayMissions) {
         const dStart = Math.max(1, curDay || 1);
@@ -286,9 +286,9 @@
           const ms = global.GameData.getDayMissions(d) || [];
           for (let i = 0; i < ms.length; i++) {
             const m = ms[i];
-            if (m.comicImg) rawUrls.push(m.comicImg + '?v=v49');
+            if (m.comicImg) rawUrls.push(m.comicImg + '?v=v50');
             const td = m.threatId && global.GameData.THREAT_DOSSIERS && global.GameData.THREAT_DOSSIERS[m.threatId];
-            if (td && td.img) rawUrls.push(td.img + '?v=v49');
+            if (td && td.img) rawUrls.push(td.img + '?v=v50');
           }
         }
       }

@@ -819,7 +819,7 @@
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v49';
+        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v50';
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -1960,7 +1960,8 @@
       const headless = !!opts.headless;
 
       const sx = opts.x - (sp._cameraX || 0);
-      const sy = sp.viewH - opts.y - (opts.collapseDrop || 0);
+      const riseDrop = (opts.riseFrac || 0) * drawH * 0.72;
+      const sy = sp.viewH - opts.y - (opts.collapseDrop || 0) - riseDrop;
       const ordSlot = opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq));
       const baseOrd = ordSlot * 30;
 
@@ -1979,8 +1980,11 @@
       setOrd(rec.armFM,   baseOrd + 19);
       if (rec.foreFM) setOrd(rec.foreFM, baseOrd + 20);
 
+      // Whirlwind spin flips silhouette rapidly & rocks horizontally for Alpha Butcher's Death Whirlwind!
+      const whirlSign = opts.whirlSpin ? (Math.cos(opts.whirlSpin) >= 0 ? 1 : -1) : 1;
+      const whirlScaleX = opts.whirlSpin ? (Math.max(0.32, Math.abs(Math.cos(opts.whirlSpin))) * whirlSign) : 1;
       rec.root.position.set(sx, sy, 0);
-      rec.root.scale.set(flipX * sc, sc, 1);
+      rec.root.scale.set(flipX * sc * whirlScaleX, sc, 1);
       rec.root.rotation.z = opts.collapseRot ? (-flipX * opts.collapseRot) : 0;
 
       let trackKey = rig.track;
@@ -2053,8 +2057,13 @@
       }
 
       const limpHunch = legCrippled ? (0.18 + Math.abs(Math.sin(stride)) * 0.14) : 0;
-      const torsoLean = pose.torso + limpHunch + atkTorso - flinch * 0.26;
-      const lungeShiftX = dir * lungeStep - dir * flinch * 4.8;
+      const specTorso = (opts.crouchPose ? 0.34 : 0)
+        + (opts.sawStuck ? (0.48 + Math.sin(time * 42) * 0.06) : 0)
+        + (opts.exhausted ? (0.32 + Math.sin(time * 9.5) * 0.08) : 0)
+        + (opts.raiseRitual ? -0.22 : 0)
+        + (opts.packBoost ? 0.14 : 0);
+      const torsoLean = pose.torso + limpHunch + atkTorso + specTorso - flinch * 0.26;
+      const lungeShiftX = dir * lungeStep - dir * flinch * 4.8 + (opts.sawStuck ? Math.sin(time * 48) * 1.6 : 0);
 
       const isCrawler = !!opts.isCrawler && !rig.isBossRig;
       if (isCrawler) {
@@ -2117,16 +2126,18 @@
       const minSole = legCrippled
         ? (rig.torso.hipF[1] - rig.thigh.boneLen * Math.cos(dir * pose.thF) - rig.shin.soleDrop * Math.cos(dir * (pose.thF + pose.shF)))
         : this._calcMinSoleY(rig, pose.thF, pose.shF, effThB, effShB, dir);
-      const pelvisY = (isAir || opts.collapseRot) ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
+      const specPelvisDrop = (opts.crouchPose ? -8.5 : 0) + (opts.sawStuck ? -5.0 : 0) + (opts.exhausted ? (-4.5 + Math.sin(time * 9.5) * 1.8) : 0);
+      const pelvisY = (isAir || opts.collapseRot) ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
 
       rec.pelvis.position.set(lungeShiftX, pelvisY, 0);
-      rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : 0;
+      rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : (opts.backflipRot ? (dir * opts.backflipRot) : 0);
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      rec.thighFG.rotation.z = dir * pose.thF;
-      rec.shinFG.rotation.z  = dir * pose.shF;
-      rec.thighBG.rotation.z = dir * effThB;
-      rec.shinBG.rotation.z  = dir * effShB;
+      const crouchKnee = opts.crouchPose ? 0.55 : 0;
+      rec.thighFG.rotation.z = dir * (pose.thF + crouchKnee);
+      rec.shinFG.rotation.z  = dir * (pose.shF - crouchKnee * 1.35);
+      rec.thighBG.rotation.z = dir * (effThB - crouchKnee * 0.35);
+      rec.shinBG.rotation.z  = dir * (effShB - crouchKnee * 0.85);
       rec.shinBM.visible = !legCrippled;
 
       const torsoRotZ = -dir * torsoLean;
@@ -2138,18 +2149,20 @@
         if (k === 'screamer') {
           rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * pose.head + dir * flinch * 0.14;
         } else {
-          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * pose.head + dir * flinch * 0.24;
+          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * pose.head + dir * flinch * 0.24 + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 
       const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
-      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB);
+      const specArmF = (opts.raiseRitual ? 1.15 : 0) + (opts.sawStuck ? (-0.95 + Math.sin(time * 45) * 0.14) : 0) + (opts.whirlSpin ? -0.25 : 0) + (opts.packBoost ? 0.26 : 0) + (opts.riseFrac > 0 ? 0.85 : 0);
+      const specArmB = (opts.raiseRitual ? 1.05 : 0) + (opts.packBoost ? 0.32 : 0) + (opts.riseFrac > 0 ? 0.78 : 0);
+      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB);
       if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB);
 
       rec.armFG.visible = !armLost;
       rec.stumpM.visible = armLost;
       if (!armLost) {
-        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF);
+        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF);
         if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF);
       }
 

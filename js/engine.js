@@ -217,6 +217,7 @@
       this.lootCash = 0;
       this.lootGems = 0;
       this.bossSpawned = false;
+      this.bossPhase3Red = false;
       this.endlessWave = 1;
       this.endlessWaveKills = 0;
       this.endlessWaveGoal = 14;
@@ -369,7 +370,7 @@
             m: lang === 'ru'
               ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
               : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
-            p: './assets/portrait_viktor.jpg?v=v49'
+            p: './assets/portrait_viktor.jpg?v=v50'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({

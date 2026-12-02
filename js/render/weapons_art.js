@@ -243,7 +243,7 @@
     registerStudioSprite(id, img) {
       if (!id || !img) return;
       this._studioSprites[id] = img;
-      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v49';
+      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v50';
       // Invalidate any cached upgraded composites so they build freshly from this studio PNG
       for (let lv = 2; lv <= 5; lv++) {
         delete this._modCanvasCache[id + '_' + lv];
@@ -625,7 +625,7 @@
       }
       if (this._iconCache[id]) return this._iconCache[id];
       if (WEAPON_SOCKETS[id]) {
-        const url = './assets/weapons/' + id + '.png?v=v49';
+        const url = './assets/weapons/' + id + '.png?v=v50';
         this._iconCache[id] = url;
         return url;
       }

@@ -565,47 +565,47 @@
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
       hp: 1900, armor: 520, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
-      width: 256, height: 424, reward: 2200, gems: 3, ability: 'seismicSlam'
+      width: 256, height: 424, reward: 2200, gems: 3, ability: 'juggernaut_seismic'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
       hp: 2850, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
-      width: 262, height: 432, reward: 2800, gems: 4, ability: 'cleaverThrow'
+      width: 262, height: 432, reward: 2800, gems: 4, ability: 'butcher_hook'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
       hp: 3800, armor: 820, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
-      width: 268, height: 438, reward: 3400, gems: 5, ability: 'flameWave', immuneFlame: true
+      width: 268, height: 438, reward: 3400, gems: 5, ability: 'fire_chief_inferno', immuneFlame: true
     },
     matriarch: {
       id: 'matriarch', sprite: 'boss_matriarch', nameKey: 'bossMatriarch',
       hp: 4750, speed: 114, damage: 38, attackRange: 178, attackCd: 1.18,
-      width: 270, height: 442, reward: 4200, gems: 6, ability: 'acidBarrage'
+      width: 270, height: 442, reward: 4200, gems: 6, ability: 'matriarch_hive'
     },
     warden: {
       id: 'warden', sprite: 'boss_warden', nameKey: 'bossWarden',
       hp: 6600, armor: 1480, hasShield: true, speed: 108, damage: 44, attackRange: 184, attackCd: 1.22,
-      width: 276, height: 450, reward: 5200, gems: 7, ability: 'shockVolley'
+      width: 276, height: 450, reward: 5200, gems: 7, ability: 'warden_volt'
     },
     general_z: {
       id: 'general_z', sprite: 'boss_warden', nameKey: 'bossGeneralZ',
       hp: 8100, armor: 1180, speed: 120, damage: 46, attackRange: 186, attackCd: 1.12,
-      width: 280, height: 456, reward: 6200, gems: 8, ability: 'shockVolley'
+      width: 280, height: 456, reward: 6200, gems: 8, ability: 'general_blade'
     },
     alpha_butcher: {
       id: 'alpha_butcher', sprite: 'boss_butcher', nameKey: 'bossAlphaButcher',
       hp: 9500, speed: 124, damage: 48, attackRange: 192, attackCd: 1.08,
-      width: 288, height: 468, reward: 7200, gems: 9, ability: 'cleaverThrow'
+      width: 288, height: 468, reward: 7200, gems: 9, ability: 'alpha_boomerang'
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
       hp: 13200, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
-      width: 318, height: 506, reward: 8500, gems: 10, ability: 'seismicSlam'
+      width: 318, height: 506, reward: 8500, gems: 10, ability: 'colossus_reactor'
     },
     overlord: {
       id: 'overlord', sprite: 'boss_overlord', nameKey: 'bossOverlord',
       hp: 17800, armor: 3400, speed: 130, damage: 64, attackRange: 222, attackCd: 1.02,
-      width: 328, height: 518, reward: 12000, gems: 15, ability: 'hybrid'
+      width: 328, height: 518, reward: 12000, gems: 15, ability: 'overlord_apocalypse'
     }
   };
 
