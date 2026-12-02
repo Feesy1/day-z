@@ -803,6 +803,9 @@
       });
       this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
       this._buildDerivedVariants();
+      if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
+        global.ArtCharMaterials.applyToLoadedPuppets(true);
+      }
     },
 
     _loadCharRig(cid, onPartTick) {
@@ -1308,6 +1311,34 @@
       let gunOffArmA2 = null;
 
       let legThF = pose.thF, legShF = pose.shF, legThB = pose.thB, legShB = pose.shB;
+      const inArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      if (inArtTest && player) {
+        // Upgraded grounded combat readiness in Idle + dynamic athletic sprint lean in Run!
+        const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
+        if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
+          const br = Math.sin(time * 2.8);
+          torsoLean += (0.068 + br * 0.014) * idleW;
+          meleeHeadExtra += (-0.025 + br * 0.018) * idleW;
+          gunStanceOffY += (br * 1.2 - 1.4) * idleW;
+          legThF = legThF + (0.28 - legThF) * idleW * 0.72;
+          legShF = legShF + (-0.34 - legShF) * idleW * 0.72;
+          legThB = legThB + (-0.24 - legThB) * idleW * 0.72;
+          legShB = legShB + (-0.16 - legShB) * idleW * 0.72;
+        }
+        if (mb > 0.15 && !ab) {
+          // Crisp forward athletic sprint drive + stabilized weapon counter-bob!
+          torsoLean += 0.085 * mb * (leanSign >= 0 ? 1 : -0.45);
+          gunStanceOffY += Math.sin(stride * 2.0) * 1.8 * mb - 1.2 * mb;
+          gunStanceRot += Math.sin(stride) * 0.045 * mb;
+        }
+        // Expressive brief stagger lean when Hero takes damage!
+        const hFl = (global.GameEngine.hurtFlash || 0);
+        if (hFl > 0.02) {
+          torsoLean -= hFl * 0.22;
+          lungeX -= hFl * 5.2;
+          meleeHeadExtra -= hFl * 0.16;
+        }
+      }
       const meleeStyleIdx = (player && player.meleeStyleIdx) || 0;
       const shotKick = (player && !ws.meleeSwing && player.shotKickAnim) ? Math.max(0, Math.min(1, player.shotKickAnim)) : 0;
       const kickAlt = (player && (player.kickPhase || 0) % 2 === 1) ? 1.08 : 0.94;
@@ -1747,6 +1778,11 @@
       if (wTex && rec.weapMat.map !== wTex) {
         rec.weapMat.map = wTex; rec.weapMat.needsUpdate = true;
         rec.dualWeapMat.map = wTex; rec.dualWeapMat.needsUpdate = true;
+        if (global.ArtCharMaterials && global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
+          const wnTex = global.ArtCharMaterials.getNormalTexFor(wTex, true);
+          global.ArtLighting.setMaterialNormalTex(rec.weapMat, wnTex, 1.0);
+          global.ArtLighting.setMaterialNormalTex(rec.dualWeapMat, wnTex, 1.0);
+        }
       }
 
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
@@ -1951,7 +1987,7 @@
         return;
       }
 
-      const rec = this._acquire('zdp_z_' + k, () => this._createPuppetInst(tpl));
+      const rec = this._acquire('zdp_z_' + (tpl.id || k), () => this._createPuppetInst(tpl));
       if (!rec) return;
       const rig = tpl.rig;
       const dir = rig.nativeDir;

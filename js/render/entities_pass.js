@@ -4,7 +4,52 @@
   // Renderer Module 3/5: Heroes, Zombies, Companions, Destructible Props, Vehicles & 2D Combat Overlays
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
+    _getSoftShadowSprite() {
+      if (this._softShadowCanvas) return this._softShadowCanvas;
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 48;
+      const g = c.getContext('2d');
+      g.save();
+      g.translate(64, 24);
+      g.scale(1, 0.375);
+      const gr = g.createRadialGradient(0, 0, 4, 0, 0, 62);
+      gr.addColorStop(0, 'rgba(3, 5, 11, 0.88)');
+      gr.addColorStop(0.42, 'rgba(4, 7, 15, 0.62)');
+      gr.addColorStop(0.76, 'rgba(6, 10, 20, 0.24)');
+      gr.addColorStop(1, 'rgba(6, 10, 20, 0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, 62, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      this._softShadowCanvas = c;
+      return c;
+    },
+
     _drawShadow(ctx, x, y, rx) {
+      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test') {
+        const spr = this._getSoftShadowSprite();
+        const ry = rx * 0.34;
+        // Subtle directional elongation away from the nearest warm orange wall lantern!
+        let castOffX = 0;
+        const lms = global.ArtTestLocation && global.ArtTestLocation._lampsCache;
+        if (lms && lms[0] && lms[0].intensity > 0) {
+          let nearX = lms[0].x, nearD = Math.abs(x - nearX);
+          for (let i = 1; i < lms.length; i++) {
+            const d = Math.abs(x - lms[i].x);
+            if (d < nearD) { nearD = d; nearX = lms[i].x; }
+          }
+          castOffX = Math.max(-18, Math.min(18, (x - nearX) * 0.048));
+        }
+        // Layer 1: Wide soft ambient + directional lantern cast shadow
+        ctx.drawImage(spr, x + castOffX - rx * 1.32, y - ry * 1.25, rx * 2.64, ry * 2.50);
+        // Layer 2: Tight crisp sole-contact AO right beneath the boots!
+        ctx.fillStyle = 'rgba(2, 4, 9, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(x, y - 1, rx * 0.68, ry * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
       ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
       ctx.ellipse(x, y, rx, rx * 0.3, 0, 0, Math.PI * 2);

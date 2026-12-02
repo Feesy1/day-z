@@ -555,6 +555,9 @@
           global.ArtTestLocation._unmountToolbar();
         }
         if (global.ArtLighting) global.ArtLighting.disable();
+        if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
+          global.ArtCharMaterials.applyToLoadedPuppets(false);
+        }
         hud.classList.add('hidden');
         topBar.classList.remove('hidden');
         backBtn.classList.toggle('hidden', name !== 'armory');

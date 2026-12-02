@@ -668,9 +668,16 @@
       this._chainEnergy = Math.max(0, this._chainEnergy - dt * 0.45);
       this._muzzleFlashFloor = Math.max(0, this._muzzleFlashFloor - dt * 8.5);
 
-      // Update live Three.js 2.5D lighting shader uniforms
+      // Update live Three.js 2.5D normal-mapped lighting shader uniforms (3 lamps + live red fan!)
       const lamps = this._collectNearestLamps(eng, vh, gy);
-      if (global.ArtLighting) global.ArtLighting.updateFrame(eng, dt, lamps);
+      const centerBay = Math.floor(((eng.cameraX || 0) + (eng.viewWidth || 1280) * 0.5) / tw);
+      const fanInfo = {
+        x: this._bayMapX(centerBay, 0.506, tw),
+        y: Math.round(vh * 0.398),
+        radius: 460,
+        intensity: 0.78 + Math.sin((eng.time || 0) * 2.4 + centerBay) * 0.16
+      };
+      if (global.ArtLighting) global.ArtLighting.updateFrame(eng, dt, lamps, fanInfo);
 
       // Update drifting sunlit dust motes
       for (let i = 0; i < this._dust.length; i++) {
@@ -1105,6 +1112,7 @@
         title: { ru: 'ART_TEST_LOCATION • СЕКТОР A-3', en: 'ART_TEST_LOCATION • SECTOR A-3' },
         type: 'kills',
         target: 999,
+        featuredElite: 'executioner',
         pool: ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat'],
         spawnRate: 999, // Manual / controlled wave spawning for static & combat tests!
         maxAlive: 32,
@@ -1116,15 +1124,22 @@
       };
       this._ensureBgImage();
 
-      // Preload showcased existing weapons & rigs smoothly
+      // Preload non-destructive HD comic character textures + 2.5D normal maps ONLY for Art_Test!
+      if (global.ArtCharMaterials) {
+        global.ArtCharMaterials.hdActive = true;
+        global.ArtCharMaterials.preloadHdParts();
+      }
+
+      // Preload showcased existing weapons & rigs smoothly (Regular + Specialized + Elite!)
       if (global.SpineWebGL && global.SpineWebGL._loadWeaponSprite) {
         this._weaponCycle.forEach((wid) => global.SpineWebGL._loadWeaponSprite(wid));
       }
       if (global.ZDPuppet && global.ZDPuppet._loadCharRig) {
-        ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat'].forEach((k) => {
+        ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner'].forEach((k) => {
           try { global.ZDPuppet._loadCharRig(k); } catch (_) {}
         });
       }
+      if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(true);
 
       ui.showScreen('game');
       eng.startMission({ mode: 'campaign', mission: artMission });
@@ -1137,7 +1152,7 @@
         p.activeWeaponId = 'ak47';
         p.trialAmmo = { ak47: 999, deagle: 999, spas12: 999, uzi: 999, m4laser: 999, katana: 999 };
         p.mags = global.WeaponSystem.initMagazines(p.equipped, null, p.trialAmmo);
-        p.x = 2920;
+        p.x = 2880;
         p.facing = 1;
         eng.cameraX = 2560;
       }
@@ -1150,8 +1165,8 @@
         ];
       }
 
-      // Spawn an initial balanced showcase pack of existing zombie types!
-      this.spawnShowcaseWave(6);
+      // Spawn curated showcase cast: Regular + Specialized + Elite Executioner!
+      this.spawnCastShowcase();
       if (ui.updateHud) ui.updateHud(true);
       this._mountToolbar();
     },
@@ -1159,6 +1174,7 @@
     exit() {
       this.active = false;
       if (global.ArtLighting) global.ArtLighting.disable();
+      if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(false);
       this._unmountToolbar();
       const eng = global.GameEngine;
       if (eng) {
@@ -1167,6 +1183,35 @@
         eng.blackoutTimer = 0;
       }
       if (global.GameUI) global.GameUI.showScreen('menu');
+    },
+
+    spawnEliteAt(xPos) {
+      const eng = global.GameEngine;
+      const es = global.EnemySystem;
+      if (!eng || !es || !eng.player) return null;
+      if (eng.dayConfig) eng.dayConfig.featuredElite = 'executioner';
+      es.spawnMiniBoss(1.0, eng, false, 0);
+      const z = es.zombies[es.zombies.length - 1];
+      if (z) {
+        z.x = xPos;
+        z.facing = xPos > eng.player.x ? -1 : 1;
+      }
+      return z;
+    },
+
+    spawnCastShowcase() {
+      const eng = global.GameEngine;
+      const es = global.EnemySystem;
+      if (!eng || !es || !eng.player) return;
+      this.clearEnemies();
+      const px = eng.player.x;
+      // 3 Regular zombies + 2 Specialized (SWAT Riot Shield & Firefighter) + 1 Elite (Chainsaw Executioner)!
+      es.spawnZombieAt(px + 255, 'walker', 1.15, eng);
+      es.spawnZombieAt(px + 345, 'runner', 1.15, eng);
+      es.spawnZombieAt(px + 440, 'bucket', 1.15, eng);
+      es.spawnZombieAt(px + 545, 'riot', 1.15, eng);
+      es.spawnZombieAt(px + 650, 'firefighter', 1.15, eng);
+      this.spawnEliteAt(px + 765);
     },
 
     spawnShowcaseWave(count) {
@@ -1233,6 +1278,8 @@
         + '<button data-q="low" style="' + btnCss + '">LOW</button>'
         + '<button data-q="medium" style="' + btnCss + '">MED</button>'
         + '<button data-q="high" style="' + btnCss + '">HIGH</button>'
+        + '<button data-act="cast" style="' + btnCss + 'border-color:#f59e0b;color:#fde68a">🎭 Каст</button>'
+        + '<button data-act="elite" style="' + btnCss + 'border-color:#dc2626;color:#fca5a5">💀 Элита</button>'
         + '<button data-act="wave" style="' + btnCss + '">+ Волна</button>'
         + '<button data-act="horde" style="' + btnCss + 'border-color:#ef4444;color:#fecaca">🔥 Орда (22)</button>'
         + '<button data-act="weapon" style="' + btnCss + '">🔫 Оружие</button>'
@@ -1249,7 +1296,9 @@
         if (q && global.ArtQuality) {
           global.ArtQuality.set(q);
           this._syncQualityButtons();
-        } else if (act === 'wave') this.spawnShowcaseWave(6);
+        } else if (act === 'cast') this.spawnCastShowcase();
+        else if (act === 'elite') this.spawnEliteAt((global.GameEngine.player ? global.GameEngine.player.x : 2900) + 460);
+        else if (act === 'wave') this.spawnShowcaseWave(6);
         else if (act === 'horde') this.spawnShowcaseWave(22);
         else if (act === 'weapon') this.cycleWeapon();
         else if (act === 'dark') this.toggleFlashlightDark();
