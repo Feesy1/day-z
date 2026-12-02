@@ -436,6 +436,44 @@
           ctx.stroke();
           ctx.restore();
         }
+        if (z._trainBrakeMarked && eng.trainBrakeState === 'warn') {
+          // Pulsing red-amber inertia warning chevrons (» ») over left-side zombies about to launch!
+          ctx.save();
+          const pulse = 0.72 + Math.sin(time * 24) * 0.28;
+          const wy = z.y - drawH - jumpOff - 22 + Math.sin(time * 16) * 3;
+          ctx.translate(z.x + 8, wy);
+          ctx.globalAlpha = pulse;
+          ctx.strokeStyle = '#07090d';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-14, -9); ctx.lineTo(-4, 0); ctx.lineTo(-14, 9);
+          ctx.moveTo(-1, -9);  ctx.lineTo(9, 0);  ctx.lineTo(-1, 9);
+          ctx.moveTo(12, -9);  ctx.lineTo(22, 0); ctx.lineTo(12, 9);
+          ctx.stroke();
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (z.trainLaunched) {
+          // High-speed inertia wind-streak speedlines trailing behind each catapulted zombie!
+          ctx.save();
+          const cy = z.y - jumpOff - drawH * 0.50;
+          ctx.lineCap = 'round';
+          for (let sl = 0; sl < 4; sl++) {
+            const ly = cy + (sl - 1.5) * 26;
+            const len = 72 + (sl % 2) * 38;
+            ctx.strokeStyle = sl % 2 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(248, 113, 113, 0.72)';
+            ctx.lineWidth = sl % 2 === 0 ? 3.2 : 2.2;
+            ctx.beginPath();
+            ctx.moveTo(z.x - 16 - (sl * 6), ly);
+            ctx.lineTo(z.x - 16 - len, ly + 8);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         if (z.exposedTimer > 0) {
           ctx.save();
           const langE = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
@@ -651,6 +689,7 @@
           woundStage: z.woundStage || 0,
           hasArmor: z.armor > 0,
           enraged: !!z.enraged,
+          launchRot: z.trainLaunched ? (z.launchRot || 0.72) : 0,
           frozen: false,
           bloodColor: z.blood || '#dc2626',
           useWhite: useWhite,
@@ -1353,11 +1392,13 @@
       }
       ctx.restore();
 
-      // 3. Flying Orange Friction Sparks Shooting Back from Visible Rail Bogies!
+      // 3. Flying Orange Friction Sparks Shooting from Visible Rail Bogies (EXPLODES into fiery brake showers during Emergency Braking!)
+      const isBraking = (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake');
+      const sparkCount = isBraking ? 8 : 2;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = isBraking ? 'rgba(254, 240, 138, 0.96)' : 'rgba(251, 191, 36, 0.78)';
+      ctx.lineWidth = isBraking ? 3.2 : 2.2;
       ctx.beginPath();
       for (let ci = firstCar; ci <= lastCar; ci++) {
         const cx = 360 + ci * carStep;
@@ -1365,16 +1406,32 @@
         for (let bi = 0; bi < 2; bi++) {
           const bx = cx + (bi === 0 ? 173 : 583);
           const bSeed = Math.abs(ci * 2 + bi);
-          for (let s = 0; s < 2; s++) {
-            const ph = (time * 5.8 + bSeed * 0.41 + s * 0.45) % 1;
-            const sx = bx - 6 - ph * 64;
-            const sy = railY - 3 - Math.sin(ph * Math.PI) * (7 + s * 5);
+          for (let s = 0; s < sparkCount; s++) {
+            const ph = (time * (isBraking ? 9.5 : 5.8) + bSeed * 0.41 + s * (1 / sparkCount)) % 1;
+            const spread = isBraking ? (135 + (s % 3) * 32) : 64;
+            const arcH = isBraking ? (28 + (s % 4) * 14) : (7 + s * 5);
+            const sx = bx - 6 - ph * spread;
+            const sy = railY - 3 - Math.sin(ph * Math.PI) * arcH;
             ctx.moveTo(sx, sy);
-            ctx.lineTo(sx - 14, sy + 2);
+            ctx.lineTo(sx - (isBraking ? 26 : 14), sy + (isBraking ? 5 : 2));
           }
         }
       }
       ctx.stroke();
+      if (isBraking) {
+        const bGlow = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
+        if (bGlow) {
+          ctx.globalAlpha = 0.58 + Math.sin(time * 28) * 0.16;
+          for (let ci = firstCar; ci <= lastCar; ci++) {
+            const cx = 360 + ci * carStep;
+            if (cx + carW < visLeft || cx > visRight) continue;
+            for (let bi = 0; bi < 2; bi++) {
+              const bx = cx + (bi === 0 ? 173 : 583);
+              ctx.drawImage(bGlow, bx - 68, railY - 46, 136, 86);
+            }
+          }
+        }
+      }
       ctx.restore();
 
       ctx.restore();

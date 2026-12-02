@@ -134,6 +134,8 @@
       bus.on('player:hurt', () => this.playPlayerHurt());
       bus.on('player:healed', () => this.playHeal());
       bus.on('player:dash', () => this.playUiSound('tap'));
+      bus.on('train:brake_warn', () => this.playTrainBrakeWarn());
+      bus.on('train:brake_slam', () => this.playTrainBrakeSlam());
       bus.on('player:mech_drop', (e) => {
         if (e && e.isAirstrike) this.playAirstrike();
         else this.playExplosion();
@@ -755,6 +757,25 @@
 
     playDash() {
       this.playUiSound('tap');
+    },
+
+    playTrainBrakeWarn() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Resonant metallic wheel-on-rail brake screech + double warning railway chime!
+      this._schedTone(1860, 1420, 0.95, 'sawtooth', 0.08, t, this.sfxGain, 2600);
+      this._schedTone(2340, 1790, 0.85, 'triangle', 0.06, t + 0.06, this.sfxGain, 3200);
+      this._schedTone(880, 880, 0.14, 'square', 0.12, t, this.sfxGain, 1600);
+      this._schedTone(880, 880, 0.14, 'square', 0.12, t + 0.24, this.sfxGain, 1600);
+    },
+
+    playTrainBrakeSlam() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Heavy metallic coupling jolt + screeching rail lockup
+      this._schedTone(145, 42, 0.32, 'sawtooth', 0.28, t, this.sfxGain, 420);
+      this._schedTone(1520, 620, 0.55, 'sawtooth', 0.09, t, this.sfxGain, 2200);
+      this._playBuf('kick', 0.72, 0.75);
     },
 
     playBossRoar() {

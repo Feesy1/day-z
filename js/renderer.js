@@ -326,8 +326,38 @@
         this._drawFlyingCoins(oc, eng.flyingCoins);
       }
 
-      // 11. Off-screen zombie warnings
+      // 11. Off-screen zombie warnings + Subway Train Emergency Brake Hazard Banner!
       this._drawEdgeIndicators(oc, w, eng);
+      if (isTrainMode && (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake')) {
+        const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
+        const isWarn = eng.trainBrakeState === 'warn';
+        const pulse = 0.78 + Math.sin(eng.time * (isWarn ? 18 : 26)) * 0.22;
+        const txt = isWarn
+          ? (langB === 'ru' ? '🚨 ЭКСТРЕННОЕ ТОРМОЖЕНИЕ! ГОТОВЬ [SHIFT / ⚡]!' : '🚨 EMERGENCY BRAKE! READY [SHIFT / ⚡]!')
+          : (langB === 'ru' ? '⚠ ИНЕРЦИЯ! ЖМИ [SHIFT / ⚡] ДЛЯ УКЛОНЕНИЯ!' : '⚠ INERTIA! PRESS [SHIFT / ⚡] TO DODGE!');
+        oc.save();
+        oc.font = '900 17px "Segoe UI", system-ui, sans-serif';
+        const tw = Math.min(w - 40, Math.max(360, oc.measureText(txt).width + 44));
+        const bx = (w - tw) * 0.5;
+        const by = 82;
+        const bh = isWarn ? 44 : 38;
+        oc.fillStyle = isWarn ? 'rgba(15, 10, 18, 0.90)' : 'rgba(127, 29, 29, 0.94)';
+        oc.strokeStyle = isWarn ? ('rgba(251, 146, 60, ' + pulse.toFixed(2) + ')') : '#fef08a';
+        oc.lineWidth = 3.2;
+        this._roundRectPath(oc, bx, by, tw, bh, 9);
+        oc.fill(); oc.stroke();
+        oc.textAlign = 'center';
+        oc.fillStyle = isWarn ? '#fef08a' : '#ffffff';
+        oc.fillText(txt, w * 0.5, by + 25);
+        if (isWarn) {
+          const pct = Math.max(0, Math.min(1, (eng.trainBrakeTimer || 0) / 1.45));
+          oc.fillStyle = 'rgba(0,0,0,0.65)';
+          oc.fillRect(bx + 14, by + 33, tw - 28, 6);
+          oc.fillStyle = pct < 0.35 ? '#ef4444' : '#f59e0b';
+          oc.fillRect(bx + 14, by + 33, (tw - 28) * pct, 6);
+        }
+        oc.restore();
+      }
 
       // 12. Fury Overdrive / Prologue Cataclysm Flash + Zombie Diary 2 Blood-Splatter Screen Border on Damage / Low HP!
       if (eng.mode === 'prologue' && eng._prologueCataclysmDone) {

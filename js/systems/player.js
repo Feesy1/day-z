@@ -315,7 +315,7 @@
       if (zs) {
         for (let i = 0; i < zs.length; i++) {
           const z = zs[i];
-          if (!z || z._dead || z.hp <= 0 || z.isBoss) continue;
+          if (!z || z._dead || z.hp <= 0 || z.isBoss || z.trainLaunched) continue;
           const dx = (z.x - p.x) * dir;
           if (dx >= -45 && dx <= 235) {
             z.vx = -dir * 165;

@@ -819,7 +819,7 @@
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v46';
+        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v47';
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -2091,6 +2091,7 @@
       const pelvisY = (isAir || opts.collapseRot) ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
 
       rec.pelvis.position.set(lungeShiftX, pelvisY, 0);
+      rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : 0;
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
       rec.thighFG.rotation.z = dir * pose.thF;

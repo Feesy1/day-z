@@ -207,6 +207,11 @@
       this.nestsDestroyed = 0;
       this.bioCasesCollected = 0;
       this.trainScrollX = 0;
+      this.trainSpeedMult = 1.0;
+      this.trainBrakeState = 'cruise';
+      this.trainBrakeTimer = 0;
+      this.trainNextBrakeAt = 8.5;
+      this._trainDodgeRewardedThisBrake = false;
       this._trainJointCd = 0.5;
       this.elitesKilled = 0;
       this.lootCash = 0;
@@ -362,9 +367,9 @@
             t: 1.8,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
             m: lang === 'ru'
-              ? 'Длинный эшелон из 6 вагонов набрал ход! Мутанты карабкаются на соседние вагоны за кадром — держи крышу состава!'
-              : 'The 6-car metro express is at full speed! Mutants are climbing onto neighbouring cars off-screen — hold the roof!',
-            p: './assets/portrait_viktor.jpg?v=v30'
+              ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
+              : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
+            p: './assets/portrait_viktor.jpg?v=v47'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -581,11 +586,15 @@
       }
 
       if (this.dayConfig && this.dayConfig.type === 'subway_train') {
-        this.trainScrollX = (this.trainScrollX || 0) + 920 * step;
-        this._trainJointCd = (this._trainJointCd || 0.55) - step;
-        if (this._trainJointCd <= 0) {
-          this._trainJointCd = 0.56;
-          this.addShake(1.4, 0.06);
+        this._updateSubwayTrainBraking(step);
+        const tSpd = this.trainSpeedMult !== undefined ? this.trainSpeedMult : 1.0;
+        this.trainScrollX = (this.trainScrollX || 0) + 920 * tSpd * step;
+        if (tSpd > 0.25) {
+          this._trainJointCd = (this._trainJointCd || 0.55) - step * tSpd;
+          if (this._trainJointCd <= 0) {
+            this._trainJointCd = 0.56;
+            this.addShake(1.4 * tSpd, 0.06);
+          }
         }
       }
 
@@ -608,6 +617,120 @@
       this.cameraX += (desiredCam - this.cameraX) * Math.min(1, step * 9.5);
 
       if (this.onHudUpdate) this.onHudUpdate(false);
+    },
+
+    _updateSubwayTrainBraking(step) {
+      const p = this.player;
+      if (!p || this.ended) return;
+      const cfg = this.dayConfig || {};
+      const timeLeft = (cfg.target || 45) - (this.elapsed || 0);
+      const zombies = (global.EnemySystem && global.EnemySystem.zombies) ? global.EnemySystem.zombies : [];
+      const visLeft = this.cameraX - 45;
+
+      if (this.trainBrakeState === 'cruise') {
+        this.trainSpeedMult = Math.min(1.0, (this.trainSpeedMult || 1.0) + step * 1.4);
+        if (this.elapsed >= (this.trainNextBrakeAt || 8.5) && timeLeft > 5.5) {
+          this.trainBrakeState = 'warn';
+          this.trainBrakeTimer = 1.45;
+          this._trainDodgeRewardedThisBrake = false;
+          global.EventBus.emit('train:brake_warn', {});
+
+          // Mark visible zombies on the LEFT side of the player! If fewer than 2 exist on screen left, bring 1-2 runners onto the left edge so braking is always thrilling!
+          let marked = 0;
+          for (let i = 0; i < zombies.length; i++) {
+            const z = zombies[i];
+            if (!z || z._dead || z.hp <= 0 || z.isBoss || z.isMiniBoss || z.trainLaunched) continue;
+            if (z.x >= visLeft && z.x < p.x - 18) {
+              z._trainBrakeMarked = true;
+              marked++;
+            }
+          }
+          if (marked < 2 && global.EnemySystem && global.EnemySystem.spawnZombie) {
+            const need = 2 - marked;
+            const dayNum = cfg.day || 1;
+            const hpScale = 1 + dayNum * 0.14;
+            for (let k = 0; k < need; k++) {
+              const kind = (k === 0 ? 'runner' : 'walker');
+              const nz = global.EnemySystem.spawnZombie(kind, hpScale, this, -1, 0);
+              const ref = nz || zombies[zombies.length - 1];
+              if (ref && !ref.isBoss) {
+                ref.x = this.cameraX + 55 + k * 78;
+                ref.facing = 1;
+                ref._trainBrakeMarked = true;
+              }
+            }
+          }
+        }
+      } else if (this.trainBrakeState === 'warn') {
+        this.trainBrakeTimer -= step;
+        const frac = Math.max(0, Math.min(1, 1 - this.trainBrakeTimer / 1.45));
+        this.trainSpeedMult = 1.0 - frac * 0.72;
+        // Rhythmic heavy steel brake shudder
+        if (Math.random() < 0.35) this.addShake(1.8 + frac * 2.4, 0.06);
+        // Keep newly entered left-side zombies marked too
+        for (let i = 0; i < zombies.length; i++) {
+          const z = zombies[i];
+          if (z && !z._dead && z.hp > 0 && !z.isBoss && !z.isMiniBoss && !z.trainLaunched && z.x >= visLeft && z.x < p.x - 18) {
+            z._trainBrakeMarked = true;
+          }
+        }
+        if (this.trainBrakeTimer <= 0) {
+          // SLAM ON THE EMERGENCY BRAKES -> LAUNCH ALL LEFT-SIDE SCREEN ZOMBIES FORWARD BY INERTIA!
+          this.trainBrakeState = 'brake';
+          this.trainBrakeTimer = 1.40;
+          this.trainSpeedMult = 0.05;
+          this.addShake(9.0, 0.26);
+          global.EventBus.emit('train:brake_slam', {});
+
+          const toLaunch = [];
+          for (let i = 0; i < zombies.length; i++) {
+            const z = zombies[i];
+            if (!z || z._dead || z.hp <= 0 || z.isBoss || z.isMiniBoss || z.trainLaunched) continue;
+            if (z._trainBrakeMarked || (z.x >= visLeft && z.x < p.x - 12)) {
+              toLaunch.push(z);
+            }
+          }
+          // Sort closest-to-player first, cap at 6 flying zombies per volley for clean readability & fairness
+          toLaunch.sort((a, b) => b.x - a.x);
+          const count = Math.min(6, toLaunch.length);
+          for (let idx = 0; idx < count; idx++) {
+            const z = toLaunch[idx];
+            const dist = Math.max(200, (p.x - z.x) + 155);
+            const flightT = 0.48 + idx * 0.045;
+            z._trainBrakeMarked = false;
+            z.trainLaunched = true;
+            z._trainHitPlayer = false;
+            z._trainDodged = false;
+            z.launchVx = Math.max(780, Math.min(1420, dist / flightT));
+            z.jumpZ = Math.max(z.jumpZ || 0, 16);
+            z.jumpVz = 375 + (idx % 3) * 42;
+            z.launchRot = 0.35;
+            z.facing = 1;
+            z.stagger = 0;
+            z.attackAnim = 0;
+            global.VfxSystem.spawnDust(z.x - 12, z.y + 4, -220, 7);
+          }
+          for (let idx = count; idx < toLaunch.length; idx++) {
+            toLaunch[idx]._trainBrakeMarked = false;
+          }
+        }
+      } else if (this.trainBrakeState === 'brake') {
+        this.trainBrakeTimer -= step;
+        this.trainSpeedMult = 0.05;
+        if (this.trainBrakeTimer <= 0) {
+          this.trainBrakeState = 'recover';
+          this.trainBrakeTimer = 1.65;
+          this.trainNextBrakeAt = this.elapsed + 12.5 + Math.random() * 3.0;
+        }
+      } else if (this.trainBrakeState === 'recover') {
+        this.trainBrakeTimer -= step;
+        const rFrac = Math.max(0, Math.min(1, 1 - this.trainBrakeTimer / 1.65));
+        this.trainSpeedMult = 0.05 + rFrac * 0.95;
+        if (this.trainBrakeTimer <= 0) {
+          this.trainBrakeState = 'cruise';
+          this.trainSpeedMult = 1.0;
+        }
+      }
     },
 
     _checkMissionObjective() {

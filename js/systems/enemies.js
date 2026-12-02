@@ -611,6 +611,68 @@
           }
         }
 
+        if (z.trainLaunched) {
+          // Emergency Train Braking Inertia Flight: zombie rockets across the train roof toward the hero!
+          z.x += (z.launchVx || 920) * dt;
+          z.jumpZ = Math.max(0, (z.jumpZ || 0) + (z.jumpVz || 0) * dt);
+          z.jumpVz = (z.jumpVz || 0) - 1060 * dt;
+          z.launchRot = Math.min(1.55, (z.launchRot || 0.35) + dt * 2.2);
+          z.facing = 1;
+          z.animTime += dt * 4.2;
+          z._isMoving = true;
+          z._airBlend = 1.0;
+          if (Math.random() < 0.55) {
+            global.VfxSystem.particles.push({
+              x: z.x - 22, y: z.y - (z.jumpZ || 0) - z.height * 0.52 + (Math.random() - 0.5) * 36,
+              vx: -(z.launchVx || 920) * 0.25, vy: (Math.random() - 0.5) * 28,
+              gravity: 0, size: 3.5 + Math.random() * 2.5,
+              color: '#fef08a', life: 0.16, maxLife: 0.16
+            });
+          }
+
+          if (p && !z._trainHitPlayer && !z._trainDodged && Math.abs(z.x - p.x) <= 66 && (z.jumpZ || 0) < 175) {
+            // ONLY [SHIFT / ⚡] Dash i-frames dodge the flying inertia zombie!
+            if (p.dashTimer > 0 || p.invuln > 0) {
+              z._trainDodged = true;
+              if (!eng._trainDodgeRewardedThisBrake) {
+                eng._trainDodgeRewardedThisBrake = true;
+                if (global.SaveManager) global.SaveManager.addCoins(40);
+                eng.lootCash = (eng.lootCash || 0) + 40;
+                eng.combo = (eng.combo || 0) + 2;
+                eng.comboTimer = Math.max(eng.comboTimer || 0, 4.0);
+                global.VfxSystem.spawnRing(p.x, p.y - 98, 128, '#38bdf8');
+                const langD = global.I18n ? global.I18n.getLang() : 'ru';
+                global.VfxSystem.addText(p.x, p.y - 235, langD === 'ru' ? '⚡ УКЛОНЕНИЕ! +$40' : '⚡ PERFECT DODGE! +$40', '#38bdf8', true);
+                global.EventBus.emit('pickup:collected', { type: 'coin' });
+              }
+            } else {
+              z._trainHitPlayer = true;
+              const slamDmg = Math.max(18, Math.round((z.damage || 16) * 1.45));
+              global.PlayerSystem.damagePlayer(slamDmg, eng);
+              p.x += 26;
+              eng.addShake(9.5, 0.22);
+              global.VfxSystem.spawnBurst(p.x, p.y - 102, '#ef4444', 12, true);
+              global.VfxSystem.spawnRing(p.x, p.y - 96, 110, '#ef4444');
+              const langH = global.I18n ? global.I18n.getLang() : 'ru';
+              global.VfxSystem.addText(p.x, p.y - 228, langH === 'ru' ? '💥 СБИТ ИНЕРЦИЕЙ!' : '💥 INERTIA IMPACT!', '#fb7185', true);
+              z.launchVx = (z.launchVx || 900) * 0.30;
+              z.jumpVz = Math.max(120, z.jumpVz || 0);
+            }
+          }
+
+          if (z.jumpZ <= 0) {
+            z.jumpZ = 0;
+            z.jumpVz = 0;
+            z.trainLaunched = false;
+            z.launchRot = 0;
+            z._airBlend = 0;
+            z.vx = (z.launchVx || 400) * 0.28;
+            z.stagger = 0.45;
+            global.VfxSystem.spawnDust(z.x, z.y + 4, z.vx * 0.4, 9);
+          }
+          continue;
+        }
+
         if (z.jumpZ > 0 || z.jumpVz > 0) {
           z.jumpZ += z.jumpVz * dt;
           z.jumpVz -= 1050 * dt;
