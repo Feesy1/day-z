@@ -488,6 +488,23 @@
         }
       }
       ctx.restore();
+      // 5. Drifting Comic Twilight Embers (matches Main Menu & combat street atmosphere!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let e = 0; e < 14; e++) {
+        const seed = e * 73.17;
+        const life = (t * (0.14 + (e % 4) * 0.035) + (seed % 1)) % 1;
+        const ex = rect.ox + (((seed * 0.37) % 1) * rect.w) + Math.sin(t * 1.4 + seed) * 26 * sc;
+        const ey = rect.oy + rect.h * (0.95 - life * 0.90);
+        const alpha = Math.sin(life * Math.PI) * 0.62;
+        const rad = (1.6 + (e % 3) * 0.7) * sc;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = (e % 3 === 0) ? '#fef08a' : '#fb923c';
+        ctx.beginPath();
+        ctx.arc(ex, ey, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   };
 

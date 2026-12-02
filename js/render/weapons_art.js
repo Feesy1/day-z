@@ -199,7 +199,7 @@
     registerStudioSprite(id, img) {
       if (!id || !img) return;
       this._studioSprites[id] = img;
-      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v45';
+      this._iconCache[id] = './assets/weapons/' + id + '.png?v=v46';
     },
 
     getCanvasTexture(id) {
@@ -223,7 +223,7 @@
     getIconDataUrl(id) {
       if (this._iconCache[id]) return this._iconCache[id];
       if (WEAPON_SOCKETS[id]) {
-        const url = './assets/weapons/' + id + '.png?v=v45';
+        const url = './assets/weapons/' + id + '.png?v=v46';
         this._iconCache[id] = url;
         return url;
       }

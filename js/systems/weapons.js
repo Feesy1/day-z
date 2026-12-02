@@ -271,6 +271,53 @@
       p.recoilOffset = baseKick;
       p.shotKickAnim = 1.0;
       p.kickPhase = (p.kickPhase || 0) + 1;
+
+      // Dynamic Action-Movie Firearm Stances, Hand-Swaps, Gun-Spins & Acrobatic Jump-Shots!
+      if (!ws.isMelee) {
+        const isPistolGun = (wid === 'pistol' || wid === 'deagle');
+        const isHeavyBench = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun');
+        p.shotIdleTimer = 1.40;
+        p.shotStanceShots = (p.shotStanceShots || 0) + 1;
+        if (isPistolGun) {
+          p._pendingPostBurstSpin = (p.kickPhase >= 2);
+          const shotsPerStance = 2;
+          if (p.shotStanceShots > shotsPerStance) {
+            p.shotStanceShots = 1;
+            const prevSt = p.shotStanceIdx || 0;
+            const nextSt = (prevSt + 1) % 4;
+            p.shotStanceIdx = nextSt;
+            if (nextSt === 2) {
+              // Toss pistol smoothly from right hand -> left (near) hand!
+              p.shotHandSide = 1;
+              p.handSwapTimer = 1.0;
+            } else if (prevSt === 2 || nextSt === 0) {
+              if (p.shotHandSide) {
+                p.shotHandSide = 0;
+                p.handSwapTimer = 1.0;
+              }
+            }
+            if (nextSt === 3) {
+              // Acrobatic mid-air Jump-Shot!
+              p.jumpShotTimer = 1.0;
+              vfx.spawnDust(p.x - p.facing * 8, p.y + 4, -p.facing * 110, 5);
+            }
+          } else if ((p.shotStanceIdx || 0) === 1 && p.shotStanceShots === 2 && !p.reloading) {
+            // Stylish cowboy finger gun-spin right after hip-swagger shot!
+            p.gunSpinTimer = 1.0;
+          }
+        } else {
+          const shotsPerStance = ws.fireRate >= 8 ? 9 : (ws.fireRate >= 4 ? 5 : 2);
+          if (p.shotStanceShots > shotsPerStance) {
+            p.shotStanceShots = 1;
+            const nextSt = ((p.shotStanceIdx || 0) + 1) % 3;
+            p.shotStanceIdx = nextSt;
+            if (nextSt === 2 && !isHeavyBench) {
+              p.jumpShotTimer = 1.0;
+              vfx.spawnDust(p.x - p.facing * 8, p.y + 4, -p.facing * 105, 5);
+            }
+          }
+        }
+      }
       if (!ws.isMelee && !ws.isCrossbow && !ws.isCryo) {
         const heatAdd = ws.fireRate >= 9 ? 0.085 : (ws.fireRate >= 5 ? 0.11 : 0.16);
         p.barrelHeat = Math.min(1.0, (p.barrelHeat || 0) + heatAdd);
@@ -304,25 +351,34 @@
 
       if (ws.isMelee) {
         if (isBladeMelee) {
-          // 4-Style Martial Arts Katana / Lightsaber Combo:
-          // 0: Overhead Heavy Cleave | 1: Low Crouch -> Rising Uppercut | 2: Lightning Iaido Thrust | 3: Aerial Double X-Cross Finisher!
+          // 4-Style Full-Body Cinematic Katana / Lightsaber Choreography:
+          // 0: Deep Samurai Split-Lunge Iaido | 1: Leaping Dragon Knee-Drive Uppercut
+          // 2: 360° Flying-Kick Cyclone Spin | 3: Aerial 360° Somersault Ground-Slam!
           p.meleeComboStep = (bladeStyleIdx + 1) % 4;
-          p.meleeComboTimer = 1.45;
+          p.meleeComboTimer = 1.65;
           p.meleeStyleIdx = bladeStyleIdx;
           p.meleeSwing = 1.0;
-          p.meleeSwingSpeed = bladeStyleIdx === 3 ? 2.35 : (bladeStyleIdx === 2 ? 3.55 : (bladeStyleIdx === 1 ? 3.15 : 3.20));
+          p.meleeSwingSpeed = bladeStyleIdx === 3 ? 1.95 : (bladeStyleIdx === 2 ? 2.20 : (bladeStyleIdx === 1 ? 2.42 : 2.55));
           if (bladeStyleIdx === 3) {
-            p.fireCooldown = Math.max(p.fireCooldown, 0.47);
+            p.fireCooldown = Math.max(p.fireCooldown, 0.50);
+          } else if (bladeStyleIdx === 2) {
+            p.fireCooldown = Math.max(p.fireCooldown, 0.44);
           }
           p.meleeStrikePending = true;
-          p.meleeSecondStrikePending = (bladeStyleIdx === 3);
+          p.meleeSecondStrikePending = (bladeStyleIdx === 2 || bladeStyleIdx === 3);
           p.meleeStrikeWeaponId = wid;
-          if (bladeStyleIdx === 2) {
-            p.meleeLungeVx = p.facing * 240;
-            vfx.spawnDust(p.x - p.facing * 16, p.y + 4, -p.facing * 220, 6);
+          if (bladeStyleIdx === 0) {
+            p.meleeLungeVx = p.facing * 235;
+            vfx.spawnDust(p.x - p.facing * 18, p.y + 4, -p.facing * 220, 6);
+          } else if (bladeStyleIdx === 1) {
+            p.meleeLungeVx = p.facing * 145;
+            vfx.spawnDust(p.x - p.facing * 10, p.y + 4, -p.facing * 165, 6);
+          } else if (bladeStyleIdx === 2) {
+            p.meleeLungeVx = p.facing * 195;
+            vfx.spawnDust(p.x, p.y + 4, -p.facing * 180, 7);
           } else if (bladeStyleIdx === 3) {
-            p.meleeLungeVx = p.facing * 165;
-            vfx.spawnDust(p.x - p.facing * 10, p.y + 4, -p.facing * 160, 7);
+            p.meleeLungeVx = p.facing * 210;
+            vfx.spawnDust(p.x - p.facing * 12, p.y + 4, -p.facing * 190, 8);
           }
         } else {
           // Chainsaw: continuous point-blank front buzzsaw contact only (never hits behind hero or far across screen!)
@@ -475,54 +531,71 @@
       const lvBonus = Math.max(0, ((ws.level || 1) - 1) * 5);
       const vfx = global.VfxSystem;
 
-      let slashType = 'down';
-      let strikeY = p.y - 108;
-      let offX = (isSaber ? 52 : 44) + Math.round(lvBonus * 0.45);
-      let radius = (isSaber ? 104 : 84) + lvBonus;
-      let reachBonus = 0;
+      let slashType = 'thrust';
+      let strikeY = p.y - 96;
+      let offX = (isSaber ? 58 : 50) + Math.round(lvBonus * 0.45);
+      let radius = (isSaber ? 108 : 88) + lvBonus;
+      let reachBonus = 14;
       let dmgMult = 1.0;
       let pierceBonus = 0;
-      let life = isSaber ? 0.17 : 0.14;
+      let hitBehind = false;
+      let life = isSaber ? 0.18 : 0.15;
 
-      if (styleIdx === 1) {
-        // Style 1: Rising Uppercut (bottom-to-top crescent!)
-        slashType = 'up';
-        strikeY = p.y - 114;
-        offX += 4;
-        radius += 6;
-        reachBonus = 8;
-        dmgMult = 1.05;
-      } else if (styleIdx === 2) {
-        // Style 2: Supersonic Iaido Horizontal Draw-Thrust!
+      if (styleIdx === 0) {
+        // Style 0: Deep Samurai Split-Lunge Iaido Horizontal Flash Cut!
         slashType = 'thrust';
-        strikeY = p.y - 98;
-        offX += 46;
-        radius += 18;
+        strikeY = p.y - 90;
+        offX += 26;
+        radius += 14;
+        reachBonus = 24;
+        dmgMult = 1.04;
+        vfx.spawnMachRing(p.x + p.facing * 72, strikeY, isSaber ? 22 : 18);
+      } else if (styleIdx === 1) {
+        // Style 1: Leaping Rising Dragon Knee-Drive Uppercut!
+        slashType = 'up';
+        strikeY = p.y - 134;
+        offX += 8;
+        radius += 12;
+        reachBonus = 14;
+        dmgMult = 1.08;
+        vfx.spawnBurst(p.x + p.facing * (offX + 26), strikeY - 22, isSaber ? '#38bdf8' : '#fef08a', 7, true);
+      } else if (styleIdx === 2) {
+        // Style 2: 360° Flying-Kick Cyclone Spin Slash (cleaves BOTH sides around hero!)
+        slashType = pass === 2 ? 'cross2' : 'thrust';
+        strikeY = p.y - 116;
+        offX = pass === 2 ? -18 : 26;
+        radius += 22;
         reachBonus = 26;
-        dmgMult = 1.12;
-        pierceBonus = 1;
-        life = isSaber ? 0.19 : 0.16;
-        vfx.spawnMachRing(p.x + p.facing * 82, strikeY, isSaber ? 24 : 20);
-        vfx.spawnBurst(p.x + p.facing * (offX + 58), strikeY, isSaber ? '#38bdf8' : '#f8fafc', 7, true);
+        dmgMult = pass === 2 ? 0.68 : 0.72;
+        pierceBonus = 2;
+        hitBehind = true;
+        life = isSaber ? 0.21 : 0.18;
+        if (pass === 1) {
+          vfx.spawnRing(p.x, p.y - 108, isSaber ? 132 : 112, isSaber ? '#38bdf8' : '#e2e8f0');
+        }
+        vfx.spawnBurst(p.x + p.facing * 52, strikeY, isSaber ? '#7dd3fc' : '#f8fafc', 7, true);
       } else if (styleIdx === 3) {
-        // Style 3: Aerial Leap Double X-Cross Finisher (cross1 lingers so BOTH halves of the glowing X shine together!)
-        slashType = pass === 2 ? 'cross2' : 'cross1';
-        strikeY = pass === 2 ? (p.y - 126) : (p.y - 132);
-        offX += (pass === 2 ? 22 : 18);
-        radius += (pass === 2 ? 16 : 12);
-        reachBonus = pass === 2 ? 24 : 18;
-        dmgMult = pass === 2 ? 0.78 : 0.65;
-        pierceBonus = pass === 2 ? 2 : 1;
-        life = pass === 1 ? (isSaber ? 0.30 : 0.27) : (isSaber ? 0.22 : 0.19);
+        // Style 3: Aerial 360° Forward Somersault -> Heroic Helm-Splitter Ground-Slam!
+        slashType = pass === 2 ? 'down' : 'cross1';
+        strikeY = pass === 2 ? (p.y - 76) : (p.y - 138);
+        offX += (pass === 2 ? 28 : 16);
+        radius += (pass === 2 ? 24 : 14);
+        reachBonus = pass === 2 ? 32 : 18;
+        dmgMult = pass === 2 ? 0.92 : 0.62;
+        pierceBonus = pass === 2 ? 3 : 1;
+        life = pass === 1 ? (isSaber ? 0.26 : 0.22) : (isSaber ? 0.24 : 0.21);
         if (pass === 2) {
-          vfx.spawnBurst(p.x + p.facing * (offX + 32), strikeY, isSaber ? '#7dd3fc' : '#fef08a', 10, true);
+          vfx.spawnRing(p.x + p.facing * 42, p.y - 14, isSaber ? 156 : 134, isSaber ? '#38bdf8' : '#fbbf24');
+          vfx.spawnDust(p.x + p.facing * 42, p.y + 4, p.facing * 260, 12);
+          vfx.spawnBurst(p.x + p.facing * (offX + 34), p.y - 44, isSaber ? '#7dd3fc' : '#fef08a', 12, true);
+          eng.addShake(3.6, 0.09);
         }
       }
 
       vfx.addSlash({
         x: p.x + p.facing * offX,
         y: strikeY,
-        facing: p.facing,
+        facing: (styleIdx === 2 && pass === 2) ? -p.facing : p.facing,
         radius: radius,
         slashType: slashType,
         color: isSaber ? '#38bdf8' : '#e2e8f0',
@@ -534,7 +607,8 @@
         reachBonus: reachBonus,
         dmgMult: dmgMult,
         pierceBonus: pierceBonus,
-        hitstop: (styleIdx === 3 && pass === 2) ? 0.044 : (styleIdx === 2 ? 0.036 : 0.030)
+        hitBehind: hitBehind,
+        hitstop: (styleIdx === 3 && pass === 2) ? 0.048 : (styleIdx === 2 ? 0.034 : 0.030)
       });
     },
 
@@ -545,6 +619,7 @@
       const reachBonus = (opts && opts.reachBonus) || 0;
       const dmgMult = (opts && opts.dmgMult) || 1.0;
       const pierceBonus = (opts && opts.pierceBonus) || 0;
+      const hitBehind = !!(opts && opts.hitBehind);
       const bladeReach = (ws.range || 118) + reachBonus;
       const hitDmg = Math.max(1, Math.round(ws.damage * dmgMult));
       const maxPierce = (ws.pierce || 1) + pierceBonus;
@@ -555,14 +630,14 @@
           const bar = barsSnap[k];
           if (!bar || bar.exploded) continue;
           const bdx = (bar.x - p.x) * p.facing;
-          if (bdx >= 0 && bdx <= bladeReach + 24) global.PropsSystem.damageBarrel(bar, hitDmg, eng);
+          if ((hitBehind ? Math.abs(bdx) : bdx) >= 0 && (hitBehind ? Math.abs(bdx) : bdx) <= bladeReach + 24) global.PropsSystem.damageBarrel(bar, hitDmg, eng);
         }
         const nestsSnap = (global.PropsSystem.nests || []).slice();
         for (let k = 0; k < nestsSnap.length; k++) {
           const ns = nestsSnap[k];
           if (!ns || ns.destroyed) continue;
           const ndx = (ns.x - p.x) * p.facing;
-          if (ndx >= 0 && ndx <= bladeReach + 28) global.PropsSystem.damageNest(ns, hitDmg, eng);
+          if ((hitBehind ? Math.abs(ndx) : ndx) >= 0 && (hitBehind ? Math.abs(ndx) : ndx) <= bladeReach + 28) global.PropsSystem.damageNest(ns, hitDmg, eng);
         }
       }
 
@@ -571,7 +646,7 @@
       for (let i = 0; i < meleeSnap.length; i++) {
         const z = meleeSnap[i];
         if (!z || z._dead || z.hp <= 0) continue;
-        const centerDx = (z.x - p.x) * p.facing;
+        const centerDx = hitBehind ? Math.abs(z.x - p.x) : ((z.x - p.x) * p.facing);
         const frontEdgeDx = centerDx - z.width * 0.24;
         // Strict point-accurate blade contact: ONLY enemies directly in front within physical blade reach!
         if (centerDx >= -6 && frontEdgeDx <= bladeReach) {

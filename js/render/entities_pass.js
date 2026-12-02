@@ -115,10 +115,13 @@
         return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'mech' };
       }
       if (activeW && activeW.isMelee) {
-        // Tactical headband / chest-rig lamp when wielding a blade or chainsaw!
-        const wx = p.x + dir * 18;
-        const wy = p.y - jumpOff - 148 - hop * 0.65;
-        return { worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir, mount: 'headlamp' };
+        // NO ugly headlamp pod on hero's head! Melee uses subtle warm belt-lantern / lightsaber blade aura around chest!
+        const wx = p.x + dir * 24;
+        const wy = p.y - jumpOff - 96 - hop * 0.5;
+        return {
+          worldX: wx, worldY: wy, screenX: wx - eng.cameraX, screenY: wy, dir: dir,
+          mount: 'melee_aura', isLightsaber: p.activeWeaponId === 'lightsaber'
+        };
       }
       const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -114 };
       const rawM3d = (global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
@@ -153,34 +156,23 @@
         const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - 12 - hop);
         const spriteH = p.inMech ? 326 : 212;
 
-        // Visible physical Tactical Flashlight unit mounted on gun rail / headband whenever Night Blackout is active!
+        // Visible physical Tactical Flashlight unit ONLY on firearms / mech (NEVER an ugly headlamp on Katana/melee!)
         if (eng.blackoutTimer > 0) {
           const fl = this.getHeroFlashlightOrigin(eng);
-          if (fl) {
+          if (fl && fl.mount !== 'melee_aura') {
             ctx.save();
             ctx.translate(fl.worldX, fl.worldY);
             ctx.scale(fl.dir, 1);
-            if (fl.mount === 'headlamp') {
-              // Elastic headband strap + armored LED headlamp pod at hero's temple
-              ctx.fillStyle = '#1e293b';
-              ctx.strokeStyle = '#05070c';
-              ctx.lineWidth = 2.2;
-              this._roundRectPath(ctx, -13, -5.5, 15, 11, 3);
-              ctx.fill(); ctx.stroke();
-              ctx.fillStyle = '#94a3b8';
-              ctx.fillRect(-1, -4.5, 4, 9);
-            } else {
-              // Underbarrel tactical weapon-light cylinder + rail clamp + bezel
-              ctx.fillStyle = '#0f172a';
-              ctx.fillRect(-14, -6.5, 7, 3.5);
-              ctx.fillStyle = '#1e293b';
-              ctx.strokeStyle = '#05070c';
-              ctx.lineWidth = 2.2;
-              this._roundRectPath(ctx, -17, -4.2, 18, 8.4, 2.5);
-              ctx.fill(); ctx.stroke();
-              ctx.fillStyle = '#64748b';
-              ctx.fillRect(-3, -4.6, 4.5, 9.2);
-            }
+            // Underbarrel tactical weapon-light cylinder + rail clamp + bezel
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-14, -6.5, 7, 3.5);
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#05070c';
+            ctx.lineWidth = 2.2;
+            this._roundRectPath(ctx, -17, -4.2, 18, 8.4, 2.5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-3, -4.6, 4.5, 9.2);
             // Glowing xenon emitter lens right at (0, 0) where the cone starts!
             ctx.fillStyle = '#fef9c3';
             ctx.beginPath();

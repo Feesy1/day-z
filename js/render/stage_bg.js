@@ -637,31 +637,54 @@
 
       dc.globalCompositeOperation = 'destination-out';
 
-      // 1. Minimal front-only silhouette rim (NO circular glow halo behind the hero's back — true tense darkness!)
-      const rimX = px + dir * 14;
-      const rimR = p.inMech ? 68 : 38;
-      const auraG = dc.createRadialGradient(rimX, py - 110, 4, rimX, py - 110, rimR);
-      auraG.addColorStop(0, 'rgba(0,0,0,0.42)');
-      auraG.addColorStop(1, 'rgba(0,0,0,0)');
-      dc.fillStyle = auraG;
-      dc.beginPath();
-      dc.arc(rimX, py - 110, rimR, 0, Math.PI * 2);
-      dc.fill();
+      const isMeleeAura = !!(fl && fl.mount === 'melee_aura');
+      if (isMeleeAura) {
+        // Melee in Blackout: NO ugly forehead headlamp! Soft warm belt-lantern / blade-glow pool + bright steel slash glint!
+        const slashBoost = (p.meleeSwing || 0) > 0 ? Math.sin(Math.min(1, p.meleeSwing) * Math.PI) : 0;
+        const cx = px + dir * (72 + slashBoost * 68);
+        const cy = py - 102;
+        const rx = 285 + slashBoost * 130;
+        const ry = 210 + slashBoost * 75;
+        dc.save();
+        dc.translate(cx, cy);
+        dc.scale(1, ry / rx);
+        const mG = dc.createRadialGradient(0, 0, 28, 0, 0, rx);
+        mG.addColorStop(0, 'rgba(0,0,0,0.96)');
+        mG.addColorStop(0.58, 'rgba(0,0,0,0.74)');
+        mG.addColorStop(0.84, 'rgba(0,0,0,0.28)');
+        mG.addColorStop(1, 'rgba(0,0,0,0)');
+        dc.fillStyle = mG;
+        dc.beginPath();
+        dc.arc(0, 0, rx, 0, Math.PI * 2);
+        dc.fill();
+        dc.restore();
+      } else {
+        // 1. Minimal front-only silhouette rim (NO circular glow halo behind the hero's back — true tense darkness!)
+        const rimX = px + dir * 14;
+        const rimR = p.inMech ? 68 : 38;
+        const auraG = dc.createRadialGradient(rimX, py - 110, 4, rimX, py - 110, rimR);
+        auraG.addColorStop(0, 'rgba(0,0,0,0.42)');
+        auraG.addColorStop(1, 'rgba(0,0,0,0)');
+        dc.fillStyle = auraG;
+        dc.beginPath();
+        dc.arc(rimX, py - 110, rimR, 0, Math.PI * 2);
+        dc.fill();
 
-      // 2. Tactical Flashlight Cone anchored directly to the physical gun-rail / headband lens!
-      const coneG = dc.createLinearGradient(beamX, beamY, beamX + dir * beamLen, beamY);
-      coneG.addColorStop(0, 'rgba(0,0,0,1)');
-      coneG.addColorStop(0.64, 'rgba(0,0,0,0.95)');
-      coneG.addColorStop(0.88, 'rgba(0,0,0,0.48)');
-      coneG.addColorStop(1, 'rgba(0,0,0,0)');
-      dc.fillStyle = coneG;
-      dc.beginPath();
-      dc.moveTo(beamX - dir * 2, beamY - 5);
-      dc.lineTo(beamX + dir * beamLen, beamY - 235);
-      dc.lineTo(beamX + dir * beamLen, beamY + 225);
-      dc.lineTo(beamX - dir * 2, beamY + 5);
-      dc.closePath();
-      dc.fill();
+        // 2. Tactical Flashlight Cone anchored directly to the physical gun-rail lens!
+        const coneG = dc.createLinearGradient(beamX, beamY, beamX + dir * beamLen, beamY);
+        coneG.addColorStop(0, 'rgba(0,0,0,1)');
+        coneG.addColorStop(0.64, 'rgba(0,0,0,0.95)');
+        coneG.addColorStop(0.88, 'rgba(0,0,0,0.48)');
+        coneG.addColorStop(1, 'rgba(0,0,0,0)');
+        dc.fillStyle = coneG;
+        dc.beginPath();
+        dc.moveTo(beamX - dir * 2, beamY - 5);
+        dc.lineTo(beamX + dir * beamLen, beamY - 235);
+        dc.lineTo(beamX + dir * beamLen, beamY + 225);
+        dc.lineTo(beamX - dir * 2, beamY + 5);
+        dc.closePath();
+        dc.fill();
+      }
 
       // 3. Carve turret & convoy van lights if present
       if (eng.convoyVan) {
@@ -694,29 +717,50 @@
       ctx.save();
       ctx.drawImage(this._darkCanvas, 0, 0, cw, ch, 0, 0, w, h);
 
-      // Volumetric warm-xenon beam emerging directly from the physical flashlight lens (ZERO red dots on enemies!)
+      // Volumetric lighting pass: firearm rail beam OR subtle ambient blade/belt-flare glow for melee!
       ctx.globalCompositeOperation = 'lighter';
-      const dustG = ctx.createLinearGradient(beamX, beamY, beamX + dir * (beamLen * 0.88), beamY);
-      dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.40 * fade).toFixed(3) + ')');
-      dustG.addColorStop(0.38, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
-      dustG.addColorStop(1, 'rgba(224, 242, 254, 0)');
-      ctx.fillStyle = dustG;
-      ctx.beginPath();
-      ctx.moveTo(beamX, beamY - 4.5);
-      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 190);
-      ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 185);
-      ctx.lineTo(beamX, beamY + 4.5);
-      ctx.closePath();
-      ctx.fill();
+      if (isMeleeAura) {
+        const slashBoost = (p.meleeSwing || 0) > 0 ? Math.sin(Math.min(1, p.meleeSwing) * Math.PI) : 0;
+        const gx = px + dir * (48 + slashBoost * 58);
+        const gy = py - 98;
+        const gr = 175 + slashBoost * 95;
+        const colCore = fl.isLightsaber
+          ? ('rgba(56, 189, 248, ' + ((0.22 + slashBoost * 0.24) * fade).toFixed(3) + ')')
+          : ('rgba(253, 224, 155, ' + ((0.14 + slashBoost * 0.20) * fade).toFixed(3) + ')');
+        const colMid = fl.isLightsaber
+          ? ('rgba(14, 165, 233, ' + ((0.08 + slashBoost * 0.12) * fade).toFixed(3) + ')')
+          : ('rgba(251, 146, 60, ' + ((0.05 + slashBoost * 0.08) * fade).toFixed(3) + ')');
+        const mg = ctx.createRadialGradient(gx, gy, 8, gx, gy, gr);
+        mg.addColorStop(0, colCore);
+        mg.addColorStop(0.55, colMid);
+        mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const dustG = ctx.createLinearGradient(beamX, beamY, beamX + dir * (beamLen * 0.88), beamY);
+        dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.40 * fade).toFixed(3) + ')');
+        dustG.addColorStop(0.38, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
+        dustG.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = dustG;
+        ctx.beginPath();
+        ctx.moveTo(beamX, beamY - 4.5);
+        ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 190);
+        ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 185);
+        ctx.lineTo(beamX, beamY + 4.5);
+        ctx.closePath();
+        ctx.fill();
 
-      const lensG = ctx.createRadialGradient(beamX, beamY, 1.5, beamX, beamY, 18);
-      lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.92 * fade).toFixed(3) + ')');
-      lensG.addColorStop(0.5, 'rgba(254, 240, 138, ' + (0.42 * fade).toFixed(3) + ')');
-      lensG.addColorStop(1, 'rgba(254, 240, 138, 0)');
-      ctx.fillStyle = lensG;
-      ctx.beginPath();
-      ctx.arc(beamX, beamY, 18, 0, Math.PI * 2);
-      ctx.fill();
+        const lensG = ctx.createRadialGradient(beamX, beamY, 1.5, beamX, beamY, 18);
+        lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.92 * fade).toFixed(3) + ')');
+        lensG.addColorStop(0.5, 'rgba(254, 240, 138, ' + (0.42 * fade).toFixed(3) + ')');
+        lensG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = lensG;
+        ctx.beginPath();
+        ctx.arc(beamX, beamY, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     },
 

@@ -27,7 +27,9 @@
           trialWeapon: null, trialAmmo: pAmmo,
           mags: pMags, fireCooldown: 0,
           reloading: false, reloadTimer: 0, reloadTotal: 1,
-          muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+          muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0,
+          shotStanceIdx: 0, shotStanceShots: 0, shotIdleTimer: 0, gunSpinTimer: 0, handSwapTimer: 0, shotHandSide: 0, jumpShotTimer: 0,
+          meleeSwing: 0, meleeSwingSpeed: 2.55,
           meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false, meleeLungeVx: 0,
           barrelHeat: 0, _smokeTick: 0,
           inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
@@ -76,7 +78,9 @@
         mags: mags, fireCooldown: 0,
         reloading: false, reloadTimer: 0, reloadTotal: 1, _activeReloadTried: false,
         overchargeRounds: 0, overdriveWeapon: null, overdriveTimer: 0, overdriveMaxTime: 12,
-        muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+        muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0,
+        shotStanceIdx: 0, shotStanceShots: 0, shotIdleTimer: 0, gunSpinTimer: 0, handSwapTimer: 0, shotHandSide: 0, jumpShotTimer: 0,
+        meleeSwing: 0, meleeSwingSpeed: 2.55,
         meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false, meleeLungeVx: 0,
         barrelHeat: 0, _smokeTick: 0,
         inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
@@ -96,28 +100,47 @@
         }
       }
       if (p.meleeSwing > 0) {
-        p.meleeSwing = Math.max(0, p.meleeSwing - dt * (p.meleeSwingSpeed || 3.2));
+        p.meleeSwing = Math.max(0, p.meleeSwing - dt * (p.meleeSwingSpeed || 2.55));
         const stIdx = p.meleeStyleIdx || 0;
-        // Style-exact impact frames:
-        // 0 = Overhead Cleave (0.66), 1 = Rising Uppercut (0.64), 2 = Iaido Thrust (0.72), 3 = Aerial X-Cross (0.72 + 0.42)
-        const hit1At = (stIdx === 2 || stIdx === 3) ? 0.72 : (stIdx === 1 ? 0.64 : 0.66);
+        // Style-exact impact frames synced to our 4 Cinematic Full-Body Combos:
+        // 0 = Low Split-Lunge Iaido (0.62), 1 = Leaping Dragon Uppercut (0.62), 2 = 360° Kick Cyclone (0.66 + 0.38), 3 = Aerial Somersault Slam (0.58 + 0.34)
+        const hit1At = stIdx === 2 ? 0.66 : (stIdx === 3 ? 0.58 : 0.62);
+        const hit2At = stIdx === 2 ? 0.38 : 0.34;
         if (p.meleeStrikePending && p.meleeSwing <= hit1At) {
           p.meleeStrikePending = false;
           if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
             global.WeaponSystem.deliverMeleeStrike(eng, p.meleeStrikeWeaponId || p.activeWeaponId, 1);
           }
         }
-        if (p.meleeSecondStrikePending && p.meleeSwing <= 0.42) {
+        if (p.meleeSecondStrikePending && p.meleeSwing <= hit2At) {
           p.meleeSecondStrikePending = false;
           const strikeWid = p.meleeStrikeWeaponId || p.activeWeaponId;
-          global.EventBus.emit('weapon:fired', { weaponId: strikeWid, isMech: false, pitch: 1.28, vol: 0.84 });
+          global.EventBus.emit('weapon:fired', { weaponId: strikeWid, isMech: false, pitch: stIdx === 3 ? 0.86 : 1.28, vol: 0.88 });
           if (global.WeaponSystem && global.WeaponSystem.deliverMeleeStrike) {
             global.WeaponSystem.deliverMeleeStrike(eng, strikeWid, 2);
           }
         }
       }
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
-      if (p.shotKickAnim > 0) p.shotKickAnim = Math.max(0, p.shotKickAnim - dt * 6.4);
+      if (p.shotKickAnim > 0) p.shotKickAnim = Math.max(0, p.shotKickAnim - dt * 5.6);
+      if (p.gunSpinTimer > 0) p.gunSpinTimer = Math.max(0, p.gunSpinTimer - dt * 2.85);
+      if (p.handSwapTimer > 0) p.handSwapTimer = Math.max(0, p.handSwapTimer - dt * 5.2);
+      if (p.jumpShotTimer > 0) p.jumpShotTimer = Math.max(0, p.jumpShotTimer - dt * 2.25);
+      if (p.shotIdleTimer > 0) {
+        p.shotIdleTimer = Math.max(0, p.shotIdleTimer - dt);
+        // Stylish post-burst pistol gun-spin flourish when pausing fire after a series!
+        const wCur = p.activeWeaponId;
+        if (p._pendingPostBurstSpin && p.shotIdleTimer <= 1.22 && !p.reloading && (wCur === 'pistol' || wCur === 'deagle')) {
+          p._pendingPostBurstSpin = false;
+          p.gunSpinTimer = 1.0;
+        }
+        if (p.shotIdleTimer <= 0) {
+          p.shotStanceIdx = 0;
+          p.shotStanceShots = 0;
+          p.shotHandSide = 0;
+          p._pendingPostBurstSpin = false;
+        }
+      }
       if (p.meleeLungeVx) {
         p.meleeLungeVx *= Math.pow(0.0008, dt);
         if (Math.abs(p.meleeLungeVx) < 6) p.meleeLungeVx = 0;
