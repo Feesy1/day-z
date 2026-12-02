@@ -27,8 +27,8 @@
           trialWeapon: null, trialAmmo: pAmmo,
           mags: pMags, fireCooldown: 0,
           reloading: false, reloadTimer: 0, reloadTotal: 1,
-          muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
-          meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false,
+          muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+          meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false, meleeLungeVx: 0,
           barrelHeat: 0, _smokeTick: 0,
           inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
           stats: Object.assign({}, heroStats, { damageMult: 1.65 })
@@ -76,8 +76,8 @@
         mags: mags, fireCooldown: 0,
         reloading: false, reloadTimer: 0, reloadTotal: 1, _activeReloadTried: false,
         overchargeRounds: 0, overdriveWeapon: null, overdriveTimer: 0, overdriveMaxTime: 12,
-        muzzleFlash: 0, recoilOffset: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
-        meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false,
+        muzzleFlash: 0, recoilOffset: 0, shotKickAnim: 0, meleeSwing: 0, meleeSwingSpeed: 3.2,
+        meleeComboStep: 0, meleeComboTimer: 0, meleeStyleIdx: 0, meleeSecondStrikePending: false, meleeLungeVx: 0,
         barrelHeat: 0, _smokeTick: 0,
         inMech: false, mechTimer: 0, mechMaxTime: 0, mechDropOffset: 0,
         stats: heroStats
@@ -117,6 +117,11 @@
         }
       }
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
+      if (p.shotKickAnim > 0) p.shotKickAnim = Math.max(0, p.shotKickAnim - dt * 6.4);
+      if (p.meleeLungeVx) {
+        p.meleeLungeVx *= Math.pow(0.0008, dt);
+        if (Math.abs(p.meleeLungeVx) < 6) p.meleeLungeVx = 0;
+      }
       if (p.dashCdTimer > 0) p.dashCdTimer = Math.max(0, p.dashCdTimer - dt);
       p.jumpZ = 0;
       p.jumpVz = 0;
@@ -192,7 +197,7 @@
       p.animDir = p.dashTimer > 0 ? 1 : (backpedaling ? -1 : 1);
 
       // 100% Infinite Left-Right Scrolling Arena: ZERO invisible walls trapping you in corners!
-      p.x = p.x + p.vx * dt;
+      p.x = p.x + (p.vx + (p.meleeLungeVx || 0)) * dt;
       p.y = eng.groundY || eng.laneBottom;
 
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;

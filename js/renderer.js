@@ -303,6 +303,12 @@
       }
 
       this._drawParticlesPass(oc, eng, camL, camR);
+      if (global.VfxSystem && global.VfxSystem.explosions && global.VfxSystem.explosions.length) {
+        const exList = global.VfxSystem.explosions;
+        for (let i = 0; i < exList.length; i++) {
+          if (exList[i].x + 280 >= camL && exList[i].x - 280 <= camR) this._drawExplosion(oc, exList[i]);
+        }
+      }
       this._drawFloatingTextsPass(oc, eng, camL, camR);
 
       oc.restore(); // end world camera

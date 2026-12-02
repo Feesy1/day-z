@@ -50,6 +50,20 @@
       // Removed per player feedback: keep mission briefing card crisp & uncluttered!
     },
 
+    _setImgNoFlash(imgEl, url) {
+      if (!imgEl || !url) return;
+      if (imgEl.getAttribute('data-url') === url && imgEl.complete && imgEl.naturalWidth > 0) {
+        imgEl.style.opacity = '1';
+        return;
+      }
+      imgEl.setAttribute('data-url', url);
+      imgEl.style.opacity = '0';
+      imgEl.onload = () => { imgEl.style.opacity = '1'; };
+      imgEl.onerror = () => { imgEl.style.opacity = '1'; };
+      imgEl.src = url;
+      if (imgEl.complete && imgEl.naturalWidth > 0) imgEl.style.opacity = '1';
+    },
+
     openMissionBriefing(m) {
       const lang = global.I18n.getLang();
       this.activeBriefMission = m;
@@ -62,33 +76,74 @@
       }
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      document.getElementById('brief-stage-img').src = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg') + '?v=v39';
+      const rawPrev = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg');
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), rawPrev + (rawPrev.indexOf('?') >= 0 ? '' : '?v=v45'));
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = '📍 ' + locName;
         locBadge.classList.remove('hidden');
       }
-      const expandBtn = document.getElementById('btn-expand-brief-comic');
-      if (expandBtn) {
-        expandBtn.textContent = lang === 'ru' ? '📖 КНИЖКА КОМИКСА' : '📖 OPEN COMIC BOOK';
-        expandBtn.classList.remove('hidden');
-      }
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
       document.getElementById('brief-stage-title').textContent = storyHeading;
-      document.getElementById('brief-story-text').textContent = m.story[lang] || m.story.ru;
 
-      // Mutant / Boss Spotlight Dossier is presented right inside the 2-Page Hardcover Comic Book (zero clutter in Briefing!)
+      // Split mission objective cleanly into a high-visibility pill + ultra-concise 1-line flavor (no wall of text!)
+      const rawStory = (m.story && (m.story[lang] || m.story.ru)) || '';
+      const lines = rawStory.split('\n').map((s) => s.trim()).filter(Boolean);
+      const objPill = document.getElementById('brief-objective-pill');
+      const descEl = document.getElementById('brief-story-text');
+      const objLine = lines.length > 1 ? lines[lines.length - 1] : '';
+      if (objPill) {
+        if (objLine) {
+          objPill.textContent = '🎯 ' + objLine;
+          objPill.classList.remove('hidden');
+        } else {
+          objPill.classList.add('hidden');
+        }
+      }
+      if (descEl) {
+        const shortFlavor = lines[0] || '';
+        descEl.textContent = shortFlavor;
+        descEl.classList.toggle('hidden', !shortFlavor);
+      }
 
+      // Visual Illustrated Free Weapon Trial Card (shows real gun art instead of dry text!)
       const trialBanner = document.getElementById('brief-trial-banner');
       if (trialBanner) {
         const tw = m.trialWeapon ? global.GameData.WEAPON_MAP[m.trialWeapon] : null;
         if (tw) {
-          trialBanner.textContent = lang === 'ru'
-            ? ('★ ТЕСТ ОРУЖИЯ НА ЗАБЕГ: ' + (tw.name.ru || tw.id).toUpperCase() + ' (БЕСПЛАТНО!)')
-            : ('★ FREE WEAPON TRIAL: ' + (tw.name.en || tw.id).toUpperCase());
+          const wName = (tw.name && (tw.name[lang] || tw.name.ru)) || tw.id;
+          trialBanner.innerHTML =
+            '<div class="zd-trial-art">' + this._weaponArt(tw.id) + '</div>' +
+            '<div class="zd-trial-copy">' +
+              '<span class="zd-trial-tag">' + (lang === 'ru' ? '★ БЕСПЛАТНЫЙ ТЕСТ НА МИССИЮ' : '★ FREE MISSION TRIAL WEAPON') + '</span>' +
+              '<strong class="zd-trial-name">' + wName + '</strong>' +
+            '</div>';
           trialBanner.classList.remove('hidden');
         } else {
+          trialBanner.innerHTML = '';
           trialBanner.classList.add('hidden');
+        }
+      }
+
+      // Full-Body Mutant / Boss Threat Dossier Card right inside Briefing (zero second popup!)
+      const threatCard = document.getElementById('brief-threat-card');
+      if (threatCard) {
+        const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
+        const tInfo = m.threatId ? dossiers[m.threatId] : null;
+        if (tInfo) {
+          this._setImgNoFlash(document.getElementById('brief-threat-img'), tInfo.img + '?v=v45');
+          const tBdg = document.getElementById('brief-threat-badge');
+          const tNm = document.getElementById('brief-threat-name');
+          const tDs = document.getElementById('brief-threat-desc');
+          if (tBdg) tBdg.textContent = m.isDebut
+            ? (lang === 'ru' ? '☣ НОВАЯ УГРОЗА В СЕКТОРЕ' : '☣ NEW MUTANT THREAT')
+            : (lang === 'ru' ? '⚠ ЦЕЛЬ СЕКТОРА' : '⚠ SECTOR THREAT');
+          if (tNm) tNm.textContent = (tInfo.name && (tInfo.name[lang] || tInfo.name.ru)) || '';
+          if (tDs) tDs.textContent = (tInfo.role && (tInfo.role[lang] || tInfo.role.ru)) || '';
+          threatCard.classList.toggle('is-debut', !!m.isDebut);
+          threatCard.classList.remove('hidden');
+        } else {
+          threatCard.classList.add('hidden');
         }
       }
 
@@ -96,7 +151,7 @@
       document.getElementById('brief-reward-lbl').textContent = lang === 'ru' ? 'НАГРАДА ЗА ЗАДАНИЕ' : 'TASK REWARD';
       document.getElementById('brief-reward-cash').textContent = String(m.reward);
       document.getElementById('brief-reward-gems').textContent = String(m.gems || 1);
-      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ!' : 'FIGHT!';
+      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'FIGHT! →';
 
       this._populateRecommendCard(m.recommend);
       this._renderBriefLoadoutStrip();
@@ -106,23 +161,21 @@
     openTrainingBriefing() {
       const lang = global.I18n.getLang();
       this.activeBriefMission = { mode: 'training' };
+      const objPill = document.getElementById('brief-objective-pill');
+      if (objPill) objPill.classList.add('hidden');
       const trialBanner = document.getElementById('brief-trial-banner');
-      if (trialBanner) trialBanner.classList.add('hidden');
+      if (trialBanner) { trialBanner.innerHTML = ''; trialBanner.classList.add('hidden'); }
       const threatCard = document.getElementById('brief-threat-card');
       if (threatCard) threatCard.classList.add('hidden');
-      const expandBtn = document.getElementById('btn-expand-brief-comic');
-      if (expandBtn) expandBtn.classList.add('hidden');
-      const footComicBtn = document.getElementById('btn-brief-comic');
-      if (footComicBtn) footComicBtn.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING GROUND';
       document.getElementById('brief-time-lbl').textContent = '';
-      document.getElementById('brief-stage-img').src = './assets/bg_zd_street.jpg';
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), './assets/bg_zd_street.jpg?v=v45');
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'КРОВАВАЯ УЛИЦА • ФАРМ' : 'THE BLOOD STREET';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
         ? 'Свободный тир для заработка: уничтожай волны зомби на широкой улице и забирай все выбитые монеты себе!'
         : 'Open money-farming run: eliminate zombies and keep 100% of every coin you collect!';
       document.getElementById('brief-reward-row').classList.add('hidden');
-      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ!' : 'START!';
+      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'START! →';
 
       this._populateRecommendCard({ kind: 'weapon', id: 'uzi' });
       document.getElementById('modal-briefing').classList.remove('hidden');
@@ -134,28 +187,26 @@
       const chap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : { biomes: ['suburbs'] };
       const previewBiome = global.GameData.BIOMES[chap.biomes[0]] || global.GameData.BIOMES.suburbs;
       this.activeBriefMission = { mode: 'endless' };
-      const trialBanner = document.getElementById('brief-trial-banner');
-      if (trialBanner) {
-        trialBanner.textContent = lang === 'ru'
+      const objPill = document.getElementById('brief-objective-pill');
+      if (objPill) {
+        objPill.textContent = lang === 'ru'
           ? ('★ РЕКОРД ВЫЖИВАНИЯ: ВОЛНА ' + (s.bestEndlessWave || 0))
           : ('★ BEST ENDLESS RECORD: WAVE ' + (s.bestEndlessWave || 0));
-        trialBanner.classList.remove('hidden');
+        objPill.classList.remove('hidden');
       }
+      const trialBanner = document.getElementById('brief-trial-banner');
+      if (trialBanner) { trialBanner.innerHTML = ''; trialBanner.classList.add('hidden'); }
       const threatCard = document.getElementById('brief-threat-card');
       if (threatCard) threatCard.classList.add('hidden');
-      const expandBtn = document.getElementById('btn-expand-brief-comic');
-      if (expandBtn) expandBtn.classList.add('hidden');
-      const footComicBtn = document.getElementById('btn-brief-comic');
-      if (footComicBtn) footComicBtn.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'БЕСКОНЕЧНЫЙ РЕЖИМ' : 'ENDLESS SURVIVAL';
       document.getElementById('brief-time-lbl').textContent = lang === 'ru' ? '∞ ВОЛНЫ' : '∞ WAVES';
-      document.getElementById('brief-stage-img').src = previewBiome.preview || './assets/bg_zd_street.jpg';
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), (previewBiome.preview || './assets/bg_zd_street.jpg') + '?v=v45');
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'ВЫЖИВАНИЕ • ВОЛНЫ ОРДЫ' : 'ENDLESS HORDE WAVES';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
         ? 'Бесконечный штурм по всем открытым улицам города! С каждой волной орда сильнее, выходят мини-боссы и боссы, а всё собранное золото остаётся у тебя.'
         : 'Endless wave survival across your unlocked city districts! Survive escalating waves, mini-bosses, and keep all earned cash.';
       document.getElementById('brief-reward-row').classList.add('hidden');
-      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ!' : 'SURVIVE!';
+      document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'SURVIVE! →';
 
       this._populateRecommendCard({ kind: 'weapon', id: 'ak47' });
       this._renderBriefLoadoutStrip();

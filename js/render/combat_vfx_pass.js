@@ -1199,6 +1199,107 @@
       ctx.restore();
     },
 
+    _drawExplosion(ctx, ex) {
+      const elapsed = ex.maxLife - ex.life;
+      const t = Math.max(0, Math.min(1, elapsed / ex.maxLife));
+      const inv = 1 - t;
+      const r = ex.radius || 150;
+      const isP = !!ex.isPlasma;
+
+      ctx.save();
+      ctx.translate(ex.x, ex.y);
+
+      // 1. Expanding Ground-Plane Shockwave Ring
+      if (t < 0.55) {
+        const st = t / 0.55;
+        ctx.save();
+        ctx.globalAlpha = (1 - st) * 0.78;
+        ctx.strokeStyle = isP ? '#e879f9' : '#fef08a';
+        ctx.lineWidth = Math.max(2, (1 - st) * 7.5);
+        ctx.beginPath();
+        ctx.ellipse(0, 14, r * (0.28 + st * 0.96), r * (0.10 + st * 0.28), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Soft Warm Ambient Blast Glow Halo
+      const gSpr = this._getGlowSprite ? this._getGlowSprite(isP ? '217, 70, 239' : '249, 115, 22') : null;
+      if (gSpr && t < 0.65) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.max(0, (1 - t / 0.65) * 0.75);
+        const gr = r * (0.85 + t * 0.75);
+        ctx.drawImage(gSpr, -gr, -gr * 1.05, gr * 2, gr * 2);
+        ctx.restore();
+      }
+
+      // 3. Billowing Multi-Layered Inked Comic Fireballs -> Cooling Charcoal Smoke Clouds!
+      const puffs = ex.puffs || [];
+      for (let i = 0; i < puffs.length; i++) {
+        const pf = puffs[i];
+        const pt = Math.max(0, Math.min(1, (elapsed - pf.delay) / (ex.maxLife - pf.delay)));
+        if (pt <= 0) continue;
+        const grow = pt < 0.28 ? (0.35 + (pt / 0.28) * 0.85) : (1.20 + (pt - 0.28) * 0.38);
+        const pr = pf.rad * grow;
+        const px = pf.ox * (0.45 + pt * 0.95) + pf.vx * elapsed * 0.65;
+        const py = pf.oy * (0.55 + pt * 0.85) + pf.vy * elapsed * 0.85;
+        const alpha = pt < 0.12 ? (pt / 0.12) : Math.max(0, 1 - Math.pow((pt - 0.12) / 0.88, 1.55));
+
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.94;
+        // Bold dark comic smoke/blast silhouette rim
+        ctx.fillStyle = pt > 0.56 ? '#1f232e' : (isP ? '#581c87' : '#7c1d12');
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = Math.max(1.5, 3.2 * (1 - pt * 0.5));
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Blazing mid-fire lobe (transitions orange -> dark soot as explosion cools)
+        if (pt < 0.74) {
+          ctx.fillStyle = pt < 0.36 ? (isP ? '#d946ef' : '#f97316') : (isP ? '#7e22ce' : '#c2410c');
+          ctx.beginPath();
+          ctx.arc(px - pr * 0.08, py - pr * 0.08, pr * (0.78 - pt * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Incandescent white-yellow heart during initial detonation!
+        if (pt < 0.44) {
+          const coreA = 1 - pt / 0.44;
+          ctx.globalAlpha = alpha * coreA;
+          ctx.fillStyle = pt < 0.18 ? '#ffffff' : (isP ? '#fae8ff' : '#fef08a');
+          ctx.beginPath();
+          ctx.arc(px - pr * 0.06, py - pr * 0.06, pr * 0.52 * coreA + 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4. Jagged Blinding Core Detonation Star-Flash (First 0.16s!)
+      if (t < 0.28) {
+        const ft = 1 - t / 0.28;
+        const spikes = 10;
+        const outerR = r * (0.58 + (1 - ft) * 0.42);
+        const innerR = outerR * 0.40;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = ft;
+        ctx.fillStyle = isP ? '#fae8ff' : '#fef9c3';
+        ctx.beginPath();
+        for (let k = 0; k < spikes * 2; k++) {
+          const ang = ex.seed + (k / (spikes * 2)) * Math.PI * 2;
+          const rad = (k % 2 === 0) ? outerR : innerR;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad - 18);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad - 18);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    },
+
     _drawLightning(ctx, ln) {
       ctx.save();
       const a = Math.max(0, ln.life / ln.maxLife);

@@ -272,26 +272,23 @@
         : chap;
 
       if (chap.id === curChap.id) {
-        const remMissions = (save && save.getRemainingDayMissions) ? save.getRemainingDayMissions(dayNum) : [];
-        for (let i = 0; i < remMissions.length; i++) {
-          const m = remMissions[i];
+        // ONLY draw ground target ring directly under the currently VISIBLE active story pin (never orphan rings on locked stages!)
+        const stg = (save && save.getDayStageState) ? save.getDayStageState(dayNum) : null;
+        const activeList = (stg && stg.activeMission) ? [stg.activeMission] : [];
+        for (let i = 0; i < activeList.length; i++) {
+          const m = activeList[i];
           const pt = mapPtClamped(rect, m.mapX, m.mapY, w, h);
           const rp = (time * 1.15 + i * 0.27) % 1;
           const isTrial = !!m.trialWeapon;
           const isBoss = m.type === 'boss';
-          const ringCol = isBoss ? '#facc15' : (isTrial ? '#fbbf24' : '#ef4444');
+          const ringCol = isBoss ? '#facc15' : (isTrial ? '#fbbf24' : '#38bdf8');
           ctx.save();
           ctx.strokeStyle = ringCol;
-          ctx.globalAlpha = (1 - rp) * 0.88;
-          ctx.lineWidth = 3.4 * sc;
+          ctx.globalAlpha = (1 - rp) * 0.85;
+          ctx.lineWidth = 3.2 * sc;
           ctx.beginPath();
-          ctx.ellipse(pt.x, pt.y, (20 + rp * 44) * sc, (10 + rp * 22) * sc, 0, 0, Math.PI * 2);
+          ctx.ellipse(pt.x, pt.y, (18 + rp * 40) * sc, (9 + rp * 20) * sc, 0, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = isBoss ? 'rgba(250, 204, 21, 0.35)' : 'rgba(239, 68, 68, 0.36)';
-          ctx.beginPath();
-          ctx.ellipse(pt.x, pt.y, 19 * sc, 9.5 * sc, 0, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
         }
       }
@@ -467,6 +464,28 @@
         const sr = 22 * sc;
         ctx.globalAlpha = pulse * 0.55;
         ctx.drawImage(spr, sx + offX - sr, sy - sr, sr * 2, sr * 2);
+      }
+      ctx.restore();
+
+      // 4. Subtle Drifting Dark Smoke Plumes over Burning Wrecks & Furnaces (gives living atmosphere without clutter!)
+      const smokes = chapId === 1
+        ? [{ nx: 0.842, ny: 0.365 }, { nx: 0.558, ny: 0.125 }]
+        : (chapId === 2 ? [{ nx: 0.195, ny: 0.215 }, { nx: 0.818, ny: 0.118 }] : [{ nx: 0.77, ny: 0.72 }]);
+      ctx.save();
+      for (let i = 0; i < smokes.length; i++) {
+        const sm = smokes[i];
+        const bx = mx(sm.nx), by = my(sm.ny);
+        for (let k = 0; k < 3; k++) {
+          const ph = (t * 0.28 + k * 0.33 + i * 0.41) % 1;
+          const sx = bx + Math.sin(t * 1.1 + k * 2 + i) * 6 * sc + ph * 18 * sc;
+          const sy = by - ph * 54 * sc;
+          const rad = (7 + ph * 18) * sc;
+          ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.24;
+          ctx.fillStyle = '#0f131c';
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }

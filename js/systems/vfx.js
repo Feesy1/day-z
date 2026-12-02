@@ -48,6 +48,7 @@
     muzzleDecals: [],
     impactDecals: [],
     bloodBursts: [],
+    explosions: [],
     flyingCoins: [],
 
     reset() {
@@ -69,6 +70,7 @@
       this.muzzleDecals = [];
       this.impactDecals = [];
       this.bloodBursts = [];
+      this.explosions = [];
       this.flyingCoins = [];
     },
 
@@ -456,24 +458,57 @@
         size: radius, color: color, ring: true, additive: true,
         life: 0.26, maxLife: 0.26
       });
-      if (radius >= 95) {
-        const puffs = 3;
-        for (let i = 0; i < puffs; i++) {
-          const ang = (i / puffs) * Math.PI * 2 + Math.random() * 0.5;
-          const dist = 12 + Math.random() * (radius * 0.26);
-          this.particles.push({
-            x: x + Math.cos(ang) * dist,
-            y: y - 12 + Math.sin(ang) * dist * 0.55,
-            vx: Math.cos(ang) * (34 + Math.random() * 48),
-            vy: -38 - Math.random() * 44,
-            gravity: -32,
-            size: 13 + Math.random() * 11,
-            color: i % 2 === 0 ? '#4b4459' : '#322d3e',
-            cloud: true,
-            life: 0.24 + Math.random() * 0.10,
-            maxLife: 0.34
-          });
-        }
+      if (this.particles.length > MAX_PARTICLES) {
+        this.particles.splice(0, this.particles.length - MAX_PARTICLES);
+      }
+    },
+
+    // Rich Multi-Layer Comic Explosion (Blinding Core Star + Billowing Inked Fireballs + Smoke Plumes + Hot Shrapnel!)
+    spawnExplosion(x, y, radius, color) {
+      const r = Math.max(70, Math.min(240, radius || 150));
+      const isPlasma = !!(color && (color.indexOf('c084') !== -1 || color.indexOf('a855') !== -1 || color.indexOf('e879') !== -1));
+      const puffs = [];
+      const count = IS_MOBILE_VFX ? 5 : 7;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+        const dist = (i === 0) ? 0 : (r * (0.20 + Math.random() * 0.30));
+        puffs.push({
+          ox: Math.cos(ang) * dist,
+          oy: Math.sin(ang) * dist * 0.62 - (i === 0 ? 12 : (14 + Math.random() * 24)),
+          vx: Math.cos(ang) * (24 + Math.random() * 44),
+          vy: -36 - Math.random() * 64,
+          rad: r * (i === 0 ? 0.36 : (0.20 + Math.random() * 0.14)),
+          delay: i === 0 ? 0 : (Math.random() * 0.045)
+        });
+      }
+      this.explosions.push({
+        x: x, y: y, radius: r,
+        color: color || '#f97316',
+        isPlasma: isPlasma,
+        puffs: puffs,
+        seed: Math.random() * 6.28,
+        life: 0.54, maxLife: 0.54
+      });
+      if (this.explosions.length > 8) this.explosions.shift();
+
+      // Hot glowing embers & dark barrel-metal shrapnel chunks arcing outward with gravity
+      const sparks = IS_MOBILE_VFX ? 8 : 16;
+      for (let i = 0; i < sparks; i++) {
+        const ang = -Math.PI * (0.08 + Math.random() * 0.84);
+        const spd = 160 + Math.random() * 340;
+        const isHot = (i % 3 !== 0);
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 24,
+          y: y - 14 + (Math.random() - 0.5) * 20,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 60,
+          gravity: isHot ? 620 : 860,
+          size: isHot ? (3.2 + Math.random() * 3.8) : (4.2 + Math.random() * 3.2),
+          color: isHot ? (isPlasma ? '#e879f9' : (i % 2 === 0 ? '#fef08a' : '#fb923c')) : '#1f2937',
+          additive: isHot,
+          life: 0.34 + Math.random() * 0.34,
+          maxLife: 0.68
+        });
       }
       if (this.particles.length > MAX_PARTICLES) {
         this.particles.splice(0, this.particles.length - MAX_PARTICLES);
@@ -714,6 +749,10 @@
       for (let i = this.bloodBursts.length - 1; i >= 0; i--) {
         this.bloodBursts[i].life -= dt;
         if (this.bloodBursts[i].life <= 0) fastRemove(this.bloodBursts, i);
+      }
+      for (let i = this.explosions.length - 1; i >= 0; i--) {
+        this.explosions[i].life -= dt;
+        if (this.explosions[i].life <= 0) fastRemove(this.explosions, i);
       }
       for (let i = this.hitStars.length - 1; i >= 0; i--) {
         this.hitStars[i].life -= dt;

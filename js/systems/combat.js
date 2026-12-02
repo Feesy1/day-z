@@ -261,14 +261,13 @@
       global.EventBus.emit('combat:explosion', { x: x, y: y, radius: radius });
       eng.addShake(Math.min(16, radius * 0.075), 0.30);
       eng.hitstop = 0.032;
-      vfx.spawnRing(x, y, radius, ringColor || '#f97316');
-      vfx.spawnRing(x, y, radius * 0.58, '#fef08a');
-      vfx.spawnBurst(x, y, ringColor || '#fb923c', 12, true);
-      vfx.spawnBurst(x, y, '#fef08a', 7, true);
-      for (let sm = 0; sm < 2; sm++) {
-        vfx.spawnSmoke(x + (Math.random() - 0.5) * radius * 0.45, y - 8 - Math.random() * 20, 8 + Math.random() * 5);
+      if (vfx.spawnExplosion) {
+        vfx.spawnExplosion(x, y, radius, ringColor || '#f97316');
+      } else {
+        vfx.spawnRing(x, y, radius, ringColor || '#f97316');
+        vfx.spawnBurst(x, y, ringColor || '#fb923c', 12, true);
       }
-      vfx.addDecal(x, Math.min(eng.laneBottom, Math.max(eng.laneTop, y + 20)), radius * 0.50, 'scorch');
+      vfx.addDecal(x, Math.min(eng.laneBottom, Math.max(eng.laneTop, y + 20)), radius * 0.56, 'scorch');
 
       const blastTargets = zombies.slice();
       // Collect intact Riot Shield zombies inside the blast so they shield allies standing directly behind them!

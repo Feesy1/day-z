@@ -56,6 +56,27 @@
         ctx.fillStyle = tint;
         ctx.fillRect(0, 0, w, h);
       }
+
+      // Subtle Atmospheric Depth Integration Pass (unifies background contrast & depth behind crisp characters!)
+      const curbLine = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
+      if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine) {
+        const c = document.createElement('canvas');
+        c.width = 4; c.height = Math.max(64, h);
+        const g = c.getContext('2d');
+        // Soft moody sky-to-horizon atmosphere so buildings recede slightly and foreground characters POP!
+        const grd = g.createLinearGradient(0, 0, 0, h);
+        grd.addColorStop(0, 'rgba(6, 9, 18, 0.34)');
+        grd.addColorStop(0.32, 'rgba(10, 14, 24, 0.14)');
+        grd.addColorStop(Math.max(0.45, Math.min(0.76, (curbLine - 30) / h)), 'rgba(18, 22, 34, 0.22)');
+        grd.addColorStop(Math.max(0.55, Math.min(0.84, (curbLine + 12) / h)), 'rgba(8, 10, 16, 0.08)');
+        grd.addColorStop(1, 'rgba(4, 6, 12, 0.38)');
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 4, h);
+        this._bgDepthGrad = c;
+        this._bgDepthH = h;
+        this._bgDepthCurb = curbLine;
+      }
+      ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
     },
 
     _drawFlatGroundStrip(ctx, w, h, groundY, scrollX, biomeKey, time) {

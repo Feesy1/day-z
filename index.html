@@ -26,8 +26,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v44" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v44" />
+  <link rel="stylesheet" href="./css/style.css?v=v45" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v45" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -137,34 +137,14 @@
           </h1>
         </div>
 
-        <div class="menu-dock">
-          <div class="menu-actions">
+        <div class="menu-dock menu-dock-clean">
+          <div class="menu-actions menu-actions-clean">
             <button id="btn-play-campaign" class="btn zd-btn zd-btn-red btn-xl zd-cta-pulse">
               <span data-i18n="btnCampaign">КАРТА ГОРОДА (СТАРТ)</span>
             </button>
-            <div class="menu-row">
-              <button id="btn-open-armory" class="btn zd-btn zd-btn-amber btn-lg">
-                <span data-i18n="btnArmory">МАГАЗИН ОРУЖИЯ</span>
-                <span id="armory-dot" class="notif-dot hidden">!</span>
-              </button>
-              <button id="btn-play-endless" class="btn zd-btn zd-btn-purple btn-lg">
-                <span data-i18n="btnEndless">ВЫЖИВАНИЕ (ВОЛНЫ)</span>
-              </button>
-            </div>
-            <div class="menu-row menu-row-sub">
-              <button id="btn-play-prologue" class="btn zd-btn zd-btn-steel">
-                <span data-i18n="btnPrologue">🎬 ПРОЛОГ: ЧАС Z</span>
-              </button>
-              <button id="btn-daily-bonus" class="btn zd-btn zd-btn-green">
-                <span data-i18n="btnDaily">БОНУС ДНЯ</span>
-              </button>
-              <button id="btn-open-leaderboard" class="btn zd-btn zd-btn-amber">
-                <span data-i18n="btnLeaderboard">🏆 РЕКОРДЫ</span>
-              </button>
-              <button id="btn-open-controls" class="btn zd-btn zd-btn-steel">
-                <span data-i18n="btnControls">УПРАВЛЕНИЕ</span>
-              </button>
-            </div>
+            <button id="btn-play-prologue" class="btn zd-btn zd-btn-steel btn-lg menu-btn-prologue">
+              <span data-i18n="btnPrologue">🎬 ПРОЛОГ: ЧАС Z</span>
+            </button>
           </div>
           <p id="menu-feedback-note" class="indie-feedback-note menu-feedback-note" data-i18n="indieFeedbackMenu">💬 Наш первый проект! Будем безумно благодарны, если поиграешь 5 минут и оставишь хотя бы пару слов в комментариях — твоё мнение очень важно для нас!</p>
         </div>
@@ -210,13 +190,21 @@
           </div>
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-body">
-            <div id="brief-preview-box" class="zd-brief-preview" title="Нажми, чтобы раскрыть комикс на весь экран" data-i18n-title="tipExpandComic">
-              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg" alt="Stage Preview" />
+            <div id="brief-preview-box" class="zd-brief-preview">
+              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg?v=v45" alt="Stage Preview" />
               <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
-              <button id="btn-expand-brief-comic" type="button" class="zd-brief-expand-btn">⛶ НА ВЕСЬ ЭКРАН</button>
             </div>
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
-            <div id="brief-trial-banner" class="zd-brief-trial hidden"></div>
+            <div id="brief-objective-pill" class="zd-brief-obj-pill hidden"></div>
+            <div id="brief-trial-banner" class="zd-brief-trial zd-brief-trial-visual hidden"></div>
+            <div id="brief-threat-card" class="zd-brief-threat-card hidden">
+              <div class="zd-brief-threat-thumb"><img id="brief-threat-img" src="" alt="" draggable="false" /></div>
+              <div class="zd-brief-threat-info">
+                <span id="brief-threat-badge" class="zd-brief-threat-badge">☣ УГРОЗА</span>
+                <strong id="brief-threat-name" class="zd-brief-threat-name"></strong>
+                <span id="brief-threat-desc" class="zd-brief-threat-desc"></span>
+              </div>
+            </div>
             <p id="brief-story-text" class="zd-brief-desc">...</p>
             <div id="brief-reward-row" class="zd-brief-reward">
               <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
@@ -630,28 +618,25 @@
                   <span><b id="vic-loot">+$0</b> • <b id="vic-hp-bonus">+$0</b></span>
                 </div>
               </div>
-              <div class="vic-total-stamp">
-                <span data-i18n="resTotal">Итого денег</span>
-                <strong id="vic-total" class="text-gold">$0</strong>
+              <div class="vic-total-stamp vic-total-with-x2">
+                <div class="vic-total-left">
+                  <span data-i18n="resTotal">Итого денег</span>
+                  <strong id="vic-total" class="text-gold">$0</strong>
+                </div>
+                <button id="btn-vic-double" class="btn zd-btn zd-btn-amber vic-btn-double-side">
+                  <span data-i18n="btnDoubleReward">×2 НАГРАДА</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="modal-actions vic-actions">
-          <div class="vic-primary-row">
+          <div class="vic-clean-row">
             <button id="btn-vic-next" class="btn zd-btn zd-btn-red btn-xl vic-btn-main">
               <span id="btn-vic-next-lbl">ПЕРЕЙТИ К ДНЮ 2 →</span>
             </button>
-            <button id="btn-vic-double" class="btn zd-btn zd-btn-amber btn-lg vic-btn-double">
-              <span data-i18n="btnDoubleReward">×2 НАГРАДА</span>
-            </button>
-          </div>
-          <div class="modal-row">
-            <button id="btn-vic-armory" class="btn zd-btn zd-btn-purple full-width">
-              <span data-i18n="btnArmoryShort">МАГАЗИН ОРУЖИЯ</span>
-            </button>
-            <button id="btn-vic-journal" class="btn zd-btn zd-btn-steel full-width">
+            <button id="btn-vic-journal" class="btn zd-btn zd-btn-steel btn-lg vic-btn-map">
               <span data-i18n="btnJournal">Карта города</span>
             </button>
           </div>
@@ -836,35 +821,35 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v44"></script>
-  <script src="./js/core/events.js?v=v44"></script>
-  <script src="./js/vendor/vk-bridge.min.js?v=v44"></script>
-  <script src="./js/yandex.js?v=v44"></script>
-  <script src="./js/data.js?v=v44"></script>
-  <script src="./js/save.js?v=v44"></script>
-  <script src="./js/audio.js?v=v44"></script>
-  <script src="./js/systems/vfx.js?v=v44"></script>
-  <script src="./js/systems/props.js?v=v44"></script>
-  <script src="./js/systems/combat.js?v=v44"></script>
-  <script src="./js/systems/weapons.js?v=v44"></script>
-  <script src="./js/systems/enemies.js?v=v44"></script>
-  <script src="./js/systems/player.js?v=v44"></script>
-  <script src="./js/vendor/three.min.js?v=v44"></script>
-  <script src="./js/render/spine_webgl.js?v=v44"></script>
-  <script src="./js/render/zd_puppet.js?v=v44"></script>
-  <script src="./js/render/weapons_art.js?v=v44"></script>
-  <script src="./js/render/world_map.js?v=v44"></script>
-  <script src="./js/render/assets_loader.js?v=v44"></script>
-  <script src="./js/render/stage_bg.js?v=v44"></script>
-  <script src="./js/render/entities_pass.js?v=v44"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v44"></script>
-  <script src="./js/renderer.js?v=v44"></script>
-  <script src="./js/engine.js?v=v44"></script>
-  <script src="./js/ui.js?v=v44"></script>
-  <script src="./js/ui/ui_hud.js?v=v44"></script>
-  <script src="./js/ui/ui_map.js?v=v44"></script>
-  <script src="./js/ui/ui_armory.js?v=v44"></script>
-  <script src="./js/ui/ui_modals.js?v=v44"></script>
-  <script src="./js/main.js?v=v44"></script>
+  <script src="./js/i18n.js?v=v45"></script>
+  <script src="./js/core/events.js?v=v45"></script>
+  <script src="./js/vendor/vk-bridge.min.js?v=v45"></script>
+  <script src="./js/yandex.js?v=v45"></script>
+  <script src="./js/data.js?v=v45"></script>
+  <script src="./js/save.js?v=v45"></script>
+  <script src="./js/audio.js?v=v45"></script>
+  <script src="./js/systems/vfx.js?v=v45"></script>
+  <script src="./js/systems/props.js?v=v45"></script>
+  <script src="./js/systems/combat.js?v=v45"></script>
+  <script src="./js/systems/weapons.js?v=v45"></script>
+  <script src="./js/systems/enemies.js?v=v45"></script>
+  <script src="./js/systems/player.js?v=v45"></script>
+  <script src="./js/vendor/three.min.js?v=v45"></script>
+  <script src="./js/render/spine_webgl.js?v=v45"></script>
+  <script src="./js/render/zd_puppet.js?v=v45"></script>
+  <script src="./js/render/weapons_art.js?v=v45"></script>
+  <script src="./js/render/world_map.js?v=v45"></script>
+  <script src="./js/render/assets_loader.js?v=v45"></script>
+  <script src="./js/render/stage_bg.js?v=v45"></script>
+  <script src="./js/render/entities_pass.js?v=v45"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v45"></script>
+  <script src="./js/renderer.js?v=v45"></script>
+  <script src="./js/engine.js?v=v45"></script>
+  <script src="./js/ui.js?v=v45"></script>
+  <script src="./js/ui/ui_hud.js?v=v45"></script>
+  <script src="./js/ui/ui_map.js?v=v45"></script>
+  <script src="./js/ui/ui_armory.js?v=v45"></script>
+  <script src="./js/ui/ui_modals.js?v=v45"></script>
+  <script src="./js/main.js?v=v45"></script>
 </body>
 </html>

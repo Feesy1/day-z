@@ -70,18 +70,6 @@
         }
       }
 
-      // Fury / 2x Damage Overdrive aura ring under feet
-      const hasBoost = global.PropsSystem && global.PropsSystem.dmgBoostTimer > 0;
-      if (eng.furyTimer > 0 || hasBoost) {
-        ctx.save();
-        ctx.strokeStyle = hasBoost ? 'rgba(250, 204, 21, 0.92)' : 'rgba(255, 80, 40, 0.85)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 5, 68 + Math.sin(eng.time * 16) * 6, 20, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
       const spriteH = 212;
       const blink = p.invuln > 0 && p.dashTimer <= 0 && Math.floor(eng.time * 24) % 2 === 0;
@@ -1529,10 +1517,16 @@
           ctx.restore();
         }
 
-        const cImg = (flash && this.whiteCache.prop_alarm_car) ? this.whiteCache.prop_alarm_car : this.images.prop_alarm_car;
+        const cImg = this.images.prop_alarm_car;
         if (cImg && cImg.width) {
           const dh = 208, dw = dh * (cImg.width / cImg.height);
           ctx.drawImage(cImg, -dw * 0.5, -dh + 8, dw, dh);
+          if (flash && this.whiteCache.prop_alarm_car) {
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            ctx.drawImage(this.whiteCache.prop_alarm_car, -dw * 0.5, -dh + 8, dw, dh);
+            ctx.restore();
+          }
         } else {
           ctx.fillStyle = flash ? '#fef08a' : '#2563eb';
           ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.5;

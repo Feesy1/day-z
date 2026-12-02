@@ -176,15 +176,10 @@
       img.onerror = () => {
         delete this._loadingKeys[key];
       };
-      img.src = ASSET_MANIFEST[key] + '?v=v37';
+      img.src = ASSET_MANIFEST[key] + '?v=v45';
     },
 
     preloadAll(onProgress) {
-      const isMob = !!(
-        global.__IS_MOBILE_DEVICE__ ||
-        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
-        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
-      );
       const curDay = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.unlockedDay) || 1;
       const curChap = (global.GameData && global.GameData.getChapterForDay) ? global.GameData.getChapterForDay(curDay) : null;
       const activeMapKey = (curChap && curChap.mapKey) || 'city_map_act1';
@@ -196,14 +191,13 @@
       }
 
       const allKeys = Object.keys(ASSET_MANIFEST);
-      // On mobile, lazy-load non-active 1600x900 stage backgrounds & other act maps on demand (saves ~55 MB decoded RAM!)
-      const keys = isMob
-        ? allKeys.filter((k) => {
-            if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
-            if (k.startsWith('bg_')) return !!neededBgs[k];
-            return true;
-          })
-        : allKeys;
+      // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
+      const keys = allKeys.filter((k) => {
+        if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
+        if (k.startsWith('bg_')) return !!neededBgs[k];
+        return true;
+      });
+      const deferredKeys = allKeys.filter((k) => keys.indexOf(k) === -1);
 
       let done = 0;
       const total = Math.max(1, keys.length);
@@ -244,7 +238,7 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v37';
+          img.src = ASSET_MANIFEST[key] + '?v=v45';
         });
       });
 
@@ -254,7 +248,77 @@
         }
         this.loaded = true;
         if (onProgress) onProgress(1);
+        // Silent background warmup: zero pop-in in Armory, Briefings, Victory screen & future biomes!
+        setTimeout(() => this._warmupBackgroundAssets(deferredKeys, curDay), 350);
       });
+    },
+
+    _warmupBackgroundAssets(deferredKeys, curDay) {
+      if (this._bgWarmupStarted) return;
+      this._bgWarmupStarted = true;
+      const isMob = !!(
+        global.__IS_MOBILE_DEVICE__ ||
+        (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+        (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+      );
+
+      // 1. Background-load remaining Weapon PNGs (Armory opens with 0ms pop-in!) & remaining Puppet Rigs
+      if (global.SpineWebGL && global.SpineWebGL.preloadRemainingWeapons) {
+        global.SpineWebGL.preloadRemainingWeapons();
+      }
+      if (global.ZDPuppet && global.ZDPuppet.preloadRemaining) {
+        global.ZDPuppet.preloadRemaining();
+      }
+
+      // 2. Preload Victory prints + upcoming Day N / N+1 comic panels & threat icons into browser HTTP cache!
+      const rawUrls = [
+        './assets/victory_alex.png?v=v45',
+        './assets/victory_vika.png?v=v45',
+        './assets/victory_viktor.png?v=v45',
+        './assets/comics/panel_boss_vault.jpg?v=v45',
+        './assets/comics/panel_riverbank_dawn.jpg?v=v45',
+        './assets/comics/panel_convoy.jpg?v=v45'
+      ];
+      if (global.GameData && global.GameData.getDayMissions) {
+        const dStart = Math.max(1, curDay || 1);
+        const dEnd = Math.min(30, dStart + 3);
+        for (let d = dStart; d <= dEnd; d++) {
+          const ms = global.GameData.getDayMissions(d) || [];
+          for (let i = 0; i < ms.length; i++) {
+            const m = ms[i];
+            if (m.comicImg) rawUrls.push(m.comicImg + '?v=v45');
+            const td = m.threatId && global.GameData.THREAT_DOSSIERS && global.GameData.THREAT_DOSSIERS[m.threatId];
+            if (td && td.img) rawUrls.push(td.img + '?v=v45');
+          }
+        }
+      }
+      // Deduplicate & stream gently (concurrency 4) so gameplay FPS never stutters
+      const seen = {};
+      const queue = [];
+      for (let i = 0; i < rawUrls.length; i++) {
+        if (!seen[rawUrls[i]]) { seen[rawUrls[i]] = true; queue.push(rawUrls[i]); }
+      }
+      let qi = 0;
+      const pumpUrls = () => {
+        if (qi >= queue.length) {
+          // On desktop, also silently warm remaining biome backgrounds & act maps
+          if (!isMob && deferredKeys && deferredKeys.length) {
+            let dk = 0;
+            const nextBg = () => {
+              if (dk >= deferredKeys.length) return;
+              this.ensureAssetLoaded(deferredKeys[dk++]);
+              setTimeout(nextBg, 180);
+            };
+            nextBg();
+          }
+          return;
+        }
+        const u = queue[qi++];
+        const im = new Image();
+        im.onload = im.onerror = () => setTimeout(pumpUrls, 40);
+        im.src = u;
+      };
+      for (let w = 0; w < 3; w++) pumpUrls();
     },
 
     _getSeamlessBg(bgKey) {

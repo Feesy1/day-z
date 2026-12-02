@@ -13,7 +13,8 @@
       const mags = {};
       equipped.forEach((wid) => {
         const ws = global.GameData.getWeaponStats(wid);
-        const res = (trialWeapon === wid && trialReserveObj && trialReserveObj[wid] !== undefined)
+        const hasTrialPool = !!(trialReserveObj && trialReserveObj[wid] !== undefined && (!trialWeapon || trialWeapon === wid));
+        const res = hasTrialPool
           ? trialReserveObj[wid]
           : (save.state.ammo[wid] || 0);
         mags[wid] = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, res);
@@ -268,6 +269,7 @@
       p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;
       const baseKick = wid === 'deagle' ? 11.5 : (wid === 'pistol' ? 6.8 : (ws.isFlame || ws.isCryo ? 2.4 : (wid === 'uzi' || wid === 'mp5' ? 6.0 : Math.max(5.8, Math.min(12, ws.knockback * 0.04)))));
       p.recoilOffset = baseKick;
+      p.shotKickAnim = 1.0;
       p.kickPhase = (p.kickPhase || 0) + 1;
       if (!ws.isMelee && !ws.isCrossbow && !ws.isCryo) {
         const heatAdd = ws.fireRate >= 9 ? 0.085 : (ws.fireRate >= 5 ? 0.11 : 0.16);
@@ -316,11 +318,11 @@
           p.meleeSecondStrikePending = (bladeStyleIdx === 3);
           p.meleeStrikeWeaponId = wid;
           if (bladeStyleIdx === 2) {
-            p.x += p.facing * 22;
-            vfx.spawnDust(p.x - p.facing * 18, p.y + 4, -p.facing * 260, 7);
+            p.meleeLungeVx = p.facing * 240;
+            vfx.spawnDust(p.x - p.facing * 16, p.y + 4, -p.facing * 220, 6);
           } else if (bladeStyleIdx === 3) {
-            p.x += p.facing * 16;
-            vfx.spawnDust(p.x - p.facing * 10, p.y + 4, -p.facing * 180, 8);
+            p.meleeLungeVx = p.facing * 165;
+            vfx.spawnDust(p.x - p.facing * 10, p.y + 4, -p.facing * 160, 7);
           }
         } else {
           // Chainsaw: continuous point-blank front buzzsaw contact only (never hits behind hero or far across screen!)

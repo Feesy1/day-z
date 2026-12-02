@@ -158,33 +158,70 @@
       this._wasEmptyCleared = true;
     },
 
+    _loadWeaponSprite(wid, onDone) {
+      if (this._weaponTex[wid] || this._weaponLoading[wid]) {
+        if (onDone) onDone();
+        return;
+      }
+      this._weaponLoading[wid] = true;
+      const img = new Image();
+      img.onload = () => {
+        delete this._weaponLoading[wid];
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        this._weaponTex[wid] = makeTex(img, 200);
+        this._weaponAspect[wid] = iw / Math.max(1, ih);
+        if (global.WeaponsArt && global.WeaponsArt.registerStudioSprite) {
+          global.WeaponsArt.registerStudioSprite(wid, img);
+        }
+        if (onDone) onDone();
+      };
+      img.onerror = () => {
+        delete this._weaponLoading[wid];
+        if (onDone) onDone();
+      };
+      img.src = './assets/weapons/' + wid + '.png?v=v45';
+    },
+
     preloadWeapons(onProgress) {
       if (!this.init()) return Promise.resolve();
+      if (!this._weaponLoading) this._weaponLoading = {};
+      const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
+      const critSet = { pistol: true, minigun: true, spas12: true, flamer: true, katana: true };
+      if (st && st.equipped) st.equipped.forEach((id) => { critSet[id] = true; });
+      const curDay = (st && st.unlockedDay) || 1;
+      if (global.GameData && global.GameData.getDayMissions) {
+        (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
+          if (m.trialWeapon) critSet[m.trialWeapon] = true;
+          if (m.recommend && m.recommend.kind === 'weapon') critSet[m.recommend.id] = true;
+        });
+      }
+      const critIds = WEAPON_IDS.filter((id) => !!critSet[id]);
+      this._deferredWeapons = WEAPON_IDS.filter((id) => !critSet[id]);
       let done = 0;
-      const total = WEAPON_IDS.length;
+      const total = Math.max(1, critIds.length);
       return new Promise((resolve) => {
-        WEAPON_IDS.forEach((wid) => {
-          const img = new Image();
-          img.onload = () => {
-            const iw = img.naturalWidth || img.width;
-            const ih = img.naturalHeight || img.height;
-            this._weaponTex[wid] = makeTex(img, 200);
-            this._weaponAspect[wid] = iw / Math.max(1, ih);
-            if (global.WeaponsArt && global.WeaponsArt.registerStudioSprite) {
-              global.WeaponsArt.registerStudioSprite(wid, img);
-            }
+        critIds.forEach((wid) => {
+          this._loadWeaponSprite(wid, () => {
             done++;
             if (onProgress) onProgress(done / total);
-            if (done >= total) resolve();
-          };
-          img.onerror = () => {
-            done++;
-            if (onProgress) onProgress(done / total);
-            if (done >= total) resolve();
-          };
-          img.src = './assets/weapons/' + wid + '.png?v=v30';
+            if (done >= critIds.length) resolve();
+          });
         });
       });
+    },
+
+    preloadRemainingWeapons() {
+      if (!this._deferredWeapons || !this._deferredWeapons.length) return;
+      const list = this._deferredWeapons.slice();
+      this._deferredWeapons = [];
+      let idx = 0;
+      const pump = () => {
+        if (idx >= list.length) return;
+        const wid = list[idx++];
+        this._loadWeaponSprite(wid, () => setTimeout(pump, 25));
+      };
+      for (let w = 0; w < 4; w++) pump();
     },
 
     beginFrame(viewW, viewH, cameraX, shakeX, shakeY) {

@@ -269,33 +269,10 @@
         }
       }, 'buy');
 
-      // Mission Briefing Modal + Yellow RECOMMEND Quick-Buy Card
+      // Mission Briefing Modal + Yellow RECOMMEND Quick-Buy Card (1-click straight into battle, zero duplicate comic popup!)
       click('btn-close-briefing', () => document.getElementById('modal-briefing').classList.add('hidden'), 'close');
       const brModal = document.getElementById('modal-briefing');
       if (brModal) brModal.addEventListener('click', (e) => { if (e.target === brModal) { this._playUi('close'); brModal.classList.add('hidden'); } });
-
-      const openBriefingComicFullscreen = () => {
-        const m = this.activeBriefMission;
-        if (!m || !m.day || !this.openMissionFullComic) return;
-        document.getElementById('modal-briefing').classList.add('hidden');
-        this.openMissionFullComic(m, () => {
-          const s = global.SaveManager.state;
-          if (!s.seenComics) s.seenComics = {};
-          s.seenComics['pre_' + m.missionId] = true;
-          global.SaveManager.save();
-          this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
-        }, () => {
-          document.getElementById('modal-briefing').classList.remove('hidden');
-        });
-      };
-      const prevBox = document.getElementById('brief-preview-box');
-      if (prevBox) {
-        prevBox.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this._playUi('tap');
-          openBriefingComicFullscreen();
-        });
-      }
 
       click('btn-accept-mission', () => {
         document.getElementById('modal-briefing').classList.add('hidden');
@@ -306,21 +283,7 @@
         } else if (m.mode === 'endless') {
           this.launchMission({ mode: 'endless' });
         } else {
-          // Auto-present the 2-Page Hardcover Comic Book (Story + Mutant Ability Dossier) on first entry to any stage so players NEVER miss it!
-          const s = global.SaveManager.state;
-          if (!s.seenComics) s.seenComics = {};
-          const comicKey = 'pre_' + (m.missionId || ('d' + m.day + '_' + (m.slot || 0)));
-          if (!s.seenComics[comicKey] && this.openMissionFullComic) {
-            this.openMissionFullComic(m, () => {
-              s.seenComics[comicKey] = true;
-              global.SaveManager.save();
-              this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
-            }, () => {
-              document.getElementById('modal-briefing').classList.remove('hidden');
-            });
-          } else {
-            this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
-          }
+          this.launchMission({ mode: 'campaign', dayIndex: m.day - 1, missionSlot: m.slot || 0, mission: m });
         }
       }, 'accept');
 

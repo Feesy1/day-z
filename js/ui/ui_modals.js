@@ -45,8 +45,22 @@
 
       const p1 = cfg.img1 || './assets/bg_zd_overpass.jpg';
       const p2 = cfg.img2 || p1;
-      if (img1) img1.src = p1 + (p1.indexOf('?') >= 0 ? '' : '?v=v39');
-      if (img2) img2.src = p2 + (p2.indexOf('?') >= 0 ? '' : '?v=v39');
+      const setComicImg = (el, src) => {
+        if (!el) return;
+        const full = src + (src.indexOf('?') >= 0 ? '' : '?v=v45');
+        if (el.getAttribute('data-url') === full && el.complete && el.naturalWidth > 0) {
+          el.style.opacity = '1';
+          return;
+        }
+        el.setAttribute('data-url', full);
+        el.style.opacity = '0';
+        el.onload = () => { el.style.opacity = '1'; };
+        el.onerror = () => { el.style.opacity = '1'; };
+        el.src = full;
+        if (el.complete && el.naturalWidth > 0) el.style.opacity = '1';
+      };
+      setComicImg(img1, p1);
+      setComicImg(img2, p2);
       if (cap1) cap1.textContent = cfg.cap1 || '';
       if (cap2) cap2.textContent = cfg.cap2 || '';
 
@@ -352,13 +366,43 @@
       const wrap = document.getElementById('daily-reward-cups');
       if (wrap) {
         wrap.innerHTML = '';
+        const makeDropIcon = (dayIdx) => {
+          if (dayIdx === 4) {
+            // Day 5: Heavy Military Vault Supply Crate + Radiant Crystal Core!
+            return '<svg viewBox="0 0 64 56" width="54" height="48">'
+              + '<rect x="6" y="14" width="52" height="36" rx="5" fill="#1e293b" stroke="#07090d" stroke-width="3.2"/>'
+              + '<rect x="10" y="18" width="44" height="10" rx="2" fill="#f59e0b" stroke="#07090d" stroke-width="2"/>'
+              + '<path d="M16 18l-4 10M26 18l-4 10M36 18l-4 10M46 18l-4 10" stroke="#0f172a" stroke-width="3"/>'
+              + '<polygon points="32,4 42,14 32,26 22,14" fill="#38bdf8" stroke="#07090d" stroke-width="2.4"/>'
+              + '<polygon points="32,4 36,14 32,26 28,14" fill="#bae6fd" opacity="0.7"/>'
+              + '<rect x="26" y="32" width="12" height="8" rx="2" fill="#facc15" stroke="#07090d" stroke-width="2"/>'
+              + '</svg>';
+          }
+          const bodyCol = dayIdx >= 2 ? '#334155' : '#3f4938';
+          const trimCol = dayIdx >= 2 ? '#38bdf8' : '#facc15';
+          return '<svg viewBox="0 0 64 56" width="52" height="46">'
+            + '<rect x="8" y="16" width="48" height="32" rx="4" fill="' + bodyCol + '" stroke="#07090d" stroke-width="3"/>'
+            + '<rect x="6" y="11" width="52" height="9" rx="3" fill="#475569" stroke="#07090d" stroke-width="2.6"/>'
+            + '<rect x="25" y="14" width="14" height="12" rx="2" fill="' + trimCol + '" stroke="#07090d" stroke-width="2"/>'
+            + '<polygon points="48,26 57,34 48,46 39,34" fill="#38bdf8" stroke="#07090d" stroke-width="2.2"/>'
+            + '<polygon points="48,26 51.5,34 48,46 44.5,34" fill="#e0f2fe" opacity="0.7"/>'
+            + '<circle cx="20" cy="37" r="9" fill="#facc15" stroke="#07090d" stroke-width="2.2"/>'
+            + '<text x="20" y="41.5" text-anchor="middle" font-size="12" font-weight="900" fill="#78350f">$</text>'
+            + '</svg>';
+        };
         global.SaveManager.DAILY_REWARDS.forEach((rw, idx) => {
           const box = document.createElement('div');
-          box.className = 'zd-cup-item' + (idx === curIdx ? ' active-cup' : (idx < curIdx ? ' claimed-cup' : ''));
-          const valStr = rw.gems ? ('💎 ' + rw.gems) : ('$ ' + rw.cash);
+          box.className = 'zd-cup-item zd-supply-day'
+            + (idx === curIdx ? ' active-cup' : (idx < curIdx ? ' claimed-cup' : ''))
+            + (idx === 4 ? ' day-jackpot' : '');
+          const dayLbl = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + (idx + 1);
           box.innerHTML =
-            '<div class="zd-cup-ico">' + this._icons.trophyCup + '</div>' +
-            '<div class="zd-cup-val">' + valStr + '</div>';
+            '<div class="zd-day-ribbon">' + dayLbl + (idx < curIdx ? ' ✓' : '') + '</div>' +
+            '<div class="zd-cup-ico">' + makeDropIcon(idx) + '</div>' +
+            '<div class="zd-supply-vals">' +
+              '<span class="zd-sup-cash">+$' + rw.cash + '</span>' +
+              (rw.gems ? ('<span class="zd-sup-gem">💎 +' + rw.gems + '</span>') : '') +
+            '</div>';
           wrap.appendChild(box);
         });
       }
@@ -533,7 +577,7 @@
           this._vicPrintCache[cid] = im;
           drawVictoryPrint();
         };
-        im.src = './assets/victory_' + cid + '.png?v=v28';
+        im.src = './assets/victory_' + cid + '.png?v=v45';
       } else {
         drawVictoryPrint();
       }
@@ -641,8 +685,8 @@
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           this.showToast(lang === 'ru'
-            ? '💡 Совет: прокачай Пистолет ($550) или купи новый ствол в Магазине оружия! А если нужны деньги — фарми в «Выживании ∞».'
-            : '💡 Tip: Upgrade your Pistol ($550) or buy new guns in the Weapons Shop! Need extra cash anytime? Farm Endless Survival (∞)!');
+            ? '💡 Совет: прокачай Пистолет ($550) или купи новый ствол в Магазине оружия! А если нужны деньги — фарми в «Волнах ∞» на карте.'
+            : '💡 Tip: Upgrade your Pistol ($550) or buy new guns in the Weapons Shop! Need extra cash anytime? Farm Waves ∞ on the City Map!');
         }
 
         // Request Yandex Games player review once after defeating a Boss on Day 3+
@@ -674,8 +718,8 @@
         if (coachEl) {
           if (res.mode !== 'training') {
             coachEl.textContent = lang === 'ru'
-              ? '💡 СОВЕТ ШТАБА: жми [SHIFT / ⚡] для рывка сквозь толпу! Все монеты сохранены — прокачай пушку в «Магазине оружия» или подфарми денег в режиме «Выживание ∞»!'
-              : '💡 HQ TIP: Press [SHIFT / ⚡] to Dash through crowds! Earned cash is saved — upgrade guns in the Weapons Shop or farm extra cash anytime in Endless Survival (∞)!';
+              ? '💡 СОВЕТ ШТАБА: жми [SHIFT / ⚡] для рывка сквозь толпу! Все монеты сохранены — прокачай пушку в «Магазине оружия» или подфарми денег в «Волнах ∞» на карте!'
+              : '💡 HQ TIP: Press [SHIFT / ⚡] to Dash through crowds! Earned cash is saved — upgrade guns in the Weapons Shop or farm extra cash anytime in Waves ∞ on the City Map!';
             coachEl.classList.remove('hidden');
           } else {
             coachEl.classList.add('hidden');

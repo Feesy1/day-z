@@ -194,9 +194,9 @@
       role: 'zombie', isBossRig: true, isOnePieceArm: true, nativeDir: -1,
       partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'arm_fore', 'thigh', 'shin'],
       head:          { h: 29.5, piv: [0.74, 0.80] },
-      torso:         { h: 46.5, piv: [0.50, 0.86], neck: [-5.6, 31.8], shF: [11.2, 26.8], shB: [-8.8, 26.4], hipF: [-6.8, 6.2], hipB: [6.8, 6.2] },
-      thigh:         { w: 22.8, h: 29.5, piv: [0.52, 0.16], boneLen: 19.2 },
-      shin:          { w: 26.8, h: 31.5, piv: [0.58, 0.17], soleDrop: 24.8 },
+      torso:         { h: 49.5, piv: [0.50, 0.88], neck: [-5.4, 33.2], shF: [11.2, 28.0], shB: [-8.8, 27.6], hipF: [-3.4, 4.0], hipB: [3.8, 4.0] },
+      thigh:         { w: 16.4, h: 25.0, piv: [0.50, 0.24], boneLen: 15.8 },
+      shin:          { w: 21.8, h: 27.5, piv: [0.58, 0.17], soleDrop: 21.6 },
       arm_weapon_1p: { w: 49.5, h: 25.5, piv: [0.84, 0.30] },
       arm_back_1p:   { w: 46.0, h: 26.0, piv: [0.83, 0.28] },
       arm_fore:      { w: 38.0, h: 18.8, piv: [0.88, 0.38] },
@@ -413,13 +413,13 @@
       { t: 0.750, bob: -1.6, torso: 0.21, head: -0.02, thF:  0.12, shF: -0.56, thB:  0.10, shB: -0.28, aF:  0.04, fF:  0.12, aB: -0.18, fB:  0.22 },
       { t: 1.000, bob:  0.2, torso: 0.18, head: -0.08, thF:  0.46, shF: -0.22, thB: -0.38, shB: -0.32, aF:  0.12, fF:  0.08, aB: -0.34, fB:  0.24 }
     ],
-    // Colossal Hulk-Proportioned Behemoth Z-0 Stride (Wide heavy stomps + deep gorilla arm swing!)
+    // Colossal Hulk-Proportioned Behemoth Z-0 Stride (Grounded heavy titan stomps — thighs stay cleanly tucked under waist armor!)
     hulk_titan_walk: [
-      { t: 0.000, bob:  0.4, torso: 0.15, head: -0.06, thF:  0.44, shF: -0.24, thB: -0.36, shB: -0.28, aF: -0.30, fF:  0.0, aB:  0.04, fB:  0.0 },
-      { t: 0.250, bob: -2.4, torso: 0.20, head:  0.03, thF:  0.08, shF: -0.24, thB:  0.10, shB: -0.52, aF: -0.12, fF:  0.0, aB: -0.10, fB:  0.0 },
-      { t: 0.500, bob:  0.8, torso: 0.14, head: -0.05, thF: -0.36, shF: -0.28, thB:  0.44, shB: -0.24, aF:  0.04, fF:  0.0, aB: -0.30, fB:  0.0 },
-      { t: 0.750, bob: -2.4, torso: 0.19, head:  0.03, thF:  0.10, shF: -0.52, thB:  0.08, shB: -0.24, aF: -0.10, fF:  0.0, aB: -0.12, fB:  0.0 },
-      { t: 1.000, bob:  0.4, torso: 0.15, head: -0.06, thF:  0.44, shF: -0.24, thB: -0.36, shB: -0.28, aF: -0.30, fF:  0.0, aB:  0.04, fB:  0.0 }
+      { t: 0.000, bob:  0.4, torso: 0.14, head: -0.05, thF:  0.28, shF: -0.20, thB: -0.24, shB: -0.22, aF: -0.28, fF:  0.0, aB:  0.04, fB:  0.0 },
+      { t: 0.250, bob: -2.0, torso: 0.18, head:  0.03, thF:  0.06, shF: -0.22, thB:  0.08, shB: -0.40, aF: -0.12, fF:  0.0, aB: -0.10, fB:  0.0 },
+      { t: 0.500, bob:  0.6, torso: 0.13, head: -0.04, thF: -0.24, shF: -0.22, thB:  0.28, shB: -0.20, aF:  0.04, fF:  0.0, aB: -0.28, fB:  0.0 },
+      { t: 0.750, bob: -2.0, torso: 0.17, head:  0.03, thF:  0.08, shF: -0.40, thB:  0.06, shB: -0.22, aF: -0.10, fF:  0.0, aB: -0.12, fB:  0.0 },
+      { t: 1.000, bob:  0.4, torso: 0.14, head: -0.05, thF:  0.28, shF: -0.20, thB: -0.24, shB: -0.22, aF: -0.28, fF:  0.0, aB:  0.04, fB:  0.0 }
     ]
   };
 
@@ -710,137 +710,181 @@
     _poolCursor: {},
     _boneStumpMats: {},
 
+    _buildDerivedVariants() {
+      if (this._templates.runner && !this._templates.leaper) {
+        const rTpl = this._templates.runner;
+        const lParts = {};
+        Object.keys(rTpl.parts).forEach((p) => {
+          const src = rTpl.parts[p];
+          lParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xd8b4fe),
+            backMat: makeMat(src.frontMat.map, 0x9b7cc4),
+            whiteMat: src.whiteMat
+          };
+        });
+        if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
+        this._templates.leaper = { id: 'leaper', rig: rTpl.rig, parts: lParts, stumpMat: this._boneStumpMats['#a855f7'] };
+      }
+      if (this._templates.butcher && !this._templates.alpha_butcher) {
+        const bTpl = this._templates.butcher;
+        const aParts = {};
+        Object.keys(bTpl.parts).forEach((p) => {
+          const src = bTpl.parts[p];
+          aParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xfca5a5),
+            backMat: makeMat(src.frontMat.map, 0xc08497),
+            whiteMat: src.whiteMat
+          };
+        });
+        this._templates.alpha_butcher = { id: 'alpha_butcher', rig: bTpl.rig, parts: aParts, stumpMat: bTpl.stumpMat };
+      }
+      if (this._templates.overlord && !this._templates.colossus) {
+        const oTpl = this._templates.overlord;
+        const cParts = {};
+        Object.keys(oTpl.parts).forEach((p) => {
+          const src = oTpl.parts[p];
+          cParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xffffff),
+            backMat: makeMat(src.frontMat.map, 0xa8b2c4),
+            whiteMat: src.whiteMat
+          };
+        });
+        this._templates.colossus = { id: 'colossus', rig: oTpl.rig, parts: cParts, stumpMat: oTpl.stumpMat };
+      }
+      if (this._templates.firefighter && !this._templates.fire_chief) {
+        const fTpl = this._templates.firefighter;
+        const fcParts = {};
+        Object.keys(fTpl.parts).forEach((p) => {
+          const src = fTpl.parts[p];
+          fcParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xfecaca),
+            backMat: makeMat(src.frontMat.map, 0xb91c1c),
+            whiteMat: src.whiteMat
+          };
+        });
+        const fcRig = Object.assign({}, fTpl.rig, { isBossRig: true, track: 'boss_cleave' });
+        this._templates.fire_chief = { id: 'fire_chief', rig: fcRig, parts: fcParts, stumpMat: fTpl.stumpMat };
+      }
+      if (!this._templates.crawler && this._templates.walker) {
+        this._templates.crawler = this._templates.walker;
+      }
+    },
+
+    _buildCharTemplate(cid, imgs) {
+      if (!global.THREE || this._templates[cid]) return;
+      const rig = CHAR_RIGS[cid];
+      if (!rig) return;
+      const ok = rig.partsList.every((p) => !!imgs[p]);
+      if (!ok) return;
+      const bCol = rig.blood || '#dc2626';
+      if (!this._boneStumpMats[bCol]) this._boneStumpMats[bCol] = makeMat(makeBoneStumpTex(bCol));
+
+      const parts = {};
+      rig.partsList.forEach((p) => {
+        const img = imgs[p];
+        const tex = makeTex(img);
+        const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, rig[p]);
+        parts[p] = {
+          geo: gInfo.geo,
+          w: gInfo.w,
+          h: gInfo.h,
+          frontMat: makeMat(tex, 0xffffff),
+          backMat: makeMat(tex, cid === 'alex' || cid === 'vika' || cid === 'viktor' ? 0x9aa6be : 0xb6bfd4),
+          whiteMat: makeWhiteFlashMat(tex)
+        };
+      });
+      this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
+      this._buildDerivedVariants();
+    },
+
+    _loadCharRig(cid, onPartTick) {
+      const baseCid = (cid === 'leaper') ? 'runner'
+        : (cid === 'alpha_butcher' ? 'butcher'
+          : (cid === 'colossus' ? 'overlord'
+            : (cid === 'fire_chief' ? 'firefighter' : cid)));
+      if (!CHAR_RIGS[baseCid] || this._templates[baseCid]) {
+        this._buildDerivedVariants();
+        return Promise.resolve();
+      }
+      if (!this._rigLoading) this._rigLoading = {};
+      if (this._rigLoading[baseCid]) return this._rigLoading[baseCid];
+      const imgs = {};
+      const plist = CHAR_RIGS[baseCid].partsList;
+      const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
+        const img = new Image();
+        const done = () => { if (onPartTick) onPartTick(); resolve(); };
+        img.onload = () => { imgs[pname] = img; done(); };
+        img.onerror = done;
+        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v45';
+      }))).then(() => {
+        delete this._rigLoading[baseCid];
+        this._buildCharTemplate(baseCid, imgs);
+      });
+      this._rigLoading[baseCid] = p;
+      return p;
+    },
+
     preloadAll(onProgress) {
-      const charIds = Object.keys(CHAR_RIGS);
-      const tasks = [];
-      const loaded = {};
+      const allIds = Object.keys(CHAR_RIGS);
+      const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
+      const selSurv = (st && st.selectedSurvivor) || 'alex';
+      const curDay = (st && st.unlockedDay) || 1;
+      // Fast Critical-Path Rigs: Hero + Prologue & Day N enemies (cuts cold-start boot ~3x!)
+      const critSet = { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
+      critSet[selSurv] = true;
+      if (st && st.cyberDogOwned) critSet.dog = true;
+      if (global.GameData && global.GameData.getDayMissions) {
+        (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
+          (m.pool || []).forEach((z) => {
+            const zk = this._resolveZombieKey(z);
+            if (CHAR_RIGS[zk]) critSet[zk] = true;
+          });
+          if (m.bossId) {
+            const bk = this._resolveZombieKey(m.bossId);
+            if (CHAR_RIGS[bk]) critSet[bk] = true;
+            if (bk === 'alpha_butcher') critSet.butcher = true;
+            if (bk === 'fire_chief') critSet.firefighter = true;
+          }
+          if (m.featuredElite) {
+            const ek = this._resolveZombieKey(m.featuredElite);
+            if (CHAR_RIGS[ek]) critSet[ek] = true;
+          }
+        });
+      }
+      const critIds = allIds.filter((cid) => !!critSet[cid]);
+      this._deferredCharIds = allIds.filter((cid) => !critSet[cid]);
+
       let total = 0;
       let done = 0;
-      charIds.forEach((cid) => {
-        total += CHAR_RIGS[cid].partsList.length;
-      });
-      charIds.forEach((cid) => {
-        loaded[cid] = {};
-        CHAR_RIGS[cid].partsList.forEach((pname) => {
-          tasks.push(new Promise((resolve) => {
-            const img = new Image();
-            const tick = () => {
-              done++;
-              if (onProgress && total > 0) onProgress(done / total);
-              resolve();
-            };
-            img.onload = () => { loaded[cid][pname] = img; tick(); };
-            img.onerror = () => tick();
-            img.src = './assets/parts/' + cid + '/' + pname + '.png?v=v40';
-          }));
-        });
-      });
+      critIds.forEach((cid) => { total += CHAR_RIGS[cid].partsList.length; });
+      const tick = () => {
+        done++;
+        if (onProgress && total > 0) onProgress(done / total);
+      };
 
-      return Promise.all(tasks).then(() => {
-        if (!global.THREE) return;
-        charIds.forEach((cid) => {
-          const rig = CHAR_RIGS[cid];
-          const imgs = loaded[cid];
-          const ok = rig.partsList.every((p) => !!imgs[p]);
-          if (!ok) return;
-          const bCol = rig.blood || '#dc2626';
-          if (!this._boneStumpMats[bCol]) this._boneStumpMats[bCol] = makeMat(makeBoneStumpTex(bCol));
-
-          const parts = {};
-          rig.partsList.forEach((p) => {
-            const img = imgs[p];
-            const tex = makeTex(img);
-            const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, rig[p]);
-            parts[p] = {
-              geo: gInfo.geo,
-              w: gInfo.w,
-              h: gInfo.h,
-              frontMat: makeMat(tex, 0xffffff),
-              backMat: makeMat(tex, cid === 'alex' || cid === 'vika' || cid === 'viktor' ? 0x9aa6be : 0xb6bfd4),
-              whiteMat: makeWhiteFlashMat(tex)
-            };
-          });
-          this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
-        });
-
-        // Create purple-tinted Leaper modular variant reusing Runner's chunky parts!
-        if (this._templates.runner) {
-          const rTpl = this._templates.runner;
-          const lParts = {};
-          Object.keys(rTpl.parts).forEach((p) => {
-            const src = rTpl.parts[p];
-            lParts[p] = {
-              geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xd8b4fe),
-              backMat: makeMat(src.frontMat.map, 0x9b7cc4),
-              whiteMat: src.whiteMat
-            };
-          });
-          if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
-          this._templates.leaper = { id: 'leaper', rig: rTpl.rig, parts: lParts, stumpMat: this._boneStumpMats['#a855f7'] };
-        }
-
-        // Create crimson-enraged Alpha Butcher modular variant reusing Butcher's parts!
-        if (this._templates.butcher) {
-          const bTpl = this._templates.butcher;
-          const aParts = {};
-          Object.keys(bTpl.parts).forEach((p) => {
-            const src = bTpl.parts[p];
-            aParts[p] = {
-              geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xfca5a5),
-              backMat: makeMat(src.frontMat.map, 0xc08497),
-              whiteMat: src.whiteMat
-            };
-          });
-          this._templates.alpha_butcher = { id: 'alpha_butcher', rig: bTpl.rig, parts: aParts, stumpMat: bTpl.stumpMat };
-        }
-
-        // Create Project Z-0 Behemoth Boss variant using natural full-detail biohazard colors!
-        if (this._templates.overlord) {
-          const oTpl = this._templates.overlord;
-          const cParts = {};
-          Object.keys(oTpl.parts).forEach((p) => {
-            const src = oTpl.parts[p];
-            cParts[p] = {
-              geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xffffff),
-              backMat: makeMat(src.frontMat.map, 0xa8b2c4),
-              whiteMat: src.whiteMat
-            };
-          });
-          this._templates.colossus = { id: 'colossus', rig: oTpl.rig, parts: cParts, stumpMat: oTpl.stumpMat };
-        }
-
-        // Fallback for Plague Surgeon only if dedicated 'plague_doc' parts failed to load
-        if (!this._templates.plague_doc && this._templates.hazmat) {
-          this._templates.plague_doc = this._templates.hazmat;
-        }
-
-        // Create Inferno Fire Chief Boss variant reusing Firefighter's modular parts with boss cleave track!
-        if (this._templates.firefighter) {
-          const fTpl = this._templates.firefighter;
-          const fcParts = {};
-          Object.keys(fTpl.parts).forEach((p) => {
-            const src = fTpl.parts[p];
-            fcParts[p] = {
-              geo: src.geo, w: src.w, h: src.h,
-              frontMat: makeMat(src.frontMat.map, 0xfecaca),
-              backMat: makeMat(src.frontMat.map, 0xb91c1c),
-              whiteMat: src.whiteMat
-            };
-          });
-          const fcRig = Object.assign({}, fTpl.rig, { isBossRig: true, track: 'boss_cleave' });
-          this._templates.fire_chief = { id: 'fire_chief', rig: fcRig, parts: fcParts, stumpMat: fTpl.stumpMat };
-        }
-
-        // Only fall back to 'walker' if dedicated legless 'crawler' parts failed to load
-        if (!this._templates.crawler && this._templates.walker) {
-          this._templates.crawler = this._templates.walker;
-        }
-
+      return Promise.all(critIds.map((cid) => this._loadCharRig(cid, tick))).then(() => {
+        this._buildDerivedVariants();
         this.ready = Object.keys(this._templates).length > 0;
+        if (onProgress) onProgress(1);
       });
+    },
+
+    preloadRemaining() {
+      if (!this._deferredCharIds || !this._deferredCharIds.length) return;
+      const list = this._deferredCharIds.slice();
+      this._deferredCharIds = [];
+      let idx = 0;
+      const pump = () => {
+        if (idx >= list.length) return;
+        const cid = list[idx++];
+        this._loadCharRig(cid, null).then(() => setTimeout(pump, 55));
+      };
+      pump();
+      pump();
     },
 
     _resolveHeroKey(heroId) {
@@ -1146,7 +1190,11 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const id = this._resolveHeroKey(heroId);
-      const tpl = this._templates[id];
+      let tpl = this._templates[id];
+      if (!tpl) {
+        this._loadCharRig(id, null);
+        tpl = this._templates.alex;
+      }
       if (!tpl) return;
 
       const rec = this._acquire('zdp_hero_' + id, () => this._createPuppetInst(tpl));
@@ -1238,6 +1286,12 @@
 
       let legThF = pose.thF, legShF = pose.shF, legThB = pose.thB, legShB = pose.shB;
       const meleeStyleIdx = (player && player.meleeStyleIdx) || 0;
+      const shotKick = (player && !ws.meleeSwing && player.shotKickAnim) ? Math.max(0, Math.min(1, player.shotKickAnim)) : 0;
+      const isPistol = (wid === 'pistol' || wid === 'deagle');
+      const isHeavyGun = (wid === 'deagle' || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'sniper' || wid === 'rpg' || wid === 'railgun');
+      const kickAlt = (player && (player.kickPhase || 0) % 2 === 1) ? 1.07 : 0.94;
+      const shotSnap = shotKick > 0 ? Math.sin(Math.min(1, (1 - shotKick) / 0.34) * Math.PI) * kickAlt : 0;
+      const shotSettle = (shotKick > 0 && shotKick < 0.56) ? (-Math.sin(((0.56 - shotKick) / 0.56) * Math.PI) * 0.16) : 0;
 
       if (wid === 'chainsaw') {
         torsoLean += 0.08; lungeX = 2.8;
@@ -1246,192 +1300,177 @@
         const ss = (v) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
         const eo3 = (v) => { const c = Math.max(0, Math.min(1, v)); return 1 - Math.pow(1 - c, 3); };
         let mThF = legThF, mShF = legShF, mThB = legThB, mShB = legShB;
-        let stanceBlend = Math.sin(Math.min(1, tn / 0.90) * Math.PI) * (mb > 0.2 ? 0.62 : 0.96);
+        let stanceBlend = Math.sin(Math.min(1, tn / 0.92) * Math.PI) * (mb > 0.2 ? 0.52 : 0.88);
 
         if (meleeStyleIdx === 1) {
-          // STYLE 1 — ГЯКУ-КЭСАГИРИ (Deep Crouch -> Explosive Rising Uppercut!)
+          // STYLE 1 — ГЯКУ-КЭСАГИРИ (Smooth Low Crouch -> Rising Uppercut!)
           if (tn < 0.24) {
-            const e = 1 - Math.pow(1 - tn / 0.24, 2);
-            torsoLean = pose.torso * (1 - e) + 0.30 * e;
-            lungeX = -4.2 * e;
-            meleeHeadExtra = 0.06 * e;
-            meleePoseWRot = 0.48 - 1.66 * e;
-            meleeOffX = -6.0 * e;
-            meleeOffY = -7.5 * e;
-            mThF = 0.72; mShF = -0.96; mThB = -0.56; mShB = -0.50;
-            meleeOffArmA1 = -1.36 + 0.32 * e;
-            meleeOffArmA2 = 0.72 + 0.38 * e;
+            const e = ss(tn / 0.24);
+            torsoLean = pose.torso * (1 - e) + 0.22 * e;
+            lungeX = -3.0 * e;
+            meleeHeadExtra = 0.05 * e;
+            meleePoseWRot = 0.48 - 1.62 * e;
+            meleeOffX = -5.0 * e;
+            meleeOffY = -6.5 * e;
+            mThF = 0.58; mShF = -0.78; mThB = -0.46; mShB = -0.40;
+            meleeOffArmA1 = -1.36 + 0.28 * e;
+            meleeOffArmA2 = 0.72 + 0.32 * e;
           } else if (tn < 0.58) {
             const u = (tn - 0.24) / 0.34;
             const e = eo3(u);
-            torsoLean = 0.30 - 0.50 * e;
-            lungeX = -4.2 + 14.8 * e;
-            meleeHopY = Math.sin(u * Math.PI) * 5.5;
-            meleeHeadExtra = 0.06 - 0.20 * e;
-            meleePoseWRot = -1.18 + 3.22 * e;
-            meleeOffX = -6.0 + 20.0 * e;
-            meleeOffY = -7.5 + 23.5 * e;
-            mThF = 0.72 - 0.46 * e; mShF = -0.96 + 0.78 * e;
-            mThB = -0.56 + 0.22 * e; mShB = -0.50 + 0.32 * e;
-            meleeOffArmA1 = -1.04 - 1.18 * e;
-            meleeOffArmA2 = 1.10 - 0.46 * e;
-            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.04;
-            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
+            torsoLean = 0.22 - 0.38 * e;
+            lungeX = -3.0 + 11.5 * e;
+            meleeHopY = Math.sin(u * Math.PI) * 3.5;
+            meleeHeadExtra = 0.05 - 0.16 * e;
+            meleePoseWRot = -1.14 + 3.16 * e;
+            meleeOffX = -5.0 + 18.0 * e;
+            meleeOffY = -6.5 + 21.5 * e;
+            mThF = 0.58 - 0.36 * e; mShF = -0.78 + 0.62 * e;
+            mThB = -0.46 + 0.18 * e; mShB = -0.40 + 0.24 * e;
+            meleeOffArmA1 = -1.08 - 1.02 * e;
+            meleeOffArmA2 = 1.04 - 0.40 * e;
           } else {
             const e = ss((tn - 0.58) / 0.42);
-            torsoLean = -0.20 + (pose.torso + 0.20) * e;
-            lungeX = 10.6 * (1 - e);
-            meleeHeadExtra = -0.14 * (1 - e);
-            meleePoseWRot = 2.04 + (0.48 - 2.04) * e;
-            meleeOffX = 14.0 * (1 - e);
-            meleeOffY = 16.0 * (1 - e);
-            mThF = 0.26; mShF = -0.18; mThB = -0.34; mShB = -0.18;
-            meleeOffArmA1 = -2.22 + (-1.36 + 2.22) * e;
+            torsoLean = -0.16 + (pose.torso + 0.16) * e;
+            lungeX = 8.5 * (1 - e);
+            meleeHeadExtra = -0.11 * (1 - e);
+            meleePoseWRot = 2.02 + (0.48 - 2.02) * e;
+            meleeOffX = 13.0 * (1 - e);
+            meleeOffY = 15.0 * (1 - e);
+            mThF = 0.22; mShF = -0.16; mThB = -0.28; mShB = -0.16;
+            meleeOffArmA1 = -2.10 + (-1.36 + 2.10) * e;
             meleeOffArmA2 = 0.64 + (0.72 - 0.64) * e;
           }
         } else if (meleeStyleIdx === 2) {
-          // STYLE 2 — ИАЙДО (Coiled Hip Draw -> Supersonic Horizontal Piercing Thrust!)
+          // STYLE 2 — ИАЙДО (Coiled Hip Draw -> Crisp Horizontal Piercing Thrust!)
           if (tn < 0.20) {
-            const e = 1 - Math.pow(1 - tn / 0.20, 2);
-            torsoLean = pose.torso * (1 - e) + 0.26 * e;
-            lungeX = -5.5 * e;
-            meleeHeadExtra = 0.04 * e;
+            const e = ss(tn / 0.20);
+            torsoLean = pose.torso * (1 - e) + 0.20 * e;
+            lungeX = -4.2 * e;
+            meleeHeadExtra = 0.03 * e;
             meleePoseWRot = 0.48 - 0.42 * e;
-            meleeOffX = -11.0 * e;
-            meleeOffY = -2.0 * e;
-            mThF = 0.70; mShF = -0.94; mThB = -0.58; mShB = -0.48;
+            meleeOffX = -9.5 * e;
+            meleeOffY = -1.8 * e;
+            mThF = 0.56; mShF = -0.76; mThB = -0.48; mShB = -0.38;
             meleeOffArmA1 = -1.36 + 0.12 * e;
-            meleeOffArmA2 = 0.72 + 0.70 * e;
+            meleeOffArmA2 = 0.72 + 0.62 * e;
           } else if (tn < 0.54) {
             const u = (tn - 0.20) / 0.34;
-            const e = 1 - Math.pow(1 - u, 4);
-            torsoLean = 0.26 + 0.08 * e;
-            lungeX = -5.5 + 20.0 * e;
-            meleeHeadExtra = 0.04 + 0.04 * e;
+            const e = eo3(u);
+            torsoLean = 0.20 + 0.09 * e;
+            lungeX = -4.2 + 16.2 * e;
+            meleeHeadExtra = 0.03 + 0.04 * e;
             meleePoseWRot = 0.06 - 0.08 * e;
-            meleeOffX = -11.0 + 30.0 * e;
-            meleeOffY = -2.0 + 7.2 * e;
-            mThF = 0.68; mShF = -0.64; mThB = -0.80; mShB = -0.16;
-            meleeOffArmA1 = -1.24 - 1.38 * e;
-            meleeOffArmA2 = 1.42 - 1.04 * e;
-            const spk = Math.sin(u * Math.PI);
-            meleeScaleX = 1 + spk * 0.07;
-            meleeScaleY = 1 - spk * 0.04;
+            meleeOffX = -9.5 + 27.5 * e;
+            meleeOffY = -1.8 + 6.8 * e;
+            mThF = 0.58; mShF = -0.54; mThB = -0.68; mShB = -0.14;
+            meleeOffArmA1 = -1.24 - 1.24 * e;
+            meleeOffArmA2 = 1.34 - 0.92 * e;
           } else {
             const e = ss((tn - 0.54) / 0.46);
-            torsoLean = 0.34 + (pose.torso - 0.34) * e;
-            lungeX = 14.5 * (1 - e);
-            meleeHeadExtra = 0.08 * (1 - e);
+            torsoLean = 0.29 + (pose.torso - 0.29) * e;
+            lungeX = 12.0 * (1 - e);
+            meleeHeadExtra = 0.07 * (1 - e);
             meleePoseWRot = -0.02 + (0.48 + 0.02) * e;
-            meleeOffX = 19.0 * (1 - e);
-            meleeOffY = 5.2 * (1 - e);
-            mThF = 0.68; mShF = -0.64; mThB = -0.80; mShB = -0.16;
-            meleeOffArmA1 = -2.62 + (-1.36 + 2.62) * e;
-            meleeOffArmA2 = 0.38 + (0.72 - 0.38) * e;
+            meleeOffX = 18.0 * (1 - e);
+            meleeOffY = 5.0 * (1 - e);
+            mThF = 0.58; mShF = -0.54; mThB = -0.68; mShB = -0.14;
+            meleeOffArmA1 = -2.48 + (-1.36 + 2.48) * e;
+            meleeOffArmA2 = 0.42 + (0.72 - 0.42) * e;
           }
         } else if (meleeStyleIdx === 3) {
-          // STYLE 3 — ВИХРЕВОЙ КРЕСТ (Athletic Mid-Air Leap + Double X-Cross Finisher!)
+          // STYLE 3 — ВИХРЕВОЙ КРЕСТ (Graceful Mid-Air Leap + Double X-Cross Finisher, ZERO squash distortion!)
           if (tn >= 0.06 && tn <= 0.78) {
             const ju = (tn - 0.06) / 0.72;
-            meleeHopY = Math.sin(ju * Math.PI) * 23.5;
+            meleeHopY = Math.sin(ju * Math.PI) * 17.5;
           }
           if (tn < 0.16) {
             const e = ss(tn / 0.16);
-            torsoLean = pose.torso * (1 - e) - 0.16 * e;
-            lungeX = -2.5 * e;
-            meleeHeadExtra = -0.05 * e;
-            meleePoseWRot = 0.48 + 1.62 * e;
-            meleeOffX = -5.0 * e;
-            meleeOffY = 16.0 * e;
-            mThF = 0.68; mShF = -0.96; mThB = -0.44; mShB = -0.62;
-            meleeOffArmA1 = -1.36 - 0.50 * e;
-            meleeOffArmA2 = 0.72 + 0.20 * e;
+            torsoLean = pose.torso * (1 - e) - 0.12 * e;
+            lungeX = -2.0 * e;
+            meleeHeadExtra = -0.04 * e;
+            meleePoseWRot = 0.48 + 1.56 * e;
+            meleeOffX = -4.5 * e;
+            meleeOffY = 15.0 * e;
+            mThF = 0.56; mShF = -0.80; mThB = -0.36; mShB = -0.50;
+            meleeOffArmA1 = -1.36 - 0.45 * e;
+            meleeOffArmA2 = 0.72 + 0.18 * e;
           } else if (tn < 0.38) {
-            // Mid-air Diagonal Slash #1 (Downward)
             const u = (tn - 0.16) / 0.22;
             const e = eo3(u);
-            torsoLean = -0.16 + 0.46 * e;
-            lungeX = -2.5 + 14.5 * e;
-            meleeHeadExtra = -0.05 + 0.13 * e;
-            meleePoseWRot = 2.10 - 3.35 * e;
-            meleeOffX = -5.0 + 20.5 * e;
-            meleeOffY = 16.0 - 23.5 * e;
-            mThF = 0.84; mShF = -1.16; mThB = -0.46; mShB = -0.76;
-            stanceBlend = 1.0;
-            meleeOffArmA1 = -1.86 - 0.56 * e;
-            meleeOffArmA2 = 0.92 - 0.36 * e;
-            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.14;
-            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
+            torsoLean = -0.12 + 0.36 * e;
+            lungeX = -2.0 + 11.5 * e;
+            meleeHeadExtra = -0.04 + 0.10 * e;
+            meleePoseWRot = 2.04 - 3.24 * e;
+            meleeOffX = -4.5 + 19.0 * e;
+            meleeOffY = 15.0 - 22.0 * e;
+            mThF = 0.74; mShF = -1.02; mThB = -0.40; mShB = -0.66;
+            stanceBlend = 0.94;
+            meleeOffArmA1 = -1.81 - 0.52 * e;
+            meleeOffArmA2 = 0.90 - 0.34 * e;
           } else if (tn < 0.68) {
-            // Instant Mid-Air Counter-Diagonal Rebound Slash #2 (Rising!)
             const u = (tn - 0.38) / 0.30;
             const e = eo3(u);
-            torsoLean = 0.30 - 0.48 * e;
-            lungeX = 12.0 - 2.0 * e;
-            meleeHeadExtra = 0.08 - 0.22 * e;
-            meleePoseWRot = -1.25 + 3.22 * e;
-            meleeOffX = 15.5 - 1.5 * e;
-            meleeOffY = -7.5 + 23.5 * e;
-            mThF = 0.80 - 0.22 * e; mShF = -1.12 + 0.30 * e;
-            mThB = -0.46 + 0.10 * e; mShB = -0.76 + 0.28 * e;
-            stanceBlend = 1.0;
-            meleeOffArmA1 = -2.42 - 0.26 * e;
+            torsoLean = 0.24 - 0.38 * e;
+            lungeX = 9.5 - 1.5 * e;
+            meleeHeadExtra = 0.06 - 0.18 * e;
+            meleePoseWRot = -1.20 + 3.16 * e;
+            meleeOffX = 14.5 - 1.0 * e;
+            meleeOffY = -7.0 + 22.0 * e;
+            mThF = 0.70 - 0.20 * e; mShF = -0.98 + 0.28 * e;
+            mThB = -0.40 + 0.08 * e; mShB = -0.66 + 0.24 * e;
+            stanceBlend = 0.94;
+            meleeOffArmA1 = -2.33 - 0.24 * e;
             meleeOffArmA2 = 0.56 - 0.14 * e;
-            meleeScaleX = 1 - Math.sin(u * Math.PI) * 0.12;
-            meleeScaleY = 1 + Math.sin(u * Math.PI) * 0.05;
           } else {
-            // Athletic Landing Cushion & Ready Guard Recovery
             const e = ss((tn - 0.68) / 0.32);
-            torsoLean = -0.18 + (pose.torso + 0.18) * e;
-            lungeX = 10.0 * (1 - e);
-            meleeHeadExtra = -0.14 * (1 - e);
-            meleePoseWRot = 1.97 + (0.48 - 1.97) * e;
-            meleeOffX = 14.0 * (1 - e);
-            meleeOffY = 16.0 * (1 - e);
-            mThF = 0.54; mShF = -0.72; mThB = -0.36; mShB = -0.40;
-            stanceBlend = (1 - e) * 0.92;
-            meleeOffArmA1 = -2.68 + (-1.36 + 2.68) * e;
+            torsoLean = -0.14 + (pose.torso + 0.14) * e;
+            lungeX = 8.0 * (1 - e);
+            meleeHeadExtra = -0.12 * (1 - e);
+            meleePoseWRot = 1.96 + (0.48 - 1.96) * e;
+            meleeOffX = 13.5 * (1 - e);
+            meleeOffY = 15.0 * (1 - e);
+            mThF = 0.44; mShF = -0.58; mThB = -0.30; mShB = -0.34;
+            stanceBlend = (1 - e) * 0.85;
+            meleeOffArmA1 = -2.57 + (-1.36 + 2.57) * e;
             meleeOffArmA2 = 0.42 + (0.72 - 0.42) * e;
-            const landSq = Math.sin(Math.min(1, (tn - 0.68) / 0.18) * Math.PI);
-            meleeScaleX = 1 + landSq * 0.06;
-            meleeScaleY = 1 - landSq * 0.06;
           }
         } else {
-          // STYLE 0 — КЭСАГИРИ (Full-Body Heavy Overhead Diagonal Cleave!)
+          // STYLE 0 — КЭСАГИРИ (Smooth Full-Body Overhead Diagonal Cleave!)
           if (tn < 0.22) {
             const e = ss(tn / 0.22);
-            torsoLean = pose.torso * (1 - e) - 0.22 * e;
-            lungeX = -4.5 * e;
-            meleeHeadExtra = -0.06 * e;
-            meleePoseWRot = 0.48 + 1.66 * e;
-            meleeOffX = -6.0 * e;
-            meleeOffY = 16.5 * e;
-            mThF = 0.36; mShF = -0.42; mThB = -0.24; mShB = -0.28;
-            meleeOffArmA1 = -1.36 + 0.55 * e;
-            meleeOffArmA2 = 0.72 + 0.45 * e;
+            torsoLean = pose.torso * (1 - e) - 0.16 * e;
+            lungeX = -3.4 * e;
+            meleeHeadExtra = -0.05 * e;
+            meleePoseWRot = 0.48 + 1.60 * e;
+            meleeOffX = -5.2 * e;
+            meleeOffY = 15.5 * e;
+            mThF = 0.30; mShF = -0.36; mThB = -0.22; mShB = -0.22;
+            meleeOffArmA1 = -1.36 + 0.46 * e;
+            meleeOffArmA2 = 0.72 + 0.38 * e;
           } else if (tn < 0.54) {
             const u = (tn - 0.22) / 0.32;
             const e = eo3(u);
-            torsoLean = -0.22 + 0.54 * e;
-            lungeX = -4.5 + 16.0 * e;
-            meleeHeadExtra = -0.06 + 0.14 * e;
-            meleePoseWRot = 2.14 - 3.46 * e;
-            meleeOffX = -6.0 + 21.5 * e;
-            meleeOffY = 16.5 - 24.5 * e;
-            mThF = 0.62; mShF = -0.64; mThB = -0.58; mShB = -0.22;
-            meleeOffArmA1 = -0.81 - 1.48 * e;
-            meleeOffArmA2 = 1.17 - 0.52 * e;
+            torsoLean = -0.16 + 0.42 * e;
+            lungeX = -3.4 + 12.6 * e;
+            meleeHeadExtra = -0.05 + 0.11 * e;
+            meleePoseWRot = 2.08 - 3.36 * e;
+            meleeOffX = -5.2 + 19.8 * e;
+            meleeOffY = 15.5 - 23.0 * e;
+            mThF = 0.52; mShF = -0.54; mThB = -0.48; mShB = -0.20;
+            meleeOffArmA1 = -0.90 - 1.32 * e;
+            meleeOffArmA2 = 1.10 - 0.46 * e;
           } else {
             const e = ss((tn - 0.54) / 0.46);
-            torsoLean = 0.32 + (pose.torso - 0.32) * e;
-            lungeX = 11.5 * (1 - e);
-            meleeHeadExtra = 0.08 * (1 - e);
-            meleePoseWRot = -1.32 + (0.48 + 1.32) * e;
-            meleeOffX = 15.5 * (1 - e);
-            meleeOffY = -8.0 * (1 - e);
-            mThF = 0.62; mShF = -0.64; mThB = -0.58; mShB = -0.22;
-            meleeOffArmA1 = -2.29 + (-1.36 + 2.29) * e;
-            meleeOffArmA2 = 0.65 + (0.72 - 0.65) * e;
+            torsoLean = 0.26 + (pose.torso - 0.26) * e;
+            lungeX = 9.2 * (1 - e);
+            meleeHeadExtra = 0.06 * (1 - e);
+            meleePoseWRot = -1.28 + (0.48 + 1.28) * e;
+            meleeOffX = 14.6 * (1 - e);
+            meleeOffY = -7.5 * (1 - e);
+            mThF = 0.52; mShF = -0.54; mThB = -0.48; mShB = -0.20;
+            meleeOffArmA1 = -2.22 + (-1.36 + 2.22) * e;
+            meleeOffArmA2 = 0.64 + (0.72 - 0.64) * e;
           }
         }
 
@@ -1439,8 +1478,49 @@
         legShF = legShF + (mShF - legShF) * stanceBlend;
         legThB = legThB + (mThB - legThB) * stanceBlend;
         legShB = legShB + (mShB - legShB) * stanceBlend;
+      } else if (player && shotKick > 0) {
+        // Dynamic Pistol & Firearm Combat Firing Animation (tactical upper-body brace, crisp recoil rock & planted shooter stance!)
+        const kickStrength = isPistol ? (wid === 'deagle' ? 1.25 : 0.92) : (isHeavyGun ? 1.15 : 0.68);
+        torsoLean += (0.045 * (1 - shotSnap) - 0.095 * shotSnap * kickStrength);
+        lungeX += (-2.6 * shotSnap * kickStrength);
+        meleeHeadExtra += (0.045 - 0.065 * shotSnap * kickStrength);
+        if (mb < 0.28) {
+          // Subtle grounded shooter foot-plant while standing & firing
+          const brace = (1 - mb / 0.28) * Math.min(1, shotKick * 1.4) * (isPistol ? 0.55 : 0.45);
+          legThF = legThF + (0.28 - legThF) * brace;
+          legShF = legShF + (-0.28 - legShF) * brace;
+          legThB = legThB + (-0.26 - legThB) * brace;
+          legShB = legShB + (-0.18 - legShB) * brace;
+        }
       }
-      torsoLean -= Math.min(0.06, recoil * 0.006);
+      torsoLean -= Math.min(0.055, recoil * 0.0045);
+
+      // Smooth temporal pose damping across consecutive Katana combo swings (eliminates all jerky transitions!)
+      if (player) {
+        const dtAnim = (rec._lastHeroTime !== undefined) ? (time - rec._lastHeroTime) : 0;
+        rec._lastHeroTime = time;
+        const sm = rec._heroSmooth || (rec._heroSmooth = {
+          torso: torsoLean, lunge: lungeX, hop: meleeHopY, head: meleeHeadExtra,
+          thF: legThF, shF: legShF, thB: legThB, shB: legShB
+        });
+        if (dtAnim > 0.0005 && dtAnim < 0.08 && ws.meleeSwing) {
+          const kBody = 1 - Math.exp(-dtAnim * 21);
+          const kHop = 1 - Math.exp(-dtAnim * 28);
+          sm.torso += (torsoLean - sm.torso) * kBody;
+          sm.lunge += (lungeX - sm.lunge) * kBody;
+          sm.hop   += (meleeHopY - sm.hop) * kHop;
+          sm.head  += (meleeHeadExtra - sm.head) * kBody;
+          sm.thF   += (legThF - sm.thF) * kBody;
+          sm.shF   += (legShF - sm.shF) * kBody;
+          sm.thB   += (legThB - sm.thB) * kBody;
+          sm.shB   += (legShB - sm.shB) * kBody;
+          torsoLean = sm.torso; lungeX = sm.lunge; meleeHopY = sm.hop; meleeHeadExtra = sm.head;
+          legThF = sm.thF; legShF = sm.shF; legThB = sm.thB; legShB = sm.shB;
+        } else {
+          sm.torso = torsoLean; sm.lunge = lungeX; sm.hop = meleeHopY; sm.head = meleeHeadExtra;
+          sm.thF = legThF; sm.shF = legShF; sm.thB = legThB; sm.shB = legShB;
+        }
+      }
 
       rec.root.scale.set(
         flipX * sc * (opts.squashX || 1) * meleeScaleX,
@@ -1502,9 +1582,9 @@
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
       const wDrawW = (((ws.len || 136) * bladeScale) * (targetH / 234)) / sc;
       const wDrawH = (wDrawW / bladeScale) / Math.max(0.8, wAsp) * (1 + (bladeScale - 1) * 0.35);
-      const kickX = ws.meleeSwing ? 0 : -Math.min(6.4, recoil * 0.62);
-      const kickY = ws.meleeSwing ? 0 : Math.min(3.4, recoil * 0.32);
-      const kickRot = ws.meleeSwing ? 0 : Math.min(0.20, recoil * 0.020);
+      const kickX = ws.meleeSwing ? 0 : (-Math.min(6.4, recoil * 0.55) - (isPistol ? (shotSnap * (wid === 'deagle' ? 5.6 : 4.2)) : (shotSnap * (isHeavyGun ? 4.8 : 2.2))));
+      const kickY = ws.meleeSwing ? 0 : (Math.min(3.4, recoil * 0.25) + (isPistol ? (shotSnap * (wid === 'deagle' ? 4.4 : 3.2)) : (shotSnap * (isHeavyGun ? 2.6 : 1.0))));
+      const kickRot = ws.meleeSwing ? 0 : (Math.min(0.18, recoil * 0.014) + (isPistol ? ((shotSnap * (wid === 'deagle' ? 0.38 : 0.28)) + shotSettle * 0.35) : (shotSnap * (isHeavyGun ? 0.18 : 0.07) + shotSettle * 0.14)));
       const vibY = (ws.vibrate && firing) ? (Math.sin(time * 95) * 1.8) : 0;
       const vibRot = (ws.vibrate && firing) ? (Math.cos(time * 82) * 0.045) : 0;
       const carryBobY = (!firing && player && !player.reloading)
@@ -1658,7 +1738,11 @@
       if (!sp || !sp._activeFrame || !this.ready) return;
       // Full-scale 1:1 Crawler uses the ACTUAL zombie's own rig ('walker'/'runner'/etc.) in belly-crawl pose (NEVER tiny mismatched crawler template!)
       const k = this._resolveZombieKey(typeKey);
-      const tpl = this._templates[k] || this._templates.walker;
+      let tpl = this._templates[k];
+      if (!tpl) {
+        this._loadCharRig(k, null);
+        tpl = this._templates.walker;
+      }
       if (!tpl) return;
       if (tpl.rig.role === 'hound_z') {
         this._queueHoundZombie(tpl, opts);
