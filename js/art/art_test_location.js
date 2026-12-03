@@ -50,6 +50,8 @@
 
   const ArtTestLocation = {
     active: false,
+    _biomeId: 'tunnel_a3',
+    _imgCache: {},
     _bgMainImg: null,
     _bgMainLoaded: false,
     _bgSideImg: null,
@@ -705,31 +707,63 @@
       });
     },
 
+    _getPreset() {
+      const map = global.ArtBiomePresets;
+      if (map && map[this._biomeId]) return map[this._biomeId];
+      if (map && map.tunnel_a3) return map.tunnel_a3;
+      return {
+        id: 'tunnel_a3', mainBg: './assets/bg_art_ref_main.jpg?v=v56', sideBg: './assets/bg_art_ref_side.jpg?v=v56',
+        seamPillar: './assets/art_ref_seam_pillar.png?v=v56', hasRecessedFan: true, fanBay: 2,
+        fanPos: { nx: 0.506, ny: 0.382, rxH: 0.086, ryH: 0.091, railClipY: 0.457 },
+        coolShadowGrade: 0, wetFloorY: 0.78, wetBandAlpha: 0.24,
+        coolAmbient: [0.56, 0.67, 0.86], warmColor: [1.00, 0.56, 0.16],
+        lamps: BAY_LAMPS, puddles: BAY_PUDDLES
+      };
+    },
+
+    _loadCachedImg(url) {
+      if (!url) return null;
+      let rec = this._imgCache[url];
+      if (!rec) {
+        const img = new Image();
+        rec = { img: img, loaded: false };
+        img.onload = () => { rec.loaded = true; };
+        img.src = url;
+        this._imgCache[url] = rec;
+      }
+      return rec;
+    },
+
+    setBiome(biomeId) {
+      if (!global.ArtBiomePresets || !global.ArtBiomePresets[biomeId]) return;
+      this._biomeId = biomeId;
+      this._ensureBgImage();
+      const pr = this._getPreset();
+      if (global.ArtLighting && global.ArtLighting.uniforms) {
+        if (pr.coolAmbient && global.ArtLighting.uniforms.uCoolAmbient) {
+          global.ArtLighting.uniforms.uCoolAmbient.value.set(pr.coolAmbient[0], pr.coolAmbient[1], pr.coolAmbient[2]);
+        }
+        if (pr.warmColor && global.ArtLighting.uniforms.uWarmColor) {
+          global.ArtLighting.uniforms.uWarmColor.value.set(pr.warmColor[0], pr.warmColor[1], pr.warmColor[2]);
+        }
+      }
+      this._syncBiomeButtons();
+    },
+
     _ensureBgImage() {
-      if (!this._bgMainImg) {
-        const imgM = new Image();
-        imgM.onload = () => { this._bgMainLoaded = true; };
-        imgM.src = './assets/bg_art_ref_main.jpg?v=v55';
-        this._bgMainImg = imgM;
-      }
-      if (!this._bgSideImg) {
-        const imgS = new Image();
-        imgS.onload = () => { this._bgSideLoaded = true; };
-        imgS.src = './assets/bg_art_ref_side.jpg?v=v55';
-        this._bgSideImg = imgS;
-      }
-      if (!this._fgFrameImg) {
-        const imgF = new Image();
-        imgF.onload = () => { this._fgFrameLoaded = true; };
-        imgF.src = './assets/art_ref_fg_asym.png?v=v55';
-        this._fgFrameImg = imgF;
-      }
-      if (!this._seamPillarImg) {
-        const imgP = new Image();
-        imgP.onload = () => { this._seamPillarLoaded = true; };
-        imgP.src = './assets/art_ref_seam_pillar.png?v=v55';
-        this._seamPillarImg = imgP;
-      }
+      const pr = this._getPreset();
+      const mRec = this._loadCachedImg(pr.mainBg);
+      const sRec = this._loadCachedImg(pr.sideBg || pr.mainBg);
+      const fRec = this._loadCachedImg('./assets/art_ref_fg_asym.png?v=v56');
+      const pRec = pr.seamPillar ? this._loadCachedImg(pr.seamPillar) : null;
+      this._bgMainImg = mRec ? mRec.img : null;
+      this._bgMainLoaded = !!(mRec && mRec.loaded);
+      this._bgSideImg = sRec ? sRec.img : null;
+      this._bgSideLoaded = !!(sRec && sRec.loaded);
+      this._fgFrameImg = fRec ? fRec.img : null;
+      this._fgFrameLoaded = !!(fRec && fRec.loaded);
+      this._seamPillarImg = pRec ? pRec.img : null;
+      this._seamPillarLoaded = !!(pRec && pRec.loaded);
     },
 
     _bayTileW(h) {
@@ -741,8 +775,10 @@
       return bay * tileW + nx * tileW;
     },
 
-    // Compute the 3 nearest lantern lights in world space for the WebGL shader!
+    // Compute the 3 nearest light sources from the ACTIVE BIOME PRESET in world space for the WebGL shader!
     _collectNearestLamps(eng, h, gy) {
+      const pr = this._getPreset();
+      const activeLamps = pr.lamps || BAY_LAMPS;
       const vh = h || 720;
       const tw = this._bayTileW(vh);
       const centerX = (eng.cameraX || 0) + (eng.viewWidth || 1280) * 0.5;
@@ -750,8 +786,8 @@
       const baseBay = Math.floor(centerX / tw);
       let best = [];
       for (let bay = baseBay - 1; bay <= baseBay + 1; bay++) {
-        for (let i = 0; i < BAY_LAMPS.length; i++) {
-          const lm = BAY_LAMPS[i];
+        for (let i = 0; i < activeLamps.length; i++) {
+          const lm = activeLamps[i];
           const wx = this._bayMapX(bay, lm.nx, tw);
           const wy = Math.round(vh * lm.ny);
           const flick = 0.88 + Math.sin(t * 7.4 + lm.seed * 3.1) * 0.08 + Math.sin(t * 23.0 + lm.seed) * 0.04;
@@ -889,8 +925,12 @@
       ctx.save();
       ctx.translate(-camX, 0);
 
+      const pr = this._getPreset();
+      const activeLamps = pr.lamps || BAY_LAMPS;
+      const activePuddles = pr.puddles || BAY_PUDDLES;
+
       if (this._bgMainLoaded || this._bgSideLoaded) {
-        // 1. Non-Mirrored 2-Bay Hand-Painted 2.5D Tunnel (Bay 2 = iconic A-3 + Vent Shaft, other bays = clean pipe continuation!)
+        // 1. Non-Mirrored Multi-Bay Backdrop (driven by active ArtBiomePresets!)
         for (let bay = firstBay; bay <= lastBay; bay++) {
           const bx = bay * tw;
           const img = (bay === 2 && this._bgMainLoaded && this._bgMainImg)
@@ -900,17 +940,38 @@
             ctx.drawImage(img, bx, 0, tw + 1, h);
           }
         }
-        // 1b. Architectural 2.5D Brick-and-Pipe Buttress Column straddling EVERY bay seam (ZERO vertical cut line EVER!)
-        if (this._seamPillarLoaded && this._seamPillarImg && (this._seamPillarImg.naturalWidth || this._seamPillarImg.width)) {
+        // 1a. REUSABLE CINEMATIC SHADOW & DEPTH PASS (transforms flat existing backgrounds into deep noir-orange 2.5D scenes!)
+        if (pr.coolShadowGrade > 0.01) {
+          const gradeX = firstBay * tw;
+          const gradeW = (lastBay - firstBay + 1) * tw;
+          const floorY = Math.round(h * (pr.wetFloorY || 0.72));
+          ctx.save();
+          // Cool midnight-slate depth tint over upper walls & sky (creates strong dark contrast for warm orange key lights!)
+          const topG = ctx.createLinearGradient(0, 0, 0, floorY);
+          topG.addColorStop(0.0, 'rgba(6, 12, 26, ' + (pr.coolShadowGrade * 1.15).toFixed(3) + ')');
+          topG.addColorStop(0.65, 'rgba(8, 16, 32, ' + (pr.coolShadowGrade * 0.85).toFixed(3) + ')');
+          topG.addColorStop(1.0, 'rgba(4, 8, 18, ' + (pr.coolShadowGrade * 1.25).toFixed(3) + ')');
+          ctx.fillStyle = topG;
+          ctx.fillRect(gradeX, 0, gradeW, floorY);
+          // Deep wall-to-floor curb contact AO shadow + moody wet asphalt darkening!
+          const flG = ctx.createLinearGradient(0, floorY - 12, 0, h);
+          flG.addColorStop(0.0, 'rgba(3, 5, 12, 0.72)');
+          flG.addColorStop(0.18, 'rgba(6, 10, 22, 0.38)');
+          flG.addColorStop(0.65, 'rgba(5, 8, 18, 0.44)');
+          flG.addColorStop(1.0, 'rgba(2, 4, 10, 0.78)');
+          ctx.fillStyle = flG;
+          ctx.fillRect(gradeX, floorY - 12, gradeW, h - floorY + 12);
+          ctx.restore();
+        }
+        // 1b. Architectural 2.5D Brick-and-Pipe Buttress Column straddling EVERY bay seam (when preset defines one!)
+        if (pr.seamPillar && this._seamPillarLoaded && this._seamPillarImg && (this._seamPillarImg.naturalWidth || this._seamPillarImg.width)) {
           const pw0 = this._seamPillarImg.naturalWidth || this._seamPillarImg.width;
           const ph0 = this._seamPillarImg.naturalHeight || this._seamPillarImg.height;
-          const pilH = Math.round(h * 0.768); // Reaches cleanly from ceiling down to wet floor curb behind combat lane!
+          const pilH = Math.round(h * 0.768);
           const pilW = Math.round(pilH * (pw0 / ph0) * 0.74);
           for (let bay = firstBay; bay <= lastBay + 1; bay++) {
             const seamX = bay * tw;
-            // Shift slightly left (-22px) so column bridges seam cleanly WITHOUT covering right bay's lantern or barrel!
             const px = seamX - Math.round(pilW * 0.62);
-            // Soft cast base shadow grounding the stone plinth onto the wet concrete floor
             ctx.save();
             ctx.fillStyle = 'rgba(4, 6, 12, 0.56)';
             ctx.beginPath();
@@ -921,7 +982,6 @@
           }
         }
       } else {
-        // Instant procedural fallback while JPG decodes (~1st frame only)
         for (let bay = firstBay; bay <= lastBay; bay++) {
           ctx.drawImage(this._farTile, bay * tw, 0, tw, h);
           ctx.drawImage(this._midTile, bay * tw, 0, tw, h);
@@ -929,13 +989,14 @@
         }
       }
 
-      // 2. PHYSICALLY RECESSED ROTATING BACKLIT RED VENT FAN — DRAWN STRICTLY INSIDE BAY 2's CIRCULAR SHAFT!
-      if (2 >= firstBay && 2 <= lastBay) {
-        const fx = this._bayMapX(2, 0.506, tw);
-        const fanY = Math.round(h * 0.382);
-        const fanRx = Math.round(h * 0.086);
-        const fanRy = Math.round(h * 0.091);
-        const railClipY = Math.round(h * 0.457); // Top steel handrail bar crosses in front of lower vent rim!
+      // 2. PHYSICALLY RECESSED ROTATING BACKLIT RED VENT FAN — ONLY WHEN ACTIVE BIOME PRESET HAS ONE!
+      if (pr.hasRecessedFan && (pr.fanBay || 2) >= firstBay && (pr.fanBay || 2) <= lastBay) {
+        const fp = pr.fanPos || { nx: 0.506, ny: 0.382, rxH: 0.086, ryH: 0.091, railClipY: 0.457 };
+        const fx = this._bayMapX(pr.fanBay || 2, fp.nx, tw);
+        const fanY = Math.round(h * fp.ny);
+        const fanRx = Math.round(h * fp.rxH);
+        const fanRy = Math.round(h * fp.ryH);
+        const railClipY = Math.round(h * fp.railClipY);
         const redPulse = 0.76 + Math.sin(time * 2.4) * 0.14;
 
         ctx.save();
@@ -998,10 +1059,10 @@
 
       // (Painted hand-drawn overhead chains already baked cleanly into bg_art_ref_main & bg_art_ref_side!)
 
-      // 4. LIVE FLICKERING EMISSIVE HALOS OVER THE 3 WALL LANTERNS
+      // 4. LIVE FLICKERING EMISSIVE HALOS OVER ACTIVE BIOME LIGHT SOURCES + ACCENT GLOWS
       for (let bay = firstBay; bay <= lastBay; bay++) {
-        for (let i = 0; i < BAY_LAMPS.length; i++) {
-          const lm = BAY_LAMPS[i];
+        for (let i = 0; i < activeLamps.length; i++) {
+          const lm = activeLamps[i];
           const lx = this._bayMapX(bay, lm.nx, tw);
           const ly = Math.round(h * lm.ny);
           const flick = 0.86 + Math.sin(time * 7.4 + lm.seed * 3.1) * 0.09 + Math.sin(time * 23.0 + lm.seed) * 0.05;
@@ -1013,46 +1074,63 @@
           ctx.drawImage(this._glowGold, lx - 56, ly - 52, 112, 112);
           ctx.restore();
         }
+        if (pr.accentGlows) {
+          for (let gi = 0; gi < pr.accentGlows.length; gi++) {
+            const ag = pr.accentGlows[gi];
+            const gx = this._bayMapX(bay, ag.nx, tw);
+            const gyA = Math.round(h * ag.ny);
+            const flickA = 0.88 + Math.sin(time * 5.6 + gi * 2.3) * 0.10;
+            const gSpr = ag.col === 'red' ? this._glowRed : (ag.col === 'blue' ? this._glowBlue : (ag.col === 'gold' ? this._glowGold : this._glowOrange));
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = (ag.alpha || 0.45) * flickA;
+            ctx.drawImage(gSpr, gx - ag.r, gyA - ag.r, ag.r * 2, ag.r * 2);
+            ctx.restore();
+          }
+        }
       }
 
       // 5. LIVE DYNAMIC REFLECTIONS IN LOCALIZED WET FLOOR PUDDLES!
       if (q.reflections !== 'none') {
-        this._drawWetPuddleReflections(ctx, eng, firstBay, lastBay, tw, h, gy, time, q.reflections === 'full');
+        this._drawWetPuddleReflections(ctx, eng, firstBay, lastBay, tw, h, gy, time, q.reflections === 'full', activeLamps, activePuddles, pr);
       }
 
       ctx.restore();
     },
 
-    _drawWetPuddleReflections(ctx, eng, firstBay, lastBay, tw, h, gy, time, fullMode) {
+    _drawWetPuddleReflections(ctx, eng, firstBay, lastBay, tw, h, gy, time, fullMode, activeLamps, activePuddles, pr) {
+      const lms = activeLamps || BAY_LAMPS;
+      const pds = activePuddles || BAY_PUDDLES;
+      const wetMul = (pr && pr.wetBandAlpha) ? (pr.wetBandAlpha / 0.24) : 1.0;
       // Soft unclipped feathered wet-floor shimmer & dynamic gunfire bounce (ZERO hard ellipse cutout edges!)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let bay = firstBay; bay <= lastBay; bay++) {
-        for (let pi = 0; pi < BAY_PUDDLES.length; pi++) {
-          const pd = BAY_PUDDLES[pi];
+        for (let pi = 0; pi < pds.length; pi++) {
+          const pd = pds[pi];
           const px = this._bayMapX(bay, pd.nx, tw);
           const py = Math.round(h * pd.ny);
 
-          // 1. Live Shimmering Amber-Gold Lantern Ripples Inside Wet Puddle!
-          for (let li = 0; li < BAY_LAMPS.length; li++) {
-            const lx = this._bayMapX(bay, BAY_LAMPS[li].nx, tw);
-            if (Math.abs(lx - px) > pd.rx + 210) continue;
-            const flick = 0.84 + Math.sin(time * 7.4 + BAY_LAMPS[li].seed * 3.1) * 0.12;
+          // 1. Live Shimmering Amber-Gold Lamp Ripples Across Wet Pavement!
+          for (let li = 0; li < lms.length; li++) {
+            const lx = this._bayMapX(bay, lms[li].nx, tw);
+            if (Math.abs(lx - px) > pd.rx + 230) continue;
+            const flick = 0.84 + Math.sin(time * 7.4 + lms[li].seed * 3.1) * 0.12;
             const gx = (lx + px) * 0.5;
-            ctx.globalAlpha = 0.24 * flick;
-            ctx.drawImage(this._glowOrange, gx - 130, py - 24, 260, 48);
-            ctx.fillStyle = 'rgba(255, 224, 152, ' + (0.24 * flick).toFixed(3) + ')';
+            ctx.globalAlpha = Math.min(0.42, 0.24 * wetMul * flick);
+            ctx.drawImage(this._glowOrange, gx - 140, py - 24, 280, 48);
+            ctx.fillStyle = 'rgba(255, 224, 152, ' + Math.min(0.40, 0.24 * wetMul * flick).toFixed(3) + ')';
             for (let rip = 0; rip < 4; rip++) {
               const ry = py - 12 + rip * 8;
-              const rw = (36 + (rip % 2) * 28) * flick;
+              const rw = (38 + (rip % 2) * 30) * flick;
               const rxOff = Math.sin(time * 4.2 + rip * 1.9 + pi) * 9;
               ctx.fillRect(gx - rw * 0.5 + rxOff, ry, rw, 2.2);
             }
           }
 
-          // 2. Subtle pulsing red reflection from Bay 2's recessed rotating fan!
-          if (bay === 2) {
-            const fanX = this._bayMapX(2, 0.506, tw);
+          // 2. Subtle pulsing red reflection from recessed fan (only when active biome has one!)
+          if (pr && pr.hasRecessedFan && bay === (pr.fanBay || 2)) {
+            const fanX = this._bayMapX(bay, (pr.fanPos ? pr.fanPos.nx : 0.506), tw);
             if (Math.abs(fanX - px) < pd.rx + 180) {
               ctx.globalAlpha = 0.18 + Math.sin(time * 2.4) * 0.05;
               ctx.drawImage(this._glowRed, fanX - 115, py - 22, 230, 44);
@@ -1087,15 +1165,17 @@
       ctx.save();
       ctx.translate(-camX, 0);
 
-      // 1. Soft Gaussian-Feathered Volumetric Diagonal Lantern Light Shafts (ZERO hard triangle edges!)
+      // 1. Soft Gaussian-Feathered Volumetric Diagonal Light Shafts from ACTIVE BIOME lamps!
+      const prAtm = this._getPreset();
+      const atmLamps = prAtm.lamps || BAY_LAMPS;
       if (q.godRays) {
         this._ensureGlows();
         if (this._softRay) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           for (let bay = firstBay; bay <= lastBay; bay++) {
-            for (let i = 0; i < BAY_LAMPS.length; i++) {
-              const lm = BAY_LAMPS[i];
+            for (let i = 0; i < atmLamps.length; i++) {
+              const lm = atmLamps[i];
               const lx = this._bayMapX(bay, lm.nx, tw);
               const ly = Math.round(h * lm.ny);
               const flick = 0.86 + Math.sin(time * 7.4 + lm.seed * 3.1) * 0.09;
@@ -1409,6 +1489,9 @@
       bar.innerHTML = ''
         + '<span style="color:#fde047;letter-spacing:.4px">🎨 ART_TEST</span>'
         + '<span id="art-fps-readout" style="color:#4ade80;min-width:118px;font-family:monospace">FPS:60 | Z:0</span>'
+        + '<button data-bio="tunnel_a3" style="' + btnCss + '">🚇 Туннель</button>'
+        + '<button data-bio="street_night" style="' + btnCss + '">🌆 Улица</button>'
+        + '<button data-bio="factory_furnace" style="' + btnCss + '">🏭 Завод</button>'
         + '<button data-q="low" style="' + btnCss + '">LOW</button>'
         + '<button data-q="medium" style="' + btnCss + '">MED</button>'
         + '<button data-q="high" style="' + btnCss + '">HIGH</button>'
@@ -1426,9 +1509,12 @@
         const b = e.target.closest('button');
         if (!b) return;
         e.stopPropagation();
+        const bio = b.getAttribute('data-bio');
         const q = b.getAttribute('data-q');
         const act = b.getAttribute('data-act');
-        if (q && global.ArtQuality) {
+        if (bio) {
+          this.setBiome(bio);
+        } else if (q && global.ArtQuality) {
           global.ArtQuality.set(q);
           this._syncQualityButtons();
         } else if (act === 'cast') this.spawnCastShowcase();
@@ -1444,6 +1530,17 @@
       document.body.appendChild(bar);
       this._uiEl = bar;
       this._syncQualityButtons();
+      this._syncBiomeButtons();
+    },
+
+    _syncBiomeButtons() {
+      if (!this._uiEl) return;
+      this._uiEl.querySelectorAll('button[data-bio]').forEach((b) => {
+        const on = b.getAttribute('data-bio') === this._biomeId;
+        b.style.background = on ? '#0284c7' : '#1e293b';
+        b.style.borderColor = on ? '#7dd3fc' : '#475569';
+        b.style.color = on ? '#ffffff' : '#e2e8f0';
+      });
     },
 
     _syncQualityButtons() {
