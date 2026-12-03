@@ -101,11 +101,11 @@
         '  vec3 rawRgb = texelColor.rgb;',
         '  float rawLum = dot(rawRgb, vec3(0.299, 0.587, 0.114));',
         // Keep bold comic black ink outlines pitch-black crisp (never dusty or washed out!)
-        '  float inkMask = smoothstep(0.05, 0.22, rawLum);',
-        // Grounded painterly tone curve: rich deep midtones matching dark tunnel (ZERO overbright plastic!)
-        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.14)) * 0.90;',
+        '  float inkMask = smoothstep(0.05, 0.20, rawLum);',
+        // Clean vivid hand-painted base albedo (NO muddy darkening — preserve crisp artist folds, straps, vests & teeth!)
+        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.03)) * 1.02;',
         '  float gLum = dot(gradedRgb, vec3(0.299, 0.587, 0.114));',
-        '  vec3 baseRgb = clamp(mix(vec3(gLum), gradedRgb, 0.96), 0.0, 1.0);',
+        '  vec3 baseRgb = clamp(mix(vec3(gLum), gradedRgb, 1.08), 0.0, 1.0);',
         // Reconstruct exact 2D game world coordinate (wx right, wy down)
         '  vec2 wPos = vec2(vArtScreenPos.x + uCameraX, uViewH - vArtScreenPos.y);',
         '  float hAboveFloor = max(0.0, uGroundY - wPos.y);',
@@ -117,14 +117,14 @@
         '  vec2 nWorldScreen = vArtTanX * nLocXY.x + vArtTanY * nLocXY.y;',
         // Game-world normal: +X right, +Y down, +Z out toward viewer!
         '  vec3 N = normalize(vec3(nWorldScreen.x, -nWorldScreen.y, nLocZ));',
-        '  float creviceAO = mix(1.0, nPack.b, uArtQuality >= 1.5 ? 0.88 : 0.45);',
+        '  float creviceAO = mix(1.0, nPack.b, uArtQuality >= 1.5 ? 0.78 : 0.42);',
         '  float matCode = nPack.a;',
-        '  float isEmissive = smoothstep(0.89, 0.94, matCode);',
-        '  float specMask = clamp((matCode * (1.0 - isEmissive)) + uArtMetalBias * 0.32, 0.0, 1.0);',
-        // Tight crisp silhouette curvature for thin comic Fresnel rim-light (NEVER broad face overexposure!)
-        '  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 3.05);',
+        '  float isEmissive = smoothstep(0.87, 0.93, matCode);',
+        '  float specMask = clamp((matCode * (1.0 - isEmissive)) + uArtMetalBias * 0.38, 0.0, 1.0);',
+        // Crisp rim curvature for bright warm orange-gold silhouette wrap without flooding the middle!
+        '  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 2.45);',
         '  vec3 V = vec3(0.0, 0.0, 1.0);',
-        // --- 1. DIRECTIONAL WARM KEY LIGHT FROM 3 NEAREST ORANGE WALL LANTERNS ---
+        // --- 1. HIGH-CONTRAST DIRECTIONAL WARM KEY LIGHT FROM 3 NEAREST WALL LANTERNS ---
         '  float warmDiff = 0.0;',
         '  float warmSpec = 0.0;',
         '  float warmRim  = 0.0;',
@@ -134,82 +134,83 @@
         '    float att0 = clamp(1.0 - dist0 / max(1.0, uLamp0.z), 0.0, 1.0);',
         '    att0 = att0 * att0 * uLamp0.w;',
         '    vec3 L0 = normalize(d0);',
-        '    float hl0 = smoothstep(0.14, 0.82, dot(N, L0) * 0.62 + 0.38);',
+        '    float hl0 = smoothstep(0.06, 0.58, dot(N, L0) * 0.76 + 0.24);',
         '    warmDiff += att0 * hl0;',
-        '    warmRim  += att0 * clamp(dot(N.xy, L0.xy) * 0.65 + 0.45, 0.0, 1.0);',
+        '    warmRim  += att0 * clamp(dot(N.xy, L0.xy) * 0.72 + 0.42, 0.0, 1.0);',
         '    if (uArtQuality >= 1.5) {',
         '      vec3 H0 = normalize(L0 + V);',
-        '      warmSpec += att0 * pow(max(dot(N, H0), 0.0), 14.0);',
+        '      warmSpec += att0 * pow(max(dot(N, H0), 0.0), 16.0);',
         '    }',
         '    vec3 d1 = vec3(uLamp1.xy - wPos, 175.0);',
         '    float dist1 = length(d1.xy);',
         '    float att1 = clamp(1.0 - dist1 / max(1.0, uLamp1.z), 0.0, 1.0);',
         '    att1 = att1 * att1 * uLamp1.w;',
         '    vec3 L1 = normalize(d1);',
-        '    float hl1 = smoothstep(0.14, 0.82, dot(N, L1) * 0.62 + 0.38);',
+        '    float hl1 = smoothstep(0.06, 0.58, dot(N, L1) * 0.76 + 0.24);',
         '    warmDiff += att1 * hl1;',
-        '    warmRim  += att1 * clamp(dot(N.xy, L1.xy) * 0.65 + 0.45, 0.0, 1.0);',
+        '    warmRim  += att1 * clamp(dot(N.xy, L1.xy) * 0.72 + 0.42, 0.0, 1.0);',
         '    if (uArtQuality >= 1.5) {',
         '      vec3 H1 = normalize(L1 + V);',
-        '      warmSpec += att1 * pow(max(dot(N, H1), 0.0), 14.0);',
+        '      warmSpec += att1 * pow(max(dot(N, H1), 0.0), 16.0);',
         '    }',
         '    vec3 d2 = vec3(uLamp2.xy - wPos, 175.0);',
         '    float dist2 = length(d2.xy);',
         '    float att2 = clamp(1.0 - dist2 / max(1.0, uLamp2.z), 0.0, 1.0);',
         '    att2 = att2 * att2 * uLamp2.w;',
         '    vec3 L2 = normalize(d2);',
-        '    float hl2 = smoothstep(0.14, 0.82, dot(N, L2) * 0.62 + 0.38);',
+        '    float hl2 = smoothstep(0.06, 0.58, dot(N, L2) * 0.76 + 0.24);',
         '    warmDiff += att2 * hl2;',
-        '    warmRim  += att2 * clamp(dot(N.xy, L2.xy) * 0.65 + 0.45, 0.0, 1.0);',
+        '    warmRim  += att2 * clamp(dot(N.xy, L2.xy) * 0.72 + 0.42, 0.0, 1.0);',
         '  }',
-        '  warmDiff = clamp(warmDiff, 0.0, 1.45);',
+        '  warmDiff = clamp(warmDiff, 0.0, 1.35);',
         '  warmRim  = clamp(warmRim,  0.0, 1.35);',
         // --- 2. SUBTLE CRIMSON BACK-SPILL FROM LIVE ROTATING RED EXHAUST FAN ---
         '  vec3 dFan = vec3(uFanLight.xy - wPos, 190.0);',
         '  float attFan = clamp(1.0 - length(dFan.xy) / max(1.0, uFanLight.z), 0.0, 1.0);',
         '  attFan = attFan * attFan * uFanLight.w;',
-        '  float fanRim = attFan * clamp(dot(N.xy, normalize(dFan.xy + vec2(0.001))) * 0.55 + 0.45, 0.0, 1.0);',
+        '  float fanRim = attFan * clamp(dot(N.xy, normalize(dFan.xy + vec2(0.001))) * 0.58 + 0.42, 0.0, 1.0);',
         // --- 3. BLAZING DIRECTIONAL MUZZLE FLASH IMPULSE LIGHT! ---
         '  vec3 dM = vec3(uMuzzleLight.xy - wPos, 130.0);',
         '  float distM = length(dM.xy);',
         '  float attM = clamp(1.0 - distM / max(1.0, uMuzzleLight.z), 0.0, 1.0);',
         '  attM = attM * attM * uMuzzleLight.w;',
         '  vec3 LM = normalize(dM);',
-        '  float hlM = smoothstep(0.10, 0.78, dot(N, LM) * 0.68 + 0.32);',
+        '  float hlM = smoothstep(0.06, 0.62, dot(N, LM) * 0.76 + 0.24);',
         '  float flashDiff = attM * hlM;',
-        '  float flashSpec = (uArtQuality >= 1.5) ? (attM * pow(max(dot(N, normalize(LM + V)), 0.0), 12.0)) : 0.0;',
-        '  float flashRim  = attM * clamp(dot(N.xy, LM.xy) * 0.7 + 0.35, 0.0, 1.0);',
-        // --- 4. VERTICAL 2.5D VOLUME, GROUND CONTACT AO & WET FLOOR BOUNCE ---
-        '  float topGrad = smoothstep(8.0, 195.0, hAboveFloor);',
-        '  float contactAO = mix(0.62, 1.0, smoothstep(0.0, 26.0, hAboveFloor));',
-        // Cool deep subterranean shadow ambient (60% of body stays richly shaded like the reference!)
+        '  float flashSpec = (uArtQuality >= 1.5) ? (attM * pow(max(dot(N, normalize(LM + V)), 0.0), 14.0)) : 0.0;',
+        '  float flashRim  = attM * clamp(dot(N.xy, LM.xy) * 0.75 + 0.35, 0.0, 1.0);',
+        // --- 4. VERTICAL 2.5D VOLUME, GROUND CONTACT AO & WET ORANGE FLOOR REFLECTION BOUNCE ---
+        '  float topGrad = smoothstep(10.0, 185.0, hAboveFloor);',
+        '  float contactAO = mix(0.68, 1.0, smoothstep(0.0, 22.0, hAboveFloor));',
+        // Deep cool slate-indigo ambient on the shadow side (creates true key-vs-shadow comic pop!)
         '  float upHemisphere = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);',
-        '  vec3 ambCol = mix(uCoolAmbient * 0.44, uCoolAmbient * 0.72, upHemisphere * 0.65 + topGrad * 0.35);',
-        // Subtle warm amber bounce coming UP from the wet glowing puddles beneath the boots!
-        '  float downFace = clamp(N.y * 0.65 + 0.35, 0.0, 1.0);',
-        '  float floorBounce = (1.0 - smoothstep(4.0, 96.0, hAboveFloor)) * downFace * (0.14 + warmDiff * 0.18 + flashDiff * 0.42);',
-        // --- 5. BALANCED PAINTERLY LIGHTING WITH SOFT-SHOULDER TONEMAP (ZERO OVEREXPOSURE / BLOWN HIGHLIGHTS!) ---
+        '  vec3 ambCol = mix(uCoolAmbient * 0.38, uCoolAmbient * 0.62, upHemisphere * 0.62 + topGrad * 0.38);',
+        // Rich warm amber bounce reflecting UP off the wet glowing floor onto boots, kneepads & lower arms!
+        '  float downFace = clamp(N.y * 0.72 + 0.28, 0.0, 1.0);',
+        '  float floorBounce = (1.0 - smoothstep(2.0, 108.0, hAboveFloor)) * downFace * (0.24 + warmDiff * 0.32 + flashDiff * 0.58);',
+        // --- 5. CRISP HIGH-CONTRAST PAINTERLY LIGHTING WITH HIGH-KNEE TONEMAP (ZERO MUDDINESS, ZERO BLOWOUT!) ---
         '  vec3 lightCol = ambCol;',
-        '  lightCol += uWarmColor * (warmDiff * 0.56 + floorBounce);',
-        '  lightCol += uRedFanColor * (attFan * 0.22);',
-        '  lightCol += uFlashColor * (flashDiff * 0.92);',
+        '  lightCol += mix(vec3(1.0, 0.84, 0.62), uWarmColor, 0.58) * (warmDiff * 0.86);',
+        '  lightCol += uWarmColor * floorBounce;',
+        '  lightCol += uRedFanColor * (attFan * 0.24);',
+        '  lightCol += uFlashColor * (flashDiff * 1.16);',
         '  vec3 litRgb = baseRgb * lightCol * contactAO * creviceAO;',
-        // Controlled metallic specular glint on steel helmets, shields & weapons!
-        '  vec3 specCol = uWarmColor * (warmSpec * 0.42) + uFlashColor * (flashSpec * 0.72);',
-        '  litRgb += specCol * specMask * (0.30 + 0.70 * gLum);',
-        // Thin razor-crisp warm amber rim ONLY on outer edge facing lanterns/muzzle!
-        '  float rimVis = fresnel * smoothstep(0.08, 0.40, rawLum);',
-        '  litRgb += uWarmColor * rimVis * (0.14 + warmRim * 0.42);',
-        '  litRgb += uFlashColor * rimVis * (flashRim * 0.68);',
-        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.26);',
-        '  litRgb += vec3(0.28, 0.52, 0.88) * rimVis * upHemisphere * 0.16;',
-        // Soft-shoulder highlight rolloff so skin, white shirts & yellow eyes NEVER clip/blow out!
-        '  vec3 over = max(litRgb - vec3(0.68), vec3(0.0));',
-        '  litRgb = min(litRgb, vec3(0.68)) + over / (vec3(1.0) + over * 1.45);',
-        // Controlled warm glow on zombie eyes (bright & readable, NEVER chalk-white blowout!)
-        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 0.94), isEmissive * 0.75);',
+        // Gleaming metallic & wet specular highlights on hardhats, weapons, belt buckles & shields!
+        '  vec3 specCol = mix(vec3(1.0, 0.90, 0.68), uWarmColor, 0.45) * (warmSpec * 0.58) + uFlashColor * (flashSpec * 0.88);',
+        '  litRgb += specCol * specMask * (0.35 + 0.65 * gLum);',
+        // Razor-crisp warm golden-orange Fresnel rim on outer contours facing lanterns & gunfire!
+        '  float rimVis = fresnel * smoothstep(0.06, 0.34, rawLum);',
+        '  litRgb += uWarmColor * rimVis * (0.24 + warmRim * 0.68);',
+        '  litRgb += uFlashColor * rimVis * (flashRim * 0.92);',
+        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.34);',
+        '  litRgb += vec3(0.32, 0.60, 0.96) * rimVis * upHemisphere * 0.22;',
+        // High-knee filmic highlight shoulder above 0.86: preserves bright luminous highlights WITHOUT clipping white!
+        '  vec3 over = max(litRgb - vec3(0.86), vec3(0.0));',
+        '  litRgb = min(litRgb, vec3(0.86)) + over / (vec3(1.0) + over * 1.75);',
+        // Vivid self-luminous zombie yellow eyes & blazing enraged fire eyes!
+        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 1.08), isEmissive * 0.86);',
         // Preserve razor-crisp pitch-black comic ink outlines untouched!
-        '  texelColor.rgb = mix(rawRgb * 0.52, litRgb, inkMask);',
+        '  texelColor.rgb = mix(rawRgb * 0.48, litRgb, inkMask);',
         '}',
         'diffuseColor *= texelColor;',
         '#endif'

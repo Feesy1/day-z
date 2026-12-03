@@ -322,59 +322,59 @@
       blood: '#b91c1c', track: 'boss_cleave'
     },
 
-    // --- REFERENCE-EXACT CHUNKY CARTOON-ARCADE RIGS (~2.05-2.25 HEADS TALL — ISOLATED TO ART_TEST!) ---
+    // --- REFERENCE-EXACT CHUNKY CARTOON-ARCADE RIGS (~2.15-2.30 HEADS TALL — ISOLATED TO ART_TEST!) ---
     ref_alex: {
       role: 'hero', isRefRig: true, assetDir: './assets/art_ref/ref_alex/', nativeDir: 1,
       partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 45.0, piv: [0.54, 0.86] },
-      torso:    { h: 28.5, piv: [0.50, 0.88], neck: [2.2, 24.4], shF: [-7.0, 19.6], shB: [7.6, 19.2], hipF: [2.8, 4.2], hipB: [-3.8, 4.2] },
-      thigh:    { w: 13.8, h: 19.5, piv: [0.48, 0.16], boneLen: 12.6 },
-      shin:     { w: 17.8, h: 20.0, piv: [0.36, 0.16], soleDrop: 15.6 },
-      arm_full: { h: 10.6, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 12.4, L2: 12.8 },
+      head:     { h: 39.0, piv: [0.54, 0.85] },
+      torso:    { h: 31.8, piv: [0.50, 0.88], neck: [2.0, 27.2], shF: [-6.6, 22.0], shB: [7.4, 21.6], hipF: [3.2, 4.4], hipB: [-3.8, 4.4] },
+      thigh:    { w: 13.8, h: 20.6, piv: [0.50, 0.16], boneLen: 13.2 },
+      shin:     { w: 18.2, h: 20.6, piv: [0.36, 0.16], soleDrop: 16.0 },
+      arm_full: { h: 10.0, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 12.2, L2: 12.8 },
       blood: '#b91c1c'
     },
     ref_walker: {
-      role: 'zombie', isRefRig: true, refScale: 0.88, assetDir: './assets/art_ref/ref_walker/', nativeDir: -1,
+      role: 'zombie', isRefRig: true, refScale: 0.78, assetDir: './assets/art_ref/ref_walker/', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 45.5, piv: [0.50, 0.86] },
-      torso:     { h: 29.0, piv: [0.50, 0.86], neck: [-2.2, 23.6], shF: [6.4, 18.8], shB: [-6.0, 18.6], hipF: [-4.0, 4.4], hipB: [4.2, 4.4] },
-      thigh:     { w: 14.2, h: 18.0, piv: [0.52, 0.16], boneLen: 11.4 },
-      shin:      { w: 17.2, h: 19.8, piv: [0.58, 0.16], soleDrop: 15.2 },
-      arm_upper: { w: 14.8, h: 8.6,  piv: [0.82, 0.50], boneLen: 9.4 },
-      arm_fore:  { w: 17.8, h: 8.4,  piv: [0.84, 0.50], gripLen: 12.2 },
+      head:      { h: 41.5, piv: [0.50, 0.86] },
+      torso:     { h: 32.5, piv: [0.50, 0.86], neck: [-2.0, 26.8], shF: [8.4, 21.6], shB: [-6.6, 21.2], hipF: [-4.2, 4.8], hipB: [4.4, 4.8] },
+      thigh:     { w: 13.2, h: 19.8, piv: [0.50, 0.15], boneLen: 12.8 },
+      shin:      { w: 17.8, h: 21.4, piv: [0.58, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 17.4, h: 9.6,  piv: [0.86, 0.48], boneLen: 11.2 },
+      arm_fore:  { w: 21.0, h: 10.0, piv: [0.85, 0.46], gripLen: 14.8 },
       blood: '#b91c1c', track: 'ref_walker'
     },
     ref_bucket: {
-      role: 'zombie', isRefRig: true, refScale: 0.96, assetDir: './assets/art_ref/ref_bucket/', nativeDir: -1,
+      role: 'zombie', isRefRig: true, refScale: 0.87, assetDir: './assets/art_ref/ref_bucket/', nativeDir: -1,
       partsList: ['head', 'head_bare', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 49.5, piv: [0.50, 0.86] },
-      head_bare: { h: 45.5, piv: [0.50, 0.86] },
-      torso:     { h: 29.5, piv: [0.50, 0.86], neck: [-2.2, 24.0], shF: [6.4, 19.0], shB: [-6.0, 18.8], hipF: [-4.0, 4.4], hipB: [4.2, 4.4] },
-      thigh:     { w: 14.4, h: 18.2, piv: [0.52, 0.16], boneLen: 11.6 },
-      shin:      { w: 17.4, h: 20.0, piv: [0.58, 0.16], soleDrop: 15.4 },
-      arm_upper: { w: 15.0, h: 8.8,  piv: [0.82, 0.50], boneLen: 9.6 },
-      arm_fore:  { w: 18.0, h: 8.6,  piv: [0.84, 0.50], gripLen: 12.4 },
-      blood: '#b91c1c', track: 'ref_walker'
+      head:      { h: 44.5, piv: [0.50, 0.86] },
+      head_bare: { h: 41.5, piv: [0.50, 0.86] },
+      torso:     { h: 35.5, piv: [0.50, 0.86], neck: [-2.2, 28.8], shF: [9.6, 22.8], shB: [-7.4, 22.4], hipF: [-4.8, 5.0], hipB: [5.0, 5.0] },
+      thigh:     { w: 15.6, h: 20.0, piv: [0.52, 0.16], boneLen: 13.0 },
+      shin:      { w: 19.2, h: 21.6, piv: [0.58, 0.16], soleDrop: 16.6 },
+      arm_upper: { w: 19.4, h: 12.2, piv: [0.86, 0.48], boneLen: 11.8 },
+      arm_fore:  { w: 23.6, h: 11.6, piv: [0.85, 0.48], gripLen: 15.8 },
+      blood: '#b91c1c', track: 'ref_bucket'
     },
     ref_runner: {
-      role: 'zombie', isRefRig: true, refScale: 1.01, assetDir: './assets/art_ref/ref_runner/', nativeDir: -1,
+      role: 'zombie', isRefRig: true, refScale: 1.04, assetDir: './assets/art_ref/ref_runner/', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
-      head:      { h: 46.5, piv: [0.46, 0.84] },
-      torso:     { h: 31.0, piv: [0.50, 0.86], neck: [-2.6, 25.0], shF: [6.8, 20.2], shB: [-6.2, 20.0], hipF: [-4.2, 4.4], hipB: [4.4, 4.4] },
-      thigh:     { w: 14.4, h: 19.2, piv: [0.52, 0.16], boneLen: 12.2 },
-      shin:      { w: 17.4, h: 20.8, piv: [0.58, 0.16], soleDrop: 16.0 },
-      arm_upper: { w: 15.8, h: 8.8,  piv: [0.82, 0.50], boneLen: 10.0 },
-      arm_fore:  { w: 18.8, h: 8.6,  piv: [0.84, 0.50], gripLen: 13.0 },
+      head:      { h: 41.5, piv: [0.46, 0.85] },
+      torso:     { h: 33.5, piv: [0.50, 0.86], neck: [-2.4, 27.6], shF: [8.4, 22.2], shB: [-6.8, 21.8], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:     { w: 14.6, h: 20.6, piv: [0.50, 0.16], boneLen: 13.4 },
+      shin:      { w: 17.4, h: 21.6, piv: [0.58, 0.16], soleDrop: 16.8 },
+      arm_upper: { w: 18.2, h: 10.6, piv: [0.86, 0.46], boneLen: 11.6 },
+      arm_fore:  { w: 22.2, h: 9.4,  piv: [0.85, 0.48], gripLen: 15.6 },
       blood: '#b91c1c', track: 'ref_runner'
     },
     ref_riot: {
-      role: 'zombie', isRefRig: true, refScale: 0.98, hasShield: true, hideBackArm: true, assetDir: './assets/art_ref/ref_riot/', nativeDir: -1,
+      role: 'zombie', isRefRig: true, refScale: 0.89, hasShield: true, hideBackArm: true, assetDir: './assets/art_ref/ref_riot/', nativeDir: -1,
       partsList: ['head', 'torso', 'arm_upper', 'shield', 'thigh', 'shin'],
-      head:      { h: 48.0, piv: [0.50, 0.86] },
-      torso:     { h: 31.0, piv: [0.50, 0.86], neck: [-1.8, 25.2], shF: [7.6, 19.6], shB: [-6.4, 19.4], hipF: [-4.2, 4.4], hipB: [4.4, 4.4] },
-      thigh:     { w: 14.6, h: 19.0, piv: [0.52, 0.16], boneLen: 12.0 },
-      shin:      { w: 17.6, h: 20.6, piv: [0.58, 0.16], soleDrop: 15.8 },
-      arm_upper: { w: 15.0, h: 8.8,  piv: [0.82, 0.50], boneLen: 9.6 },
+      head:      { h: 44.0, piv: [0.50, 0.86] },
+      torso:     { h: 33.5, piv: [0.50, 0.86], neck: [-1.8, 27.4], shF: [7.6, 21.6], shB: [-6.4, 21.4], hipF: [-4.2, 4.6], hipB: [4.4, 4.6] },
+      thigh:     { w: 14.6, h: 19.6, piv: [0.52, 0.16], boneLen: 12.6 },
+      shin:      { w: 17.8, h: 21.0, piv: [0.58, 0.16], soleDrop: 16.2 },
+      arm_upper: { w: 15.6, h: 9.2,  piv: [0.82, 0.50], boneLen: 10.0 },
       shield:    { w: 28.0, h: 48.0, piv: [0.54, 0.50] },
       blood: '#b91c1c', track: 'ref_riot'
     }
@@ -480,39 +480,47 @@
     ],
 
     // --- BRAND-NEW FLUID ACTION ANIMATION TRACKS FOR REFERENCE-STYLE CHARACTERS! ---
-    // Natural, relaxed alert Idle when NOT shooting (balanced athletic feet — shooting crouch activates ONLY when firing!)
+    // Natural, upright, relaxed alert Idle when NOT shooting (chest & face 100% readable!)
     ref_hero_idle: [
-      { t: 0.00, bob: -0.2, torso: 0.07, head: -0.02, thF: 0.26, shF: -0.28, thB: -0.24, shB: -0.10 },
-      { t: 0.50, bob:  1.1, torso: 0.05, head:  0.01, thF: 0.22, shF: -0.24, thB: -0.20, shB: -0.08 },
-      { t: 1.00, bob: -0.2, torso: 0.07, head: -0.02, thF: 0.26, shF: -0.28, thB: -0.24, shB: -0.10 }
+      { t: 0.00, bob: -0.2, torso: 0.04, head: -0.02, thF: 0.18, shF: -0.20, thB: -0.18, shB: -0.06 },
+      { t: 0.50, bob:  1.1, torso: 0.02, head:  0.01, thF: 0.15, shF: -0.16, thB: -0.15, shB: -0.04 },
+      { t: 1.00, bob: -0.2, torso: 0.04, head: -0.02, thF: 0.18, shF: -0.20, thB: -0.18, shB: -0.06 }
     ],
-    // Natural upright-leaning bipedal sprint when walking/running OUTSIDE firing stance!
+    // Bold, fluid athletic bipedal sprint when walking/running OUTSIDE firing stance!
     ref_hero_run: [
-      { t: 0.000, bob:  0.7, torso: 0.16, head: -0.06, thF:  0.66, shF: -0.24, thB: -0.58, shB: -0.44 },
-      { t: 0.125, bob: -1.8, torso: 0.19, head: -0.02, thF:  0.36, shF: -0.46, thB: -0.28, shB: -0.74 },
-      { t: 0.250, bob:  1.0, torso: 0.15, head: -0.04, thF: -0.05, shF: -0.16, thB:  0.30, shB: -0.82 },
-      { t: 0.375, bob:  2.4, torso: 0.13, head: -0.07, thF: -0.46, shF: -0.28, thB:  0.64, shB: -0.34 },
-      { t: 0.500, bob:  0.7, torso: 0.16, head: -0.06, thF: -0.58, shF: -0.44, thB:  0.66, shB: -0.24 },
-      { t: 0.625, bob: -1.8, torso: 0.19, head: -0.02, thF: -0.28, shF: -0.74, thB:  0.36, shB: -0.46 },
-      { t: 0.750, bob:  1.0, torso: 0.15, head: -0.04, thF:  0.30, shF: -0.82, thB: -0.05, shB: -0.16 },
-      { t: 0.875, bob:  2.4, torso: 0.13, head: -0.07, thF:  0.64, shF: -0.34, thB: -0.46, shB: -0.28 },
-      { t: 1.000, bob:  0.7, torso: 0.16, head: -0.06, thF:  0.66, shF: -0.24, thB: -0.58, shB: -0.44 }
+      { t: 0.000, bob:  0.8, torso: 0.13, head: -0.05, thF:  0.76, shF: -0.26, thB: -0.68, shB: -0.48 },
+      { t: 0.125, bob: -2.0, torso: 0.16, head: -0.01, thF:  0.42, shF: -0.50, thB: -0.32, shB: -0.82 },
+      { t: 0.250, bob:  1.2, torso: 0.12, head: -0.04, thF: -0.06, shF: -0.16, thB:  0.34, shB: -0.90 },
+      { t: 0.375, bob:  2.8, torso: 0.10, head: -0.06, thF: -0.52, shF: -0.32, thB:  0.74, shB: -0.34 },
+      { t: 0.500, bob:  0.8, torso: 0.13, head: -0.05, thF: -0.68, shF: -0.48, thB:  0.76, shB: -0.26 },
+      { t: 0.625, bob: -2.0, torso: 0.16, head: -0.01, thF: -0.32, shF: -0.82, thB:  0.42, shB: -0.50 },
+      { t: 0.750, bob:  1.2, torso: 0.12, head: -0.04, thF:  0.34, shF: -0.90, thB: -0.06, shB: -0.16 },
+      { t: 0.875, bob:  2.8, torso: 0.10, head: -0.06, thF:  0.74, shF: -0.34, thB: -0.52, shB: -0.32 },
+      { t: 1.000, bob:  0.8, torso: 0.13, head: -0.05, thF:  0.76, shF: -0.26, thB: -0.68, shB: -0.48 }
     ],
-    // Hunched cartoon-arcade zombie shamble with ASYMMETRIC arms (near arm low/bent near waist, far arm reaching forward!)
+    // Natural hunched zombie shamble: arms hang DOWN & bend forward near waist/hip (ZERO stiff horizontal Frankenstein sticks!)
     ref_walker_walk: [
-      { t: 0.000, bob:  0.0, torso: 0.24, head: -0.08, thF:  0.62, shF: -0.42, thB: -0.52, shB: -0.32, aF: -1.04, fF:  0.64, aB: -0.32, fB:  0.28 },
-      { t: 0.250, bob: -2.0, torso: 0.30, head:  0.04, thF:  0.10, shF: -0.24, thB:  0.16, shB: -0.66, aF: -0.84, fF:  0.54, aB: -0.52, fB:  0.36 },
-      { t: 0.500, bob:  0.9, torso: 0.22, head: -0.06, thF: -0.52, shF: -0.32, thB:  0.62, shB: -0.42, aF: -0.66, fF:  0.48, aB: -0.82, fB:  0.52 },
-      { t: 0.750, bob: -1.8, torso: 0.28, head:  0.03, thF:  0.16, shF: -0.66, thB:  0.10, shB: -0.24, aF: -0.92, fF:  0.58, aB: -0.44, fB:  0.34 },
-      { t: 1.000, bob:  0.0, torso: 0.24, head: -0.08, thF:  0.62, shF: -0.42, thB: -0.52, shB: -0.32, aF: -1.04, fF:  0.64, aB: -0.32, fB:  0.28 }
+      { t: 0.000, bob:  0.0, torso: 0.18, head: -0.06, thF:  0.54, shF: -0.42, thB: -0.44, shB: -0.28, aF: -1.36, fF:  0.56, aB: -0.96, fB:  0.38 },
+      { t: 0.250, bob: -1.8, torso: 0.24, head:  0.05, thF:  0.10, shF: -0.24, thB:  0.14, shB: -0.58, aF: -1.20, fF:  0.48, aB: -1.12, fB:  0.44 },
+      { t: 0.500, bob:  0.8, torso: 0.16, head: -0.05, thF: -0.44, shF: -0.28, thB:  0.54, shB: -0.42, aF: -1.08, fF:  0.44, aB: -1.26, fB:  0.50 },
+      { t: 0.750, bob: -1.6, torso: 0.22, head:  0.04, thF:  0.14, shF: -0.58, thB:  0.10, shB: -0.24, aF: -1.28, fF:  0.52, aB: -1.02, fB:  0.40 },
+      { t: 1.000, bob:  0.0, torso: 0.18, head: -0.06, thF:  0.54, shF: -0.42, thB: -0.44, shB: -0.28, aF: -1.36, fF:  0.56, aB: -0.96, fB:  0.38 }
     ],
-    // Ferocious low predatory lunge sprint for the red-eyed Enraged Mutant (asymmetric pumping clawed arms!)
+    // Heavy stomping Construction Hardhat brute: beefy arms hanging low at sides with bent elbows & clenched fists (1:1 reference!)
+    ref_bucket_walk: [
+      { t: 0.000, bob:  0.0, torso: 0.16, head: -0.04, thF:  0.48, shF: -0.34, thB: -0.40, shB: -0.26, aF: -1.46, fF:  0.32, aB: -1.22, fB:  0.28 },
+      { t: 0.250, bob: -2.2, torso: 0.22, head:  0.05, thF:  0.10, shF: -0.24, thB:  0.12, shB: -0.54, aF: -1.34, fF:  0.26, aB: -1.36, fB:  0.32 },
+      { t: 0.500, bob:  0.8, torso: 0.14, head: -0.03, thF: -0.40, shF: -0.26, thB:  0.48, shB: -0.34, aF: -1.26, fF:  0.24, aB: -1.42, fB:  0.34 },
+      { t: 0.750, bob: -2.0, torso: 0.20, head:  0.04, thF:  0.12, shF: -0.54, thB:  0.10, shB: -0.24, aF: -1.40, fF:  0.30, aB: -1.28, fB:  0.30 },
+      { t: 1.000, bob:  0.0, torso: 0.16, head: -0.04, thF:  0.48, shF: -0.34, thB: -0.40, shB: -0.26, aF: -1.46, fF:  0.32, aB: -1.22, fB:  0.28 }
+    ],
+    // Ferocious low predatory lunge sprint for the blazing-eyed Enraged Mutant (clawed arms pumping down-forward!)
     ref_runner_walk: [
-      { t: 0.000, bob:  0.4, torso: 0.38, head: -0.16, thF:  0.74, shF: -0.48, thB: -0.66, shB: -0.46, aF: -1.06, fF:  0.58, aB: -0.18, fB:  0.42 },
-      { t: 0.250, bob: -1.8, torso: 0.44, head: -0.08, thF:  0.08, shF: -0.22, thB:  0.32, shB: -0.86, aF: -0.58, fF:  0.52, aB: -0.78, fB:  0.44 },
-      { t: 0.500, bob:  0.7, torso: 0.36, head: -0.14, thF: -0.66, shF: -0.46, thB:  0.74, shB: -0.48, aF: -0.24, fF:  0.46, aB: -0.96, fB:  0.54 },
-      { t: 0.750, bob: -1.8, torso: 0.44, head: -0.08, thF:  0.32, shF: -0.86, thB:  0.08, shB: -0.22, aF: -0.82, fF:  0.48, aB: -0.42, fB:  0.46 },
-      { t: 1.000, bob:  0.4, torso: 0.38, head: -0.16, thF:  0.74, shF: -0.48, thB: -0.66, shB: -0.46, aF: -1.06, fF:  0.58, aB: -0.18, fB:  0.42 }
+      { t: 0.000, bob:  0.4, torso: 0.34, head: -0.14, thF:  0.68, shF: -0.46, thB: -0.60, shB: -0.44, aF: -1.28, fF:  0.54, aB: -0.78, fB:  0.42 },
+      { t: 0.250, bob: -1.8, torso: 0.40, head: -0.06, thF:  0.08, shF: -0.22, thB:  0.28, shB: -0.80, aF: -0.92, fF:  0.46, aB: -1.16, fB:  0.50 },
+      { t: 0.500, bob:  0.7, torso: 0.32, head: -0.12, thF: -0.60, shF: -0.44, thB:  0.68, shB: -0.46, aF: -0.76, fF:  0.44, aB: -1.26, fB:  0.54 },
+      { t: 0.750, bob: -1.8, torso: 0.40, head: -0.06, thF:  0.28, shF: -0.80, thB:  0.08, shB: -0.22, aF: -1.14, fF:  0.48, aB: -0.94, fB:  0.46 },
+      { t: 1.000, bob:  0.4, torso: 0.34, head: -0.14, thF:  0.68, shF: -0.46, thB: -0.60, shB: -0.44, aF: -1.28, fF:  0.54, aB: -0.78, fB:  0.42 }
     ],
     // Heavy armored SWAT Riot advance behind battered steel shield
     ref_riot_walk: [
@@ -940,7 +948,7 @@
       const rigDef = CHAR_RIGS[baseCid];
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v57' : '?v=v51';
+      const vTag = rigDef.isRefRig ? '?v=v58' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
@@ -1338,7 +1346,7 @@
       const rig = tpl.rig;
       const dir = rig.nativeDir;
       const targetH = opts.height || 242;
-      const sc = (targetH * (rig.isRefRig ? 0.99 : 1.0)) / 100.0;
+      const sc = (targetH * (rig.isRefRig ? 0.88 : 1.0)) / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
       const stride = opts.stridePhase || 0;
@@ -1443,9 +1451,9 @@
       const inArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       if (inArtTest && player) {
         if (rig.isRefRig) {
-          // Youthful Reference Commando: carbine sits cleanly below shouting mouth so full face & jaw remain 100% visible!
-          gunStanceOffX += 3.2;
-          gunStanceOffY += -1.8;
+          // Youthful Reference Commando: carbine sits squarely at chest height cleanly below gritting chin & mouth!
+          gunStanceOffX += 4.6;
+          gunStanceOffY += -3.6;
           const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
           if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
             const br = Math.sin(time * 2.8);
@@ -1746,21 +1754,21 @@
           legThB = legThB + (-0.60 - legThB) * sb;
           legShB = legShB + (-0.24 - legShB) * sb;
         } else if (isRifleSmgCls) {
-          // Athletic Forward-Lean Combat Lunge (bent lead knee, planted rear leg, crisp shoulder recoil!)
+          // Grounded Athletic Combat Stance: upright readable chest/face + vertical planted front shin + driving rear leg (1:1 reference!)
           const inArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
           const isRef = !!rig.isRefRig;
-          const leanAdd = isRef ? 0.27 : (inArt ? 0.24 : 0.18);
-          torsoLean += (leanAdd * standW - 0.065 * shotSnap);
-          lungeX += ((isRef ? 8.8 : (inArt ? 5.2 : 3.8)) * standW - 3.2 * shotSnap);
-          meleeHeadExtra += (0.10 * standW - 0.04 * shotSnap);
-          gunStanceOffX += (isRef ? 3.8 : 0) + (shotStance === 1 ? 2.6 : 1.0);
-          gunStanceOffY += (isRef ? -1.4 : (inArt ? -2.6 : 0.4)) + (shotStance === 1 ? -1.8 : 0.6);
-          // True Reference Low Crouching Firing Lunge (activates ONLY when shooting — outside shooting Alex stands/walks naturally!)
+          const leanAdd = isRef ? 0.09 : (inArt ? 0.24 : 0.18);
+          torsoLean += (leanAdd * standW - 0.055 * shotSnap);
+          lungeX += ((isRef ? 4.8 : (inArt ? 5.2 : 3.8)) * standW - 2.6 * shotSnap);
+          meleeHeadExtra += (0.04 * standW - 0.03 * shotSnap);
+          gunStanceOffX += (isRef ? 2.4 : 0) + (shotStance === 1 ? 2.6 : 1.0);
+          gunStanceOffY += (isRef ? -0.4 : (inArt ? -2.6 : 0.4)) + (shotStance === 1 ? -1.8 : 0.6);
+          // True Grounded Reference Firing Lunge (activates ONLY when shooting — front shin vertical, BOTH boots solidly on ground!)
           const sb = standW * (isRef ? 0.98 : (inArt ? 0.92 : 0.80));
-          legThF = legThF + ((isRef ? 1.04 : (inArt ? 0.72 : 0.56)) - legThF) * sb;
-          legShF = legShF + ((isRef ? -1.06 : (inArt ? -0.84 : -0.68)) - legShF) * sb;
-          legThB = legThB + ((isRef ? -0.80 : (inArt ? -0.66 : -0.52)) - legThB) * sb;
-          legShB = legShB + ((isRef ? -0.54 : (inArt ? -0.24 : -0.26)) - legShB) * sb;
+          legThF = legThF + ((isRef ? 0.84 : (inArt ? 0.72 : 0.56)) - legThF) * sb;
+          legShF = legShF + ((isRef ? -0.82 : (inArt ? -0.84 : -0.68)) - legShF) * sb;
+          legThB = legThB + ((isRef ? -0.68 : (inArt ? -0.66 : -0.52)) - legThB) * sb;
+          legShB = legShB + ((isRef ? -0.26 : (inArt ? -0.24 : -0.26)) - legShB) * sb;
         } else if (isSniperCls) {
           const boltArc = (boltT > 0.10 && boltT < 0.80) ? Math.sin(((boltT - 0.10) / 0.70) * Math.PI) : 0;
           torsoLean += (0.20 * standW - 0.08 * shotSnap);
@@ -1939,7 +1947,7 @@
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
       const isRefCarbine = !!(rig.isRefRig && wid === 'ak47');
-      const refGunScale = isRefCarbine ? 0.88 : (rig.isRefRig ? 1.04 : 1.0);
+      const refGunScale = isRefCarbine ? 0.85 : (rig.isRefRig ? 1.00 : 1.0);
       const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
       const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
@@ -2193,18 +2201,23 @@
       const zAb = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
       const isHulk = (rig.track === 'hulk_titan');
       const br = Math.sin(time * (isHulk ? 2.4 : 3.0));
-      const zIdleP = {
+      const isRefDead = !!(rig.isRefRig && opts.collapseRot && opts.collapseRot > 0.5);
+      const zIdleP = isRefDead ? {
+        bob: 0, torso: 0.04, head: -0.06,
+        thF: 0.10, shF: -0.14, thB: -0.06, shB: -0.12,
+        aF: -1.42, fF: 0.16, aB: -1.28, fB: 0.14
+      } : {
         bob: br * (isHulk ? 1.15 : 0.7),
-        torso: isHulk ? (0.15 + br * 0.025) : (rig.isRefRig ? (rig.track === 'ref_runner' ? 0.34 : 0.22) : (rig.track === 'runner' ? 0.20 : 0.11)),
+        torso: isHulk ? (0.15 + br * 0.025) : (rig.isRefRig ? (rig.track === 'ref_runner' ? 0.34 : 0.18) : (rig.track === 'runner' ? 0.20 : 0.11)),
         head: br * 0.04,
-        thF: isHulk ? 0.34 : (rig.isRefRig ? 0.42 : 0.20),
-        shF: isHulk ? -0.30 : (rig.isRefRig ? -0.40 : -0.20),
-        thB: isHulk ? -0.30 : (rig.isRefRig ? -0.36 : -0.16),
-        shB: isHulk ? -0.22 : (rig.isRefRig ? -0.24 : -0.14),
-        aF: (rig.track === 'tank' ? -0.70 : (isHulk ? -0.22 : (rig.isRefRig ? -0.96 : (rig.isBossRig ? 0.22 : 0.08)))) + br * 0.06,
-        fF: rig.isRefRig ? 0.58 : (rig.isBossRig ? 0.14 : 0.20),
-        aB: (rig.track === 'tank' ? -0.78 : (isHulk ? -0.08 : (rig.isRefRig ? -0.34 : -0.12))) - br * 0.06,
-        fB: rig.isRefRig ? 0.30 : 0.18
+        thF: isHulk ? 0.34 : (rig.isRefRig ? 0.36 : 0.20),
+        shF: isHulk ? -0.30 : (rig.isRefRig ? -0.36 : -0.20),
+        thB: isHulk ? -0.30 : (rig.isRefRig ? -0.32 : -0.16),
+        shB: isHulk ? -0.22 : (rig.isRefRig ? -0.22 : -0.14),
+        aF: (rig.track === 'tank' ? -0.70 : (isHulk ? -0.22 : (rig.isRefRig ? (rig.track === 'ref_bucket' ? -1.42 : -1.32) : (rig.isBossRig ? 0.22 : 0.08)))) + br * 0.06,
+        fF: rig.isRefRig ? (rig.track === 'ref_bucket' ? 0.30 : 0.52) : (rig.isBossRig ? 0.14 : 0.20),
+        aB: (rig.track === 'tank' ? -0.78 : (isHulk ? -0.08 : (rig.isRefRig ? (rig.track === 'ref_bucket' ? -1.24 : -0.96) : -0.12))) - br * 0.06,
+        fB: rig.isRefRig ? (rig.track === 'ref_bucket' ? 0.26 : 0.38) : 0.18
       };
       let zGndP = zIdleP;
       if (zMb > 0.001) {
@@ -2338,7 +2351,7 @@
       rec.shinBG.rotation.z  = dir * (effShB - crouchKnee * 0.85);
       rec.shinBM.visible = !legCrippled;
 
-      const torsoRotZ = -dir * (torsoLean - (rig.isRefRig ? flinch * 0.24 : 0));
+      const torsoRotZ = -dir * (torsoLean - (rig.isRefRig ? flinch * 0.38 : 0));
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
 
@@ -2349,24 +2362,25 @@
           rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * (pose.head + jawNod) + dir * flinch * 0.22;
         } else {
           // Expressive head/jaw bob in gait + dramatic backward head whip on bullet impact (Reference style!)
-          const flSnap = rig.isRefRig ? 0.62 : 0.38;
+          const flSnap = rig.isRefRig ? 0.72 : 0.38;
           rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod) + dir * flinch * flSnap + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 
       const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
-      const flArmF = rig.isRefRig ? (flinch * 0.72) : 0;
-      const flArmB = rig.isRefRig ? (flinch * 0.54) : 0;
+      // Positive flArm raises hanging zombie arms UP & OUT defensively when struck by gunfire (1:1 Hit Walker #2 in reference!)
+      const flArmF = rig.isRefRig ? (flinch * 1.15) : 0;
+      const flArmB = rig.isRefRig ? (flinch * 0.92) : 0;
       const specArmF = (opts.raiseRitual ? 1.15 : 0) + (opts.sawStuck ? (-0.95 + Math.sin(time * 45) * 0.14) : 0) + (opts.whirlSpin ? -0.25 : 0) + (opts.packBoost ? 0.26 : 0) + (opts.riseFrac > 0 ? 0.85 : 0);
       const specArmB = (opts.raiseRitual ? 1.05 : 0) + (opts.packBoost ? 0.32 : 0) + (opts.riseFrac > 0 ? 0.78 : 0);
-      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB - flArmB);
-      if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB + flArmB * 0.4);
+      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB + flArmB);
+      if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB + flArmB * 0.42);
 
       rec.armFG.visible = !armLost;
       rec.stumpM.visible = armLost && !(rig.isRefRig && opts.collapseRot);
       if (!armLost) {
-        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF - flArmF);
-        if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF + flArmF * 0.45);
+        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF + flArmF);
+        if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF + flArmF * 0.48);
       }
 
       if (rec.shieldM) {
@@ -2462,8 +2476,8 @@
         isCrawler: !!isCrawler,
         headless: !!decapitated, armLost: !!splitHalf, hasArmor: false,
         useWhite: deathStyle === 'zap' && prog < 0.08,
-        collapseRot: ease * 1.46,
-        collapseDrop: ease * 25,
+        collapseRot: ease * 1.56,
+        collapseDrop: ease * 26,
         zOrder: -60, time: 0
       });
     },

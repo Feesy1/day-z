@@ -154,7 +154,11 @@
         pPct = Math.min(100, Math.round((eng.endlessWaveKills / eng.endlessWaveGoal) * 100));
       } else if (eng.dayConfig) {
         const cfg = eng.dayConfig;
-        dTxt = eng.biomeKey === 'art_test' ? 'ART TEST • A-3' : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
+        const artBid = global.ArtTestLocation && global.ArtTestLocation._biomeId;
+        const artTag = artBid === 'street_night'
+          ? 'ART TEST • УЛИЦА'
+          : (artBid === 'factory_furnace' ? 'ART TEST • ЗАВОД' : 'ART TEST • A-3');
+        dTxt = eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           oTxt = eng.kills + ' / ' + cfg.target;
           pPct = Math.min(100, Math.round((eng.kills / cfg.target) * 100));

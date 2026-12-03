@@ -17,9 +17,9 @@
     tunnel_a3: {
       id: 'tunnel_a3',
       label: '🚇 Туннель A-3',
-      mainBg: './assets/bg_art_ref_main.jpg?v=v57',
-      sideBg: './assets/bg_art_ref_side.jpg?v=v57',
-      seamPillar: './assets/art_ref_seam_pillar.png?v=v57',
+      mainBg: './assets/bg_art_ref_main.jpg?v=v58',
+      sideBg: './assets/bg_art_ref_side.jpg?v=v58',
+      seamPillar: './assets/art_ref_seam_pillar.png?v=v58',
       hasRecessedFan: true,
       fanBay: 2,
       fanPos: { nx: 0.506, ny: 0.382, rxH: 0.086, ryH: 0.091, railClipY: 0.457 },
@@ -45,8 +45,8 @@
       id: 'street_night',
       label: '🌆 Улица (День 1)',
       // True hand-painted dark comic-arcade remaster of Day 1 Street (same buildings + wet glistening rain asphalt!)
-      mainBg: './assets/bg_art_ref_street.jpg?v=v57',
-      sideBg: './assets/bg_art_ref_street.jpg?v=v57',
+      mainBg: './assets/bg_art_ref_street.jpg?v=v58',
+      sideBg: './assets/bg_art_ref_street.jpg?v=v58',
       seamPillar: null,
       hasRecessedFan: false,
       groundYFrac: 0.790,
@@ -67,7 +67,7 @@
         { nx: 0.79, ny: 0.84, rx: 220 }
       ],
       accentGlows: [
-        { nx: 0.812, ny: 0.455, r: 44, col: 'red',    alpha: 0.48 }, // Tilted red traffic light!
+        { nx: 0.808, ny: 0.474, r: 38, col: 'red',    alpha: 0.46 }, // Tilted red traffic light!
         { nx: 0.858, ny: 0.595, r: 120, col: 'orange', alpha: 0.54 }, // Burning car engine hood!
         { nx: 0.858, ny: 0.605, r: 58, col: 'gold',   alpha: 0.44 }  // Flickering fire core!
       ]
@@ -76,8 +76,8 @@
     factory_furnace: {
       id: 'factory_furnace',
       label: '🏭 Завод (Печь)',
-      mainBg: './assets/bg_zd_factory.jpg?v=v57',
-      sideBg: './assets/bg_zd_factory.jpg?v=v57',
+      mainBg: './assets/bg_zd_factory.jpg?v=v58',
+      sideBg: './assets/bg_zd_factory.jpg?v=v58',
       seamPillar: null,
       hasRecessedFan: false,
       groundYFrac: 0.790,

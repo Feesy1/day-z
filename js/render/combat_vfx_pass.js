@@ -392,19 +392,37 @@
           ctx.fill();
           ctx.restore();
         };
-        drawStar(1.06, 1.05, '#ea580c', 0.92);
-        drawStar(0.84, 0.80, '#facc15', 0.96);
-        drawStar(0.56, 0.52, '#fffbeb', 1.00);
+        drawStar(1.12, 1.10, '#dc2608', 0.94);
+        drawStar(0.92, 0.88, '#f97316', 0.98);
+        drawStar(0.68, 0.64, '#facc15', 1.00);
+        drawStar(0.42, 0.38, '#fffbeb', 1.00);
 
-        // 2. Incandescent hot muzzle core + long forward tracer flame tongue
-        const coreG = ctx.createRadialGradient(8 * sc, 0, 1, 14 * sc, 0, 26 * sc);
+        // 2. Incandescent hot muzzle core + crisp glowing horizontal bullet tracer zipping toward target!
+        const coreG = ctx.createRadialGradient(8 * sc, 0, 1, 14 * sc, 0, 28 * sc);
         coreG.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-        coreG.addColorStop(0.42, 'rgba(254, 240, 138, 0.78)');
-        coreG.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        coreG.addColorStop(0.38, 'rgba(255, 210, 96, 0.85)');
+        coreG.addColorStop(0.72, 'rgba(249, 115, 22, 0.42)');
+        coreG.addColorStop(1, 'rgba(234, 88, 12, 0)');
         ctx.fillStyle = coreG;
         ctx.beginPath();
-        ctx.ellipse(16 * sc, 0, 32 * sc, 14 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(18 * sc, 0, 36 * sc, 15 * sc, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        // Glowing forward bullet tracer bolt ahead of the barrel (like reference!)
+        const tr0 = (tipX * 1.02 + (1 - a) * 145 * sc);
+        const trLen = (34 + a * 26) * sc;
+        const trG = ctx.createLinearGradient(tr0 - trLen, 0, tr0 + 12 * sc, 0);
+        trG.addColorStop(0, 'rgba(249, 115, 22, 0)');
+        trG.addColorStop(0.55, 'rgba(253, 186, 116, ' + (0.85 * a).toFixed(2) + ')');
+        trG.addColorStop(0.92, 'rgba(255, 251, 235, ' + (0.98 * a).toFixed(2) + ')');
+        trG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.strokeStyle = trG;
+        ctx.lineWidth = 3.2 * sc;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tr0 - trLen, 0);
+        ctx.lineTo(tr0 + 10 * sc, 0);
+        ctx.stroke();
 
         // 3. Flying hot gunpowder sparks bursting around barrel mouth!
         ctx.strokeStyle = '#fef08a';
@@ -518,41 +536,61 @@
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
       const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
       if (isArtBlood && !isAcid) {
-        // Fine painterly multi-droplet blood mist & slender spray needles (ZERO thick flat red cartoon wedges!)
+        // Organic painterly blood splatter cloud: irregular dark-crimson blotches, curved tapered arcs & 58 varied fine splatter droplets (ZERO ruler-straight spokes!)
         ctx.save();
-        const baseAng = (imp.dir < 0 ? Math.PI : 0) - 0.14;
-        // 1. Soft dark-crimson core mist puff behind splatter
-        const mistR = (28 + (imp.isCrit ? 12 : 0)) * expand;
-        const mg = ctx.createRadialGradient(Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, 2, Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, mistR);
-        mg.addColorStop(0, 'rgba(130, 8, 16, ' + (0.62 * a).toFixed(3) + ')');
-        mg.addColorStop(0.55, 'rgba(72, 4, 10, ' + (0.34 * a).toFixed(3) + ')');
+        const baseAng = (imp.dir < 0 ? 0 : Math.PI) + 0.16;
+        // 1. Rich multi-layer dark crimson aerosol mist cloud right at impact zone
+        const mistR = (34 + (imp.isCrit ? 16 : 0)) * expand;
+        const mg = ctx.createRadialGradient(Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, 3, Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, mistR);
+        mg.addColorStop(0, 'rgba(155, 8, 18, ' + (0.78 * a).toFixed(3) + ')');
+        mg.addColorStop(0.50, 'rgba(92, 5, 12, ' + (0.52 * a).toFixed(3) + ')');
         mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
         ctx.fillStyle = mg;
         ctx.beginPath();
-        ctx.arc(Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, mistR, 0, Math.PI * 2);
+        ctx.arc(Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, mistR, 0, Math.PI * 2);
         ctx.fill();
-        // 2. 18 fine varied painterly blood filaments + 28 micro-droplet splatter flecks bursting outward!
+        // 2. Organic clustered splatter blobs + curved micro-whips + 58 fine crisp paint droplets!
         const seedB = Math.abs(Math.floor(imp.x * 13 + imp.y * 7)) % 97;
-        for (let k = 0; k < 18; k++) {
+        for (let k = 0; k < 22; k++) {
           const r1 = Math.sin((seedB + k * 19.3) * 127.1) * 43758.5453;
           const rnd = r1 - Math.floor(r1);
-          const frac = (k / 17) - 0.5;
-          const ang = baseAng + frac * 1.95 + (rnd - 0.5) * 0.22;
-          const len = (18 + rnd * 54 + (imp.isCrit ? 16 : 0)) * expand;
-          const w0 = (1.1 + rnd * 1.6) * a;
-          ctx.strokeStyle = k % 3 === 0 ? '#3b0308' : '#a80c18';
-          ctx.lineWidth = w0;
+          const r2 = Math.sin((seedB + k * 41.7) * 269.5) * 43758.5453;
+          const rnd2 = r2 - Math.floor(r2);
+          const frac = (k / 21) - 0.5;
+          const ang = baseAng + frac * 3.6 + (rnd - 0.5) * 0.34;
+          // Short curved painterly arc (NOT a long stiff straight line!)
+          const len = (10 + rnd * 34 + (imp.isCrit ? 10 : 0)) * expand;
+          const cx = Math.cos(ang) * len * 0.52;
+          const cy = Math.sin(ang) * len * 0.52 - 5 + (rnd2 - 0.3) * 10;
+          const ex = Math.cos(ang) * len;
+          const ey = Math.sin(ang) * len - 4 + rnd2 * 8;
+          ctx.strokeStyle = k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
+          ctx.lineWidth = (1.0 + rnd2 * 2.1) * a;
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * 4, Math.sin(ang) * 4);
-          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          ctx.moveTo(Math.cos(ang) * 2, Math.sin(ang) * 2 - 4);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
           ctx.stroke();
-          // Fine satellite droplet beads flying beyond the filament!
-          const dDist = len + (6 + rnd * 22) * expand;
-          const dRad = (1.1 + rnd * 2.1) * a;
-          ctx.fillStyle = k % 2 === 0 ? '#7c0610' : '#be1222';
+          // 2-3 organic flying droplet beads clustered around each arc tip!
+          for (let b = 0; b < 3; b++) {
+            const bAng = ang + (b - 1) * 0.16 + (rnd2 - 0.5) * 0.22;
+            const bDist = len * (0.45 + b * 0.42) + (4 + rnd * 20) * expand;
+            const bRad = (0.9 + ((k + b) % 3) * 0.95 + rnd2 * 1.1) * a;
+            ctx.fillStyle = (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
+            ctx.beginPath();
+            ctx.ellipse(
+              Math.cos(bAng) * bDist,
+              Math.sin(bAng) * bDist - 4 + b * 3,
+              bRad * 1.45, bRad * 0.85, bAng, 0, Math.PI * 2
+            );
+            ctx.fill();
+          }
+        }
+        // Subtle hot wound impact core flash right on bullet contact!
+        if (a > 0.45) {
+          ctx.fillStyle = 'rgba(255, 224, 210, ' + (0.72 * a).toFixed(2) + ')';
           ctx.beginPath();
-          ctx.arc(Math.cos(ang) * dDist, Math.sin(ang) * dDist, dRad, 0, Math.PI * 2);
+          ctx.arc(0, -3, (imp.isCrit ? 5.2 : 3.8) * a, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
