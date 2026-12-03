@@ -22,36 +22,40 @@
     return x - Math.floor(x);
   }
 
-  // Exact normalized anchor layout calibrated to assets/bg_art_test_tunnel.jpg (1280x720)!
+  // Exact normalized anchor layout calibrated to assets/bg_art_ref_main.jpg & bg_art_ref_side.jpg (1280x720)!
   const BAY_LAMPS = [
-    { nx: 0.068, ny: 0.282, radius: 480, rayAngle: 0.44, seed: 1.1 },
-    { nx: 0.338, ny: 0.220, radius: 520, rayAngle: 0.24, seed: 2.7 },
-    { nx: 0.892, ny: 0.345, radius: 480, rayAngle: -0.26, seed: 4.3 }
+    { nx: 0.062, ny: 0.305, radius: 520, rayAngle: 0.56, rayAlpha: 0.28, rayWidth: 1.05, seed: 1.1 },
+    { nx: 0.344, ny: 0.248, radius: 540, rayAngle: 0.26, rayAlpha: 0.14, rayWidth: 0.88, seed: 2.7 },
+    { nx: 0.884, ny: 0.356, radius: 480, rayAngle: -0.22, rayAlpha: 0.13, rayWidth: 0.82, seed: 4.3 }
   ];
 
-  // Localized wet concrete floor puddles matching the painted puddle reflections!
+  // Localized wet concrete floor puddles matching the painted wet floor reflection lane!
   const BAY_PUDDLES = [
-    { nx: 0.385, ny: 0.865, rx: 195, ry: 30 },
-    { nx: 0.645, ny: 0.905, rx: 225, ry: 32 },
-    { nx: 0.890, ny: 0.860, rx: 165, ry: 26 }
+    { nx: 0.395, ny: 0.835, rx: 205, ry: 28 },
+    { nx: 0.655, ny: 0.858, rx: 225, ry: 30 },
+    { nx: 0.875, ny: 0.828, rx: 160, ry: 24 }
   ];
 
-  // Physically swaying chains right alongside the painted overhead iron chains!
+  // Physically swaying chains tucked cleanly into the ceiling chain cluster!
   const BAY_CHAINS = [
-    { nx: 0.618, len: 195, links: 12, amp: 0.035, speed: 1.30, phase: 0.2 },
-    { nx: 0.644, len: 245, links: 15, amp: 0.045, speed: 1.12, phase: 1.7 }
+    { nx: 0.618, len: 175, links: 11, amp: 0.028, speed: 1.25, phase: 0.2 },
+    { nx: 0.642, len: 215, links: 13, amp: 0.036, speed: 1.08, phase: 1.7 }
   ];
 
   // Pipe steam emitters right at the red valve wheel & right steel joint!
   const BAY_STEAM = [
-    { nx: 0.452, ny: 0.445, dirX: 1,  dirY: -0.35 },
-    { nx: 0.775, ny: 0.440, dirX: -1, dirY: -0.25 }
+    { nx: 0.448, ny: 0.442, dirX: 1,  dirY: -0.35 },
+    { nx: 0.785, ny: 0.438, dirX: -1, dirY: -0.25 }
   ];
 
   const ArtTestLocation = {
     active: false,
-    _bgImg: null,
-    _bgLoaded: false,
+    _bgMainImg: null,
+    _bgMainLoaded: false,
+    _bgSideImg: null,
+    _bgSideLoaded: false,
+    _fgFrameImg: null,
+    _fgFrameLoaded: false,
     _bakedH: 0,
     _bakedGroundY: 0,
     _farTile: null,
@@ -62,6 +66,8 @@
     _glowGold: null,
     _glowRed: null,
     _glowBlue: null,
+    _softRay: null,
+    _fanVignette: null,
     _dust: [],
     _steam: [],
     _sparks: [],
@@ -121,13 +127,53 @@
       return c;
     },
 
+    _makeSoftRay() {
+      // Soft multi-Gaussian feathered volumetric light shaft (ZERO sharp polygon triangle edges!)
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const g = c.getContext('2d');
+      for (let y = 0; y < 512; y += 2) {
+        const v = y / 512;
+        // Soft smooth fade-in at top & gentle exponential fade-out toward floor
+        const vAlpha = Math.sin(Math.min(1, v * 4.5) * Math.PI * 0.5) * Math.pow(1 - v, 1.35);
+        const halfW = 24 + v * 96;
+        const gr = g.createLinearGradient(128 - halfW, y, 128 + halfW, y);
+        gr.addColorStop(0.00, 'rgba(255, 146, 52, 0)');
+        gr.addColorStop(0.24, 'rgba(255, 158, 66, ' + (vAlpha * 0.26).toFixed(4) + ')');
+        gr.addColorStop(0.50, 'rgba(255, 198, 114, ' + (vAlpha * 0.56).toFixed(4) + ')');
+        gr.addColorStop(0.76, 'rgba(255, 158, 66, ' + (vAlpha * 0.26).toFixed(4) + ')');
+        gr.addColorStop(1.00, 'rgba(255, 146, 52, 0)');
+        g.fillStyle = gr;
+        g.fillRect(128 - halfW, y, halfW * 2, 2.5);
+      }
+      return c;
+    },
+
+    _makeFanVignette() {
+      // Deep inner masonry shaft shadow collar so the rotating red fan sits physically RECESSED!
+      const c = document.createElement('canvas');
+      c.width = 192; c.height = 192;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(96, 96, 36, 96, 96, 96);
+      gr.addColorStop(0.00, 'rgba(8, 6, 12, 0.14)');
+      gr.addColorStop(0.52, 'rgba(8, 6, 12, 0.24)');
+      gr.addColorStop(0.78, 'rgba(6, 5, 10, 0.72)');
+      gr.addColorStop(0.94, 'rgba(4, 4, 8, 0.96)');
+      gr.addColorStop(1.00, 'rgba(4, 4, 8, 1.00)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 192, 192);
+      return c;
+    },
+
     _ensureGlows() {
       if (this._glowOrange) return;
-      this._glowOrange = this._makeGlow('255, 138, 36');
-      this._glowGold   = this._makeGlow('255, 224, 110');
-      this._glowRed    = this._makeGlow('239, 54, 42');
-      this._glowBlue   = this._makeGlow('56, 152, 238');
-      this._steamPuff  = this._makeSteamPuff();
+      this._glowOrange  = this._makeGlow('255, 138, 36');
+      this._glowGold    = this._makeGlow('255, 224, 110');
+      this._glowRed     = this._makeGlow('239, 54, 42');
+      this._glowBlue    = this._makeGlow('56, 152, 238');
+      this._steamPuff   = this._makeSteamPuff();
+      this._softRay     = this._makeSoftRay();
+      this._fanVignette = this._makeFanVignette();
     },
 
     // =========================================================================
@@ -649,11 +695,24 @@
     },
 
     _ensureBgImage() {
-      if (this._bgImg) return;
-      const img = new Image();
-      img.onload = () => { this._bgLoaded = true; };
-      img.src = './assets/bg_art_test_tunnel.jpg?v=v51';
-      this._bgImg = img;
+      if (!this._bgMainImg) {
+        const imgM = new Image();
+        imgM.onload = () => { this._bgMainLoaded = true; };
+        imgM.src = './assets/bg_art_ref_main.jpg?v=v54';
+        this._bgMainImg = imgM;
+      }
+      if (!this._bgSideImg) {
+        const imgS = new Image();
+        imgS.onload = () => { this._bgSideLoaded = true; };
+        imgS.src = './assets/bg_art_ref_side.jpg?v=v54';
+        this._bgSideImg = imgS;
+      }
+      if (!this._fgFrameImg) {
+        const imgF = new Image();
+        imgF.onload = () => { this._fgFrameLoaded = true; };
+        imgF.src = './assets/art_ref_fg_rubble.png?v=v54';
+        this._fgFrameImg = imgF;
+      }
     },
 
     _bayTileW(h) {
@@ -661,8 +720,8 @@
     },
 
     _bayMapX(bay, nx, tileW) {
-      const mirrored = (Math.abs(bay) % 2 === 1);
-      return bay * tileW + (mirrored ? (1 - nx) : nx) * tileW;
+      // Non-mirrored 2-bay tunnel architecture -> ZERO flipped text ("Ɛ-A") or misplaced props!
+      return bay * tileW + nx * tileW;
     },
 
     // Compute the 3 nearest lantern lights in world space for the WebGL shader!
@@ -708,14 +767,14 @@
       this._chainEnergy = Math.max(0, this._chainEnergy - dt * 0.45);
       this._muzzleFlashFloor = Math.max(0, this._muzzleFlashFloor - dt * 8.5);
 
-      // Update live Three.js 2.5D normal-mapped lighting shader uniforms (3 lamps + live red fan!)
+      // Update live Three.js 2.5D normal-mapped lighting shader uniforms (3 lamps + Bay 2 red fan!)
       const lamps = this._collectNearestLamps(eng, vh, gy);
-      const centerBay = Math.floor(((eng.cameraX || 0) + (eng.viewWidth || 1280) * 0.5) / tw);
+      const fanWorldX = this._bayMapX(2, 0.506, tw);
       const fanInfo = {
-        x: this._bayMapX(centerBay, 0.506, tw),
-        y: Math.round(vh * 0.398),
+        x: fanWorldX,
+        y: Math.round(vh * 0.383),
         radius: 460,
-        intensity: 0.78 + Math.sin((eng.time || 0) * 2.4 + centerBay) * 0.16
+        intensity: 0.72 + Math.sin((eng.time || 0) * 2.4) * 0.14
       };
       if (global.ArtLighting) global.ArtLighting.updateFrame(eng, dt, lamps, fanInfo);
 
@@ -732,11 +791,10 @@
       if (q.steam && this._steam.length < Math.round(q.maxArtParticles * 0.45) && Math.random() < dt * 7.5) {
         const em = BAY_STEAM[Math.floor(Math.random() * BAY_STEAM.length)];
         const bay = Math.floor(((eng.cameraX || 0) + (eng.viewWidth || 1280) * 0.5) / tw);
-        const mir = (Math.abs(bay) % 2 === 1) ? -1 : 1;
         this._steam.push({
           x: this._bayMapX(bay, em.nx, tw),
           y: Math.round(vh * em.ny),
-          vx: em.dirX * mir * (28 + Math.random() * 34),
+          vx: em.dirX * (28 + Math.random() * 34),
           vy: em.dirY * (24 + Math.random() * 28),
           r: 10 + Math.random() * 8,
           life: 1.4, maxLife: 1.4
@@ -814,18 +872,15 @@
       ctx.save();
       ctx.translate(-camX, 0);
 
-      if (this._bgLoaded && this._bgImg && (this._bgImg.naturalWidth || this._bgImg.width)) {
-        // 1. Hand-Painted 2.5D Industrial Tunnel Backdrop (seamless alternating mirror bays!)
+      if (this._bgMainLoaded || this._bgSideLoaded) {
+        // 1. Non-Mirrored 2-Bay Hand-Painted 2.5D Tunnel (Bay 2 = iconic A-3 + Vent Shaft, other bays = clean pipe continuation!)
         for (let bay = firstBay; bay <= lastBay; bay++) {
           const bx = bay * tw;
-          if (Math.abs(bay) % 2 === 1) {
-            ctx.save();
-            ctx.translate(bx + tw, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(this._bgImg, 0, 0, tw + 1, h);
-            ctx.restore();
-          } else {
-            ctx.drawImage(this._bgImg, bx, 0, tw + 1, h);
+          const img = (bay === 2 && this._bgMainLoaded && this._bgMainImg)
+            ? this._bgMainImg
+            : (this._bgSideLoaded && this._bgSideImg ? this._bgSideImg : this._bgMainImg);
+          if (img && (img.naturalWidth || img.width)) {
+            ctx.drawImage(img, bx, 0, tw + 1, h);
           }
         }
       } else {
@@ -837,85 +892,74 @@
         }
       }
 
-      // 2. LIVE ROTATING BACKLIT RED INDUSTRIAL VENTILATION FAN Seated INSIDE the Recessed Shaft!
-      const fanY = Math.round(h * 0.398);
-      const fanR = Math.round(h * 0.106);
-      for (let bay = firstBay; bay <= lastBay; bay++) {
-        const fx = this._bayMapX(bay, 0.506, tw);
-        const redPulse = 0.78 + Math.sin(time * 2.4 + bay) * 0.16;
+      // 2. PHYSICALLY RECESSED ROTATING BACKLIT RED VENT FAN — DRAWN STRICTLY INSIDE BAY 2's CIRCULAR SHAFT!
+      if (2 >= firstBay && 2 <= lastBay) {
+        const fx = this._bayMapX(2, 0.506, tw);
+        const fanY = Math.round(h * 0.382);
+        const fanRx = Math.round(h * 0.086);
+        const fanRy = Math.round(h * 0.091);
+        const railClipY = Math.round(h * 0.457); // Top steel handrail bar crosses in front of lower vent rim!
+        const redPulse = 0.76 + Math.sin(time * 2.4) * 0.14;
 
         ctx.save();
+        // Clip strictly to the recessed inner circular shaft AND above the foreground steel handrail!
         ctx.beginPath();
-        ctx.arc(fx, fanY, fanR, 0, Math.PI * 2);
+        ctx.rect(fx - fanRx - 6, fanY - fanRy - 6, (fanRx + 6) * 2, railClipY - (fanY - fanRy - 6));
+        ctx.clip();
+        ctx.beginPath();
+        ctx.ellipse(fx, fanY, fanRx, fanRy, 0, 0, Math.PI * 2);
         ctx.clip();
 
-        // Glowing crimson core behind blades
-        ctx.fillStyle = '#38090c';
-        ctx.fillRect(fx - fanR, fanY - fanR, fanR * 2, fanR * 2);
+        // Deep furnace-crimson backing inside recessed vault
+        ctx.fillStyle = '#260609';
+        ctx.fillRect(fx - fanRx, fanY - fanRy, fanRx * 2, fanRy * 2);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = redPulse;
-        ctx.drawImage(this._glowRed, fx - fanR * 1.45, fanY - fanR * 1.45, fanR * 2.9, fanR * 2.9);
-        ctx.globalAlpha = 0.42 * redPulse;
-        ctx.drawImage(this._glowOrange, fx - fanR * 0.9, fanY - fanR * 0.9, fanR * 1.8, fanR * 1.8);
+        ctx.globalAlpha = 0.94 * redPulse;
+        ctx.drawImage(this._glowRed, fx - fanRx * 1.48, fanY - fanRy * 1.48, fanRx * 2.96, fanRy * 2.96);
+        ctx.globalAlpha = 0.44 * redPulse;
+        ctx.drawImage(this._glowOrange, fx - fanRx * 0.86, fanY - fanRy * 0.86, fanRx * 1.72, fanRy * 1.72);
         ctx.restore();
 
-        // 8 rotating heavy iron exhaust blades
+        // 8 heavy iron silhouette blades slowly turning deep inside the shaft
         ctx.save();
         ctx.translate(fx, fanY);
-        ctx.rotate(q.fanAnim ? (time * 0.72 + bay * 0.7) : 0.4);
-        ctx.fillStyle = '#11151f';
-        ctx.strokeStyle = '#07090f';
-        ctx.lineWidth = 2.2;
+        ctx.scale(fanRx / fanRy, 1);
+        ctx.rotate(q.fanAnim ? (time * 0.62) : 0.38);
+        ctx.fillStyle = '#120b10';
+        ctx.strokeStyle = '#070509';
+        ctx.lineWidth = 2.0;
         for (let b = 0; b < 8; b++) {
           ctx.rotate(Math.PI * 0.25);
           ctx.beginPath();
-          ctx.moveTo(fanR * 0.14, -fanR * 0.08);
-          ctx.lineTo(fanR * 0.98, -fanR * 0.24);
-          ctx.lineTo(fanR * 0.98, fanR * 0.10);
-          ctx.lineTo(fanR * 0.14, fanR * 0.08);
+          ctx.moveTo(fanRy * 0.16, -fanRy * 0.09);
+          ctx.lineTo(fanRy * 1.04, -fanRy * 0.27);
+          ctx.lineTo(fanRy * 1.04, fanRy * 0.08);
+          ctx.lineTo(fanRy * 0.16, fanRy * 0.09);
           ctx.closePath();
           ctx.fill(); ctx.stroke();
         }
-        ctx.fillStyle = '#1e2432';
-        ctx.beginPath(); ctx.arc(0, 0, fanR * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.restore();
+        ctx.fillStyle = '#1c151b';
+        ctx.beginPath(); ctx.arc(0, 0, fanRy * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        // Warm red spill light leaking out of the fan vault onto surrounding brick arch!
+        // Recessed inner-shaft masonry shadow collar + subtle dark atmospheric tunnel haze veil!
+        if (this._fanVignette) {
+          ctx.drawImage(this._fanVignette, fx - fanRx - 2, fanY - fanRy - 2, (fanRx + 2) * 2, (fanRy + 2) * 2);
+        }
+        ctx.fillStyle = 'rgba(10, 12, 20, 0.12)';
+        ctx.fillRect(fx - fanRx, fanY - fanRy, fanRx * 2, fanRy * 2);
+        ctx.restore();
+
+        // Subtle atmospheric crimson light leaking softly onto the surrounding brick arch
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.28 * redPulse;
-        ctx.drawImage(this._glowRed, fx - fanR * 1.8, fanY - fanR * 1.8, fanR * 3.6, fanR * 3.6);
+        ctx.globalAlpha = 0.22 * redPulse;
+        ctx.drawImage(this._glowRed, fx - fanRx * 1.75, fanY - fanRy * 1.75, fanRx * 3.5, fanRy * 3.5);
         ctx.restore();
       }
 
-      // 3. LIVE SWAYING HANGING IRON CHAINS (physically reactive to gunfire & explosions!)
-      for (let bay = firstBay; bay <= lastBay; bay++) {
-        for (let ci = 0; ci < BAY_CHAINS.length; ci++) {
-          const ch = BAY_CHAINS[ci];
-          const cx = this._bayMapX(bay, ch.nx, tw);
-          const sway = q.chainPhysics
-            ? Math.sin(time * ch.speed + ch.phase) * (ch.amp + this._chainEnergy * 0.14)
-            : 0;
-          ctx.save();
-          ctx.translate(cx, 0);
-          ctx.rotate(sway);
-          const linkH = ch.len / ch.links;
-          for (let li = 0; li < ch.links; li++) {
-            const ly = li * linkH;
-            ctx.strokeStyle = '#07090f';
-            ctx.lineWidth = 5.2;
-            ctx.beginPath();
-            ctx.ellipse(0, ly + linkH * 0.5, li % 2 === 0 ? 6.0 : 3.0, linkH * 0.56, 0, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = li % 2 === 0 ? '#64748b' : '#94a3b8';
-            ctx.lineWidth = 2.2;
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-      }
+      // (Painted hand-drawn overhead chains already baked cleanly into bg_art_ref_main & bg_art_ref_side!)
 
       // 4. LIVE FLICKERING EMISSIVE HALOS OVER THE 3 WALL LANTERNS
       for (let bay = firstBay; bay <= lastBay; bay++) {
@@ -943,75 +987,51 @@
     },
 
     _drawWetPuddleReflections(ctx, eng, firstBay, lastBay, tw, h, gy, time, fullMode) {
-      const p = eng.player;
-      const zs = eng.zombies || [];
+      // Soft unclipped feathered wet-floor shimmer & dynamic gunfire bounce (ZERO hard ellipse cutout edges!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (let bay = firstBay; bay <= lastBay; bay++) {
         for (let pi = 0; pi < BAY_PUDDLES.length; pi++) {
           const pd = BAY_PUDDLES[pi];
           const px = this._bayMapX(bay, pd.nx, tw);
           const py = Math.round(h * pd.ny);
 
-          ctx.save();
-          ctx.beginPath();
-          ctx.ellipse(px, py, pd.rx, pd.ry, 0, 0, Math.PI * 2);
-          ctx.clip();
-
           // 1. Live Shimmering Amber-Gold Lantern Ripples Inside Wet Puddle!
-          ctx.globalCompositeOperation = 'lighter';
           for (let li = 0; li < BAY_LAMPS.length; li++) {
             const lx = this._bayMapX(bay, BAY_LAMPS[li].nx, tw);
             if (Math.abs(lx - px) > pd.rx + 210) continue;
             const flick = 0.84 + Math.sin(time * 7.4 + BAY_LAMPS[li].seed * 3.1) * 0.12;
             const gx = (lx + px) * 0.5;
-            ctx.globalAlpha = 0.44 * flick;
-            ctx.drawImage(this._glowOrange, gx - 110, py - pd.ry * 1.4, 220, pd.ry * 2.8);
-            ctx.fillStyle = 'rgba(255, 220, 145, 0.38)';
-            for (let rip = 0; rip < 5; rip++) {
-              const ry = py - pd.ry * 0.65 + rip * (pd.ry * 0.34);
-              const rw = (44 + (rip % 2) * 32) * flick;
-              const rxOff = Math.sin(time * 4.5 + rip * 1.9 + pi) * 10;
-              ctx.fillRect(gx - rw * 0.5 + rxOff, ry, rw, 2.8);
+            ctx.globalAlpha = 0.24 * flick;
+            ctx.drawImage(this._glowOrange, gx - 130, py - 24, 260, 48);
+            ctx.fillStyle = 'rgba(255, 224, 152, ' + (0.24 * flick).toFixed(3) + ')';
+            for (let rip = 0; rip < 4; rip++) {
+              const ry = py - 12 + rip * 8;
+              const rw = (36 + (rip % 2) * 28) * flick;
+              const rxOff = Math.sin(time * 4.2 + rip * 1.9 + pi) * 9;
+              ctx.fillRect(gx - rw * 0.5 + rxOff, ry, rw, 2.2);
             }
           }
 
-          // 2. Subtle pulsing red reflection from the live rotating fan!
-          const fanX = this._bayMapX(bay, 0.506, tw);
-          if (Math.abs(fanX - px) < pd.rx + 180) {
-            ctx.globalAlpha = 0.28 + Math.sin(time * 2.4) * 0.08;
-            ctx.drawImage(this._glowRed, fanX - 105, py - pd.ry, 210, pd.ry * 2.2);
-          }
-
-          // 3. Dynamic Gunfire Muzzle Flash Streak Blazing Across Wet Puddles!
-          if (this._muzzleFlashFloor > 0.04 && Math.abs(this._muzzleWorldX - px) < pd.rx + 420) {
-            ctx.globalAlpha = Math.min(0.92, this._muzzleFlashFloor * 0.85);
-            ctx.drawImage(this._glowGold, this._muzzleWorldX - 180, py - pd.ry * 1.4, 360, pd.ry * 2.8);
-            ctx.fillStyle = 'rgba(255, 248, 200, 0.78)';
-            ctx.fillRect(this._muzzleWorldX - 95, py - 4, 190, 5);
-          }
-
-          // 4. HIGH mode: Soft inverted reflections of Hero, Muzzle & Zombies standing above puddle!
-          if (fullMode) {
-            ctx.globalCompositeOperation = 'source-over';
-            if (p && Math.abs(p.x - px) < pd.rx + 55) {
-              ctx.fillStyle = 'rgba(12, 16, 26, 0.48)';
-              ctx.beginPath();
-              ctx.ellipse(p.x, py + 2, 28, 17, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = 'rgba(235, 52, 52, 0.34)'; // Red headband glint in puddle!
-              ctx.fillRect(p.x - 14, py + 9, 28, 4);
-            }
-            for (let zi = 0; zi < zs.length; zi++) {
-              const z = zs[zi];
-              if (!z || z._dead || Math.abs(z.x - px) > pd.rx + 45) continue;
-              ctx.fillStyle = 'rgba(10, 15, 24, 0.44)';
-              ctx.beginPath();
-              ctx.ellipse(z.x, py + 2, z.width * 0.28, 15, 0, 0, Math.PI * 2);
-              ctx.fill();
+          // 2. Subtle pulsing red reflection from Bay 2's recessed rotating fan!
+          if (bay === 2) {
+            const fanX = this._bayMapX(2, 0.506, tw);
+            if (Math.abs(fanX - px) < pd.rx + 180) {
+              ctx.globalAlpha = 0.18 + Math.sin(time * 2.4) * 0.05;
+              ctx.drawImage(this._glowRed, fanX - 115, py - 22, 230, 44);
             }
           }
-          ctx.restore();
         }
       }
+      // 3. Soft feathered gunfire muzzle flash bounce directly across the wet concrete lane!
+      if (this._muzzleFlashFloor > 0.04) {
+        const floorRefY = gy + 26;
+        ctx.globalAlpha = Math.min(0.65, this._muzzleFlashFloor * 0.58);
+        ctx.drawImage(this._glowGold, this._muzzleWorldX - 210, floorRefY - 30, 420, 62);
+        ctx.globalAlpha = Math.min(0.45, this._muzzleFlashFloor * 0.42);
+        ctx.drawImage(this._glowOrange, this._muzzleWorldX - 280, floorRefY - 22, 560, 52);
+      }
+      ctx.restore();
     },
 
     // =========================================================================
@@ -1030,34 +1050,30 @@
       ctx.save();
       ctx.translate(-camX, 0);
 
-      // 1. Volumetric Tilted Orange God Rays pouring from the 3 wall lanterns across dusty air!
+      // 1. Soft Gaussian-Feathered Volumetric Diagonal Lantern Light Shafts (ZERO hard triangle edges!)
       if (q.godRays) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let bay = firstBay; bay <= lastBay; bay++) {
-          const mir = (Math.abs(bay) % 2 === 1) ? -1 : 1;
-          for (let i = 0; i < BAY_LAMPS.length; i++) {
-            const lm = BAY_LAMPS[i];
-            const lx = this._bayMapX(bay, lm.nx, tw);
-            const ly = Math.round(h * lm.ny);
-            const flick = 0.86 + Math.sin(time * 7.4 + lm.seed * 3.1) * 0.09;
-            const beamLen = (gy - ly) + 54;
-            const dx = Math.sin(lm.rayAngle * mir) * beamLen;
-            const gr = ctx.createLinearGradient(lx, ly, lx + dx, ly + beamLen);
-            gr.addColorStop(0, 'rgba(255, 168, 70, ' + (0.22 * flick).toFixed(3) + ')');
-            gr.addColorStop(0.55, 'rgba(255, 140, 48, ' + (0.10 * flick).toFixed(3) + ')');
-            gr.addColorStop(1, 'rgba(255, 120, 36, 0)');
-            ctx.fillStyle = gr;
-            ctx.beginPath();
-            ctx.moveTo(lx - 20, ly);
-            ctx.lineTo(lx + 20, ly);
-            ctx.lineTo(lx + dx + 155, ly + beamLen);
-            ctx.lineTo(lx + dx - 120, ly + beamLen);
-            ctx.closePath();
-            ctx.fill();
+        this._ensureGlows();
+        if (this._softRay) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let bay = firstBay; bay <= lastBay; bay++) {
+            for (let i = 0; i < BAY_LAMPS.length; i++) {
+              const lm = BAY_LAMPS[i];
+              const lx = this._bayMapX(bay, lm.nx, tw);
+              const ly = Math.round(h * lm.ny);
+              const flick = 0.86 + Math.sin(time * 7.4 + lm.seed * 3.1) * 0.09;
+              const beamLen = (gy - ly) + 92;
+              const beamW = Math.round(290 * (lm.rayWidth || 0.9));
+              ctx.save();
+              ctx.translate(lx, ly - 8);
+              ctx.rotate(-lm.rayAngle);
+              ctx.globalAlpha = (lm.rayAlpha || 0.16) * flick;
+              ctx.drawImage(this._softRay, -beamW * 0.5, 0, beamW, beamLen);
+              ctx.restore();
+            }
           }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // 2. Dynamic Gunfire Warm Floor Bounce & Light Cone when shooting!
@@ -1126,12 +1142,24 @@
       }
       ctx.restore();
 
-      // --- PLANE 4: FOREGROUND PARALLAX FRAMING SILHOUETTES (1.28x) ---
-      if (q.fgParallax && this._fgTile) {
-        const fgScroll = camX * 1.28;
-        const fgFirst = Math.floor(fgScroll / TILE_W) - 1;
-        for (let t = fgFirst; t <= fgFirst + Math.ceil(w / TILE_W) + 2; t++) {
-          ctx.drawImage(this._fgTile, Math.floor(t * TILE_W - fgScroll), 0);
+      // --- PLANE 4: SEAMLESS LOW-PROFILE HAND-PAINTED FOREGROUND RUBBLE (1.12x) ---
+      if (q.fgParallax) {
+        if (this._fgFrameLoaded && this._fgFrameImg && (this._fgFrameImg.naturalWidth || this._fgFrameImg.width)) {
+          const fgTileW = this._bayTileW(h);
+          const fgDstH = Math.round(h * 0.235);
+          const fgDstY = h - fgDstH + 4;
+          const fgScroll = camX * 1.12;
+          const fgFirst = Math.floor(fgScroll / fgTileW) - 1;
+          for (let t = fgFirst; t <= fgFirst + Math.ceil(w / fgTileW) + 2; t++) {
+            const dx = Math.floor(t * fgTileW - fgScroll);
+            ctx.drawImage(this._fgFrameImg, dx, fgDstY, fgTileW + 2, fgDstH);
+          }
+        } else if (this._fgTile) {
+          const fgScroll = camX * 1.28;
+          const fgFirst = Math.floor(fgScroll / TILE_W) - 1;
+          for (let t = fgFirst; t <= fgFirst + Math.ceil(w / TILE_W) + 2; t++) {
+            ctx.drawImage(this._fgTile, Math.floor(t * TILE_W - fgScroll), 0);
+          }
         }
       }
 
@@ -1182,12 +1210,12 @@
         global.ArtCharMaterials.preloadHdParts();
       }
 
-      // Preload showcased existing weapons & rigs smoothly (Regular + Specialized + Elite!)
+      // Preload Reference-Proportion Action Rigs + Elite/Boss rigs smoothly (isolated to Art_Test!)
       if (global.SpineWebGL && global.SpineWebGL._loadWeaponSprite) {
         this._weaponCycle.forEach((wid) => global.SpineWebGL._loadWeaponSprite(wid));
       }
       if (global.ZDPuppet && global.ZDPuppet._loadCharRig) {
-        ['walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
+        ['ref_alex', 'ref_walker', 'ref_bucket', 'ref_runner', 'ref_riot', 'walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
           try { global.ZDPuppet._loadCharRig(k); } catch (_) {}
         });
       }
@@ -1199,7 +1227,7 @@
       ui.showScreen('game');
       eng.startMission({ mode: 'campaign', mission: artMission });
 
-      // Place hero in classic composition facing the A-3 vault & ventilation fan (bay 2 = non-mirrored!)
+      // Place hero in classic reference composition facing the A-3 vault & recessed red vent fan (Bay 2!)
       const p = eng.player;
       if (p) {
         p.equipped = ['ak47', 'deagle', 'spas12', 'katana'];
@@ -1207,20 +1235,19 @@
         p.activeWeaponId = 'ak47';
         p.trialAmmo = { ak47: 999, deagle: 999, spas12: 999, uzi: 999, m4laser: 999, katana: 999 };
         p.mags = global.WeaponSystem.initMagazines(p.equipped, null, p.trialAmmo);
-        p.x = 2880;
+        p.x = 2895;
         p.facing = 1;
         eng.cameraX = 2560;
       }
 
-      // Place 2 existing interactive fuel barrels cleanly in scene
+      // 1 interactive fuel barrel in Bay 3 continuation (keeps Bay 2 clean reference composition!)
       if (global.PropsSystem) {
         global.PropsSystem.barrels = [
-          { x: 2660, y: eng.groundY, hp: 50, maxHp: 50, exploded: false, hitFlash: 0 },
-          { x: 3740, y: eng.groundY, hp: 50, maxHp: 50, exploded: false, hitFlash: 0 }
+          { x: 4080, y: eng.groundY, hp: 50, maxHp: 50, exploded: false, hitFlash: 0 }
         ];
       }
 
-      // Spawn curated showcase cast: Regular + Specialized + Elite Executioner!
+      // Spawn iconic reference-parity lineup immediately!
       this.spawnCastShowcase();
       if (ui.updateHud) ui.updateHud(true);
       this._mountToolbar();
@@ -1239,6 +1266,7 @@
         eng.active = false;
         eng.paused = false;
         eng.blackoutTimer = 0;
+        eng.biomeKey = 'street';
       }
       if (global.GameUI) global.GameUI.showScreen('menu');
     },
@@ -1282,13 +1310,12 @@
       if (!eng || !es || !eng.player) return;
       this.clearEnemies();
       const px = eng.player.x;
-      // 3 Regular zombies + 2 Specialized (SWAT Riot Shield & Firefighter) + 1 Elite (Chainsaw Executioner)!
-      es.spawnZombieAt(px + 255, 'walker', 1.15, eng);
-      es.spawnZombieAt(px + 345, 'runner', 1.15, eng);
-      es.spawnZombieAt(px + 440, 'bucket', 1.15, eng);
-      es.spawnZombieAt(px + 545, 'riot', 1.15, eng);
-      es.spawnZombieAt(px + 650, 'firefighter', 1.15, eng);
-      this.spawnEliteAt(px + 765);
+      // Iconic Reference Lineup: Safety-Vest Walkers + Hardhat Worker + Enraged Red-Eyed Mutant + SWAT Riot!
+      es.spawnZombieAt(px + 285, 'walker', 1.25, eng);
+      es.spawnZombieAt(px + 390, 'walker', 1.25, eng);
+      es.spawnZombieAt(px + 515, 'bucket', 1.25, eng);
+      es.spawnZombieAt(px + 625, 'runner', 1.25, eng);
+      es.spawnZombieAt(px + 750, 'riot',   1.25, eng);
     },
 
     spawnShowcaseWave(count) {

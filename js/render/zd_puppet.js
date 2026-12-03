@@ -320,6 +320,63 @@
       arm_weapon_1p: { w: 38.5, h: 41.8, piv: [0.66, 0.24] },
       arm_back_1p:   { w: 28.0, h: 20.4, piv: [0.80, 0.24] },
       blood: '#b91c1c', track: 'boss_cleave'
+    },
+
+    // --- REFERENCE-PROPORTION ACTION RIGS (~2.8-3.0 HEADS TALL — ISOLATED TO ART_TEST_LOCATION!) ---
+    ref_alex: {
+      role: 'hero', isRefRig: true, assetDir: './assets/art_ref/ref_alex/', nativeDir: 1,
+      partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
+      head:     { h: 35.5, piv: [0.56, 0.86] },
+      torso:    { h: 35.0, piv: [0.50, 0.88], neck: [1.8, 30.6], shF: [-7.2, 24.8], shB: [7.6, 24.0], hipF: [-3.2, 5.2], hipB: [3.6, 5.2] },
+      thigh:    { w: 12.6, h: 25.2, piv: [0.46, 0.16], boneLen: 17.4 },
+      shin:     { w: 15.0, h: 28.0, piv: [0.40, 0.16], soleDrop: 22.8 },
+      arm_full: { h: 9.8, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 14.2, L2: 14.8 },
+      blood: '#b91c1c'
+    },
+    ref_walker: {
+      role: 'zombie', isRefRig: true, refScale: 0.87, assetDir: './assets/art_ref/ref_walker/', nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 35.5, piv: [0.50, 0.86] },
+      torso:     { h: 36.5, piv: [0.50, 0.86], neck: [-2.4, 30.2], shF: [5.4, 22.8], shB: [-5.8, 22.6], hipF: [-4.4, 5.4], hipB: [4.6, 5.4] },
+      thigh:     { w: 12.8, h: 23.0, piv: [0.52, 0.16], boneLen: 15.8 },
+      shin:      { w: 16.0, h: 26.5, piv: [0.56, 0.16], soleDrop: 21.2 },
+      arm_upper: { w: 20.2, h: 9.6,  piv: [0.84, 0.50], boneLen: 13.8 },
+      arm_fore:  { w: 24.4, h: 10.2, piv: [0.86, 0.50], gripLen: 17.6 },
+      blood: '#b91c1c', track: 'ref_walker'
+    },
+    ref_bucket: {
+      role: 'zombie', isRefRig: true, refScale: 0.93, assetDir: './assets/art_ref/ref_bucket/', nativeDir: -1,
+      partsList: ['head', 'head_bare', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 38.5, piv: [0.50, 0.86] },
+      head_bare: { h: 35.5, piv: [0.50, 0.86] },
+      torso:     { h: 36.5, piv: [0.50, 0.86], neck: [-2.4, 30.2], shF: [5.4, 22.8], shB: [-5.8, 22.6], hipF: [-4.4, 5.4], hipB: [4.6, 5.4] },
+      thigh:     { w: 12.8, h: 23.0, piv: [0.52, 0.16], boneLen: 15.8 },
+      shin:      { w: 16.0, h: 26.5, piv: [0.56, 0.16], soleDrop: 21.2 },
+      arm_upper: { w: 20.2, h: 9.6,  piv: [0.84, 0.50], boneLen: 13.8 },
+      arm_fore:  { w: 24.4, h: 10.2, piv: [0.86, 0.50], gripLen: 17.6 },
+      blood: '#b91c1c', track: 'ref_walker'
+    },
+    ref_runner: {
+      role: 'zombie', isRefRig: true, refScale: 0.89, assetDir: './assets/art_ref/ref_runner/', nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 36.0, piv: [0.44, 0.84] },
+      torso:     { h: 36.0, piv: [0.50, 0.86], neck: [-2.6, 29.8], shF: [8.8, 22.4], shB: [-6.4, 22.4], hipF: [-4.4, 5.4], hipB: [4.6, 5.4] },
+      thigh:     { w: 12.6, h: 23.0, piv: [0.52, 0.16], boneLen: 15.8 },
+      shin:      { w: 15.8, h: 26.5, piv: [0.56, 0.16], soleDrop: 21.2 },
+      arm_upper: { w: 20.0, h: 9.4,  piv: [0.84, 0.50], boneLen: 13.6 },
+      arm_fore:  { w: 24.2, h: 10.0, piv: [0.86, 0.50], gripLen: 17.4 },
+      blood: '#b91c1c', track: 'ref_runner'
+    },
+    ref_riot: {
+      role: 'zombie', isRefRig: true, refScale: 0.96, hasShield: true, hideBackArm: true, assetDir: './assets/art_ref/ref_riot/', nativeDir: -1,
+      partsList: ['head', 'torso', 'arm_upper', 'shield', 'thigh', 'shin'],
+      head:      { h: 36.0, piv: [0.50, 0.86] },
+      torso:     { h: 37.5, piv: [0.50, 0.86], neck: [-1.8, 30.8], shF: [8.2, 22.0], shB: [-7.2, 24.2], hipF: [-4.6, 5.4], hipB: [4.6, 5.4] },
+      thigh:     { w: 12.8, h: 24.6, piv: [0.54, 0.16], boneLen: 16.8 },
+      shin:      { w: 15.2, h: 27.6, piv: [0.60, 0.16], soleDrop: 22.0 },
+      arm_upper: { w: 19.0, h: 8.8,  piv: [0.84, 0.50], boneLen: 13.4 },
+      shield:    { w: 27.5, h: 52.0, piv: [0.54, 0.50] },
+      blood: '#b91c1c', track: 'ref_riot'
     }
   };
 
@@ -420,6 +477,50 @@
       { t: 0.500, bob:  0.6, torso: 0.13, head: -0.04, thF: -0.24, shF: -0.22, thB:  0.28, shB: -0.20, aF:  0.04, fF:  0.0, aB: -0.28, fB:  0.0 },
       { t: 0.750, bob: -2.0, torso: 0.17, head:  0.03, thF:  0.08, shF: -0.40, thB:  0.06, shB: -0.22, aF: -0.10, fF:  0.0, aB: -0.12, fB:  0.0 },
       { t: 1.000, bob:  0.4, torso: 0.14, head: -0.05, thF:  0.28, shF: -0.20, thB: -0.24, shB: -0.22, aF: -0.28, fF:  0.0, aB:  0.04, fB:  0.0 }
+    ],
+
+    // --- BRAND-NEW FLUID ACTION ANIMATION TRACKS FOR REFERENCE-STYLE CHARACTERS! ---
+    // Wide athletic Metal-Slug / Shank low tactical combat lunge (exact reference stance — lead knee bent forward, rear leg planted far back!)
+    ref_hero_idle: [
+      { t: 0.00, bob: -0.4, torso: 0.18, head: -0.06, thF: 0.86, shF: -0.78, thB: -0.68, shB: -0.16 },
+      { t: 0.50, bob:  1.2, torso: 0.15, head: -0.02, thF: 0.80, shF: -0.72, thB: -0.64, shB: -0.14 },
+      { t: 1.00, bob: -0.4, torso: 0.18, head: -0.06, thF: 0.86, shF: -0.78, thB: -0.68, shB: -0.16 }
+    ],
+    // Dynamic leaning athletic combat sprint with full knee drive & pumping stride
+    ref_hero_run: [
+      { t: 0.000, bob:  0.8, torso: 0.24, head: -0.08, thF:  0.76, shF: -0.28, thB: -0.66, shB: -0.46 },
+      { t: 0.125, bob: -2.2, torso: 0.28, head: -0.03, thF:  0.42, shF: -0.54, thB: -0.32, shB: -0.78 },
+      { t: 0.250, bob:  1.2, torso: 0.22, head: -0.05, thF: -0.06, shF: -0.18, thB:  0.34, shB: -0.88 },
+      { t: 0.375, bob:  3.0, torso: 0.20, head: -0.09, thF: -0.52, shF: -0.32, thB:  0.72, shB: -0.38 },
+      { t: 0.500, bob:  0.8, torso: 0.24, head: -0.08, thF: -0.66, shF: -0.46, thB:  0.76, shB: -0.28 },
+      { t: 0.625, bob: -2.2, torso: 0.28, head: -0.03, thF: -0.32, shF: -0.78, thB:  0.42, shB: -0.54 },
+      { t: 0.750, bob:  1.2, torso: 0.22, head: -0.05, thF:  0.34, shF: -0.88, thB: -0.06, shB: -0.18 },
+      { t: 0.875, bob:  3.0, torso: 0.20, head: -0.09, thF:  0.72, shF: -0.38, thB: -0.52, shB: -0.32 },
+      { t: 1.000, bob:  0.8, torso: 0.24, head: -0.08, thF:  0.76, shF: -0.28, thB: -0.66, shB: -0.46 }
+    ],
+    // Heavy hunched industrial zombie stalk with long grasping arms & deep weighted footsteps
+    ref_walker_walk: [
+      { t: 0.000, bob:  0.0, torso: 0.24, head: -0.08, thF:  0.56, shF: -0.28, thB: -0.46, shB: -0.32, aF:  0.22, fF:  0.24, aB: -0.18, fB:  0.32 },
+      { t: 0.250, bob: -2.2, torso: 0.30, head:  0.04, thF:  0.08, shF: -0.22, thB:  0.18, shB: -0.66, aF: -0.08, fF:  0.32, aB:  0.18, fB:  0.22 },
+      { t: 0.500, bob:  1.2, torso: 0.20, head: -0.06, thF: -0.46, shF: -0.32, thB:  0.56, shB: -0.28, aF: -0.18, fF:  0.30, aB:  0.24, fB:  0.20 },
+      { t: 0.750, bob: -2.0, torso: 0.28, head:  0.03, thF:  0.18, shF: -0.66, thB:  0.08, shB: -0.22, aF:  0.16, fF:  0.22, aB: -0.12, fB:  0.30 },
+      { t: 1.000, bob:  0.0, torso: 0.24, head: -0.08, thF:  0.56, shF: -0.28, thB: -0.46, shB: -0.32, aF:  0.22, fF:  0.24, aB: -0.18, fB:  0.32 }
+    ],
+    // Ferocious low crouching feral sprint for the red-eyed Enraged Mutant!
+    ref_runner_walk: [
+      { t: 0.000, bob:  0.5, torso: 0.36, head: -0.14, thF:  0.74, shF: -0.34, thB: -0.64, shB: -0.54, aF:  0.34, fF:  0.28, aB: -0.28, fB:  0.38 },
+      { t: 0.250, bob: -1.8, torso: 0.42, head: -0.06, thF:  0.06, shF: -0.20, thB:  0.32, shB: -0.92, aF: -0.14, fF:  0.36, aB:  0.24, fB:  0.26 },
+      { t: 0.500, bob:  0.8, torso: 0.34, head: -0.12, thF: -0.64, shF: -0.54, thB:  0.74, shB: -0.34, aF: -0.28, fF:  0.38, aB:  0.34, fB:  0.28 },
+      { t: 0.750, bob: -1.8, torso: 0.42, head: -0.06, thF:  0.32, shF: -0.92, thB:  0.06, shB: -0.20, aF:  0.24, fF:  0.26, aB: -0.14, fB:  0.36 },
+      { t: 1.000, bob:  0.5, torso: 0.36, head: -0.14, thF:  0.74, shF: -0.34, thB: -0.64, shB: -0.54, aF:  0.34, fF:  0.28, aB: -0.28, fB:  0.38 }
+    ],
+    // Heavy armored SWAT Riot advance behind battered steel shield
+    ref_riot_walk: [
+      { t: 0.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.12, fF:  0.10, aB: -0.42, fB:  0.22 },
+      { t: 0.250, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.06, shF: -0.20, thB:  0.14, shB: -0.54, aF: -0.08, fF:  0.08, aB: -0.22, fB:  0.26 },
+      { t: 0.500, bob:  0.6, torso: 0.12, head: -0.03, thF: -0.38, shF: -0.28, thB:  0.46, shB: -0.24, aF: -0.14, fF:  0.12, aB: -0.48, fB:  0.20 },
+      { t: 0.750, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.14, shF: -0.54, thB:  0.06, shB: -0.20, aF: -0.08, fF:  0.08, aB: -0.22, fB:  0.26 },
+      { t: 1.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.12, fF:  0.10, aB: -0.42, fB:  0.22 }
     ]
   };
 
@@ -820,13 +921,16 @@
       if (!this._rigLoading) this._rigLoading = {};
       if (this._rigLoading[baseCid]) return this._rigLoading[baseCid];
       const imgs = {};
-      const plist = CHAR_RIGS[baseCid].partsList;
+      const rigDef = CHAR_RIGS[baseCid];
+      const plist = rigDef.partsList;
+      const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
+      const vTag = rigDef.isRefRig ? '?v=v54' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = './assets/parts/' + baseCid + '/' + pname + '.png?v=v51';
+        img.src = basePath + pname + '.png' + vTag;
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -836,7 +940,7 @@
     },
 
     preloadAll(onProgress) {
-      const allIds = Object.keys(CHAR_RIGS);
+      const allIds = Object.keys(CHAR_RIGS).filter((k) => !CHAR_RIGS[k].isRefRig);
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
       const selSurv = (st && st.selectedSurvivor) || 'alex';
       const curDay = (st && st.unlockedDay) || 1;
@@ -895,13 +999,20 @@
     },
 
     _resolveHeroKey(heroId) {
-      return (heroId || 'alex').replace('hero_', '').replace('_body', '');
+      const base = (heroId || 'alex').replace('hero_', '').replace('_body', '');
+      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && this._templates.ref_alex) {
+        return 'ref_alex';
+      }
+      return base;
     },
 
     _resolveZombieKey(typeKey) {
-      const k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
-      if (k === 'toxic') return 'spitter';
-      if (k === 'crawler') return 'walker';
+      let k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
+      if (k === 'toxic') k = 'spitter';
+      if (k === 'crawler') k = 'walker';
+      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && this._templates['ref_' + k]) {
+        return 'ref_' + k;
+      }
       return k;
     },
 
@@ -1206,12 +1317,12 @@
       }
       if (!tpl) return;
 
-      const rec = this._acquire('zdp_hero_' + id, () => this._createPuppetInst(tpl));
+      const rec = this._acquire('zdp_hero_' + (tpl.id || id), () => this._createPuppetInst(tpl));
       if (!rec) return;
       const rig = tpl.rig;
       const dir = rig.nativeDir;
       const targetH = opts.height || 242;
-      const sc = targetH / 100.0;
+      const sc = (targetH * (rig.isRefRig ? 1.07 : 1.0)) / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
       const stride = opts.stridePhase || 0;
@@ -1278,10 +1389,12 @@
       const ab = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
       const leanSign = (opts.leanBlend !== undefined && opts.leanBlend !== null) ? opts.leanBlend : (opts.animDir || 1);
 
-      const idleP = sampleTrack(TRACKS.hero_idle, (time * 0.65) % 1, _poseScratch);
+      const idleTrack = rig.isRefRig ? TRACKS.ref_hero_idle : TRACKS.hero_idle;
+      const runTrack  = rig.isRefRig ? TRACKS.ref_hero_run  : TRACKS.hero_run;
+      const idleP = sampleTrack(idleTrack, (time * 0.68) % 1, _poseScratch);
       let gndPose = idleP;
       if (mb > 0.001) {
-        const runP = sampleTrack(TRACKS.hero_run, stride / (Math.PI * 2), _poseAlt);
+        const runP = sampleTrack(runTrack, stride / (Math.PI * 2), _poseAlt);
         if (leanSign < 0) runP.torso = runP.torso * (1 + leanSign) + (-0.05) * (-leanSign);
         gndPose = blendPoses(idleP, runP, mb, _poseBlend);
       }
@@ -1313,23 +1426,37 @@
       let legThF = pose.thF, legShF = pose.shF, legThB = pose.thB, legShB = pose.shB;
       const inArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       if (inArtTest && player) {
-        // Upgraded grounded combat readiness in Idle + dynamic athletic sprint lean in Run!
-        const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
-        if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
-          const br = Math.sin(time * 2.8);
-          torsoLean += (0.068 + br * 0.014) * idleW;
-          meleeHeadExtra += (-0.025 + br * 0.018) * idleW;
-          gunStanceOffY += (br * 1.2 - 1.4) * idleW;
-          legThF = legThF + (0.28 - legThF) * idleW * 0.72;
-          legShF = legShF + (-0.34 - legShF) * idleW * 0.72;
-          legThB = legThB + (-0.24 - legThB) * idleW * 0.72;
-          legShB = legShB + (-0.16 - legShB) * idleW * 0.72;
-        }
-        if (mb > 0.15 && !ab) {
-          // Crisp forward athletic sprint drive + stabilized weapon counter-bob!
-          torsoLean += 0.085 * mb * (leanSign >= 0 ? 1 : -0.45);
-          gunStanceOffY += Math.sin(stride * 2.0) * 1.8 * mb - 1.2 * mb;
-          gunStanceRot += Math.sin(stride) * 0.045 * mb;
+        if (rig.isRefRig) {
+          // Reference-Proportion Action Commando: shoulder-level tactical rifle height + wide badass combat stance!
+          gunStanceOffX += 5.4;
+          gunStanceOffY += 8.6;
+          const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
+          if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
+            const br = Math.sin(time * 2.8);
+            gunStanceOffY += br * 1.2;
+          }
+          if (mb > 0.15 && !ab) {
+            gunStanceOffY += Math.sin(stride * 2.0) * 2.2 * mb;
+            gunStanceRot += Math.sin(stride) * 0.05 * mb;
+          }
+        } else {
+          // Upgraded grounded combat readiness in Idle + dynamic athletic sprint lean in Run!
+          const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
+          if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
+            const br = Math.sin(time * 2.8);
+            torsoLean += (0.068 + br * 0.014) * idleW;
+            meleeHeadExtra += (-0.025 + br * 0.018) * idleW;
+            gunStanceOffY += (br * 1.2 - 1.4) * idleW;
+            legThF = legThF + (0.28 - legThF) * idleW * 0.72;
+            legShF = legShF + (-0.34 - legShF) * idleW * 0.72;
+            legThB = legThB + (-0.24 - legThB) * idleW * 0.72;
+            legShB = legShB + (-0.16 - legShB) * idleW * 0.72;
+          }
+          if (mb > 0.15 && !ab) {
+            torsoLean += 0.085 * mb * (leanSign >= 0 ? 1 : -0.45);
+            gunStanceOffY += Math.sin(stride * 2.0) * 1.8 * mb - 1.2 * mb;
+            gunStanceRot += Math.sin(stride) * 0.045 * mb;
+          }
         }
         // Expressive brief stagger lean when Hero takes damage!
         const hFl = (global.GameEngine.hurtFlash || 0);
@@ -1605,17 +1732,18 @@
         } else if (isRifleSmgCls) {
           // Athletic Forward-Lean Combat Lunge (bent lead knee, planted rear leg, crisp shoulder recoil!)
           const inArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
-          const leanAdd = inArt ? 0.24 : 0.18;
-          torsoLean += (leanAdd * standW - 0.055 * shotSnap);
-          lungeX += ((inArt ? 5.2 : 3.8) * standW - 2.6 * shotSnap);
+          const isRef = !!rig.isRefRig;
+          const leanAdd = isRef ? 0.24 : (inArt ? 0.24 : 0.18);
+          torsoLean += (leanAdd * standW - 0.065 * shotSnap);
+          lungeX += ((isRef ? 7.5 : (inArt ? 5.2 : 3.8)) * standW - 3.2 * shotSnap);
           meleeHeadExtra += (0.09 * standW - 0.04 * shotSnap);
-          gunStanceOffX += shotStance === 1 ? 2.6 : 1.0;
-          gunStanceOffY += (inArt ? -2.6 : 0.4) + (shotStance === 1 ? -1.8 : 0.6);
-          const sb = standW * (inArt ? 0.92 : 0.80);
-          legThF = legThF + ((inArt ? 0.72 : 0.56) - legThF) * sb;
-          legShF = legShF + ((inArt ? -0.84 : -0.68) - legShF) * sb;
-          legThB = legThB + ((inArt ? -0.66 : -0.52) - legThB) * sb;
-          legShB = legShB + ((inArt ? -0.24 : -0.26) - legShB) * sb;
+          gunStanceOffX += (isRef ? 3.5 : 0) + (shotStance === 1 ? 2.6 : 1.0);
+          gunStanceOffY += (isRef ? -1.8 : (inArt ? -2.6 : 0.4)) + (shotStance === 1 ? -1.8 : 0.6);
+          const sb = standW * (isRef ? 0.96 : (inArt ? 0.92 : 0.80));
+          legThF = legThF + ((isRef ? 1.02 : (inArt ? 0.72 : 0.56)) - legThF) * sb;
+          legShF = legShF + ((isRef ? -0.88 : (inArt ? -0.84 : -0.68)) - legShF) * sb;
+          legThB = legThB + ((isRef ? -0.80 : (inArt ? -0.66 : -0.52)) - legThB) * sb;
+          legShB = legShB + ((isRef ? -0.14 : (inArt ? -0.24 : -0.26)) - legShB) * sb;
         } else if (isSniperCls) {
           const boltArc = (boltT > 0.10 && boltT < 0.80) ? Math.sin(((boltT - 0.10) / 0.70) * Math.PI) : 0;
           torsoLean += (0.20 * standW - 0.08 * shotSnap);
@@ -1793,7 +1921,8 @@
 
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
-      const baseDrawW = (((ws.len || 136) * bladeScale) * (targetH / 234)) / sc;
+      const refGunScale = rig.isRefRig ? 1.18 : 1.0;
+      const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
       const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
       const wDrawW = baseDrawW * padScaleX;
@@ -1997,7 +2126,7 @@
       if (!rec) return;
       const rig = tpl.rig;
       const dir = rig.nativeDir;
-      const drawH = (opts.height || 225) * (opts.scaleVar || 1);
+      const drawH = (opts.height || 225) * (opts.scaleVar || 1) * (rig.refScale || 1.0);
       const sc = drawH / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
@@ -2191,7 +2320,7 @@
       rec.shinBG.rotation.z  = dir * (effShB - crouchKnee * 0.85);
       rec.shinBM.visible = !legCrippled;
 
-      const torsoRotZ = -dir * torsoLean;
+      const torsoRotZ = -dir * (torsoLean - (rig.isRefRig ? flinch * 0.24 : 0));
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
 
@@ -2201,22 +2330,25 @@
         if (k === 'screamer') {
           rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * (pose.head + jawNod) + dir * flinch * 0.22;
         } else {
-          // Expressive head/jaw bob in gait + snappy backward head snap on bullet impact!
-          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod) + dir * flinch * 0.38 + (opts.exhausted ? (-dir * 0.24) : 0);
+          // Expressive head/jaw bob in gait + dramatic backward head whip on bullet impact (Reference style!)
+          const flSnap = rig.isRefRig ? 0.62 : 0.38;
+          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod) + dir * flinch * flSnap + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 
       const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
+      const flArmF = rig.isRefRig ? (flinch * 0.72) : 0;
+      const flArmB = rig.isRefRig ? (flinch * 0.54) : 0;
       const specArmF = (opts.raiseRitual ? 1.15 : 0) + (opts.sawStuck ? (-0.95 + Math.sin(time * 45) * 0.14) : 0) + (opts.whirlSpin ? -0.25 : 0) + (opts.packBoost ? 0.26 : 0) + (opts.riseFrac > 0 ? 0.85 : 0);
       const specArmB = (opts.raiseRitual ? 1.05 : 0) + (opts.packBoost ? 0.32 : 0) + (opts.riseFrac > 0 ? 0.78 : 0);
-      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB);
-      if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB);
+      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB - flArmB);
+      if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB + flArmB * 0.4);
 
       rec.armFG.visible = !armLost;
-      rec.stumpM.visible = armLost;
+      rec.stumpM.visible = armLost && !(rig.isRefRig && opts.collapseRot);
       if (!armLost) {
-        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF);
-        if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF);
+        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF - flArmF);
+        if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF + flArmF * 0.45);
       }
 
       if (rec.shieldM) {

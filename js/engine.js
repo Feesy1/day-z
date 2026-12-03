@@ -97,6 +97,10 @@
         // Elevate roof walkway to ~59.6% Y so two full coupled comic metro cars + bogie wheels + rails + sparks fit 100% on screen!
         return Math.max(195, Math.min(h - 155, Math.floor(h * 0.596)));
       }
+      if (this.biomeKey === 'art_test' || (this.dayConfig && this.dayConfig.biome === 'art_test')) {
+        // Reference-calibrated wet tunnel floor strip (feet on glowing amber lane, puddles & dark rubble cleanly below!)
+        return Math.max(250, Math.min(h - 115, Math.floor(h * 0.788)));
+      }
       if (w <= 620 && h > w) {
         return Math.max(250, Math.min(h - 140, Math.floor(h * 0.82)));
       }

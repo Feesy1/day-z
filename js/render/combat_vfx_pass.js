@@ -8,14 +8,27 @@
       // 2. Persistent flat pavement decals ONLY (ZERO floating wallSplat circles!)
       ctx.save();
       const gy = eng.groundY || 600;
+      const isArt = !!(eng && eng.biomeKey === 'art_test');
       for (let i = 0; i < eng.decals.length; i++) {
         const d = eng.decals[i];
         if (d.kind === 'wallSplat') continue;
         if (d.x + d.r < camL || d.x - d.r > camR) continue;
+        const dy = Math.max(gy - 2, Math.min(gy + 16, d.y));
+        ctx.globalAlpha = Math.min(0.90, d.life / 3);
+        if (isArt && d.kind !== 'scorch' && !d.isAcid) {
+          // Reference-grade dark glossy wet crimson blood pool with subtle amber lantern sheen (ZERO neon-red cartoon blobs!)
+          const rx = Math.max(18, d.r * 1.15);
+          const ry = Math.max(5.5, rx * 0.22);
+          ctx.fillStyle = 'rgba(42, 4, 8, 0.82)';
+          ctx.beginPath(); ctx.ellipse(d.x, dy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(112, 10, 18, 0.78)';
+          ctx.beginPath(); ctx.ellipse(d.x - rx * 0.06, dy - 0.5, rx * 0.78, ry * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 165, 76, 0.28)';
+          ctx.beginPath(); ctx.ellipse(d.x + rx * 0.14, dy - ry * 0.28, rx * 0.36, ry * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
         const stamp = this._getDecalStamp ? this._getDecalStamp(d.kind || 'splat', !!d.isAcid, d.seed || i) : null;
         if (!stamp) continue;
-        const dy = Math.max(gy - 2, Math.min(gy + 12, d.y));
-        ctx.globalAlpha = Math.min(0.88, d.life / 3);
         if (d.kind === 'scorch') {
           ctx.drawImage(stamp, d.x - d.r, dy - d.r * 0.32, d.r * 2, d.r * 0.64);
         } else {
@@ -141,7 +154,8 @@
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           ctx.fill();
         } else if (p.isBlood) {
-          const r = Math.max(2.0, p.size * (0.45 + alpha * 0.55));
+          const isArtP = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+          const r = Math.max(1.8, p.size * (isArtP ? (0.32 + alpha * 0.38) : (0.45 + alpha * 0.55)));
           if (isMob) {
             ctx.fillStyle = p.color || '#dc1424';
             ctx.beginPath();
@@ -150,17 +164,18 @@
           } else {
             const ang = Math.atan2(p.vy || 0, p.vx || 1);
             const spd = Math.hypot(p.vx || 0, p.vy || 0);
-            const stretch = Math.min(2.4, 1.0 + spd / 280);
+            const stretch = Math.min(isArtP ? 3.2 : 2.4, 1.0 + spd / (isArtP ? 210 : 280));
+            const ry = r * (isArtP ? 0.42 : 0.68);
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(ang);
-            ctx.fillStyle = '#3b040a';
+            ctx.fillStyle = '#240206';
             ctx.beginPath();
-            ctx.ellipse(0, 0, r * stretch + 1.1, r * 0.68 + 1.1, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, r * stretch + 0.9, ry + 0.9, 0, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = p.color || '#dc1424';
+            ctx.fillStyle = isArtP ? '#990b16' : (p.color || '#dc1424');
             ctx.beginPath();
-            ctx.ellipse(0, 0, r * stretch, r * 0.68, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, r * stretch, ry, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
@@ -221,11 +236,16 @@
     _drawFloatingTextsPass(ctx, eng, camL, camR) {
       // 9. Cached Bitmap Stamp Floating Texts (1 drawImage instead of heavy per-frame strokeText + fillText!)
       if (!eng.texts.length) return;
+      const isArtTxt = !!(eng && eng.biomeKey === 'art_test');
       for (let i = 0; i < eng.texts.length; i++) {
         const ft = eng.texts[i];
         if (ft.x < camL || ft.x > camR) continue;
         const a = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
-        const stamp = this._getTextStamp(ft.text, ft.color, !!ft.big);
+        // In Art_Test_Location, style numeric hit popups like the bold golden-amber comic '99' in the reference!
+        const isNumHit = isArtTxt && /^-\d+$/.test(String(ft.text || ''));
+        const dispTxt = isNumHit ? String(ft.text).slice(1) : ft.text;
+        const dispCol = isNumHit ? '#fbbf24' : ft.color;
+        const stamp = this._getTextStamp(dispTxt, dispCol, !!(ft.big || isNumHit));
         const scale = ft.big ? (1.1 + Math.max(0, (ft.life - ft.maxLife * 0.75) * 1.5)) : 1;
         const dw = stamp.width * scale;
         const dh = stamp.height * scale;

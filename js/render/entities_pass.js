@@ -41,12 +41,15 @@
           }
           castOffX = Math.max(-18, Math.min(18, (x - nearX) * 0.048));
         }
-        // Layer 1: Wide soft ambient + directional lantern cast shadow
-        ctx.drawImage(spr, x + castOffX - rx * 1.32, y - ry * 1.25, rx * 2.64, ry * 2.50);
-        // Layer 2: Tight crisp sole-contact AO right beneath the boots!
-        ctx.fillStyle = 'rgba(2, 4, 9, 0.72)';
+        // Layer 1: Soft elongated ambient + directional lantern cast shadow (flat & subtle so wet reflections shine!)
+        ctx.save();
+        ctx.globalAlpha = 0.68;
+        ctx.drawImage(spr, x + castOffX - rx * 1.24, y - ry * 0.85, rx * 2.48, ry * 1.72);
+        ctx.restore();
+        // Layer 2: Crisp subtle boot-sole contact AO right beneath shoes!
+        ctx.fillStyle = 'rgba(2, 4, 9, 0.36)';
         ctx.beginPath();
-        ctx.ellipse(x, y - 1, rx * 0.68, ry * 0.56, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y - 1, rx * 0.62, ry * 0.36, 0, 0, Math.PI * 2);
         ctx.fill();
         return;
       }
@@ -422,15 +425,59 @@
 
         if (p.muzzleFlash > 0 && (!activeW || !activeW.isMelee)) {
           // Warm ambient muzzle light bloom via cached sprite (0 gradient allocs!)
-          const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 8);
+          const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 6);
           const my = p.inMech ? (p.y - jumpOff - 134 - hop) : gunTipY;
-          const glowR = p.inMech ? 68 : 34;
+          const isArt = !!(eng && eng.biomeKey === 'art_test');
+          const glowR = p.inMech ? 68 : (isArt ? 54 : 34);
           const mSpr = this._getGlowSprite ? this._getGlowSprite('253, 224, 71') : null;
           if (mSpr) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.68;
+            ctx.globalAlpha = isArt ? 0.78 : 0.68;
             ctx.drawImage(mSpr, mx - glowR, my - glowR, glowR * 2, glowR * 2);
+            ctx.restore();
+          }
+          // Reference-style blazing fiery spiky comic muzzle blast wedge in Art_Test_Location!
+          if (isArt && !p.inMech) {
+            const mf = Math.min(1, p.muzzleFlash * 11);
+            const fLen = 78 * (0.72 + mf * 0.42);
+            const fSpread = 28 * (0.78 + mf * 0.35);
+            ctx.save();
+            ctx.translate(mx - p.facing * 4, my);
+            ctx.scale(p.facing, 1);
+            ctx.globalCompositeOperation = 'lighter';
+            // Outer fiery orange 7-spike blast fan
+            ctx.fillStyle = 'rgba(255, 118, 22, 0.92)';
+            ctx.beginPath();
+            ctx.moveTo(0, -4);
+            ctx.lineTo(fLen * 0.36, -fSpread);
+            ctx.lineTo(fLen * 0.42, -fSpread * 0.34);
+            ctx.lineTo(fLen * 1.12, 0);
+            ctx.lineTo(fLen * 0.42, fSpread * 0.34);
+            ctx.lineTo(fLen * 0.34, fSpread * 0.92);
+            ctx.lineTo(0, 4);
+            ctx.closePath();
+            ctx.fill();
+            // Inner blazing amber-gold wedge
+            ctx.fillStyle = 'rgba(255, 224, 86, 0.96)';
+            ctx.beginPath();
+            ctx.moveTo(0, -2.5);
+            ctx.lineTo(fLen * 0.28, -fSpread * 0.56);
+            ctx.lineTo(fLen * 0.34, -fSpread * 0.18);
+            ctx.lineTo(fLen * 0.86, 0);
+            ctx.lineTo(fLen * 0.34, fSpread * 0.18);
+            ctx.lineTo(fLen * 0.26, fSpread * 0.54);
+            ctx.lineTo(0, 2.5);
+            ctx.closePath();
+            ctx.fill();
+            // White-hot core spear
+            ctx.fillStyle = 'rgba(255, 254, 240, 0.98)';
+            ctx.beginPath();
+            ctx.moveTo(0, -1.6);
+            ctx.lineTo(fLen * 0.48, 0);
+            ctx.lineTo(0, 1.6);
+            ctx.closePath();
+            ctx.fill();
             ctx.restore();
           }
         }

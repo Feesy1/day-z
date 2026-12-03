@@ -340,10 +340,10 @@
             p._origBackHex = p.backMat && p.backMat.color ? p.backMat.color.getHex() : 0xb6bfd4;
           }
 
-          const isMetalPart = (pname === 'shield' || pname === 'arm_weapon_1p' || (baseCid === 'bucket' && pname === 'head'));
+          const isMetalPart = (pname === 'shield' || pname === 'arm_weapon_1p' || (baseCid === 'bucket' && pname === 'head') || (baseCid === 'ref_bucket' && pname === 'head'));
           let targetTex = p._origMap;
 
-          if (enable) {
+          if (enable && !(tpl.rig && tpl.rig.isRefRig)) {
             const key = baseCid + '/' + pname;
             const hdImg = _hdImgCache[key];
             if (hdImg && (hdImg.naturalWidth || hdImg.width)) {
