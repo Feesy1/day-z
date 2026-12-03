@@ -276,7 +276,7 @@
           };
           img.onerror = () => resolve();
           img.src = (wid === 'ak47')
-            ? './assets/art_ref/weapons/ak47.png?v=v56'
+            ? './assets/art_ref/weapons/ak47.png?v=v57'
             : ('./assets/weapons_hd/' + wid + '.png?v=v53');
         }));
       });

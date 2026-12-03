@@ -212,7 +212,7 @@
           ctx.fill();
         } else if (p.isBlood) {
           const isArtP = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
-          const r = Math.max(1.8, p.size * (isArtP ? (0.32 + alpha * 0.38) : (0.45 + alpha * 0.55)));
+          const r = Math.max(isArtP ? 1.1 : 1.8, p.size * (isArtP ? (0.16 + alpha * 0.22) : (0.45 + alpha * 0.55)));
           if (isMob) {
             ctx.fillStyle = p.color || '#dc1424';
             ctx.beginPath();
@@ -221,16 +221,16 @@
           } else {
             const ang = Math.atan2(p.vy || 0, p.vx || 1);
             const spd = Math.hypot(p.vx || 0, p.vy || 0);
-            const stretch = Math.min(isArtP ? 3.2 : 2.4, 1.0 + spd / (isArtP ? 210 : 280));
-            const ry = r * (isArtP ? 0.42 : 0.68);
+            const stretch = Math.min(isArtP ? 1.95 : 2.4, 1.0 + spd / (isArtP ? 360 : 280));
+            const ry = r * (isArtP ? 0.56 : 0.68);
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(ang);
             ctx.fillStyle = '#240206';
             ctx.beginPath();
-            ctx.ellipse(0, 0, r * stretch + 0.9, ry + 0.9, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, r * stretch + (isArtP ? 0.45 : 0.9), ry + (isArtP ? 0.45 : 0.9), 0, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = isArtP ? '#990b16' : (p.color || '#dc1424');
+            ctx.fillStyle = isArtP ? (p.color || '#8c0814') : (p.color || '#dc1424');
             ctx.beginPath();
             ctx.ellipse(0, 0, r * stretch, ry, 0, 0, Math.PI * 2);
             ctx.fill();
@@ -362,73 +362,69 @@
           return;
         }
 
-        const tipX = (isShotgun ? 104 : (isDeagle ? 88 : (md.heavy ? 98 : 88))) * sc;
-        const finY = (isShotgun ? 34 : (isDeagle ? 36 : 24)) * sc;
-        // 1. Deep fiery orange-red jagged comic blast crown with crisp charcoal ink outline
-        ctx.fillStyle = '#f97316';
-        ctx.strokeStyle = '#180a04';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-2, -6.5 * sc);
-        ctx.lineTo(22 * sc, -finY);
-        ctx.lineTo(18 * sc, -10 * sc);
-        if (isShotgun) {
-          ctx.lineTo(66 * sc, -24 * sc);
-          ctx.lineTo(42 * sc, -8 * sc);
-        }
-        ctx.lineTo(tipX, 0);
-        if (isShotgun) {
-          ctx.lineTo(42 * sc, 8 * sc);
-          ctx.lineTo(66 * sc, 24 * sc);
-        }
-        ctx.lineTo(18 * sc, 10 * sc);
-        ctx.lineTo(22 * sc, finY);
-        ctx.lineTo(-2, 6.5 * sc);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        // 2. Bright golden-yellow inner spear
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.moveTo(0, -4.5 * sc);
-        ctx.lineTo(16 * sc, -finY * 0.62);
-        ctx.lineTo(13 * sc, -5.0 * sc);
-        ctx.lineTo(tipX * 0.82, 0);
-        ctx.lineTo(13 * sc, 5.0 * sc);
-        ctx.lineTo(16 * sc, finY * 0.62);
-        ctx.lineTo(0, 4.5 * sc);
-        ctx.closePath();
-        ctx.fill();
-
-        // 3. Incandescent pure white needle core + Deagle shock-ring + muzzle sparks
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(1, -2.8 * sc);
-        ctx.lineTo(tipX * 0.56, 0);
-        ctx.lineTo(1, 2.8 * sc);
-        ctx.closePath();
-        ctx.fill();
-
-        if (isDeagle) {
-          ctx.strokeStyle = 'rgba(254, 240, 138, ' + (0.72 * a).toFixed(2) + ')';
-          ctx.lineWidth = 2.4;
+        const tipX = (isShotgun ? 112 : (isDeagle ? 94 : (md.heavy ? 104 : 96))) * sc;
+        const spreadY = (isShotgun ? 34 : (isDeagle ? 30 : 25)) * sc;
+        // 1. Multi-ray jagged fiery starburst (11 asymmetric flame rays, ZERO black-outlined geometric cartoon arrow!)
+        const rays = [
+          [-2.35, 0.24], [-1.70, 0.36], [-1.15, 0.50], [-0.58, 0.62], [-0.18, 0.72],
+          [ 0.00, 1.00], [ 0.16, 0.68], [ 0.56, 0.58], [ 1.12, 0.46], [ 1.72, 0.34], [ 2.38, 0.22]
+        ];
+        const drawStar = (lenM, widM, fillCol, alphaM) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, a * alphaM);
+          ctx.fillStyle = fillCol;
           ctx.beginPath();
-          ctx.ellipse(26 * sc, 0, 7 * sc, 26 * sc * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
+          for (let ri = 0; ri < rays.length; ri++) {
+            const ang = rays[ri][0] * 0.78;
+            const rLen = (rays[ri][1] === 1.0 ? tipX : (spreadY * (0.68 + rays[ri][1] * 1.18))) * lenM;
+            const rx = Math.cos(ang) * rLen + 4 * sc;
+            const ry = Math.sin(ang) * rLen * (rays[ri][1] === 1.0 ? 0.35 : 0.92);
+            const nextA = rays[(ri + 1) % rays.length][0] * 0.78;
+            const midA = (ang + nextA) * 0.5;
+            const valR = (6.5 + (ri % 2) * 3.5) * sc * widM;
+            if (ri === 0) ctx.moveTo(rx, ry);
+            else ctx.lineTo(rx, ry);
+            if (ri < rays.length - 1) {
+              ctx.lineTo(Math.cos(midA) * valR + 3 * sc, Math.sin(midA) * valR);
+            }
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawStar(1.06, 1.05, '#ea580c', 0.92);
+        drawStar(0.84, 0.80, '#facc15', 0.96);
+        drawStar(0.56, 0.52, '#fffbeb', 1.00);
+
+        // 2. Incandescent hot muzzle core + long forward tracer flame tongue
+        const coreG = ctx.createRadialGradient(8 * sc, 0, 1, 14 * sc, 0, 26 * sc);
+        coreG.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        coreG.addColorStop(0.42, 'rgba(254, 240, 138, 0.78)');
+        coreG.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = coreG;
+        ctx.beginPath();
+        ctx.ellipse(16 * sc, 0, 32 * sc, 14 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Flying hot gunpowder sparks bursting around barrel mouth!
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.9;
+        ctx.lineCap = 'round';
+        for (let sk = 0; sk < 8; sk++) {
+          const sa = ((sk - 3.5) * 0.28) + Math.sin((md.x + sk) * 7.3) * 0.10;
+          const sd0 = (16 + (sk % 3) * 9 + (1 - a) * 26) * sc;
+          const sd1 = sd0 + (10 + (sk % 2) * 8) * sc * a;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(sa) * sd0, Math.sin(sa) * sd0);
+          ctx.lineTo(Math.cos(sa) * sd1, Math.sin(sa) * sd1);
           ctx.stroke();
         }
-        if (md.sparks) {
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
-          for (let i = 0; i < md.sparks.length; i++) {
-            const sp = md.sparks[i];
-            const d0 = sp.dist * (1 - a) * 0.68 + 10 * sc;
-            const d1 = d0 + sp.sz * 3.4 * a;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(sp.ang) * d0, Math.sin(sp.ang) * d0);
-            ctx.lineTo(Math.cos(sp.ang) * d1, Math.sin(sp.ang) * d1);
-            ctx.stroke();
-          }
+        if (isDeagle) {
+          ctx.strokeStyle = 'rgba(254, 240, 138, ' + (0.65 * a).toFixed(2) + ')';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(24 * sc, 0, 6 * sc, 22 * sc * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.restore();
         return;
@@ -522,35 +518,46 @@
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
       const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
       if (isArtBlood && !isAcid) {
-        // Cohesive 9-ray tapered comic-ink blood splatter fan erupting outward like the reference!
+        // Fine painterly multi-droplet blood mist & slender spray needles (ZERO thick flat red cartoon wedges!)
         ctx.save();
-        const baseAng = (imp.dir < 0 ? Math.PI : 0) - 0.16;
-        const rays = 9;
-        for (let pass = 0; pass < 2; pass++) {
-          ctx.fillStyle = pass === 0 ? '#240206' : '#c81020';
-          const pad = pass === 0 ? 1.8 : 0.0;
+        const baseAng = (imp.dir < 0 ? Math.PI : 0) - 0.14;
+        // 1. Soft dark-crimson core mist puff behind splatter
+        const mistR = (28 + (imp.isCrit ? 12 : 0)) * expand;
+        const mg = ctx.createRadialGradient(Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, 2, Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, mistR);
+        mg.addColorStop(0, 'rgba(130, 8, 16, ' + (0.62 * a).toFixed(3) + ')');
+        mg.addColorStop(0.55, 'rgba(72, 4, 10, ' + (0.34 * a).toFixed(3) + ')');
+        mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(Math.cos(baseAng) * 14, Math.sin(baseAng) * 10, mistR, 0, Math.PI * 2);
+        ctx.fill();
+        // 2. 18 fine varied painterly blood filaments + 28 micro-droplet splatter flecks bursting outward!
+        const seedB = Math.abs(Math.floor(imp.x * 13 + imp.y * 7)) % 97;
+        for (let k = 0; k < 18; k++) {
+          const r1 = Math.sin((seedB + k * 19.3) * 127.1) * 43758.5453;
+          const rnd = r1 - Math.floor(r1);
+          const frac = (k / 17) - 0.5;
+          const ang = baseAng + frac * 1.95 + (rnd - 0.5) * 0.22;
+          const len = (18 + rnd * 54 + (imp.isCrit ? 16 : 0)) * expand;
+          const w0 = (1.1 + rnd * 1.6) * a;
+          ctx.strokeStyle = k % 3 === 0 ? '#3b0308' : '#a80c18';
+          ctx.lineWidth = w0;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          for (let k = 0; k < rays; k++) {
-            const frac = (k / (rays - 1)) - 0.5;
-            const ang = baseAng + frac * 1.48;
-            const len = ((k % 2 === 0 ? 52 : 34) + (imp.isCrit ? 16 : 0)) * expand;
-            const w0 = (4.8 + pad) * a;
-            const nx = -Math.sin(ang), ny = Math.cos(ang);
-            const tx = Math.cos(ang) * len, ty = Math.sin(ang) * len;
-            ctx.moveTo(nx * w0, ny * w0);
-            ctx.lineTo(tx, ty);
-            ctx.lineTo(-nx * w0, -ny * w0);
-            ctx.closePath();
-            // Detached flying droplet beyond wedge tip
-            const dx = Math.cos(ang) * (len + 10 * expand);
-            const dy = Math.sin(ang) * (len + 10 * expand);
-            const dr = (2.4 + (k % 3) * 1.1 + pad * 0.65) * a;
-            ctx.moveTo(dx + dr, dy);
-            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-          }
+          ctx.moveTo(Math.cos(ang) * 4, Math.sin(ang) * 4);
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          ctx.stroke();
+          // Fine satellite droplet beads flying beyond the filament!
+          const dDist = len + (6 + rnd * 22) * expand;
+          const dRad = (1.1 + rnd * 2.1) * a;
+          ctx.fillStyle = k % 2 === 0 ? '#7c0610' : '#be1222';
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * dDist, Math.sin(ang) * dDist, dRad, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
+        ctx.restore();
+        return;
       }
       ctx.fillStyle = isAcid ? '#365314' : '#3f040b';
       ctx.beginPath();
@@ -590,8 +597,32 @@
       const a = Math.max(0, bb.life / bb.maxLife);
       const grow = 0.48 + (1 - a) * 0.50;
       const isAcid = bb.color && bb.color.indexOf('84cc16') !== -1;
+      const isArtBB = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       ctx.save();
       ctx.translate(bb.x, bb.y);
+      if (isArtBB && !isAcid) {
+        // Painterly fine crimson mist + flying splatter beads (ZERO lumpy flat red bubbles!)
+        const mistR = Math.max(18, bb.radius * (0.72 + (1 - a) * 0.55));
+        const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, mistR);
+        mg.addColorStop(0, 'rgba(135, 8, 16, ' + (0.58 * a).toFixed(3) + ')');
+        mg.addColorStop(0.55, 'rgba(72, 4, 10, ' + (0.30 * a).toFixed(3) + ')');
+        mg.addColorStop(1, 'rgba(40, 2, 6, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(0, 0, mistR, 0, Math.PI * 2);
+        ctx.fill();
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2 + (bb.dir > 0 ? 0.15 : -0.15);
+          const dist = (10 + ((i * 19) % 34)) * (0.55 + (1 - a) * 0.85);
+          const dr = (1.2 + (i % 3) * 0.85) * a;
+          ctx.fillStyle = i % 2 === 0 ? '#7f0612' : '#be1222';
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.82, dr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
       ctx.scale(grow, grow);
       ctx.globalAlpha = Math.min(0.66, a * 0.85);
 

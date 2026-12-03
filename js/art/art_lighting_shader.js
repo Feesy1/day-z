@@ -101,11 +101,11 @@
         '  vec3 rawRgb = texelColor.rgb;',
         '  float rawLum = dot(rawRgb, vec3(0.299, 0.587, 0.114));',
         // Keep bold comic black ink outlines pitch-black crisp (never dusty or washed out!)
-        '  float inkMask = smoothstep(0.05, 0.20, rawLum);',
-        // Rich graphic-novel color punch: crisp shadow depth + vivid comic saturation (1.12x) matching reference!
-        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.06));',
+        '  float inkMask = smoothstep(0.05, 0.22, rawLum);',
+        // Grounded painterly tone curve: rich deep midtones matching dark tunnel (ZERO overbright plastic!)
+        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.14)) * 0.90;',
         '  float gLum = dot(gradedRgb, vec3(0.299, 0.587, 0.114));',
-        '  vec3 baseRgb = clamp(mix(vec3(gLum), gradedRgb, 1.12), 0.0, 1.0);',
+        '  vec3 baseRgb = clamp(mix(vec3(gLum), gradedRgb, 0.96), 0.0, 1.0);',
         // Reconstruct exact 2D game world coordinate (wx right, wy down)
         '  vec2 wPos = vec2(vArtScreenPos.x + uCameraX, uViewH - vArtScreenPos.y);',
         '  float hAboveFloor = max(0.0, uGroundY - wPos.y);',
@@ -121,8 +121,8 @@
         '  float matCode = nPack.a;',
         '  float isEmissive = smoothstep(0.89, 0.94, matCode);',
         '  float specMask = clamp((matCode * (1.0 - isEmissive)) + uArtMetalBias * 0.32, 0.0, 1.0);',
-        // Silhouette curvature factor for crisp comic Fresnel rim-light!
-        '  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 1.85);',
+        // Tight crisp silhouette curvature for thin comic Fresnel rim-light (NEVER broad face overexposure!)
+        '  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 3.05);',
         '  vec3 V = vec3(0.0, 0.0, 1.0);',
         // --- 1. DIRECTIONAL WARM KEY LIGHT FROM 3 NEAREST ORANGE WALL LANTERNS ---
         '  float warmDiff = 0.0;',
@@ -182,31 +182,34 @@
         // --- 4. VERTICAL 2.5D VOLUME, GROUND CONTACT AO & WET FLOOR BOUNCE ---
         '  float topGrad = smoothstep(8.0, 195.0, hAboveFloor);',
         '  float contactAO = mix(0.62, 1.0, smoothstep(0.0, 26.0, hAboveFloor));',
-        // Cool top-back directional ambient vs deep cool shadow bottom-back!
+        // Cool deep subterranean shadow ambient (60% of body stays richly shaded like the reference!)
         '  float upHemisphere = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);',
-        '  vec3 ambCol = mix(uCoolAmbient * 0.62, uCoolAmbient * 1.02, upHemisphere * 0.65 + topGrad * 0.35);',
-        // Warm amber bounce coming UP from the wet glowing puddles beneath the boots!
+        '  vec3 ambCol = mix(uCoolAmbient * 0.44, uCoolAmbient * 0.72, upHemisphere * 0.65 + topGrad * 0.35);',
+        // Subtle warm amber bounce coming UP from the wet glowing puddles beneath the boots!
         '  float downFace = clamp(N.y * 0.65 + 0.35, 0.0, 1.0);',
-        '  float floorBounce = (1.0 - smoothstep(4.0, 108.0, hAboveFloor)) * downFace * (0.28 + warmDiff * 0.32 + flashDiff * 0.65);',
-        // --- 5. COMPOSE PUNCHY REFERENCE-GRADE WARM-KEY VS DEEP-BLUE-SHADOW COMIC LIGHTING! ---
-        '  vec3 lightCol = ambCol * 0.96;',
-        '  lightCol += uWarmColor * (0.14 + warmDiff * 1.14 + floorBounce * 1.15);',
-        '  lightCol += uRedFanColor * (attFan * 0.28);',
-        '  lightCol += uFlashColor * (flashDiff * 1.48);',
+        '  float floorBounce = (1.0 - smoothstep(4.0, 96.0, hAboveFloor)) * downFace * (0.14 + warmDiff * 0.18 + flashDiff * 0.42);',
+        // --- 5. BALANCED PAINTERLY LIGHTING WITH SOFT-SHOULDER TONEMAP (ZERO OVEREXPOSURE / BLOWN HIGHLIGHTS!) ---
+        '  vec3 lightCol = ambCol;',
+        '  lightCol += uWarmColor * (warmDiff * 0.56 + floorBounce);',
+        '  lightCol += uRedFanColor * (attFan * 0.22);',
+        '  lightCol += uFlashColor * (flashDiff * 0.92);',
         '  vec3 litRgb = baseRgb * lightCol * contactAO * creviceAO;',
-        // Sharp metallic & satin specular glint on steel helmets, shields, weapons, chains & buckles!
-        '  vec3 specCol = uWarmColor * (warmSpec * 0.96) + uFlashColor * (flashSpec * 1.45);',
-        '  litRgb += specCol * specMask * (0.38 + 0.62 * gLum);',
-        // Crisp 3D comic silhouette Fresnel rim-light (fiery warm amber key rim + red fan rim + cool steel back rim!)
-        '  float rimVis = fresnel * smoothstep(0.06, 0.36, rawLum);',
-        '  litRgb += uWarmColor * rimVis * (0.34 + warmRim * 0.72);',
-        '  litRgb += uFlashColor * rimVis * (flashRim * 1.05);',
-        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.44);',
-        '  litRgb += vec3(0.30, 0.58, 0.96) * rimVis * upHemisphere * 0.24;',
-        // Vivid self-illumination on glowing zombie eyes & tactical visors!
-        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 1.16), isEmissive * 0.88);',
+        // Controlled metallic specular glint on steel helmets, shields & weapons!
+        '  vec3 specCol = uWarmColor * (warmSpec * 0.42) + uFlashColor * (flashSpec * 0.72);',
+        '  litRgb += specCol * specMask * (0.30 + 0.70 * gLum);',
+        // Thin razor-crisp warm amber rim ONLY on outer edge facing lanterns/muzzle!
+        '  float rimVis = fresnel * smoothstep(0.08, 0.40, rawLum);',
+        '  litRgb += uWarmColor * rimVis * (0.14 + warmRim * 0.42);',
+        '  litRgb += uFlashColor * rimVis * (flashRim * 0.68);',
+        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.26);',
+        '  litRgb += vec3(0.28, 0.52, 0.88) * rimVis * upHemisphere * 0.16;',
+        // Soft-shoulder highlight rolloff so skin, white shirts & yellow eyes NEVER clip/blow out!
+        '  vec3 over = max(litRgb - vec3(0.68), vec3(0.0));',
+        '  litRgb = min(litRgb, vec3(0.68)) + over / (vec3(1.0) + over * 1.45);',
+        // Controlled warm glow on zombie eyes (bright & readable, NEVER chalk-white blowout!)
+        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 0.94), isEmissive * 0.75);',
         // Preserve razor-crisp pitch-black comic ink outlines untouched!
-        '  texelColor.rgb = mix(rawRgb * 0.58, litRgb, inkMask);',
+        '  texelColor.rgb = mix(rawRgb * 0.52, litRgb, inkMask);',
         '}',
         'diffuseColor *= texelColor;',
         '#endif'

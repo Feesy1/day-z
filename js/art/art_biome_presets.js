@@ -17,21 +17,20 @@
     tunnel_a3: {
       id: 'tunnel_a3',
       label: '🚇 Туннель A-3',
-      mainBg: './assets/bg_art_ref_main.jpg?v=v56',
-      sideBg: './assets/bg_art_ref_side.jpg?v=v56',
-      seamPillar: './assets/art_ref_seam_pillar.png?v=v56',
+      mainBg: './assets/bg_art_ref_main.jpg?v=v57',
+      sideBg: './assets/bg_art_ref_side.jpg?v=v57',
+      seamPillar: './assets/art_ref_seam_pillar.png?v=v57',
       hasRecessedFan: true,
       fanBay: 2,
       fanPos: { nx: 0.506, ny: 0.382, rxH: 0.086, ryH: 0.091, railClipY: 0.457 },
       groundYFrac: 0.788,
-      // Subtle atmospheric color-grading overlay (Tunnel already pre-graded!)
       coolShadowGrade: 0.0,
       wetFloorY: 0.78,
-      wetBandAlpha: 0.24,
-      coolAmbient: [0.56, 0.67, 0.86],
-      warmColor:   [1.00, 0.56, 0.16],
+      wetBandAlpha: 0.22,
+      coolAmbient: [0.54, 0.64, 0.84],
+      warmColor:   [1.00, 0.54, 0.16],
       lamps: [
-        { nx: 0.062, ny: 0.305, radius: 520, rayAngle: 0.56, rayAlpha: 0.28, rayWidth: 1.05, seed: 1.1 },
+        { nx: 0.062, ny: 0.305, radius: 520, rayAngle: 0.56, rayAlpha: 0.26, rayWidth: 1.05, seed: 1.1 },
         { nx: 0.344, ny: 0.248, radius: 540, rayAngle: 0.26, rayAlpha: 0.14, rayWidth: 0.88, seed: 2.7 },
         { nx: 0.884, ny: 0.356, radius: 480, rayAngle: -0.22, rayAlpha: 0.13, rayWidth: 0.82, seed: 4.3 }
       ],
@@ -45,44 +44,40 @@
     street_night: {
       id: 'street_night',
       label: '🌆 Улица (День 1)',
-      // Uses the EXISTING campaign background assets/bg_zd_street.jpg — proving the reusable lighting/shadow/reflection principle!
-      mainBg: './assets/bg_zd_street.jpg?v=v56',
-      sideBg: './assets/bg_zd_street.jpg?v=v56',
+      // True hand-painted dark comic-arcade remaster of Day 1 Street (same buildings + wet glistening rain asphalt!)
+      mainBg: './assets/bg_art_ref_street.jpg?v=v57',
+      sideBg: './assets/bg_art_ref_street.jpg?v=v57',
       seamPillar: null,
       hasRecessedFan: false,
-      groundYFrac: 0.795,
-      // Real-time cinematic depth upgrade over flat cartoon street: cool midnight contrast + curb AO + wet asphalt sheen!
-      coolShadowGrade: 0.36,
+      groundYFrac: 0.790,
+      coolShadowGrade: 0.0,
       wetFloorY: 0.72,
-      wetBandAlpha: 0.34,
-      coolAmbient: [0.46, 0.56, 0.84],
-      warmColor:   [1.00, 0.54, 0.16],
-      // Anchored right onto the existing street's utility poles, broken glowing pharmacy/grocery windows & burning car!
+      wetBandAlpha: 0.24,
+      coolAmbient: [0.46, 0.58, 0.84],
+      warmColor:   [1.00, 0.52, 0.15],
+      // Exact painted lamp, utility pole & burning red compact car hood anchors on bg_art_ref_street.jpg!
       lamps: [
-        { nx: 0.105, ny: 0.335, radius: 540, rayAngle: 0.44, rayAlpha: 0.26, rayWidth: 1.05, seed: 1.4 },
-        { nx: 0.595, ny: 0.465, radius: 520, rayAngle: 0.16, rayAlpha: 0.18, rayWidth: 0.92, seed: 3.1 },
-        { nx: 0.875, ny: 0.545, radius: 560, rayAngle: -0.30, rayAlpha: 0.22, rayWidth: 1.00, seed: 5.2 }
+        { nx: 0.104, ny: 0.310, radius: 520, rayAngle: 0.46, rayAlpha: 0.20, rayWidth: 0.96, seed: 1.4 },
+        { nx: 0.768, ny: 0.342, radius: 560, rayAngle: -0.22, rayAlpha: 0.24, rayWidth: 1.02, seed: 3.1 },
+        { nx: 0.858, ny: 0.595, radius: 520, rayAngle: -0.34, rayAlpha: 0.14, rayWidth: 0.84, seed: 5.2 }
       ],
       puddles: [
-        { nx: 0.20, ny: 0.82, rx: 220 },
-        { nx: 0.56, ny: 0.85, rx: 240 },
-        { nx: 0.84, ny: 0.83, rx: 210 }
+        { nx: 0.14, ny: 0.84, rx: 210 },
+        { nx: 0.52, ny: 0.86, rx: 220 },
+        { nx: 0.79, ny: 0.84, rx: 220 }
       ],
-      // Emissive warm window/car-fire patches painted softly over dark openings to create real warm-vs-cold narrative depth!
       accentGlows: [
-        { nx: 0.812, ny: 0.460, r: 58, col: 'red',    alpha: 0.58 }, // Red traffic light glow!
-        { nx: 0.885, ny: 0.615, r: 165, col: 'orange', alpha: 0.62 }, // Smoldering car hood fire!
-        { nx: 0.270, ny: 0.545, r: 140, col: 'orange', alpha: 0.34 }, // Warm light spill from Grocery shop!
-        { nx: 0.640, ny: 0.540, r: 145, col: 'blue',   alpha: 0.34 }  // Cold eerie Pharmacy backlight!
+        { nx: 0.812, ny: 0.455, r: 44, col: 'red',    alpha: 0.48 }, // Tilted red traffic light!
+        { nx: 0.858, ny: 0.595, r: 120, col: 'orange', alpha: 0.54 }, // Burning car engine hood!
+        { nx: 0.858, ny: 0.605, r: 58, col: 'gold',   alpha: 0.44 }  // Flickering fire core!
       ]
     },
 
     factory_furnace: {
       id: 'factory_furnace',
       label: '🏭 Завод (Печь)',
-      // Uses the EXISTING campaign background assets/bg_zd_factory.jpg — proving universal lighting/reflection pipeline!
-      mainBg: './assets/bg_zd_factory.jpg?v=v56',
-      sideBg: './assets/bg_zd_factory.jpg?v=v56',
+      mainBg: './assets/bg_zd_factory.jpg?v=v57',
+      sideBg: './assets/bg_zd_factory.jpg?v=v57',
       seamPillar: null,
       hasRecessedFan: false,
       groundYFrac: 0.790,

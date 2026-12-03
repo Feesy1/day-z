@@ -437,47 +437,68 @@
             ctx.drawImage(mSpr, mx - glowR, my - glowR, glowR * 2, glowR * 2);
             ctx.restore();
           }
-          // Reference-style blazing fiery spiky comic muzzle blast wedge in Art_Test_Location!
+          // Reference-style multi-ray fiery starburst muzzle blast with sparks (ZERO flat geometric arrow!)
           if (isArt && !p.inMech) {
             const mf = Math.min(1, p.muzzleFlash * 11);
-            const fLen = 78 * (0.72 + mf * 0.42);
-            const fSpread = 28 * (0.78 + mf * 0.35);
+            const fLen = 88 * (0.76 + mf * 0.36);
+            const fSpread = 34 * (0.80 + mf * 0.30);
             ctx.save();
-            ctx.translate(mx - p.facing * 4, my);
+            ctx.translate(mx - p.facing * 5, my);
             ctx.scale(p.facing, 1);
             ctx.globalCompositeOperation = 'lighter';
-            // Outer fiery orange 7-spike blast fan
-            ctx.fillStyle = 'rgba(255, 118, 22, 0.92)';
+            // 1. Soft fiery orange gas bloom around barrel tip
+            if (mSpr) {
+              ctx.globalAlpha = 0.58 * mf;
+              ctx.drawImage(mSpr, -16, -42, 92, 84);
+            }
+            // 2. 11 jagged asymmetric fiery orange-gold flame rays (hand-painted starburst silhouette!)
+            const rayAngles = [-0.88, -0.58, -0.34, -0.17, -0.05, 0.0, 0.06, 0.18, 0.36, 0.62, 0.90];
+            const rayLens   = [ 0.38,  0.62,  0.54,  0.86,  1.06, 1.24, 0.98, 0.80, 0.52, 0.58, 0.36];
+            ctx.globalAlpha = 0.92;
+            ctx.fillStyle = 'rgba(255, 112, 18, 0.88)';
+            for (let ri = 0; ri < rayAngles.length; ri++) {
+              const a = rayAngles[ri];
+              const L = fLen * rayLens[ri];
+              const wBase = (ri === 5 ? 6.5 : 4.2);
+              ctx.save();
+              ctx.rotate(a);
+              ctx.beginPath();
+              ctx.moveTo(-2, -wBase);
+              ctx.lineTo(L * 0.45, -wBase * 0.55);
+              ctx.lineTo(L, 0);
+              ctx.lineTo(L * 0.45, wBase * 0.55);
+              ctx.lineTo(-2, wBase);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+            // 3. Hot golden-yellow inner star streaks
+            ctx.fillStyle = 'rgba(255, 226, 92, 0.95)';
+            for (let ri = 1; ri < rayAngles.length - 1; ri++) {
+              const a = rayAngles[ri] * 0.82;
+              const L = fLen * rayLens[ri] * 0.72;
+              ctx.save();
+              ctx.rotate(a);
+              ctx.beginPath();
+              ctx.moveTo(0, -3.2);
+              ctx.lineTo(L, 0);
+              ctx.lineTo(0, 3.2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+            // 4. White-hot incandescent ignition core + flying spark embers + tracer streak!
+            ctx.fillStyle = 'rgba(255, 254, 242, 0.98)';
             ctx.beginPath();
-            ctx.moveTo(0, -4);
-            ctx.lineTo(fLen * 0.36, -fSpread);
-            ctx.lineTo(fLen * 0.42, -fSpread * 0.34);
-            ctx.lineTo(fLen * 1.12, 0);
-            ctx.lineTo(fLen * 0.42, fSpread * 0.34);
-            ctx.lineTo(fLen * 0.34, fSpread * 0.92);
-            ctx.lineTo(0, 4);
-            ctx.closePath();
+            ctx.ellipse(10, 0, 16, 6.5, 0, 0, Math.PI * 2);
             ctx.fill();
-            // Inner blazing amber-gold wedge
-            ctx.fillStyle = 'rgba(255, 224, 86, 0.96)';
-            ctx.beginPath();
-            ctx.moveTo(0, -2.5);
-            ctx.lineTo(fLen * 0.28, -fSpread * 0.56);
-            ctx.lineTo(fLen * 0.34, -fSpread * 0.18);
-            ctx.lineTo(fLen * 0.86, 0);
-            ctx.lineTo(fLen * 0.34, fSpread * 0.18);
-            ctx.lineTo(fLen * 0.26, fSpread * 0.54);
-            ctx.lineTo(0, 2.5);
-            ctx.closePath();
-            ctx.fill();
-            // White-hot core spear
-            ctx.fillStyle = 'rgba(255, 254, 240, 0.98)';
-            ctx.beginPath();
-            ctx.moveTo(0, -1.6);
-            ctx.lineTo(fLen * 0.48, 0);
-            ctx.lineTo(0, 1.6);
-            ctx.closePath();
-            ctx.fill();
+            ctx.fillRect(10, -1.4, fLen * 0.65, 2.8);
+            // Hot sparks spraying forward out of the muzzle
+            ctx.fillStyle = 'rgba(255, 210, 96, 0.92)';
+            const sparks = [[fLen * 0.72, -16, 12], [fLen * 0.95, 11, 14], [fLen * 1.18, -6, 10], [fLen * 1.42, 3, 18]];
+            for (let si = 0; si < sparks.length; si++) {
+              ctx.fillRect(sparks[si][0], sparks[si][1], sparks[si][2], 2.0);
+            }
             ctx.restore();
           }
         }
