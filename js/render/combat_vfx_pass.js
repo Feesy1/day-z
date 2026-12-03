@@ -4,6 +4,66 @@
   // Renderer Module 4/5: Decals, Shells, Gore Bursts, Projectiles, Beams, Slashes, Particles & Combat Texts
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
+    _getArtBloodPoolSprites() {
+      if (this._artBloodPools) return this._artBloodPools;
+      // 4 pre-baked organic, jagged, splattered wet crimson blood puddles (ZERO concentric target ovals!)
+      const pools = [];
+      for (let v = 0; v < 4; v++) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 96;
+        const g = c.getContext('2d');
+        const rng = (k) => {
+          const s = Math.sin((v * 97 + k * 31.7) * 127.1) * 43758.5453;
+          return s - Math.floor(s);
+        };
+        const cx = 128, cy = 48;
+        // 1. Irregular multi-lobe jagged wet perimeter (deep dark dried-crimson edge)
+        const drawLobe = (scale, fill, ox, oy) => {
+          g.fillStyle = fill;
+          g.beginPath();
+          const pts = 26;
+          for (let i = 0; i <= pts; i++) {
+            const ang = (i / pts) * Math.PI * 2;
+            const n1 = Math.sin(ang * 3 + v * 1.9) * 0.16;
+            const n2 = Math.cos(ang * 5 - v * 2.7) * 0.11;
+            const n3 = Math.sin(ang * 7 + v * 4.1) * 0.08;
+            const jag = 0.78 + n1 + n2 + n3;
+            const px = cx + ox + Math.cos(ang) * 92 * scale * jag;
+            const py = cy + oy + Math.sin(ang) * 28 * scale * jag;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.closePath();
+          g.fill();
+        };
+        drawLobe(1.04, 'rgba(30, 3, 6, 0.86)', 0, 0);
+        drawLobe(0.92, 'rgba(78, 6, 12, 0.88)', -3, -0.5);
+        // 2. Irregular radial streak tendrils & satellite splatter drops (organic splatter silhouette!)
+        for (let s = 0; s < 14; s++) {
+          const ang = rng(s * 3 + 1) * Math.PI * 2;
+          const dist = 56 + rng(s * 3 + 2) * 58;
+          const sx = cx + Math.cos(ang) * dist;
+          const sy = cy + Math.sin(ang) * (dist * 0.28);
+          const rw = 4 + rng(s * 3 + 3) * 14;
+          const rh = 1.6 + rng(s * 3 + 4) * 4.2;
+          g.fillStyle = s % 2 === 0 ? 'rgba(64, 5, 10, 0.84)' : 'rgba(98, 9, 16, 0.78)';
+          g.beginPath();
+          g.ellipse(sx, sy, rw, rh, (rng(s) - 0.5) * 0.35, 0, Math.PI * 2);
+          g.fill();
+        }
+        // 3. Thin broken horizontal wet specular glints catching orange lantern light!
+        g.fillStyle = 'rgba(255, 174, 88, 0.32)';
+        for (let gl = 0; gl < 5; gl++) {
+          const gx = cx - 54 + rng(gl + 40) * 108;
+          const gy = cy - 10 + rng(gl + 55) * 18;
+          const gw = 10 + rng(gl + 70) * 24;
+          g.fillRect(gx, gy, gw, 1.8);
+        }
+        pools.push(c);
+      }
+      this._artBloodPools = pools;
+      return pools;
+    },
+
     _drawDecalsPass(ctx, eng, camL, camR) {
       // 2. Persistent flat pavement decals ONLY (ZERO floating wallSplat circles!)
       ctx.save();
@@ -14,17 +74,14 @@
         if (d.kind === 'wallSplat') continue;
         if (d.x + d.r < camL || d.x - d.r > camR) continue;
         const dy = Math.max(gy - 2, Math.min(gy + 16, d.y));
-        ctx.globalAlpha = Math.min(0.90, d.life / 3);
+        ctx.globalAlpha = Math.min(0.92, d.life / 3);
         if (isArt && d.kind !== 'scorch' && !d.isAcid) {
-          // Reference-grade dark glossy wet crimson blood pool with subtle amber lantern sheen (ZERO neon-red cartoon blobs!)
-          const rx = Math.max(18, d.r * 1.15);
-          const ry = Math.max(5.5, rx * 0.22);
-          ctx.fillStyle = 'rgba(42, 4, 8, 0.82)';
-          ctx.beginPath(); ctx.ellipse(d.x, dy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(112, 10, 18, 0.78)';
-          ctx.beginPath(); ctx.ellipse(d.x - rx * 0.06, dy - 0.5, rx * 0.78, ry * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 165, 76, 0.28)';
-          ctx.beginPath(); ctx.ellipse(d.x + rx * 0.14, dy - ry * 0.28, rx * 0.36, ry * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+          // Organic jagged splattered wet crimson blood pool (ZERO geometric concentric rings!)
+          const pools = this._getArtBloodPoolSprites();
+          const spr = pools[Math.abs(Math.floor(d.seed || i)) % pools.length];
+          const dw = Math.max(46, d.r * 2.55);
+          const dh = dw * (96 / 256);
+          ctx.drawImage(spr, d.x - dw * 0.5, dy - dh * 0.5, dw, dh);
           continue;
         }
         const stamp = this._getDecalStamp ? this._getDecalStamp(d.kind || 'splat', !!d.isAcid, d.seed || i) : null;

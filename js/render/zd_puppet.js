@@ -322,15 +322,15 @@
       blood: '#b91c1c', track: 'boss_cleave'
     },
 
-    // --- REFERENCE-PROPORTION ACTION RIGS (~2.8-3.0 HEADS TALL — ISOLATED TO ART_TEST_LOCATION!) ---
+    // --- REFERENCE-PROPORTION ACTION RIGS (STOCKY HEROIC CARTOON-COMIC ~2.4-2.7 HEADS TALL — ISOLATED TO ART_TEST!) ---
     ref_alex: {
       role: 'hero', isRefRig: true, assetDir: './assets/art_ref/ref_alex/', nativeDir: 1,
       partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 35.5, piv: [0.56, 0.86] },
-      torso:    { h: 35.0, piv: [0.50, 0.88], neck: [1.8, 30.6], shF: [-7.2, 24.8], shB: [7.6, 24.0], hipF: [-3.2, 5.2], hipB: [3.6, 5.2] },
-      thigh:    { w: 12.6, h: 25.2, piv: [0.46, 0.16], boneLen: 17.4 },
-      shin:     { w: 15.0, h: 28.0, piv: [0.40, 0.16], soleDrop: 22.8 },
-      arm_full: { h: 9.8, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 14.2, L2: 14.8 },
+      head:     { h: 43.0, piv: [0.54, 0.86] },
+      torso:    { h: 31.5, piv: [0.50, 0.88], neck: [1.8, 27.4], shF: [-7.4, 21.8], shB: [8.0, 21.2], hipF: [2.5, 4.8], hipB: [-3.5, 4.8] },
+      thigh:    { w: 14.8, h: 21.5, piv: [0.48, 0.16], boneLen: 14.2 },
+      shin:     { w: 19.2, h: 22.8, piv: [0.36, 0.16], soleDrop: 18.2 },
+      arm_full: { h: 11.4, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 14.0, L2: 14.6 },
       blood: '#b91c1c'
     },
     ref_walker: {
@@ -480,11 +480,11 @@
     ],
 
     // --- BRAND-NEW FLUID ACTION ANIMATION TRACKS FOR REFERENCE-STYLE CHARACTERS! ---
-    // Wide athletic Metal-Slug / Shank low tactical combat lunge (exact reference stance — lead knee bent forward, rear leg planted far back!)
+    // Rock-solid wide low Metal-Slug / Shank combat lunge (36-unit wide stance, flat vertical lead shin + firmly planted rear boot!)
     ref_hero_idle: [
-      { t: 0.00, bob: -0.4, torso: 0.18, head: -0.06, thF: 0.86, shF: -0.78, thB: -0.68, shB: -0.16 },
-      { t: 0.50, bob:  1.2, torso: 0.15, head: -0.02, thF: 0.80, shF: -0.72, thB: -0.64, shB: -0.14 },
-      { t: 1.00, bob: -0.4, torso: 0.18, head: -0.06, thF: 0.86, shF: -0.78, thB: -0.68, shB: -0.16 }
+      { t: 0.00, bob: -0.3, torso: 0.17, head: -0.06, thF: 0.96, shF: -0.92, thB: -0.82, shB: 0.42 },
+      { t: 0.50, bob:  1.1, torso: 0.14, head: -0.02, thF: 0.92, shF: -0.88, thB: -0.78, shB: 0.40 },
+      { t: 1.00, bob: -0.3, torso: 0.17, head: -0.06, thF: 0.96, shF: -0.92, thB: -0.82, shB: 0.42 }
     ],
     // Dynamic leaning athletic combat sprint with full knee drive & pumping stride
     ref_hero_run: [
@@ -924,7 +924,7 @@
       const rigDef = CHAR_RIGS[baseCid];
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v54' : '?v=v51';
+      const vTag = rigDef.isRefRig ? '?v=v55' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
@@ -1322,7 +1322,7 @@
       const rig = tpl.rig;
       const dir = rig.nativeDir;
       const targetH = opts.height || 242;
-      const sc = (targetH * (rig.isRefRig ? 1.07 : 1.0)) / 100.0;
+      const sc = (targetH * (rig.isRefRig ? 0.99 : 1.0)) / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
       const stride = opts.stridePhase || 0;
@@ -1427,13 +1427,13 @@
       const inArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
       if (inArtTest && player) {
         if (rig.isRefRig) {
-          // Reference-Proportion Action Commando: shoulder-level tactical rifle height + wide badass combat stance!
-          gunStanceOffX += 5.4;
-          gunStanceOffY += 8.6;
+          // Stocky Reference Commando: beefy horizontal AK-47 tucked cleanly below chin grin!
+          gunStanceOffX += 4.6;
+          gunStanceOffY += 2.2;
           const idleW = Math.max(0, 1 - mb * 1.4) * (1 - ab);
           if (idleW > 0.01 && !shotActive && !(ws.meleeSwing && meleeSwing > 0)) {
             const br = Math.sin(time * 2.8);
-            gunStanceOffY += br * 1.2;
+            gunStanceOffY += br * 1.0;
           }
           if (mb > 0.15 && !ab) {
             gunStanceOffY += Math.sin(stride * 2.0) * 2.2 * mb;
@@ -1740,10 +1740,10 @@
           gunStanceOffX += (isRef ? 3.5 : 0) + (shotStance === 1 ? 2.6 : 1.0);
           gunStanceOffY += (isRef ? -1.8 : (inArt ? -2.6 : 0.4)) + (shotStance === 1 ? -1.8 : 0.6);
           const sb = standW * (isRef ? 0.96 : (inArt ? 0.92 : 0.80));
-          legThF = legThF + ((isRef ? 1.02 : (inArt ? 0.72 : 0.56)) - legThF) * sb;
-          legShF = legShF + ((isRef ? -0.88 : (inArt ? -0.84 : -0.68)) - legShF) * sb;
-          legThB = legThB + ((isRef ? -0.80 : (inArt ? -0.66 : -0.52)) - legThB) * sb;
-          legShB = legShB + ((isRef ? -0.14 : (inArt ? -0.24 : -0.26)) - legShB) * sb;
+          legThF = legThF + ((isRef ? 1.04 : (inArt ? 0.72 : 0.56)) - legThF) * sb;
+          legShF = legShF + ((isRef ? -1.00 : (inArt ? -0.84 : -0.68)) - legShF) * sb;
+          legThB = legThB + ((isRef ? -0.88 : (inArt ? -0.66 : -0.52)) - legThB) * sb;
+          legShB = legShB + ((isRef ? 0.44 : (inArt ? -0.24 : -0.26)) - legShB) * sb;
         } else if (isSniperCls) {
           const boltArc = (boltT > 0.10 && boltT < 0.80) ? Math.sin(((boltT - 0.10) / 0.70) * Math.PI) : 0;
           torsoLean += (0.20 * standW - 0.08 * shotSnap);
@@ -1921,12 +1921,12 @@
 
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
-      const refGunScale = rig.isRefRig ? 1.18 : 1.0;
+      const refGunScale = rig.isRefRig ? 1.34 : 1.0;
       const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
       const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
       const wDrawW = baseDrawW * padScaleX;
-      const wDrawH = (wDrawW / bladeScale) / Math.max(0.65, wAsp) * (1 + (bladeScale - 1) * 0.35);
+      const wDrawH = (wDrawW / bladeScale) / Math.max(0.65, wAsp) * (1 + (bladeScale - 1) * 0.35) * (rig.isRefRig ? 1.15 : 1.0);
       const gripU = padInfo ? ((padInfo.pL + ws.grip[0]) / padScaleX) : ws.grip[0];
       const gripV = padInfo ? ((padInfo.pT + ws.grip[1]) / padScaleY) : ws.grip[1];
       const foreU = padInfo ? ((padInfo.pL + ws.fore[0]) / padScaleX) : ws.fore[0];

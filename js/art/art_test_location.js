@@ -56,6 +56,8 @@
     _bgSideLoaded: false,
     _fgFrameImg: null,
     _fgFrameLoaded: false,
+    _seamPillarImg: null,
+    _seamPillarLoaded: false,
     _bakedH: 0,
     _bakedGroundY: 0,
     _farTile: null,
@@ -107,24 +109,33 @@
       return c;
     },
 
-    _makeSteamPuff() {
+    _makeMistBand() {
+      // Wide low-lying layered horizontal tunnel mist veil (ZERO discrete floating white circle blobs!)
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
+      c.width = 420; c.height = 96;
       const g = c.getContext('2d');
-      // Multi-lobe painterly wispy steam puff (ZERO flat uniform circle bubbles!)
-      const blobs = [
-        [64, 64, 46, 0.34], [46, 58, 34, 0.28], [84, 56, 32, 0.26],
-        [56, 44, 28, 0.24], [74, 76, 30, 0.22], [38, 72, 24, 0.18]
+      const wisps = [
+        [210, 56, 195, 34, 0.18], [130, 52, 130, 26, 0.14], [295, 60, 140, 28, 0.14],
+        [185, 42, 110, 22, 0.10], [250, 48, 120, 24, 0.11]
       ];
-      blobs.forEach(([bx, by, br, ba]) => {
-        const gr = g.createRadialGradient(bx, by, 2, bx, by, br);
-        gr.addColorStop(0, 'rgba(218, 232, 246, ' + ba + ')');
-        gr.addColorStop(0.55, 'rgba(182, 204, 226, ' + (ba * 0.45).toFixed(3) + ')');
-        gr.addColorStop(1, 'rgba(148, 174, 200, 0)');
+      wisps.forEach(([bx, by, rx, ry, ba]) => {
+        g.save();
+        g.translate(bx, by);
+        g.scale(1, ry / rx);
+        const gr = g.createRadialGradient(0, 0, 4, 0, 0, rx);
+        gr.addColorStop(0, 'rgba(155, 186, 220, ' + ba + ')');
+        gr.addColorStop(0.55, 'rgba(110, 146, 188, ' + (ba * 0.42).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(72, 108, 152, 0)');
         g.fillStyle = gr;
-        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+        g.restore();
       });
       return c;
+    },
+
+    _makeSteamPuff() {
+      // Keep alias pointing to wide layered mist veil so zero circular puffs ever appear!
+      return this._makeMistBand();
     },
 
     _makeSoftRay() {
@@ -698,20 +709,26 @@
       if (!this._bgMainImg) {
         const imgM = new Image();
         imgM.onload = () => { this._bgMainLoaded = true; };
-        imgM.src = './assets/bg_art_ref_main.jpg?v=v54';
+        imgM.src = './assets/bg_art_ref_main.jpg?v=v55';
         this._bgMainImg = imgM;
       }
       if (!this._bgSideImg) {
         const imgS = new Image();
         imgS.onload = () => { this._bgSideLoaded = true; };
-        imgS.src = './assets/bg_art_ref_side.jpg?v=v54';
+        imgS.src = './assets/bg_art_ref_side.jpg?v=v55';
         this._bgSideImg = imgS;
       }
       if (!this._fgFrameImg) {
         const imgF = new Image();
         imgF.onload = () => { this._fgFrameLoaded = true; };
-        imgF.src = './assets/art_ref_fg_rubble.png?v=v54';
+        imgF.src = './assets/art_ref_fg_asym.png?v=v55';
         this._fgFrameImg = imgF;
+      }
+      if (!this._seamPillarImg) {
+        const imgP = new Image();
+        imgP.onload = () => { this._seamPillarLoaded = true; };
+        imgP.src = './assets/art_ref_seam_pillar.png?v=v55';
+        this._seamPillarImg = imgP;
       }
     },
 
@@ -881,6 +898,26 @@
             : (this._bgSideLoaded && this._bgSideImg ? this._bgSideImg : this._bgMainImg);
           if (img && (img.naturalWidth || img.width)) {
             ctx.drawImage(img, bx, 0, tw + 1, h);
+          }
+        }
+        // 1b. Architectural 2.5D Brick-and-Pipe Buttress Column straddling EVERY bay seam (ZERO vertical cut line EVER!)
+        if (this._seamPillarLoaded && this._seamPillarImg && (this._seamPillarImg.naturalWidth || this._seamPillarImg.width)) {
+          const pw0 = this._seamPillarImg.naturalWidth || this._seamPillarImg.width;
+          const ph0 = this._seamPillarImg.naturalHeight || this._seamPillarImg.height;
+          const pilH = Math.round(h * 0.768); // Reaches cleanly from ceiling down to wet floor curb behind combat lane!
+          const pilW = Math.round(pilH * (pw0 / ph0) * 0.74);
+          for (let bay = firstBay; bay <= lastBay + 1; bay++) {
+            const seamX = bay * tw;
+            // Shift slightly left (-22px) so column bridges seam cleanly WITHOUT covering right bay's lantern or barrel!
+            const px = seamX - Math.round(pilW * 0.62);
+            // Soft cast base shadow grounding the stone plinth onto the wet concrete floor
+            ctx.save();
+            ctx.fillStyle = 'rgba(4, 6, 12, 0.56)';
+            ctx.beginPath();
+            ctx.ellipse(px + pilW * 0.50, pilH - 6, pilW * 0.58, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(this._seamPillarImg, px, 0, pilW, pilH);
+            ctx.restore();
           }
         }
       } else {
@@ -1087,23 +1124,19 @@
         ctx.restore();
       }
 
-      // 3. Billowing Painterly Industrial Pipe Steam Wisps (organic wispy cloud sprite!)
-      if (q.steam && this._steam.length) {
+      // 3. Soft Layered Horizontal Tunnel Floor & Archway Mist Veils (ZERO floating round white dots!)
+      if (q.steam) {
         this._ensureGlows();
-        for (let i = 0; i < this._steam.length; i++) {
-          const st = this._steam[i];
-          const pFrac = 1 - (st.life / st.maxLife);
-          const a = Math.sin((st.life / st.maxLife) * Math.PI) * 0.42;
-          const sz = st.r * 2.55;
+        if (this._steamPuff) {
           ctx.save();
-          ctx.translate(st.x, st.y);
-          ctx.rotate(pFrac * 1.4 + (i % 5) * 0.8);
-          ctx.globalAlpha = a;
-          if (this._steamPuff) {
-            ctx.drawImage(this._steamPuff, -sz * 0.5, -sz * 0.5, sz, sz);
-          } else {
-            ctx.fillStyle = 'rgba(198, 214, 232, 0.35)';
-            ctx.beginPath(); ctx.arc(0, 0, st.r, 0, Math.PI * 2); ctx.fill();
+          for (let bay = firstBay; bay <= lastBay; bay++) {
+            const bx = bay * tw;
+            const drift1 = ((time * 16 + bay * 140) % tw);
+            const drift2 = ((time * 10 + bay * 320 + 480) % tw);
+            ctx.globalAlpha = 0.34;
+            ctx.drawImage(this._steamPuff, bx + drift1 - 240, gy - 88, 560, 112);
+            ctx.globalAlpha = 0.26;
+            ctx.drawImage(this._steamPuff, bx + drift2 - 200, Math.round(h * 0.48), 520, 108);
           }
           ctx.restore();
         }
@@ -1142,18 +1175,15 @@
       }
       ctx.restore();
 
-      // --- PLANE 4: SEAMLESS LOW-PROFILE HAND-PAINTED FOREGROUND RUBBLE (1.12x) ---
+      // --- PLANE 4: ASYMMETRIC CORNER FOREGROUND FRAMING (ZERO MIRROR SYMMETRY, OPEN CENTER!) ---
       if (q.fgParallax) {
         if (this._fgFrameLoaded && this._fgFrameImg && (this._fgFrameImg.naturalWidth || this._fgFrameImg.width)) {
-          const fgTileW = this._bayTileW(h);
-          const fgDstH = Math.round(h * 0.235);
-          const fgDstY = h - fgDstH + 4;
-          const fgScroll = camX * 1.12;
-          const fgFirst = Math.floor(fgScroll / fgTileW) - 1;
-          for (let t = fgFirst; t <= fgFirst + Math.ceil(w / fgTileW) + 2; t++) {
-            const dx = Math.floor(t * fgTileW - fgScroll);
-            ctx.drawImage(this._fgFrameImg, dx, fgDstY, fgTileW + 2, fgDstH);
-          }
+          // Asymmetric left sandbags + right angled crate framing viewport corners cleanly with open glossy center!
+          const fgDstH = Math.round(h * 0.272);
+          const fgDstY = h - fgDstH + 6;
+          // Gentle bounded camera parallax sway (+/- 18px) so corners stay anchored cleanly without ever tiling/repeating!
+          const sway = Math.max(-22, Math.min(22, -((camX - 2560) * 0.045)));
+          ctx.drawImage(this._fgFrameImg, Math.round(sway - 24), fgDstY, w + 48, fgDstH);
         } else if (this._fgTile) {
           const fgScroll = camX * 1.28;
           const fgFirst = Math.floor(fgScroll / TILE_W) - 1;

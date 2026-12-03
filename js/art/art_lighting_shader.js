@@ -100,13 +100,12 @@
         'if ( uArtEnabled > 0.5 && texelColor.a > 0.04 ) {',
         '  vec3 rawRgb = texelColor.rgb;',
         '  float rawLum = dot(rawRgb, vec3(0.299, 0.587, 0.114));',
-        // Keep bold comic black ink outlines deep charcoal-black (never washed out!)
-        '  float inkMask = smoothstep(0.04, 0.17, rawLum);',
-        // Filmic graphic-novel value & saturation harmonization:
-        // Grounds overly bright pastel/white sprites into the rich moody industrial palette!
-        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.13));',
+        // Keep bold comic black ink outlines pitch-black crisp (never dusty or washed out!)
+        '  float inkMask = smoothstep(0.05, 0.20, rawLum);',
+        // Rich graphic-novel color punch: crisp shadow depth + vivid comic saturation (1.12x) matching reference!
+        '  vec3 gradedRgb = pow(max(rawRgb, vec3(0.001)), vec3(1.06));',
         '  float gLum = dot(gradedRgb, vec3(0.299, 0.587, 0.114));',
-        '  vec3 baseRgb = mix(vec3(gLum), gradedRgb, 0.91);',
+        '  vec3 baseRgb = clamp(mix(vec3(gLum), gradedRgb, 1.12), 0.0, 1.0);',
         // Reconstruct exact 2D game world coordinate (wx right, wy down)
         '  vec2 wPos = vec2(vArtScreenPos.x + uCameraX, uViewH - vArtScreenPos.y);',
         '  float hAboveFloor = max(0.0, uGroundY - wPos.y);',
@@ -189,25 +188,25 @@
         // Warm amber bounce coming UP from the wet glowing puddles beneath the boots!
         '  float downFace = clamp(N.y * 0.65 + 0.35, 0.0, 1.0);',
         '  float floorBounce = (1.0 - smoothstep(4.0, 108.0, hAboveFloor)) * downFace * (0.28 + warmDiff * 0.32 + flashDiff * 0.65);',
-        // --- 5. COMPOSE DIRECTIONAL COMIC LIGHTING + SPECULAR + DUAL RIM! ---
-        '  vec3 lightCol = ambCol;',
-        '  lightCol += uWarmColor * (warmDiff * 0.92 + floorBounce);',
-        '  lightCol += uRedFanColor * (attFan * 0.24);',
-        '  lightCol += uFlashColor * (flashDiff * 1.38);',
+        // --- 5. COMPOSE PUNCHY REFERENCE-GRADE WARM-KEY VS DEEP-BLUE-SHADOW COMIC LIGHTING! ---
+        '  vec3 lightCol = ambCol * 0.96;',
+        '  lightCol += uWarmColor * (0.14 + warmDiff * 1.14 + floorBounce * 1.15);',
+        '  lightCol += uRedFanColor * (attFan * 0.28);',
+        '  lightCol += uFlashColor * (flashDiff * 1.48);',
         '  vec3 litRgb = baseRgb * lightCol * contactAO * creviceAO;',
         // Sharp metallic & satin specular glint on steel helmets, shields, weapons, chains & buckles!
-        '  vec3 specCol = uWarmColor * (warmSpec * 0.85) + uFlashColor * (flashSpec * 1.35);',
-        '  litRgb += specCol * specMask * (0.35 + 0.65 * gLum);',
-        // Crisp 3D comic silhouette Fresnel rim-light (warm amber key rim + red fan rim + cool steel back rim!)
-        '  float rimVis = fresnel * smoothstep(0.06, 0.38, rawLum);',
-        '  litRgb += uWarmColor * rimVis * (0.22 + warmRim * 0.58);',
-        '  litRgb += uFlashColor * rimVis * (flashRim * 0.95);',
-        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.42);',
-        '  litRgb += vec3(0.30, 0.58, 0.96) * rimVis * upHemisphere * 0.26;',
-        // Subtle self-illumination on glowing zombie eyes & tactical visors!
-        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 1.08), isEmissive * 0.82);',
-        // Preserve razor-crisp comic charcoal-black ink outlines untouched!
-        '  texelColor.rgb = mix(rawRgb * 0.92, litRgb, inkMask);',
+        '  vec3 specCol = uWarmColor * (warmSpec * 0.96) + uFlashColor * (flashSpec * 1.45);',
+        '  litRgb += specCol * specMask * (0.38 + 0.62 * gLum);',
+        // Crisp 3D comic silhouette Fresnel rim-light (fiery warm amber key rim + red fan rim + cool steel back rim!)
+        '  float rimVis = fresnel * smoothstep(0.06, 0.36, rawLum);',
+        '  litRgb += uWarmColor * rimVis * (0.34 + warmRim * 0.72);',
+        '  litRgb += uFlashColor * rimVis * (flashRim * 1.05);',
+        '  litRgb += uRedFanColor * rimVis * (fanRim * 0.44);',
+        '  litRgb += vec3(0.30, 0.58, 0.96) * rimVis * upHemisphere * 0.24;',
+        // Vivid self-illumination on glowing zombie eyes & tactical visors!
+        '  litRgb = mix(litRgb, max(litRgb, rawRgb * 1.16), isEmissive * 0.88);',
+        // Preserve razor-crisp pitch-black comic ink outlines untouched!
+        '  texelColor.rgb = mix(rawRgb * 0.58, litRgb, inkMask);',
         '}',
         'diffuseColor *= texelColor;',
         '#endif'
