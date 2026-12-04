@@ -52,6 +52,10 @@
     _autoDailyShown: false,
 
     _weaponArt(wid, level) {
+      const remIcon = (global.ArtRemaster && global.ArtRemaster.getWeaponIconUrl) ? global.ArtRemaster.getWeaponIconUrl(wid) : null;
+      if (remIcon) {
+        return '<img class="w-art-img" src="' + remIcon + '" alt="' + wid + '" draggable="false" />';
+      }
       if (global.WeaponsArt && global.WeaponsArt.getIconHtml) {
         const lv = (level !== undefined && level !== null)
           ? level
@@ -554,11 +558,14 @@
           global.ArtTestLocation.active = false;
           global.ArtTestLocation._unmountToolbar();
         }
-        if (global.ArtLighting) global.ArtLighting.disable();
-        if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
-          global.ArtCharMaterials.applyToLoadedPuppets(false);
+        const keepRem = !!(global.ArtRemaster && global.ArtRemaster.isActive());
+        if (!keepRem) {
+          if (global.ArtLighting) global.ArtLighting.disable();
+          if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
+            global.ArtCharMaterials.applyToLoadedPuppets(false);
+          }
+          if (document.body) document.body.classList.remove('art-test-remaster');
         }
-        if (document.body) document.body.classList.remove('art-test-remaster');
         hud.classList.add('hidden');
         topBar.classList.remove('hidden');
         backBtn.classList.toggle('hidden', name !== 'armory');

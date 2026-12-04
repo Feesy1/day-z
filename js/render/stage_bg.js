@@ -52,12 +52,12 @@
         ctx.drawImage(img, dx, drawY, tileW + 1, tileH);
       }
 
-      if (tint) {
+      if (tint && !(global.ArtRemaster && global.ArtRemaster.isActive())) {
         ctx.fillStyle = tint;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Subtle Atmospheric Depth Integration Pass (unifies background contrast & depth behind crisp characters!)
+      // Subtle Atmospheric Depth Integration Pass (gentle when hand-painted remaster is active so full chiaroscuro shines!)
       const curbLine = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
       if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine) {
         const c = document.createElement('canvas');
@@ -76,7 +76,15 @@
         this._bgDepthH = h;
         this._bgDepthCurb = curbLine;
       }
-      ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
+      const isRemBg = !!(global.ArtRemaster && global.ArtRemaster.isActive());
+      if (isRemBg) {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
+      }
     },
 
     _drawFlatGroundStrip(ctx, w, h, groundY, scrollX, biomeKey, time) {
@@ -714,30 +722,35 @@
         dc.arc(tx, ty, 130, 0, Math.PI * 2);
         dc.fill();
       }
-      // In Art_Test_Location, let warm wall lanterns & gunfire flashes carve real light pools through darkness!
-      if (isArtTest && global.ArtTestLocation && global.ArtTestLocation._lampsCache) {
-        const lms = global.ArtTestLocation._lampsCache;
-        for (let li = 0; li < lms.length; li++) {
-          const lm = lms[li];
+      // In Art_Test_Location & Remastered Campaign, let warm wall lanterns & gunfire flashes carve real light pools through darkness!
+      const lampSrc = isArtTest
+        ? (global.ArtTestLocation && global.ArtTestLocation._lampsCache)
+        : ((global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? global.ArtRemaster._lampsCache : null);
+      if (lampSrc) {
+        for (let li = 0; li < lampSrc.length; li++) {
+          const lm = lampSrc[li];
           if (!lm || lm.intensity <= 0) continue;
           const lx = lm.x - eng.cameraX;
           const ly = lm.y;
-          const lr = Math.max(180, (lm.radius || 460) * 0.62);
-          const lg = dc.createRadialGradient(lx, ly, 18, lx, ly, lr);
-          lg.addColorStop(0, 'rgba(0,0,0,0.92)');
-          lg.addColorStop(0.55, 'rgba(0,0,0,0.52)');
+          const lr = Math.max(160, (lm.radius || 460) * (isArtTest ? 0.62 : 0.42));
+          const lg = dc.createRadialGradient(lx, ly, 16, lx, ly, lr);
+          lg.addColorStop(0, isArtTest ? 'rgba(0,0,0,0.92)' : 'rgba(0,0,0,0.68)');
+          lg.addColorStop(0.55, isArtTest ? 'rgba(0,0,0,0.52)' : 'rgba(0,0,0,0.34)');
           lg.addColorStop(1, 'rgba(0,0,0,0)');
           dc.fillStyle = lg;
           dc.beginPath();
           dc.arc(lx, ly, lr, 0, Math.PI * 2);
           dc.fill();
         }
-        if (global.ArtTestLocation._muzzleFlashFloor > 0.05) {
-          const mx = global.ArtTestLocation._muzzleWorldX - eng.cameraX;
-          const my = global.ArtTestLocation._muzzleWorldY;
-          const mr = 240 + global.ArtTestLocation._muzzleFlashFloor * 140;
+        const mFloor = isArtTest
+          ? (global.ArtTestLocation ? global.ArtTestLocation._muzzleFlashFloor : 0)
+          : (global.ArtRemaster ? global.ArtRemaster._muzzleFloor : 0);
+        if (mFloor > 0.05) {
+          const mx = (isArtTest ? global.ArtTestLocation._muzzleWorldX : global.ArtRemaster._muzzleX) - eng.cameraX;
+          const my = isArtTest ? global.ArtTestLocation._muzzleWorldY : global.ArtRemaster._muzzleY;
+          const mr = 220 + mFloor * 130;
           const mg = dc.createRadialGradient(mx, my, 12, mx, my, mr);
-          mg.addColorStop(0, 'rgba(0,0,0,0.95)');
+          mg.addColorStop(0, 'rgba(0,0,0,0.92)');
           mg.addColorStop(1, 'rgba(0,0,0,0)');
           dc.fillStyle = mg;
           dc.beginPath();

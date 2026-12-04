@@ -27,12 +27,16 @@
     },
 
     _drawShadow(ctx, x, y, rx) {
-      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test') {
+      const eng = global.GameEngine;
+      const isArtSh = !!(eng && (eng.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(eng))));
+      if (isArtSh) {
         const spr = this._getSoftShadowSprite();
         const ry = rx * 0.34;
         // Subtle directional elongation away from the nearest warm orange wall lantern!
         let castOffX = 0;
-        const lms = global.ArtTestLocation && global.ArtTestLocation._lampsCache;
+        const lms = (eng.biomeKey === 'art_test' && global.ArtTestLocation)
+          ? global.ArtTestLocation._lampsCache
+          : (global.ArtRemaster ? global.ArtRemaster._lampsCache : null);
         if (lms && lms[0] && lms[0].intensity > 0) {
           let nearX = lms[0].x, nearD = Math.abs(x - nearX);
           for (let i = 1; i < lms.length; i++) {
@@ -427,7 +431,7 @@
           // Warm ambient muzzle light bloom via cached sprite (0 gradient allocs!)
           const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 6);
           const my = p.inMech ? (p.y - jumpOff - 134 - hop) : gunTipY;
-          const isArt = !!(eng && eng.biomeKey === 'art_test');
+          const isArt = !!(eng && (eng.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(eng))));
           const glowR = p.inMech ? 68 : (isArt ? 54 : 34);
           const mSpr = this._getGlowSprite ? this._getGlowSprite('253, 224, 71') : null;
           if (mSpr) {
@@ -1108,7 +1112,8 @@
 
     _drawBarrel(ctx, bar, time) {
       this._drawShadow(ctx, bar.x, bar.y + 4, 42);
-      const hdBar = (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && global.ArtCharMaterials && global.ArtCharMaterials.getHdBarrelImg)
+      const isArtBar = !!(global.GameEngine && (global.GameEngine.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(global.GameEngine))));
+      const hdBar = (isArtBar && global.ArtCharMaterials && global.ArtCharMaterials.getHdBarrelImg)
         ? global.ArtCharMaterials.getHdBarrelImg() : null;
       const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : (hdBar || this.images.prop_barrel);
       if (img) {

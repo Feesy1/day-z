@@ -77,7 +77,8 @@
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
       const rawPrev = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg');
-      this._setImgNoFlash(document.getElementById('brief-stage-img'), rawPrev + (rawPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
+      const remPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(rawPrev) : rawPrev;
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), remPrev + (remPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = '📍 ' + locName;
@@ -169,7 +170,8 @@
       if (threatCard) threatCard.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'ПОЛИГОН ($)' : 'TRAINING GROUND';
       document.getElementById('brief-time-lbl').textContent = '';
-      this._setImgNoFlash(document.getElementById('brief-stage-img'), './assets/bg_zd_street.jpg?v=v51');
+      const trPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl('./assets/bg_zd_street.jpg') : './assets/bg_zd_street.jpg?v=v51';
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), trPrev);
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'КРОВАВАЯ УЛИЦА • ФАРМ' : 'THE BLOOD STREET';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
         ? 'Свободный тир для заработка: уничтожай волны зомби на широкой улице и забирай все выбитые монеты себе!'
@@ -200,7 +202,9 @@
       if (threatCard) threatCard.classList.add('hidden');
       document.getElementById('brief-day-lbl').textContent = lang === 'ru' ? 'БЕСКОНЕЧНЫЙ РЕЖИМ' : 'ENDLESS SURVIVAL';
       document.getElementById('brief-time-lbl').textContent = lang === 'ru' ? '∞ ВОЛНЫ' : '∞ WAVES';
-      this._setImgNoFlash(document.getElementById('brief-stage-img'), (previewBiome.preview || './assets/bg_zd_street.jpg') + '?v=v51');
+      const endRaw = previewBiome.preview || './assets/bg_zd_street.jpg';
+      const endPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(endRaw) : (endRaw + '?v=v51');
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), endPrev);
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'ВЫЖИВАНИЕ • ВОЛНЫ ОРДЫ' : 'ENDLESS HORDE WAVES';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
         ? 'Бесконечный штурм по всем открытым улицам города! С каждой волной орда сильнее, выходят мини-боссы и боссы, а всё собранное золото остаётся у тебя.'

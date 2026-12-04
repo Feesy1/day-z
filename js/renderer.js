@@ -50,19 +50,27 @@
       ctx.save();
       if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
-      // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (or 4-Plane Volumetric Art_Test_Location!)
+      // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (or 4-Plane Volumetric Art_Test_Location / Full Campaign Remaster!)
       const isTrainMode = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
       const isArtTest = !!(eng.biomeKey === 'art_test' && global.ArtTestLocation);
+      const isCampaignRem = !!(!isArtTest && global.ArtRemaster && global.ArtRemaster.isActive(eng));
       const bgScrollX = eng.cameraX * 1.0 + (isTrainMode ? (eng.trainScrollX || 0) : 0);
       if (isArtTest) {
         global.ArtTestLocation.renderBackgroundAndFloor(ctx, w, h, eng);
       } else {
         this._drawSeamlessBg(ctx, w, h, bg, bgScrollX, biome.tint, groundY);
-        this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
+        if (!isCampaignRem) {
+          this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
+        }
         // 1b. Cached depth-enhancing curb/road shadow strip (0 per-frame CanvasGradient allocations!)
         const curbTop = Math.min(Math.floor(h * 0.74), groundY - 18) - 34;
         const curbSpan = Math.max(16, h - curbTop);
         ctx.drawImage(this._getCurbGradStrip(curbSpan), 0, curbTop, w, curbSpan);
+        if (isCampaignRem) {
+          global.ArtRemaster.renderCampaignAtmosphere(ctx, w, h, eng, groundY, bgScrollX, isTrainMode);
+        } else if (global.ArtLighting && global.ArtLighting.disable) {
+          global.ArtLighting.disable();
+        }
       }
 
       ctx.save();
@@ -73,7 +81,7 @@
         // Art_Test_Location renders its bespoke 4-plane scenery + live reflections directly above & below!
       } else if (isTrainMode && this._drawSubwayTrainDeck) {
         this._drawSubwayTrainDeck(ctx, eng, groundY, eng.time);
-      } else {
+      } else if (!isCampaignRem) {
         this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
       }
 
@@ -346,11 +354,14 @@
 
       oc.restore(); // end world camera
 
-      // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Art_Test_Location God Rays & Atmosphere!
+      // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Art_Test_Location / Campaign Remaster Atmosphere!
       if (isArtTest) {
         global.ArtTestLocation.renderAtmosphereOverlay(oc, w, h, eng);
       } else {
         this._drawForegroundParallax(oc, w, h, eng.cameraX * 1.28 + (isTrainMode ? (eng.trainScrollX || 0) * 1.15 : 0), eng.biomeKey, isTrainMode);
+        if (isCampaignRem) {
+          global.ArtRemaster.renderCampaignForegroundOverlay(oc, w, h, eng, isTrainMode);
+        }
       }
       if (eng.blackoutFlickerTimer > 0 && this._drawBlackoutShortCircuit) {
         this._drawBlackoutShortCircuit(oc, w, h, eng);

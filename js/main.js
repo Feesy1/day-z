@@ -609,7 +609,10 @@
     }
     setLoadProg(25);
 
-    // 3. Preload all 2D backgrounds, weapons & modular character puppets with unified 1:1 progress
+    // 3. Init non-destructive Campaign Remaster (unless ?classic=1) & preload all assets with unified 1:1 progress
+    if (global.ArtRemaster && global.ArtRemaster.initBoot) {
+      global.ArtRemaster.initBoot();
+    }
     await global.GameRenderer.preloadAll((frac) => {
       setLoadProg(25 + frac * 73);
     });

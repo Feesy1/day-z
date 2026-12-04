@@ -176,7 +176,8 @@
       img.onerror = () => {
         delete this._loadingKeys[key];
       };
-      img.src = ASSET_MANIFEST[key] + '?v=v51';
+      const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
+      img.src = remUrl || (ASSET_MANIFEST[key] + '?v=v51');
     },
 
     preloadAll(onProgress) {
@@ -216,6 +217,9 @@
       const pPuppet = (global.ZDPuppet && global.ZDPuppet.preloadAll)
         ? global.ZDPuppet.preloadAll((p) => { progPuppet = p; report(); })
         : Promise.resolve().then(() => { progPuppet = 1; report(); });
+      const pRefRigs = (global.ArtRemaster && global.ArtRemaster.preloadCampaignRefRigs)
+        ? global.ArtRemaster.preloadCampaignRefRigs()
+        : Promise.resolve();
 
       const p2d = new Promise((resolve) => {
         keys.forEach((key) => {
@@ -238,11 +242,12 @@
             report();
             if (done >= keys.length) resolve();
           };
-          img.src = ASSET_MANIFEST[key] + '?v=v51';
+          const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
+          img.src = remUrl || (ASSET_MANIFEST[key] + '?v=v51');
         });
       });
 
-      return Promise.all([p2d, pWeap, pPuppet]).then(() => {
+      return Promise.all([p2d, pWeap, pPuppet, pRefRigs]).then(() => {
         if (global.ZDPuppet && global.ZDPuppet.ready && global.SpineWebGL && global.SpineWebGL.enablePuppetMode) {
           global.SpineWebGL.enablePuppetMode();
         }

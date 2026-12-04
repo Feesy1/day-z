@@ -1325,7 +1325,7 @@
         this._weaponCycle.forEach((wid) => global.SpineWebGL._loadWeaponSprite(wid));
       }
       if (global.ZDPuppet && global.ZDPuppet._loadCharRig) {
-        ['ref_alex', 'ref_walker', 'ref_bucket', 'ref_runner', 'ref_riot', 'ref_hazmat', 'walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
+        ['ref_alex', 'ref_walker', 'ref_bucket', 'ref_runner', 'ref_riot', 'ref_hazmat', 'ref_firefighter', 'ref_scientist', 'walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
           try { global.ZDPuppet._loadCharRig(k); } catch (_) {}
         });
       }
@@ -1365,10 +1365,13 @@
 
     exit() {
       this.active = false;
-      if (global.ArtLighting) global.ArtLighting.disable();
-      if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(false);
-      if (typeof document !== 'undefined' && document.body) {
-        document.body.classList.remove('art-test-remaster');
+      const keepRemaster = !!(global.ArtRemaster && global.ArtRemaster.isActive());
+      if (!keepRemaster) {
+        if (global.ArtLighting) global.ArtLighting.disable();
+        if (global.ArtCharMaterials) global.ArtCharMaterials.applyToLoadedPuppets(false);
+        if (typeof document !== 'undefined' && document.body) {
+          document.body.classList.remove('art-test-remaster');
+        }
       }
       this._unmountToolbar();
       const eng = global.GameEngine;

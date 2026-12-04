@@ -4,6 +4,13 @@
   // Renderer Module 4/5: Decals, Shells, Gore Bursts, Projectiles, Beams, Slashes, Particles & Combat Texts
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
+    _isArtVfx(eng) {
+      const e = eng || global.GameEngine;
+      if (!e) return false;
+      if (e.biomeKey === 'art_test') return true;
+      return !!(global.ArtRemaster && global.ArtRemaster.isActive(e));
+    },
+
     _getArtBloodPoolSprites() {
       if (this._artBloodPools) return this._artBloodPools;
       // 4 pre-baked organic, jagged, splattered wet crimson blood puddles (ZERO concentric target ovals!)
@@ -68,7 +75,7 @@
       // 2. Persistent flat pavement decals ONLY (ZERO floating wallSplat circles!)
       ctx.save();
       const gy = eng.groundY || 600;
-      const isArt = !!(eng && eng.biomeKey === 'art_test');
+      const isArt = this._isArtVfx(eng);
       for (let i = 0; i < eng.decals.length; i++) {
         const d = eng.decals[i];
         if (d.kind === 'wallSplat') continue;
@@ -211,7 +218,7 @@
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           ctx.fill();
         } else if (p.isBlood) {
-          const isArtP = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+          const isArtP = this._isArtVfx(eng);
           const r = Math.max(isArtP ? 1.1 : 1.8, p.size * (isArtP ? (0.16 + alpha * 0.22) : (0.45 + alpha * 0.55)));
           if (isMob) {
             ctx.fillStyle = p.color || '#dc1424';
@@ -293,7 +300,7 @@
     _drawFloatingTextsPass(ctx, eng, camL, camR) {
       // 9. Cached Bitmap Stamp Floating Texts (1 drawImage instead of heavy per-frame strokeText + fillText!)
       if (!eng.texts.length) return;
-      const isArtTxt = !!(eng && eng.biomeKey === 'art_test');
+      const isArtTxt = this._isArtVfx(eng);
       for (let i = 0; i < eng.texts.length; i++) {
         const ft = eng.texts[i];
         if (ft.x < camL || ft.x > camR) continue;
@@ -320,7 +327,7 @@
       const a = Math.max(0, md.life / md.maxLife);
       const grow = 0.72 + (1 - a) * 0.48;
       const sc = (md.scale || 1) * grow;
-      const isArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      const isArt = this._isArtVfx();
       ctx.save();
       ctx.translate(md.x, md.y);
       ctx.scale(md.facing || 1, 1);
@@ -504,7 +511,7 @@
 
       if (imp.isArmor) {
         // Crisp metallic ricochet star + additive flash flare on saucepan / riot shield / boss armor!
-        const isArtArm = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+        const isArtArm = this._isArtVfx();
         if (isArtArm) {
           const gSpr = this._getGlowSprite ? this._getGlowSprite(imp.isPot ? '255, 210, 90' : '125, 211, 252') : null;
           if (gSpr) {
@@ -531,8 +538,8 @@
         return;
       }
 
-      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Dense hand-inked comic blood fan in Art_Test_Location!)
-      const isArtBlood = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Dense hand-inked comic blood fan in Art_Test & Remastered Campaign!)
+      const isArtBlood = this._isArtVfx();
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
       const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
       if (isArtBlood && !isAcid) {
@@ -635,7 +642,7 @@
       const a = Math.max(0, bb.life / bb.maxLife);
       const grow = 0.48 + (1 - a) * 0.50;
       const isAcid = bb.color && bb.color.indexOf('84cc16') !== -1;
-      const isArtBB = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      const isArtBB = this._isArtVfx();
       ctx.save();
       ctx.translate(bb.x, bb.y);
       if (isArtBB && !isAcid) {
@@ -1555,8 +1562,8 @@
       const inv = 1 - t;
       const r = ex.radius || 150;
       const isP = !!ex.isPlasma;
-      const isArtEx = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
-      // Dynamic real-time explosion flash illuminates all nearby characters & wet floor in Art_Test!
+      const isArtEx = this._isArtVfx();
+      // Dynamic real-time explosion flash illuminates all nearby characters & wet floor!
       if (isArtEx && t < 0.32 && global.ArtLighting && global.ArtLighting.pulseMuzzle) {
         global.ArtLighting.pulseMuzzle(ex.x, ex.y - 36, (1 - t / 0.32) * 1.45);
       }

@@ -25,7 +25,11 @@
     overlord:    ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'arm_fore', 'thigh', 'shin']
   };
 
-  const HD_WEAPONS = ['ak47', 'spas12', 'deagle', 'katana', 'uzi', 'm4laser'];
+  const HD_WEAPONS = ['ak47', 'spas12', 'deagle', 'katana', 'pistol', 'uzi', 'doublebarrel', 'mp5', 'm4laser'];
+  const ART_REF_WEAPONS = {
+    ak47: true, spas12: true, deagle: true, katana: true,
+    pistol: true, uzi: true, doublebarrel: true, mp5: true, m4laser: true
+  };
 
   const MAX_NMAP_DIM = 112;
   const _normalCache = new WeakMap();
@@ -275,8 +279,8 @@
             resolve();
           };
           img.onerror = () => resolve();
-          img.src = (wid === 'ak47' || wid === 'deagle' || wid === 'spas12' || wid === 'katana')
-            ? ('./assets/art_ref/weapons/' + wid + '.png?v=v59')
+          img.src = ART_REF_WEAPONS[wid]
+            ? ('./assets/art_ref/weapons/' + wid + '.png?v=v60')
             : ('./assets/weapons_hd/' + wid + '.png?v=v53');
         }));
       });
@@ -343,7 +347,7 @@
           }
 
           const isMetalPart = (pname === 'shield' || pname === 'arm_weapon_1p'
-            || ((baseCid === 'bucket' || baseCid === 'ref_bucket' || baseCid === 'ref_riot' || baseCid === 'ref_hazmat') && pname.indexOf('head') === 0));
+            || ((baseCid === 'bucket' || baseCid === 'ref_bucket' || baseCid === 'ref_riot' || baseCid === 'ref_hazmat' || baseCid === 'ref_firefighter') && pname.indexOf('head') === 0));
           let targetTex = p._origMap;
 
           if (enable && !(tpl.rig && tpl.rig.isRefRig)) {

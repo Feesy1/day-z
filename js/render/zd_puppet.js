@@ -388,6 +388,28 @@
       arm_upper: { w: 17.2, h: 9.8,  piv: [0.84, 0.50], boneLen: 11.0 },
       arm_fore:  { w: 21.6, h: 11.8, piv: [0.84, 0.48], gripLen: 15.2 },
       blood: '#84cc16', track: 'ref_walker'
+    },
+    ref_firefighter: {
+      role: 'zombie', isRefRig: true, isOnePieceArm: true, refScale: 0.88, assetDir: './assets/art_ref/ref_firefighter/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+      head:          { h: 44.5, piv: [0.50, 0.86] },
+      torso:         { h: 35.5, piv: [0.50, 0.86], neck: [-2.0, 28.6], shF: [9.0, 23.2], shB: [-6.6, 22.4], hipF: [-4.6, 4.8], hipB: [4.8, 4.8] },
+      thigh:         { w: 14.6, h: 20.4, piv: [0.50, 0.16], boneLen: 13.0 },
+      shin:          { w: 18.4, h: 21.8, piv: [0.58, 0.16], soleDrop: 16.8 },
+      arm_weapon_1p: { w: 34.5, h: 22.2, piv: [0.85, 0.24] },
+      arm_back_1p:   { w: 27.5, h: 12.4, piv: [0.86, 0.34] },
+      blood: '#b91c1c', track: 'walker'
+    },
+    ref_scientist: {
+      role: 'zombie', isRefRig: true, isOnePieceArm: true, refScale: 0.82, assetDir: './assets/art_ref/ref_scientist/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+      head:          { h: 42.5, piv: [0.48, 0.86] },
+      torso:         { h: 34.0, piv: [0.50, 0.86], neck: [-2.0, 27.4], shF: [8.4, 22.4], shB: [-6.4, 21.6], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:         { w: 13.4, h: 20.0, piv: [0.50, 0.16], boneLen: 12.8 },
+      shin:          { w: 17.6, h: 21.4, piv: [0.60, 0.16], soleDrop: 16.4 },
+      arm_weapon_1p: { w: 26.8, h: 22.8, piv: [0.84, 0.15] },
+      arm_back_1p:   { w: 26.8, h: 22.8, piv: [0.84, 0.16] },
+      blood: '#dc2626', track: 'walker'
     }
   };
 
@@ -962,7 +984,7 @@
       const rigDef = CHAR_RIGS[baseCid];
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v59' : '?v=v51';
+      const vTag = rigDef.isRefRig ? '?v=v60' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
@@ -1036,9 +1058,17 @@
       pump();
     },
 
+    _isArtRemasterOn() {
+      const eng = global.GameEngine;
+      if (!eng) return false;
+      if (eng.biomeKey === 'art_test') return true;
+      return !!(global.ArtRemaster && global.ArtRemaster.isActive(eng));
+    },
+
     _resolveHeroKey(heroId) {
       const base = (heroId || 'alex').replace('hero_', '').replace('_body', '');
-      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && this._templates.ref_alex) {
+      const isArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      if (this._isArtRemasterOn() && (base === 'alex' || isArtTest) && this._templates.ref_alex) {
         return 'ref_alex';
       }
       return base;
@@ -1048,7 +1078,7 @@
       let k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
       if (k === 'toxic') k = 'spitter';
       if (k === 'crawler') k = 'walker';
-      if (global.GameEngine && global.GameEngine.biomeKey === 'art_test' && this._templates['ref_' + k]) {
+      if (this._isArtRemasterOn() && this._templates['ref_' + k]) {
         return 'ref_' + k;
       }
       return k;
@@ -1490,7 +1520,7 @@
       let gunOffArmA2 = null;
 
       let legThF = pose.thF, legShF = pose.shF, legThB = pose.thB, legShB = pose.shB;
-      const inArtTest = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      const inArtTest = this._isArtRemasterOn();
       if (inArtTest && player) {
         if (rig.isRefRig) {
           // Youthful Reference Commando: carbine sits squarely at chest height cleanly below gritting chin & mouth!
@@ -1797,7 +1827,7 @@
           legShB = legShB + (-0.24 - legShB) * sb;
         } else if (isRifleSmgCls) {
           // Grounded Athletic Combat Stance: upright readable chest/face + vertical planted front shin + driving rear leg (1:1 reference!)
-          const inArt = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+          const inArt = this._isArtRemasterOn();
           const isRef = !!rig.isRefRig;
           const leanAdd = isRef ? 0.09 : (inArt ? 0.24 : 0.18);
           torsoLean += (leanAdd * standW - 0.055 * shotSnap);
@@ -1989,8 +2019,11 @@
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
       const isRefCarbine = !!(rig.isRefRig && wid === 'ak47');
-      const refGunScale = isRefCarbine ? 0.85
-        : (rig.isRefRig ? (wid === 'spas12' ? 0.84 : (wid === 'deagle' ? 0.80 : (wid === 'katana' ? 0.92 : 0.96))) : 1.0);
+      const refScaleMap = {
+        ak47: 0.85, spas12: 0.84, deagle: 0.80, katana: 0.92,
+        pistol: 0.78, uzi: 0.80, doublebarrel: 0.84, mp5: 0.86, m4laser: 0.88
+      };
+      const refGunScale = rig.isRefRig ? (refScaleMap[wid] || 0.94) : 1.0;
       const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
       const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;

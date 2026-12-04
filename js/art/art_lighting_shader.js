@@ -269,7 +269,8 @@
 
     updateFrame(eng, dt, lamps, fanInfo) {
       const q = global.ArtQuality ? global.ArtQuality.get() : { shaderLevel: 2, dynamicMuzzleLight: true };
-      const active = !!(eng && eng.biomeKey === 'art_test' && q.shaderLevel > 0);
+      const remOn = !!(global.ArtRemaster ? global.ArtRemaster.isActive(eng) : (eng && eng.biomeKey === 'art_test'));
+      const active = !!(eng && (eng.biomeKey === 'art_test' || remOn) && q.shaderLevel > 0);
       SHARED_UNIFORMS.uArtEnabled.value = active ? 1.0 : 0.0;
       if (!active) return;
 

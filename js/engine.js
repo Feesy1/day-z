@@ -615,7 +615,7 @@
       global.VfxSystem.update(step, this.laneBottom);
       if (global.ArtTestLocation) {
         if (this.biomeKey === 'art_test') global.ArtTestLocation.update(step, this);
-        else {
+        else if (!(global.ArtRemaster && global.ArtRemaster.isActive(this))) {
           if (global.ArtLighting) global.ArtLighting.disable();
           if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
             global.ArtCharMaterials.applyToLoadedPuppets(false);
