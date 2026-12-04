@@ -1555,9 +1555,34 @@
       const inv = 1 - t;
       const r = ex.radius || 150;
       const isP = !!ex.isPlasma;
+      const isArtEx = !!(global.GameEngine && global.GameEngine.biomeKey === 'art_test');
+      // Dynamic real-time explosion flash illuminates all nearby characters & wet floor in Art_Test!
+      if (isArtEx && t < 0.32 && global.ArtLighting && global.ArtLighting.pulseMuzzle) {
+        global.ArtLighting.pulseMuzzle(ex.x, ex.y - 36, (1 - t / 0.32) * 1.45);
+      }
 
       ctx.save();
       ctx.translate(ex.x, ex.y);
+      if (isArtEx && t < 0.72) {
+        // Flying blazing ember streaks radiating outward from the comic fireball!
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = isP ? '#f0abfc' : '#fde047';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        const ea = Math.max(0, 1 - t / 0.72);
+        ctx.globalAlpha = ea * 0.92;
+        for (let em = 0; em < 16; em++) {
+          const ang = (em / 16) * Math.PI * 2 + (ex.seed || 0) * 0.7;
+          const d0 = r * (0.25 + t * 0.95) * (0.7 + (em % 3) * 0.22);
+          const d1 = d0 + (16 + (em % 4) * 7) * ea;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * d0, Math.sin(ang) * d0 * 0.72 - t * 28);
+          ctx.lineTo(Math.cos(ang) * d1, Math.sin(ang) * d1 * 0.72 - t * 34);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // 1. Expanding Ground-Plane Shockwave Ring
       if (t < 0.55) {

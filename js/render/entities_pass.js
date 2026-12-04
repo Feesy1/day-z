@@ -1078,6 +1078,7 @@
           moveBlend: z._moveBlend,
           airBlend: z._airBlend,
           stridePhase: stridePhase,
+          phaseSeed: z.phaseOffset || 0,
           jumpZ: jumpOff,
           flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,

@@ -1325,7 +1325,7 @@
         this._weaponCycle.forEach((wid) => global.SpineWebGL._loadWeaponSprite(wid));
       }
       if (global.ZDPuppet && global.ZDPuppet._loadCharRig) {
-        ['ref_alex', 'ref_walker', 'ref_bucket', 'ref_runner', 'ref_riot', 'walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
+        ['ref_alex', 'ref_walker', 'ref_bucket', 'ref_runner', 'ref_riot', 'ref_hazmat', 'walker', 'runner', 'bucket', 'riot', 'firefighter', 'hazmat', 'executioner', 'overlord'].forEach((k) => {
           try { global.ZDPuppet._loadCharRig(k); } catch (_) {}
         });
       }
@@ -1420,12 +1420,13 @@
       if (!eng || !es || !eng.player) return;
       this.clearEnemies();
       const px = eng.player.x;
-      // Iconic Reference Lineup: Safety-Vest Walkers + Hardhat Worker + Enraged Red-Eyed Mutant + SWAT Riot!
+      // Iconic Reference Lineup + Specialized Enemies: Walkers, Hardhat, Enraged, Chemical Hazmat & SWAT Riot!
       es.spawnZombieAt(px + 285, 'walker', 1.25, eng);
       es.spawnZombieAt(px + 390, 'walker', 1.25, eng);
-      es.spawnZombieAt(px + 515, 'bucket', 1.25, eng);
-      es.spawnZombieAt(px + 625, 'runner', 1.25, eng);
-      es.spawnZombieAt(px + 750, 'riot',   1.25, eng);
+      es.spawnZombieAt(px + 505, 'bucket', 1.25, eng);
+      es.spawnZombieAt(px + 610, 'runner', 1.25, eng);
+      es.spawnZombieAt(px + 715, 'hazmat', 1.25, eng);
+      es.spawnZombieAt(px + 820, 'riot',   1.25, eng);
     },
 
     spawnShowcaseWave(count) {

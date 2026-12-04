@@ -325,7 +325,7 @@
     // --- REFERENCE-EXACT CHUNKY CARTOON-ARCADE RIGS (~2.15-2.30 HEADS TALL — ISOLATED TO ART_TEST!) ---
     ref_alex: {
       role: 'hero', isRefRig: true, assetDir: './assets/art_ref/ref_alex/', nativeDir: 1,
-      partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
+      partsList: ['head', 'head_idle', 'head_blink', 'head_shout', 'head_hurt', 'torso', 'arm_full', 'thigh', 'shin'],
       head:     { h: 39.0, piv: [0.54, 0.85] },
       torso:    { h: 31.8, piv: [0.50, 0.88], neck: [2.0, 27.2], shF: [-6.6, 22.0], shB: [7.4, 21.6], hipF: [3.2, 4.4], hipB: [-3.8, 4.4] },
       thigh:    { w: 13.8, h: 20.6, piv: [0.50, 0.16], boneLen: 13.2 },
@@ -335,7 +335,7 @@
     },
     ref_walker: {
       role: 'zombie', isRefRig: true, refScale: 0.78, assetDir: './assets/art_ref/ref_walker/', nativeDir: -1,
-      partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      partsList: ['head', 'head_attack', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
       head:      { h: 41.5, piv: [0.50, 0.86] },
       torso:     { h: 32.5, piv: [0.50, 0.86], neck: [-2.0, 26.8], shF: [8.4, 21.6], shB: [-6.6, 21.2], hipF: [-4.2, 4.8], hipB: [4.4, 4.8] },
       thigh:     { w: 13.2, h: 19.8, piv: [0.50, 0.15], boneLen: 12.8 },
@@ -346,7 +346,7 @@
     },
     ref_bucket: {
       role: 'zombie', isRefRig: true, refScale: 0.87, assetDir: './assets/art_ref/ref_bucket/', nativeDir: -1,
-      partsList: ['head', 'head_bare', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      partsList: ['head', 'head_bare', 'head_attack', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
       head:      { h: 44.5, piv: [0.50, 0.86] },
       head_bare: { h: 41.5, piv: [0.50, 0.86] },
       torso:     { h: 35.5, piv: [0.50, 0.86], neck: [-2.2, 28.8], shF: [9.6, 22.8], shB: [-7.4, 22.4], hipF: [-4.8, 5.0], hipB: [5.0, 5.0] },
@@ -358,7 +358,7 @@
     },
     ref_runner: {
       role: 'zombie', isRefRig: true, refScale: 1.04, assetDir: './assets/art_ref/ref_runner/', nativeDir: -1,
-      partsList: ['head', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      partsList: ['head', 'head_attack', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
       head:      { h: 41.5, piv: [0.46, 0.85] },
       torso:     { h: 33.5, piv: [0.50, 0.86], neck: [-2.4, 27.6], shF: [8.4, 22.2], shB: [-6.8, 21.8], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
       thigh:     { w: 14.6, h: 20.6, piv: [0.50, 0.16], boneLen: 13.4 },
@@ -369,14 +369,25 @@
     },
     ref_riot: {
       role: 'zombie', isRefRig: true, refScale: 0.89, hasShield: true, hideBackArm: true, assetDir: './assets/art_ref/ref_riot/', nativeDir: -1,
-      partsList: ['head', 'torso', 'arm_upper', 'shield', 'thigh', 'shin'],
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'shield', 'thigh', 'shin'],
       head:      { h: 44.0, piv: [0.50, 0.86] },
-      torso:     { h: 33.5, piv: [0.50, 0.86], neck: [-1.8, 27.4], shF: [7.6, 21.6], shB: [-6.4, 21.4], hipF: [-4.2, 4.6], hipB: [4.4, 4.6] },
-      thigh:     { w: 14.6, h: 19.6, piv: [0.52, 0.16], boneLen: 12.6 },
-      shin:      { w: 17.8, h: 21.0, piv: [0.58, 0.16], soleDrop: 16.2 },
-      arm_upper: { w: 15.6, h: 9.2,  piv: [0.82, 0.50], boneLen: 10.0 },
-      shield:    { w: 28.0, h: 48.0, piv: [0.54, 0.50] },
+      torso:     { h: 34.0, piv: [0.50, 0.86], neck: [-1.8, 27.8], shF: [10.4, 23.0], shB: [-6.4, 21.4], hipF: [-4.4, 4.6], hipB: [4.6, 4.6] },
+      thigh:     { w: 15.2, h: 19.8, piv: [0.52, 0.16], boneLen: 12.6 },
+      shin:      { w: 18.4, h: 21.4, piv: [0.58, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 20.6, h: 11.4, piv: [0.80, 0.44], boneLen: 11.4 },
+      shield:    { w: 28.5, h: 49.0, piv: [0.54, 0.50] },
       blood: '#b91c1c', track: 'ref_riot'
+    },
+    ref_hazmat: {
+      role: 'zombie', isRefRig: true, refScale: 0.85, assetDir: './assets/art_ref/ref_hazmat/', nativeDir: -1,
+      partsList: ['head', 'head_attack', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 43.0, piv: [0.50, 0.86] },
+      torso:     { h: 33.8, piv: [0.50, 0.86], neck: [-2.0, 27.6], shF: [8.6, 22.0], shB: [-6.6, 21.6], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:     { w: 14.2, h: 20.0, piv: [0.50, 0.16], boneLen: 12.8 },
+      shin:      { w: 18.2, h: 21.4, piv: [0.58, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 17.2, h: 9.8,  piv: [0.84, 0.50], boneLen: 11.0 },
+      arm_fore:  { w: 21.6, h: 11.8, piv: [0.84, 0.48], gripLen: 15.2 },
+      blood: '#84cc16', track: 'ref_walker'
     }
   };
 
@@ -522,13 +533,13 @@
       { t: 0.750, bob: -1.8, torso: 0.40, head: -0.06, thF:  0.28, shF: -0.80, thB:  0.08, shB: -0.22, aF: -1.14, fF:  0.48, aB: -0.94, fB:  0.46 },
       { t: 1.000, bob:  0.4, torso: 0.34, head: -0.14, thF:  0.68, shF: -0.46, thB: -0.60, shB: -0.44, aF: -1.28, fF:  0.54, aB: -0.78, fB:  0.42 }
     ],
-    // Heavy armored SWAT Riot advance behind battered steel shield
+    // Heavy armored SWAT Riot advance behind battered steel shield (armored shoulder pad locked into vest armhole!)
     ref_riot_walk: [
-      { t: 0.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.12, fF:  0.10, aB: -0.42, fB:  0.22 },
-      { t: 0.250, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.06, shF: -0.20, thB:  0.14, shB: -0.54, aF: -0.08, fF:  0.08, aB: -0.22, fB:  0.26 },
-      { t: 0.500, bob:  0.6, torso: 0.12, head: -0.03, thF: -0.38, shF: -0.28, thB:  0.46, shB: -0.24, aF: -0.14, fF:  0.12, aB: -0.48, fB:  0.20 },
-      { t: 0.750, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.14, shF: -0.54, thB:  0.06, shB: -0.20, aF: -0.08, fF:  0.08, aB: -0.22, fB:  0.26 },
-      { t: 1.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.12, fF:  0.10, aB: -0.42, fB:  0.22 }
+      { t: 0.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.82, fF:  0.10, aB: -0.42, fB:  0.22 },
+      { t: 0.250, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.06, shF: -0.20, thB:  0.14, shB: -0.54, aF: -0.74, fF:  0.08, aB: -0.22, fB:  0.26 },
+      { t: 0.500, bob:  0.6, torso: 0.12, head: -0.03, thF: -0.38, shF: -0.28, thB:  0.46, shB: -0.24, aF: -0.86, fF:  0.12, aB: -0.48, fB:  0.20 },
+      { t: 0.750, bob: -1.8, torso: 0.18, head:  0.02, thF:  0.14, shF: -0.54, thB:  0.06, shB: -0.20, aF: -0.74, fF:  0.08, aB: -0.22, fB:  0.26 },
+      { t: 1.000, bob:  0.0, torso: 0.14, head: -0.04, thF:  0.46, shF: -0.24, thB: -0.38, shB: -0.28, aF: -0.82, fF:  0.10, aB: -0.42, fB:  0.22 }
     ]
   };
 
@@ -907,7 +918,8 @@
       if (!global.THREE || this._templates[cid]) return;
       const rig = CHAR_RIGS[cid];
       if (!rig) return;
-      const ok = rig.partsList.every((p) => !!imgs[p]);
+      // Optional head_* facial expressions never block core template creation if a single variant misses!
+      const ok = rig.partsList.every((p) => (p.indexOf('head_') === 0 && p !== 'head_bare') ? true : !!imgs[p]);
       if (!ok) return;
       const bCol = rig.blood || '#dc2626';
       if (!this._boneStumpMats[bCol]) this._boneStumpMats[bCol] = makeMat(makeBoneStumpTex(bCol));
@@ -915,8 +927,10 @@
       const parts = {};
       rig.partsList.forEach((p) => {
         const img = imgs[p];
+        if (!img) return;
         const tex = makeTex(img);
-        const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, rig[p]);
+        const spec = rig[p] || (p.indexOf('head_') === 0 ? rig.head : null);
+        const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, spec);
         parts[p] = {
           geo: gInfo.geo,
           w: gInfo.w,
@@ -948,7 +962,7 @@
       const rigDef = CHAR_RIGS[baseCid];
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v58' : '?v=v51';
+      const vTag = rigDef.isRefRig ? '?v=v59' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
@@ -1401,6 +1415,34 @@
       setOrd(rec.foreFM,    baseOrd + 22);
 
       this._setFlash(rec, !!opts.hurt);
+      // Live Multi-Expression Facial Animation for Hero Alex (Idle / Blink / Gritting Shoot / Battle-Cry Shout / Hurt Pain!)
+      if (rig.isRefRig && rec.tpl.parts) {
+        const P = rec.tpl.parts;
+        const hurtNow = !!(opts.hurt || (global.GameEngine && global.GameEngine.hurtFlash > 0.04));
+        const meleeNow = !!(ws.meleeSwing && meleeSwing > 0);
+        const shoutNow = meleeNow || (firing && (isHeavyGun || wid === 'spas12' || (Math.floor(time * 5.5) % 2 === 0)));
+        const blinkNow = !hurtNow && !firing && !shotActive && !meleeNow && (((time + 0.8) % 3.4) < 0.12);
+        let hPart = P.head;
+        let hSx = 1.0, hSy = 1.0;
+        if (hurtNow && P.head_hurt) {
+          hPart = P.head_hurt;
+          hSx = 0.96; hSy = 1.04;
+        } else if (shoutNow && P.head_shout) {
+          hPart = P.head_shout;
+          hSx = 1.03; hSy = 0.98;
+        } else if ((firing || shotActive) && P.head) {
+          hPart = P.head;
+        } else if (blinkNow && P.head_blink) {
+          hPart = P.head_blink;
+        } else if (P.head_idle) {
+          hPart = P.head_idle;
+        }
+        if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
+        rec.headM.material = opts.hurt ? hPart.whiteMat : hPart.frontMat;
+        rec.headG.scale.set(hSx, hSy, 1);
+      } else {
+        rec.headG.scale.set(1, 1, 1);
+      }
       // Keep lead gun arm crisp & lit whenever shooting 1-handed with far arm!
       if (!opts.hurt && rec.tpl.parts.arm_full) {
         rec.armBM.material = ((ws.oneHand || pistolGripMode === 'far') && player) ? rec.tpl.parts.arm_full.frontMat : rec.tpl.parts.arm_full.backMat;
@@ -1947,7 +1989,8 @@
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
       const isRefCarbine = !!(rig.isRefRig && wid === 'ak47');
-      const refGunScale = isRefCarbine ? 0.85 : (rig.isRefRig ? 1.00 : 1.0);
+      const refGunScale = isRefCarbine ? 0.85
+        : (rig.isRefRig ? (wid === 'spas12' ? 0.84 : (wid === 'deagle' ? 0.80 : (wid === 'katana' ? 0.92 : 0.96))) : 1.0);
       const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
       const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
@@ -2351,19 +2394,25 @@
       rec.shinBG.rotation.z  = dir * (effShB - crouchKnee * 0.85);
       rec.shinBM.visible = !legCrippled;
 
-      const torsoRotZ = -dir * (torsoLean - (rig.isRefRig ? flinch * 0.38 : 0));
+      const pSeed = opts.phaseSeed || 0;
+      const pHunch = rig.isRefRig ? (Math.sin(pSeed * 11.7) * 0.065) : 0;
+      const pArmBiasF = rig.isRefRig ? (Math.cos(pSeed * 7.3) * 0.16) : 0;
+      const pArmBiasB = rig.isRefRig ? (Math.sin(pSeed * 13.1) * 0.16) : 0;
+      const pHeadTilt = rig.isRefRig ? (Math.cos(pSeed * 9.1) * 0.055) : 0;
+
+      const torsoRotZ = -dir * (torsoLean + pHunch - (rig.isRefRig ? flinch * 0.38 : 0));
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
 
       rec.headG.visible = !headless;
       if (!headless) {
-        const jawNod = Math.sin(stride * 2.0 + time * 4.2) * 0.045 * (0.4 + zMb * 0.6);
+        const jawNod = Math.sin(stride * 2.0 + time * 4.2 + pSeed * 2.1) * 0.048 * (0.4 + zMb * 0.6);
         if (k === 'screamer') {
           rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * (pose.head + jawNod) + dir * flinch * 0.22;
         } else {
           // Expressive head/jaw bob in gait + dramatic backward head whip on bullet impact (Reference style!)
           const flSnap = rig.isRefRig ? 0.72 : 0.38;
-          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod) + dir * flinch * flSnap + (opts.exhausted ? (-dir * 0.24) : 0);
+          rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod + pHeadTilt) + dir * flinch * flSnap + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 
@@ -2373,13 +2422,13 @@
       const flArmB = rig.isRefRig ? (flinch * 0.92) : 0;
       const specArmF = (opts.raiseRitual ? 1.15 : 0) + (opts.sawStuck ? (-0.95 + Math.sin(time * 45) * 0.14) : 0) + (opts.whirlSpin ? -0.25 : 0) + (opts.packBoost ? 0.26 : 0) + (opts.riseFrac > 0 ? 0.85 : 0);
       const specArmB = (opts.raiseRitual ? 1.05 : 0) + (opts.packBoost ? 0.32 : 0) + (opts.riseFrac > 0 ? 0.78 : 0);
-      rec.armBG.rotation.z = -(pose.aB * swingMult + atkArmB + specArmB + flArmB);
+      rec.armBG.rotation.z = -(pose.aB * swingMult + pArmBiasB + atkArmB + specArmB + flArmB);
       if (rec.foreBG) rec.foreBG.rotation.z = -(pose.fB + flArmB * 0.42);
 
       rec.armFG.visible = !armLost;
       rec.stumpM.visible = armLost && !(rig.isRefRig && opts.collapseRot);
       if (!armLost) {
-        rec.armFG.rotation.z = -(pose.aF * swingMult + atkArmF + specArmF + flArmF);
+        rec.armFG.rotation.z = -(pose.aF * swingMult + pArmBiasF + atkArmF + specArmF + flArmF);
         if (rec.foreFG) rec.foreFG.rotation.z = -(pose.fF + atkForeF + flArmF * 0.48);
       }
 
@@ -2391,12 +2440,37 @@
       }
 
       this._setFlash(rec, !!opts.useWhite);
-      // Swap Bucket-Head's saucepan head to bare head the instant his pot armor is knocked off!
-      if (rec.tpl.parts.head_bare) {
-        const bare = opts.hasArmor === false;
-        const hPart = bare ? rec.tpl.parts.head_bare : rec.tpl.parts.head;
+      // Live Zombie Facial Expression State Machine (Dead / Hit Pain / Attack Bite-Roar / Staggered Organic Snarl / Roam!)
+      if (rig.isRefRig && rec.tpl.parts) {
+        const P = rec.tpl.parts;
+        const bare = (P.head_bare && opts.hasArmor === false);
+        const isDeadFace = !!(opts.collapseRot && opts.collapseRot > 0.35);
+        const isPainFace = !isDeadFace && (flinch > 0.08 || !!opts.useWhite);
+        const organicRoar = !isDeadFace && !isPainFace && zMb > 0.25 && (Math.sin(time * 1.55 + pSeed * 4.3) > 0.76);
+        const isAtkFace = !isDeadFace && !isPainFace && (lunge > 0.04 || !!opts.crouchPose || !!opts.raiseRitual || !!opts.enraged || organicRoar);
+        let hPart = bare ? P.head_bare : P.head;
+        let zHsx = 1.0, zHsy = 1.0;
+        if (isDeadFace && P.head_dead) {
+          hPart = P.head_dead;
+        } else if (isPainFace && P.head_pain && !bare) {
+          hPart = P.head_pain;
+          zHsx = 0.94; zHsy = 1.06;
+        } else if (isAtkFace && P.head_attack && !bare) {
+          hPart = P.head_attack;
+          zHsx = 1.04; zHsy = 0.97;
+        }
         if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
         rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
+        rec.headG.scale.set(zHsx, zHsy, 1);
+      } else {
+        rec.headG.scale.set(1, 1, 1);
+        // Swap Bucket-Head's saucepan head to bare head the instant his pot armor is knocked off!
+        if (rec.tpl.parts.head_bare) {
+          const bare = opts.hasArmor === false;
+          const hPart = bare ? rec.tpl.parts.head_bare : rec.tpl.parts.head;
+          if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
+          rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
+        }
       }
     },
 

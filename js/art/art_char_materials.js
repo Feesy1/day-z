@@ -275,8 +275,8 @@
             resolve();
           };
           img.onerror = () => resolve();
-          img.src = (wid === 'ak47')
-            ? './assets/art_ref/weapons/ak47.png?v=v58'
+          img.src = (wid === 'ak47' || wid === 'deagle' || wid === 'spas12' || wid === 'katana')
+            ? ('./assets/art_ref/weapons/' + wid + '.png?v=v59')
             : ('./assets/weapons_hd/' + wid + '.png?v=v53');
         }));
       });
@@ -342,7 +342,8 @@
             p._origBackHex = p.backMat && p.backMat.color ? p.backMat.color.getHex() : 0xb6bfd4;
           }
 
-          const isMetalPart = (pname === 'shield' || pname === 'arm_weapon_1p' || (baseCid === 'bucket' && pname === 'head') || (baseCid === 'ref_bucket' && pname === 'head'));
+          const isMetalPart = (pname === 'shield' || pname === 'arm_weapon_1p'
+            || ((baseCid === 'bucket' || baseCid === 'ref_bucket' || baseCid === 'ref_riot' || baseCid === 'ref_hazmat') && pname.indexOf('head') === 0));
           let targetTex = p._origMap;
 
           if (enable && !(tpl.rig && tpl.rig.isRefRig)) {
