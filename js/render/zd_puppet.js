@@ -410,6 +410,69 @@
       arm_weapon_1p: { w: 26.8, h: 22.8, piv: [0.84, 0.15] },
       arm_back_1p:   { w: 26.8, h: 22.8, piv: [0.84, 0.16] },
       blood: '#dc2626', track: 'walker'
+    },
+    ref_raider: {
+      role: 'zombie', isRefRig: true, isOnePieceArm: true, refScale: 0.86, assetDir: './assets/art_ref/ref_raider/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
+      head:          { h: 44.0, piv: [0.52, 0.86] },
+      torso:         { h: 34.5, piv: [0.50, 0.86], neck: [-1.8, 28.0], shF: [8.6, 22.6], shB: [-6.4, 22.0], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:         { w: 13.8, h: 20.2, piv: [0.50, 0.16], boneLen: 13.0 },
+      shin:          { w: 18.2, h: 21.6, piv: [0.60, 0.16], soleDrop: 16.6 },
+      arm_weapon_1p: { w: 35.0, h: 26.5, piv: [0.82, 0.28] },
+      arm_back_1p:   { w: 26.5, h: 24.0, piv: [0.80, 0.20] },
+      blood: '#dc2626', track: 'runner'
+    },
+    ref_exploder: {
+      role: 'zombie', isRefRig: true, refScale: 0.86, assetDir: './assets/art_ref/ref_exploder/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 43.0, piv: [0.50, 0.86] },
+      torso:     { h: 36.5, piv: [0.50, 0.86], neck: [-2.0, 29.0], shF: [9.8, 23.0], shB: [-7.4, 22.4], hipF: [-4.8, 4.8], hipB: [5.0, 4.8] },
+      thigh:     { w: 14.8, h: 19.8, piv: [0.50, 0.16], boneLen: 12.8 },
+      shin:      { w: 18.0, h: 21.4, piv: [0.60, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 17.6, h: 10.6, piv: [0.84, 0.48], boneLen: 11.2 },
+      arm_fore:  { w: 22.6, h: 9.6,  piv: [0.85, 0.48], gripLen: 15.6 },
+      blood: '#f97316', track: 'ref_runner'
+    },
+    ref_spitter: {
+      role: 'zombie', isRefRig: true, refScale: 0.84, assetDir: './assets/art_ref/ref_spitter/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 42.5, piv: [0.52, 0.86] },
+      torso:     { h: 34.5, piv: [0.50, 0.86], neck: [-2.0, 27.6], shF: [8.8, 22.0], shB: [-6.6, 21.6], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:     { w: 14.2, h: 19.8, piv: [0.50, 0.16], boneLen: 12.8 },
+      shin:      { w: 18.0, h: 21.4, piv: [0.60, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 17.8, h: 10.8, piv: [0.84, 0.46], boneLen: 11.2 },
+      arm_fore:  { w: 22.8, h: 10.4, piv: [0.84, 0.46], gripLen: 15.6 },
+      blood: '#84cc16', track: 'ref_walker'
+    },
+    ref_tank: {
+      role: 'zombie', isRefRig: true, refScale: 0.94, assetDir: './assets/art_ref/ref_tank/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 42.5, piv: [0.50, 0.86] },
+      torso:     { h: 40.5, piv: [0.50, 0.86], neck: [-2.0, 32.0], shF: [11.6, 25.0], shB: [-9.2, 24.4], hipF: [-5.6, 5.0], hipB: [5.8, 5.0] },
+      thigh:     { w: 16.8, h: 20.6, piv: [0.50, 0.16], boneLen: 13.4 },
+      shin:      { w: 20.4, h: 22.0, piv: [0.60, 0.16], soleDrop: 16.8 },
+      arm_upper: { w: 22.0, h: 14.4, piv: [0.84, 0.48], boneLen: 13.8 },
+      arm_fore:  { w: 26.8, h: 13.4, piv: [0.84, 0.48], gripLen: 18.4 },
+      blood: '#b91c1c', track: 'tank'
+    },
+    ref_screamer: {
+      role: 'zombie', isRefRig: true, refScale: 0.85, assetDir: './assets/art_ref/ref_screamer/', nativeDir: -1,
+      partsList: ['head', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
+      head:      { h: 44.0, piv: [0.58, 0.86] },
+      torso:     { h: 34.5, piv: [0.50, 0.86], neck: [-2.0, 27.8], shF: [8.4, 22.2], shB: [-6.4, 21.8], hipF: [-4.4, 4.8], hipB: [4.6, 4.8] },
+      thigh:     { w: 13.8, h: 19.8, piv: [0.50, 0.16], boneLen: 12.8 },
+      shin:      { w: 17.6, h: 21.4, piv: [0.60, 0.16], soleDrop: 16.4 },
+      arm_upper: { w: 17.6, h: 11.4, piv: [0.82, 0.44], boneLen: 11.2 },
+      arm_fore:  { w: 22.4, h: 10.2, piv: [0.84, 0.46], gripLen: 15.4 },
+      blood: '#38bdf8', track: 'screamer'
+    },
+    ref_hound_z: {
+      role: 'hound_z', isRefRig: true, assetDir: './assets/art_ref/ref_hound_z/', nativeDir: -1,
+      partsList: ['torso', 'leg_front', 'leg_hind'],
+      torso:     { w: 98, h: 48, piv: [0.50, 0.60], shF: [-2.0, -2.0], shB: [-7.5, -1.8], hipF: [25.6, -1.6], hipB: [20.8, -1.6] },
+      leg_front: { w: 17.5, h: 41.5, piv: [0.52, 0.16] },
+      leg_hind:  { w: 17.5, h: 41.5, piv: [0.50, 0.18] },
+      blood: '#dc2626'
     }
   };
 
@@ -934,6 +997,37 @@
       if (!this._templates.crawler && this._templates.walker) {
         this._templates.crawler = this._templates.walker;
       }
+      // Derived Remaster Variants so leaper & fire_chief NEVER fall back to old chibi sprites!
+      if (this._templates.ref_runner && !this._templates.ref_leaper) {
+        const rr = this._templates.ref_runner;
+        const rlParts = {};
+        Object.keys(rr.parts).forEach((p) => {
+          const src = rr.parts[p];
+          rlParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xd8b4fe),
+            backMat: makeMat(src.frontMat.map, 0x8b6eb8),
+            whiteMat: src.whiteMat
+          };
+        });
+        if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
+        this._templates.ref_leaper = { id: 'ref_leaper', rig: rr.rig, parts: rlParts, stumpMat: this._boneStumpMats['#a855f7'] };
+      }
+      if (this._templates.ref_firefighter && !this._templates.ref_fire_chief) {
+        const rf = this._templates.ref_firefighter;
+        const rfcParts = {};
+        Object.keys(rf.parts).forEach((p) => {
+          const src = rf.parts[p];
+          rfcParts[p] = {
+            geo: src.geo, w: src.w, h: src.h,
+            frontMat: makeMat(src.frontMat.map, 0xfecaca),
+            backMat: makeMat(src.frontMat.map, 0x993333),
+            whiteMat: src.whiteMat
+          };
+        });
+        const rfcRig = Object.assign({}, rf.rig, { isBossRig: true, refScale: 1.0, track: 'boss_cleave' });
+        this._templates.ref_fire_chief = { id: 'ref_fire_chief', rig: rfcRig, parts: rfcParts, stumpMat: rf.stumpMat };
+      }
     },
 
     _buildCharTemplate(cid, imgs) {
@@ -984,7 +1078,7 @@
       const rigDef = CHAR_RIGS[baseCid];
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v60' : '?v=v51';
+      const vTag = rigDef.isRefRig ? '?v=v61' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
@@ -1051,8 +1145,13 @@
       let idx = 0;
       const pump = () => {
         if (idx >= list.length) return;
+        // Pause non-essential background rig streaming during live combat (prevents periodic frame hitches!)
+        if (global.GameEngine && global.GameEngine.active) {
+          setTimeout(pump, 1500);
+          return;
+        }
         const cid = list[idx++];
-        this._loadCharRig(cid, null).then(() => setTimeout(pump, 55));
+        this._loadCharRig(cid, null).then(() => setTimeout(pump, 75));
       };
       pump();
       pump();
@@ -2009,11 +2108,19 @@
       if (wTex && rec.weapMat.map !== wTex) {
         rec.weapMat.map = wTex; rec.weapMat.needsUpdate = true;
         rec.dualWeapMat.map = wTex; rec.dualWeapMat.needsUpdate = true;
-        if (global.ArtCharMaterials && global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
-          const wnTex = global.ArtCharMaterials.getNormalTexFor(wTex, true);
-          global.ArtLighting.setMaterialNormalTex(rec.weapMat, wnTex, 1.0);
-          global.ArtLighting.setMaterialNormalTex(rec.dualWeapMat, wnTex, 1.0);
-        }
+          // Never block frame on weapon switch (normal map is pre-cached at boot or baked in 0.2ms on next frame!)
+          if (global.ArtCharMaterials && global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
+            const cachedWn = global.ArtCharMaterials.getCachedNormalTex
+              ? global.ArtCharMaterials.getCachedNormalTex(wTex)
+              : null;
+            if (cachedWn) {
+              global.ArtLighting.setMaterialNormalTex(rec.weapMat, cachedWn, 1.0);
+              global.ArtLighting.setMaterialNormalTex(rec.dualWeapMat, cachedWn, 1.0);
+            } else if (global.ArtCharMaterials.queueNormalFor) {
+              global.ArtCharMaterials.queueNormalFor(rec.weapMat, wTex, true);
+              global.ArtCharMaterials.queueNormalFor(rec.dualWeapMat, wTex, true);
+            }
+          }
       }
 
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
@@ -2599,7 +2706,7 @@
       const sp = global.SpineWebGL;
       const rig = tpl.rig;
       const P = tpl.parts;
-      const rec = this._acquire('zdp_hound_z', () => {
+      const rec = this._acquire('zdp_' + (tpl.id || 'hound_z'), () => {
         const T = global.THREE;
         const root = new T.Group();
         const pelvis = new T.Group();

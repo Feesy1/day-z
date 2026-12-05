@@ -12,7 +12,7 @@
   //   - Set `localStorage.setItem('zd_classic_gfx', '1')` and reload.
   // ============================================================================
 
-  const VERSION_TAG = '?v=v60';
+  const VERSION_TAG = '?v=v61';
 
   const BG_REMASTER_MAP = {
     bg_zd_street:    './assets/bg_art_ref_street.jpg' + VERSION_TAG,
@@ -256,7 +256,11 @@
 
     preloadCampaignRefRigs() {
       if (this._classic || !global.ZDPuppet || !global.ZDPuppet._loadCharRig) return Promise.resolve();
-      const refIds = ['ref_alex', 'ref_walker', 'ref_runner', 'ref_bucket', 'ref_riot', 'ref_hazmat', 'ref_firefighter', 'ref_scientist'];
+      const refIds = [
+        'ref_alex', 'ref_walker', 'ref_runner', 'ref_bucket', 'ref_riot',
+        'ref_hazmat', 'ref_firefighter', 'ref_scientist', 'ref_raider',
+        'ref_exploder', 'ref_spitter', 'ref_tank', 'ref_screamer', 'ref_hound_z'
+      ];
       const tasks = refIds.map((id) => {
         try { return global.ZDPuppet._loadCharRig(id); } catch (_) { return Promise.resolve(); }
       });
@@ -266,6 +270,45 @@
       return Promise.all(tasks).then(() => {
         if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
           global.ArtCharMaterials.applyToLoadedPuppets(true);
+          if (global.ArtCharMaterials.flushNormalQueueAll) {
+            global.ArtCharMaterials.flushNormalQueueAll();
+          }
+        }
+        // Pre-upload all remastered character, weapon & normal textures to GPU during loading screen (0 mid-combat GPU upload stalls!)
+        if (global.SpineWebGL && global.SpineWebGL.renderer && global.SpineWebGL.renderer.initTexture) {
+          const ren = global.SpineWebGL.renderer;
+          const seenTex = new Set();
+          const uploadTex = (tx) => {
+            if (!tx || seenTex.has(tx)) return;
+            seenTex.add(tx);
+            try { ren.initTexture(tx); } catch (_) {}
+          };
+          const tpls = (global.ZDPuppet && global.ZDPuppet._templates) || {};
+          Object.keys(tpls).forEach((k) => {
+            if (k.indexOf('ref_') !== 0) return;
+            const parts = tpls[k] && tpls[k].parts;
+            if (!parts) return;
+            Object.keys(parts).forEach((p) => {
+              const m = parts[p] && parts[p].frontMat;
+              if (m) {
+                uploadTex(m.map);
+                if (m._artNormalUniform) uploadTex(m._artNormalUniform.value);
+              }
+            });
+          });
+          if (global.ArtCharMaterials && global.ArtCharMaterials.getHdWeaponTex) {
+            ['pistol', 'uzi', 'doublebarrel', 'mp5', 'ak47', 'm4laser', 'spas12', 'deagle', 'katana'].forEach((wid) => {
+              const hw = global.ArtCharMaterials.getHdWeaponTex(wid);
+              if (hw && hw.tex) {
+                uploadTex(hw.tex);
+                uploadTex(global.ArtCharMaterials.getNormalTexFor(hw.tex, true));
+              }
+            });
+          }
+        }
+        if (global.GameRenderer) {
+          if (global.GameRenderer._getArtBloodSplashSprites) global.GameRenderer._getArtBloodSplashSprites();
+          if (global.GameRenderer._getArtBloodPoolSprites) global.GameRenderer._getArtBloodPoolSprites();
         }
       });
     },

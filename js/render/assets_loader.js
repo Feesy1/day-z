@@ -305,14 +305,23 @@
       }
       let qi = 0;
       const pumpUrls = () => {
+        // Pause non-essential background decoding during active combat so gameplay FPS stays silky smooth!
+        if (global.GameEngine && global.GameEngine.active) {
+          setTimeout(pumpUrls, 1400);
+          return;
+        }
         if (qi >= queue.length) {
-          // On desktop, also silently warm remaining biome backgrounds & act maps
+          // On desktop, also silently warm remaining biome backgrounds & act maps while in Menu/Map
           if (!isMob && deferredKeys && deferredKeys.length) {
             let dk = 0;
             const nextBg = () => {
               if (dk >= deferredKeys.length) return;
+              if (global.GameEngine && global.GameEngine.active) {
+                setTimeout(nextBg, 1600);
+                return;
+              }
               this.ensureAssetLoaded(deferredKeys[dk++]);
-              setTimeout(nextBg, 180);
+              setTimeout(nextBg, 220);
             };
             nextBg();
           }
@@ -320,7 +329,7 @@
         }
         const u = queue[qi++];
         const im = new Image();
-        im.onload = im.onerror = () => setTimeout(pumpUrls, 40);
+        im.onload = im.onerror = () => setTimeout(pumpUrls, 50);
         im.src = u;
       };
       for (let w = 0; w < 3; w++) pumpUrls();

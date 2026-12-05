@@ -531,6 +531,9 @@
       } else {
         syncCombatLayers(false);
         frozenCombatDrawn = false;
+        if (global.ArtCharMaterials && global.ArtCharMaterials.tickNormalQueue) {
+          global.ArtCharMaterials.tickNormalQueue(false);
+        }
         // Zero-Watt Armory & Modal Sleep: don't burn battery redrawing canvas hidden under opaque UI!
         if (curScr === 'armory') return;
         if (isMob && isBlockingModalOpen() && staticMenuPainted) return;

@@ -28,6 +28,9 @@
 
     renderWorld(ctx, w, h, eng, fxCtx) {
       this._ensureAmbient();
+      if (global.ArtCharMaterials && global.ArtCharMaterials.tickNormalQueue) {
+        global.ArtCharMaterials.tickNormalQueue(true);
+      }
       const biome = global.GameData.BIOMES[eng.biomeKey] || global.GameData.BIOMES.suburbs;
       const bg = this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
       const groundY = eng.groundY || Math.floor(h * 0.85);

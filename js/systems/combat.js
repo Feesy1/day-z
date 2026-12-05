@@ -359,9 +359,16 @@
         const st = this.skyStrikes[i];
         st.timer -= dt;
         if (st.timer <= 0) {
+          this.skyStrikes.splice(i, 1);
           const gy = eng.groundY || eng.laneBottom;
           if (st.kind === 'lightning') {
-            vfx.spawnLightning([{ x: st.x + (Math.random() - 0.5) * 28, y: 0 }, { x: st.x + (Math.random() - 0.5) * 42, y: gy * 0.45 }, { x: st.x, y: gy - 12 }]);
+            const pts = [
+              { x: st.x + (Math.random() - 0.5) * 28, y: 0 },
+              { x: st.x + (Math.random() - 0.5) * 42, y: gy * 0.45 },
+              { x: st.x, y: gy - 12 }
+            ];
+            if (vfx.spawnLightning) vfx.spawnLightning(pts, 0.24);
+            else if (vfx.addLightning) vfx.addLightning({ points: pts, life: 0.24, maxLife: 0.24 });
             vfx.spawnRing(st.x, gy - 12, st.radius, '#38bdf8');
             vfx.spawnBurst(st.x, gy - 20, '#bae6fd', 14, true);
             eng.addShake(9.5, 0.22);
@@ -379,7 +386,6 @@
           } else if (st.kind === 'debris') {
             this.triggerExplosion(st.x, gy - 16, st.radius, st.damage, true, '#ef4444', { isExplosive: true }, eng);
           }
-          this.skyStrikes.splice(i, 1);
         }
       }
     },
@@ -388,22 +394,24 @@
       const p = eng.player;
       for (let i = this.bossBeams.length - 1; i >= 0; i--) {
         const bm = this.bossBeams[i];
-        if (!bm.owner || bm.owner._dead || bm.owner.hp <= 0) {
+        if (!bm || !bm.owner || bm.owner._dead || bm.owner.hp <= 0) {
           this.bossBeams.splice(i, 1);
           continue;
         }
-        bm.x = bm.owner.x + bm.dir * 66;
-        bm.y = bm.owner.y - bm.owner.height * 0.50;
+        const bDir = bm.dir || bm.owner.facing || -1;
+        bm.dir = bDir;
+        bm.x = (bm.owner.x || 0) + bDir * 66;
+        bm.y = (bm.owner.y || 0) - (bm.owner.height || 300) * 0.50;
         if (bm.charge > 0) {
           bm.charge -= dt;
         } else {
           bm.active -= dt;
           bm.tickCd = (bm.tickCd || 0) - dt;
           if (bm.tickCd <= 0 && p && !(p.dashTimer > 0) && !eng.ended) {
-            const dx = (p.x - bm.x) * bm.dir;
-            if (dx >= 0 && dx <= bm.length) {
+            const dx = (p.x - bm.x) * bDir;
+            if (dx >= 0 && dx <= (bm.length || 820)) {
               bm.tickCd = 0.28;
-              global.PlayerSystem.damagePlayer(bm.damage, eng);
+              global.PlayerSystem.damagePlayer(bm.damage || 18, eng);
               eng.addShake(6.5, 0.14);
             }
           }

@@ -221,8 +221,12 @@
       let idx = 0;
       const pump = () => {
         if (idx >= list.length) return;
+        if (global.GameEngine && global.GameEngine.active) {
+          setTimeout(pump, 1400);
+          return;
+        }
         const wid = list[idx++];
-        this._loadWeaponSprite(wid, () => setTimeout(pump, 25));
+        this._loadWeaponSprite(wid, () => setTimeout(pump, 35));
       };
       for (let w = 0; w < 4; w++) pump();
     },

@@ -206,3 +206,17 @@
    - Добавлены 5 новых ручных видов оружия (`pistol`, `uzi`, `doublebarrel`, `mp5`, `m4laser`) — всего **9 ремастер-оружий**, синхронизированных как в руках героя (3D WebGL + 2.5D normal map), так и в слотах HUD, магазине и карточках триалов.
 4. **Живой браузерный QA-аудит (`qa_v60_campaign_audit.py`):**
    - Проверены все 11 биомов кампании, миссия `subway_train`, 3 босса (`juggernaut`, `butcher`, `overlord`), 17-зомби стресс-тест (**`243.1 FPS`**, `4.11 ms` avg, `4.3 ms` max, `13.8 MB` JS Heap), откат `?classic=1` и совместимость `?art_test=1` — **`0` ошибок JS/консоли/сети**.
+
+---
+
+## 12. Хотфикс и завершение ростера врагов (`v61`)
+
+1. **Исправлено падение игры на луче босса (`js/systems/vfx.js`, `js/systems/combat.js`, `combat_vfx_pass.js`):**
+   - Установлена точная корневая причина: при детонации вертикального луча молнии босса `warden` (`skyStrikes`, `kind: 'lightning'`) вызывался несуществующий метод `vfx.spawnLightning(...)`, из-за чего до `skyStrikes.splice(i, 1)` выбрасывался `TypeError` каждый кадр и игра ломалась.
+   - Добавлен `VfxSystem.spawnLightning(points, dur)`, удаление завершённого `skyStrike` перенесено до вызова эффектов, а `_updateBossBeams` / `_drawBossBeam` (луч ядра Бегемота Z-0) защищены от `NaN` и неполных координат. Протестированы все 9/9 боссов — `0` ошибок.
+2. **Устранены периодические фризы (`js/art/art_char_materials.js`, `art_lighting_shader.js`, `assets_loader.js`, `zd_puppet.js`, `spine_webgl.js`, `combat_vfx_pass.js`):**
+   - Профайлер выявил главную причину фризов на `125–175 мс`: вызов `getImageData()` на одноразовых GPU-канвасах без `{ willReadFrequently: true }` при построении normal-карт вызывал синхронный GPU-readback stall в Chromium.
+   - Генератор переведён на один переиспользуемый CPU-канвас `{ willReadFrequently: true }` (`64×64`) + `THREE.DataTexture`, покадровую очередь с прогревом на старте + GPU-предзагрузку (`renderer.initTexture`), фоновый стриминг ассетов ставится на паузу во время активного боя, а брызги крови в `combat_vfx_pass.js` заменены на 4 предзапечённых спрайта (1 `drawImage` вместо 88 вызовов Canvas2D + `createRadialGradient` на выстрел).
+   - Результат 150-кадрового стресс-теста с 17 зомби всех типов и сменой оружия: **`jsAvgMs: 2.27 ms`, `jsMaxMs: 3.5 ms`, `0` JS-спайков > 16 мс**.
+3. **15 из 15 обычных зомби переведены в единый dark-comic стиль (0 старых чиби-зомби):**
+   - Созданы ручные модульные риги с мимикой (`head`, `head_pain`, `head_dead`) для всех 6 оставшихся типов: **`ref_raider`**, **`ref_exploder`**, **`ref_spitter`**, **`ref_tank`**, **`ref_screamer`**, **`ref_hound_z`**, а также производные **`ref_leaper`** и **`ref_fire_chief`** (итого 16 `ref_*` шаблонов). Анимации намеренно не изменялись.

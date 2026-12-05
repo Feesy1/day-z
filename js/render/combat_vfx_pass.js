@@ -11,6 +11,52 @@
       return !!(global.ArtRemaster && global.ArtRemaster.isActive(e));
     },
 
+    _getArtBloodSplashSprites() {
+      if (this._artBloodSplashes) return this._artBloodSplashes;
+      // 4 pre-baked organic hand-inked crimson blood splatter clouds (1 drawImage per bullet instead of 88 Canvas2D calls + RadialGradient GC!)
+      const list = [];
+      for (let v = 0; v < 4; v++) {
+        const c = document.createElement('canvas');
+        c.width = 192; c.height = 192;
+        const g = c.getContext('2d');
+        const cx = 96, cy = 96;
+        const mg = g.createRadialGradient(cx + 8, cy - 4, 4, cx + 8, cy - 4, 52);
+        mg.addColorStop(0, 'rgba(155, 8, 18, 0.80)');
+        mg.addColorStop(0.52, 'rgba(92, 5, 12, 0.48)');
+        mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
+        g.fillStyle = mg;
+        g.beginPath(); g.arc(cx + 8, cy - 4, 52, 0, Math.PI * 2); g.fill();
+        for (let k = 0; k < 20; k++) {
+          const r1 = Math.sin((v * 37 + k * 19.3) * 127.1) * 43758.5453;
+          const rnd = r1 - Math.floor(r1);
+          const r2 = Math.sin((v * 53 + k * 41.7) * 269.5) * 43758.5453;
+          const rnd2 = r2 - Math.floor(r2);
+          const ang = (k / 19 - 0.5) * 3.8 + (rnd - 0.5) * 0.32;
+          const len = 14 + rnd * 46;
+          const mx = cx + Math.cos(ang) * len * 0.52;
+          const my = cy + Math.sin(ang) * len * 0.52 - 4 + (rnd2 - 0.3) * 10;
+          const ex = cx + Math.cos(ang) * len;
+          const ey = cy + Math.sin(ang) * len - 3 + rnd2 * 8;
+          g.strokeStyle = k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
+          g.lineWidth = 1.2 + rnd2 * 2.2;
+          g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx, cy - 3); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+          for (let b = 0; b < 3; b++) {
+            const bAng = ang + (b - 1) * 0.16 + (rnd2 - 0.5) * 0.22;
+            const bDist = len * (0.50 + b * 0.34) + 4 + rnd * 18;
+            const bRad = 1.0 + ((k + b) % 3) * 1.0 + rnd2 * 1.1;
+            g.fillStyle = (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
+            g.beginPath();
+            g.ellipse(cx + Math.cos(bAng) * bDist, cy + Math.sin(bAng) * bDist - 3 + b * 3, bRad * 1.45, bRad * 0.85, bAng, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+        list.push(c);
+      }
+      this._artBloodSplashes = list;
+      return list;
+    },
+
     _getArtBloodPoolSprites() {
       if (this._artBloodPools) return this._artBloodPools;
       // 4 pre-baked organic, jagged, splattered wet crimson blood puddles (ZERO concentric target ovals!)
@@ -543,57 +589,13 @@
       const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
       const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
       if (isArtBlood && !isAcid) {
-        // Organic painterly blood splatter cloud: irregular dark-crimson blotches, curved tapered arcs & 58 varied fine splatter droplets (ZERO ruler-straight spokes!)
+        // Ultra-fast cached painterly blood splatter sprite (0 per-frame Gradient GC, 1 drawImage vs 88 path calls!)
+        const splashes = this._getArtBloodSplashSprites();
+        const spr = splashes[Math.abs(Math.floor(imp.x * 13 + imp.y * 7)) % splashes.length];
+        const sz = (imp.isCrit ? 128 : 98) * expand;
         ctx.save();
-        const baseAng = (imp.dir < 0 ? 0 : Math.PI) + 0.16;
-        // 1. Rich multi-layer dark crimson aerosol mist cloud right at impact zone
-        const mistR = (34 + (imp.isCrit ? 16 : 0)) * expand;
-        const mg = ctx.createRadialGradient(Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, 3, Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, mistR);
-        mg.addColorStop(0, 'rgba(155, 8, 18, ' + (0.78 * a).toFixed(3) + ')');
-        mg.addColorStop(0.50, 'rgba(92, 5, 12, ' + (0.52 * a).toFixed(3) + ')');
-        mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(Math.cos(baseAng) * 8, Math.sin(baseAng) * 10 - 6, mistR, 0, Math.PI * 2);
-        ctx.fill();
-        // 2. Organic clustered splatter blobs + curved micro-whips + 58 fine crisp paint droplets!
-        const seedB = Math.abs(Math.floor(imp.x * 13 + imp.y * 7)) % 97;
-        for (let k = 0; k < 22; k++) {
-          const r1 = Math.sin((seedB + k * 19.3) * 127.1) * 43758.5453;
-          const rnd = r1 - Math.floor(r1);
-          const r2 = Math.sin((seedB + k * 41.7) * 269.5) * 43758.5453;
-          const rnd2 = r2 - Math.floor(r2);
-          const frac = (k / 21) - 0.5;
-          const ang = baseAng + frac * 3.6 + (rnd - 0.5) * 0.34;
-          // Short curved painterly arc (NOT a long stiff straight line!)
-          const len = (10 + rnd * 34 + (imp.isCrit ? 10 : 0)) * expand;
-          const cx = Math.cos(ang) * len * 0.52;
-          const cy = Math.sin(ang) * len * 0.52 - 5 + (rnd2 - 0.3) * 10;
-          const ex = Math.cos(ang) * len;
-          const ey = Math.sin(ang) * len - 4 + rnd2 * 8;
-          ctx.strokeStyle = k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
-          ctx.lineWidth = (1.0 + rnd2 * 2.1) * a;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * 2, Math.sin(ang) * 2 - 4);
-          ctx.quadraticCurveTo(cx, cy, ex, ey);
-          ctx.stroke();
-          // 2-3 organic flying droplet beads clustered around each arc tip!
-          for (let b = 0; b < 3; b++) {
-            const bAng = ang + (b - 1) * 0.16 + (rnd2 - 0.5) * 0.22;
-            const bDist = len * (0.45 + b * 0.42) + (4 + rnd * 20) * expand;
-            const bRad = (0.9 + ((k + b) % 3) * 0.95 + rnd2 * 1.1) * a;
-            ctx.fillStyle = (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
-            ctx.beginPath();
-            ctx.ellipse(
-              Math.cos(bAng) * bDist,
-              Math.sin(bAng) * bDist - 4 + b * 3,
-              bRad * 1.45, bRad * 0.85, bAng, 0, Math.PI * 2
-            );
-            ctx.fill();
-          }
-        }
-        // Subtle hot wound impact core flash right on bullet contact!
+        if (imp.dir > 0) ctx.scale(-1, 1);
+        ctx.drawImage(spr, -sz * 0.5, -sz * 0.5 - 4, sz, sz);
         if (a > 0.45) {
           ctx.fillStyle = 'rgba(255, 224, 210, ' + (0.72 * a).toFixed(2) + ')';
           ctx.beginPath();
@@ -646,25 +648,13 @@
       ctx.save();
       ctx.translate(bb.x, bb.y);
       if (isArtBB && !isAcid) {
-        // Painterly fine crimson mist + flying splatter beads (ZERO lumpy flat red bubbles!)
-        const mistR = Math.max(18, bb.radius * (0.72 + (1 - a) * 0.55));
-        const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, mistR);
-        mg.addColorStop(0, 'rgba(135, 8, 16, ' + (0.58 * a).toFixed(3) + ')');
-        mg.addColorStop(0.55, 'rgba(72, 4, 10, ' + (0.30 * a).toFixed(3) + ')');
-        mg.addColorStop(1, 'rgba(40, 2, 6, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(0, 0, mistR, 0, Math.PI * 2);
-        ctx.fill();
-        for (let i = 0; i < 14; i++) {
-          const ang = (i / 14) * Math.PI * 2 + (bb.dir > 0 ? 0.15 : -0.15);
-          const dist = (10 + ((i * 19) % 34)) * (0.55 + (1 - a) * 0.85);
-          const dr = (1.2 + (i % 3) * 0.85) * a;
-          ctx.fillStyle = i % 2 === 0 ? '#7f0612' : '#be1222';
-          ctx.beginPath();
-          ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.82, dr, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        // Cached painterly crimson splatter cloud (0 per-frame RadialGradient GC!)
+        const splashes = this._getArtBloodSplashSprites();
+        const spr = splashes[Math.abs(Math.floor(bb.x + bb.y)) % splashes.length];
+        const sz = Math.max(46, bb.radius * (1.45 + (1 - a) * 1.05));
+        ctx.globalAlpha = Math.min(1, a * 0.92);
+        if (bb.dir > 0) ctx.scale(-1, 1);
+        ctx.drawImage(spr, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
         return;
       }
@@ -2009,8 +1999,11 @@
     },
 
     _drawBossBeam(ctx, bm, time) {
+      if (!bm || !Number.isFinite(bm.x) || !Number.isFinite(bm.y)) return;
       ctx.save();
-      const endX = bm.x + bm.dir * bm.length;
+      const bLen = bm.length || 820;
+      const bDir = bm.dir || -1;
+      const endX = bm.x + bDir * bLen;
       if (bm.charge > 0) {
         // Charging Purple-Magenta Telegraph Core + Thin Laser Guide!
         const ch = 1 - Math.min(1, bm.charge / 0.85);
@@ -2027,13 +2020,16 @@
       } else {
         // FULL APOCALYPTIC Z-0 REACTOR CORE BEAM!
         const pulse = 1 + Math.sin(time * 42) * 0.14;
+        if (this._isArtVfx() && global.ArtLighting && global.ArtLighting.pulseMuzzle) {
+          global.ArtLighting.pulseMuzzle(bm.x + bDir * 140, bm.y, 0.95);
+        }
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = 'rgba(192, 132, 252, 0.78)';
-        ctx.fillRect(Math.min(bm.x, endX), bm.y - 34 * pulse, bm.length, 68 * pulse);
+        ctx.fillRect(Math.min(bm.x, endX), bm.y - 34 * pulse, bLen, 68 * pulse);
         ctx.fillStyle = 'rgba(244, 63, 94, 0.62)';
-        ctx.fillRect(Math.min(bm.x, endX), bm.y - 22 * pulse, bm.length, 44 * pulse);
+        ctx.fillRect(Math.min(bm.x, endX), bm.y - 22 * pulse, bLen, 44 * pulse);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.min(bm.x, endX), bm.y - 10 * pulse, bm.length, 20 * pulse);
+        ctx.fillRect(Math.min(bm.x, endX), bm.y - 10 * pulse, bLen, 20 * pulse);
         ctx.beginPath(); ctx.arc(bm.x, bm.y, 44 * pulse, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();

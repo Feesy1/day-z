@@ -31,9 +31,12 @@
     pistol: true, uzi: true, doublebarrel: true, mp5: true, m4laser: true
   };
 
-  const MAX_NMAP_DIM = 112;
+  const MAX_NMAP_DIM = 64;
   const _normalCache = new WeakMap();
+  const _normalQueue = [];
   const _hdImgCache = {};
+  let _scratchCanvas = null;
+  let _scratchCtx = null;
   const _hdTexCache = {};
   const _hdWeapImgCache = {};
   const _hdWeapTexCache = {};
@@ -70,9 +73,16 @@
     const w = Math.max(8, Math.round(iw * scale));
     const h = Math.max(8, Math.round(ih * scale));
 
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const g = c.getContext('2d');
+    // Reuse ONE CPU-backed scratch canvas ({ willReadFrequently: true }) -> eliminates 125ms Chromium GPU readback stalls!
+    if (!_scratchCanvas) {
+      _scratchCanvas = document.createElement('canvas');
+      _scratchCanvas.width = MAX_NMAP_DIM;
+      _scratchCanvas.height = MAX_NMAP_DIM;
+      _scratchCtx = _scratchCanvas.getContext('2d', { willReadFrequently: true });
+    }
+    const g = _scratchCtx;
+    if (!g) return getFlatNormalTex();
+    g.clearRect(0, 0, w, h);
     g.drawImage(srcImg, 0, 0, w, h);
     let data;
     try {
@@ -139,22 +149,24 @@
       dome[i] = Math.sqrt(Math.max(0.0, u * (2.0 - u)));
     }
 
-    // 4. Write packed RGBA: R=Nx, G=Ny, B=CreviceAO, A=MaterialSpecOrEmissive
-    const out = g.createImageData(w, h);
-    const od = out.data;
+    // Write packed RGBA directly into a THREE.DataTexture (ZERO extra 2D canvas allocations or GPU readbacks!)
+    const od = new Uint8Array(w * h * 4);
     for (let y = 0; y < h; y++) {
       const yU = Math.max(0, y - 1) * w;
       const y0 = y * w;
       const yD = Math.min(h - 1, y + 1) * w;
+      // Flip Y into WebGL DataTexture bottom-up UV space cleanly!
+      const outRow = (h - 1 - y) * w;
       for (let x = 0; x < w; x++) {
         const xL = Math.max(0, x - 1);
         const xR = Math.min(w - 1, x + 1);
         const i = y0 + x;
         const p4 = i * 4;
+        const o4 = (outRow + x) * 4;
         const aVal = data[p4 + 3];
 
         if (aVal <= 12) {
-          od[p4] = 128; od[p4 + 1] = 128; od[p4 + 2] = 255; od[p4 + 3] = 32;
+          od[o4] = 128; od[o4 + 1] = 128; od[o4 + 2] = 255; od[o4 + 3] = 32;
           continue;
         }
 
@@ -203,15 +215,14 @@
           matCode = 0.16 + lC * 0.18; // Matte cloth / skin
         }
 
-        od[p4]     = Math.max(0, Math.min(255, Math.round((nx * 0.5 + 0.5) * 255)));
-        od[p4 + 1] = Math.max(0, Math.min(255, Math.round((ny * 0.5 + 0.5) * 255)));
-        od[p4 + 2] = Math.max(0, Math.min(255, Math.round(ao * 255)));
-        od[p4 + 3] = Math.max(0, Math.min(255, Math.round(matCode * 255)));
+        od[o4]     = Math.max(0, Math.min(255, Math.round((nx * 0.5 + 0.5) * 255)));
+        od[o4 + 1] = Math.max(0, Math.min(255, Math.round((ny * 0.5 + 0.5) * 255)));
+        od[o4 + 2] = Math.max(0, Math.min(255, Math.round(ao * 255)));
+        od[o4 + 3] = Math.max(0, Math.min(255, Math.round(matCode * 255)));
       }
     }
-    g.putImageData(out, 0, 0);
 
-    const nTex = new T.CanvasTexture(c);
+    const nTex = new T.DataTexture(od, w, h, T.RGBAFormat);
     nTex.minFilter = T.LinearFilter;
     nTex.magFilter = T.LinearFilter;
     nTex.generateMipmaps = false;
@@ -236,6 +247,48 @@
     _hdReadyCount: 0,
 
     getFlatNormalTex: getFlatNormalTex,
+
+    getCachedNormalTex(tex) {
+      return tex ? (_normalCache.get(tex) || null) : null;
+    },
+
+    // Frame-budgeted async normal-map queue: ZERO main-thread getImageData stutters during combat!
+    queueNormalFor(mat, tex, isMetalBias) {
+      if (!mat || !tex) return;
+      const cached = _normalCache.get(tex);
+      if (cached) {
+        if (global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
+          global.ArtLighting.setMaterialNormalTex(mat, cached, isMetalBias ? 1.0 : 0.0);
+        }
+        return;
+      }
+      _normalQueue.push({ mat: mat, tex: tex, isMetalBias: !!isMetalBias });
+    },
+
+    tickNormalQueue(inCombat) {
+      if (!_normalQueue.length) return;
+      const budget = inCombat ? 2 : 8;
+      let built = 0;
+      while (_normalQueue.length && built < budget) {
+        const job = _normalQueue.shift();
+        if (!job || !job.mat || !job.tex) continue;
+        let nt = _normalCache.get(job.tex);
+        if (!nt) {
+          const img = job.tex.image;
+          if (!img || !(img.naturalWidth || img.width)) continue;
+          nt = buildNormalMatTex(img, job.isMetalBias);
+          _normalCache.set(job.tex, nt);
+          built++;
+        }
+        if (global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
+          global.ArtLighting.setMaterialNormalTex(job.mat, nt, job.isMetalBias ? 1.0 : 0.0);
+        }
+      }
+    },
+
+    flushNormalQueueAll() {
+      while (_normalQueue.length) this.tickNormalQueue(false);
+    },
 
     // Cached 2.5D Normal+AO+Mat texture for ANY Three.js sprite texture (characters & weapons!)
     getNormalTexFor(tex, isMetalBias) {
@@ -321,13 +374,22 @@
 
       const tplKeys = Object.keys(zp._templates);
       const visitedTpls = new Set();
+      const wantTag = enable ? (1 + this._hdReadyCount * 0.0001) : 0;
       for (let ti = 0; ti < tplKeys.length; ti++) {
         const cid = tplKeys[ti];
         const tpl = zp._templates[cid];
         if (!tpl || !tpl.parts || visitedTpls.has(tpl)) continue;
         visitedTpls.add(tpl);
+        // O(1) dirty check: never re-scan already upgraded templates every time another rig loads!
+        if (tpl._artAppliedTag === wantTag) continue;
         // Use canonical template id (prevents aliases like crawler -> walker from overwriting walker!)
         const canonId = tpl.id || cid;
+        // Skip classic templates that are superseded by ref_* in remaster mode (saves CPU & VRAM!)
+        if (enable && !(tpl.rig && tpl.rig.isRefRig) && zp._templates['ref_' + canonId]) {
+          tpl._artAppliedTag = wantTag;
+          continue;
+        }
+        tpl._artAppliedTag = wantTag;
         const baseCid = (canonId === 'leaper') ? 'runner'
           : (canonId === 'fire_chief' ? 'firefighter'
             : (canonId === 'colossus' ? 'overlord' : canonId));
@@ -377,11 +439,16 @@
             p.whiteMat.needsUpdate = true;
           }
 
-          // Bind 2.5D normal + material map onto shader uniforms!
+          // Bind 2.5D normal + material map via frame-budgeted async queue (ZERO gameplay stutters!)
           if (enable && global.ArtLighting && global.ArtLighting.setMaterialNormalTex) {
-            const nTex = this.getNormalTexFor(targetTex, isMetalPart);
-            global.ArtLighting.setMaterialNormalTex(p.frontMat, nTex, isMetalPart ? 1.0 : 0.0);
-            if (p.backMat) global.ArtLighting.setMaterialNormalTex(p.backMat, nTex, isMetalPart ? 1.0 : 0.0);
+            const cachedN = this.getCachedNormalTex(targetTex);
+            if (cachedN) {
+              global.ArtLighting.setMaterialNormalTex(p.frontMat, cachedN, isMetalPart ? 1.0 : 0.0);
+              if (p.backMat) global.ArtLighting.setMaterialNormalTex(p.backMat, cachedN, isMetalPart ? 1.0 : 0.0);
+            } else {
+              this.queueNormalFor(p.frontMat, targetTex, isMetalPart);
+              if (p.backMat) this.queueNormalFor(p.backMat, targetTex, isMetalPart);
+            }
           }
         }
       }

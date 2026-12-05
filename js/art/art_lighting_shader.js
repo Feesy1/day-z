@@ -232,21 +232,24 @@
     _muzzleX: 0,
     _muzzleY: 0,
 
-    // Safely upgrade any MeshBasicMaterial in-place without breaking regular levels!
+    // Safely upgrade any MeshBasicMaterial in-place without blocking main thread with sync getImageData!
     enhanceMaterial(mat, isMetalBias) {
       if (!mat || mat._artLitEnhanced || !global.THREE) return mat;
       mat._artLitEnhanced = true;
       const flatN = (global.ArtCharMaterials && global.ArtCharMaterials.getFlatNormalTex)
         ? global.ArtCharMaterials.getFlatNormalTex()
         : null;
-      const autoN = (mat.map && global.ArtCharMaterials && global.ArtCharMaterials.getNormalTexFor)
-        ? global.ArtCharMaterials.getNormalTexFor(mat.map, !!isMetalBias)
-        : flatN;
-      mat._artNormalUniform = { value: autoN || flatN };
+      const cachedN = (mat.map && global.ArtCharMaterials && global.ArtCharMaterials.getCachedNormalTex)
+        ? global.ArtCharMaterials.getCachedNormalTex(mat.map)
+        : null;
+      mat._artNormalUniform = { value: cachedN || flatN };
       mat._artMetalUniform  = { value: isMetalBias ? 1.0 : 0.0 };
       mat.onBeforeCompile = makeArtCompiler(mat);
       mat.customProgramCacheKey = artCacheKey;
       mat.needsUpdate = true;
+      if (!cachedN && mat.map && global.ArtCharMaterials && global.ArtCharMaterials.queueNormalFor) {
+        global.ArtCharMaterials.queueNormalFor(mat, mat.map, !!isMetalBias);
+      }
       return mat;
     },
 

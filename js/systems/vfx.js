@@ -357,6 +357,11 @@
 
     addSlash(sl) { this.slashes.push(sl); },
     addLightning(ln) { this.lightnings.push(ln); },
+    spawnLightning(points, dur) {
+      if (!points || !points.length) return;
+      const life = dur || 0.22;
+      this.addLightning({ points: points, life: life, maxLife: life });
+    },
     addDashGhost(x, y) { this.dashGhosts.push({ x: x, y: y, alpha: 0.75 }); },
 
     addCorpse(corpse) {
