@@ -156,6 +156,7 @@
 
       this._populateRecommendCard(m.recommend);
       this._renderBriefLoadoutStrip();
+      if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
     },
 
@@ -180,6 +181,7 @@
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'START! →';
 
       this._populateRecommendCard({ kind: 'weapon', id: 'uzi' });
+      if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
     },
 
@@ -214,6 +216,7 @@
 
       this._populateRecommendCard({ kind: 'weapon', id: 'ak47' });
       this._renderBriefLoadoutStrip();
+      if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
     },
 

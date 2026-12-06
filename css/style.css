@@ -772,21 +772,22 @@ body.lang-en .dayz-logo-hero {
 }
 .zd-slot-sq {
   min-width: 0; overflow: hidden;
-  min-height: 82px;
+  min-height: 86px;
   background: linear-gradient(180deg, #1b2234 0%, #0d111a 100%);
   border: 2.5px solid #475569;
   border-radius: 10px;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
-  padding: 5px 4px; position: relative; cursor: pointer;
+  padding: 17px 4px 5px; position: relative; cursor: pointer;
   box-shadow: 0 3px 0 #07090d;
 }
 .zd-slot-sq.filled-sq { border-color: #d97706; background: linear-gradient(180deg, #2a2219 0%, #14110e 100%); }
 .zd-slot-sq svg { max-width: 90%; max-height: 28px; }
-.zd-slot-sq small { font-size: 10px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.zd-slot-sq small { font-size: 9.5px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .sq-ammo-tag {
-  position: absolute; top: 3px; right: 4px;
+  position: absolute; top: 2px; right: 5px;
   font-family: var(--font-ui); font-weight: 800; font-size: 10px; color: #fde047;
   text-shadow: 0 1px 2px #000;
+  pointer-events: none;
 }
 .slot-quick-ammo, .comic-ammo-pill {
   padding: 3px 8px; border-radius: 7px;
@@ -1505,8 +1506,17 @@ body.lang-en .dayz-logo-hero {
 .modal-actions { display: flex; flex-direction: column; gap: 9px; }
 .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-.controls-card { width: min(520px, 94vw); text-align: left; }
+.controls-card { width: min(520px, 94vw); max-height: 92vh; overflow-y: auto; text-align: left; }
 .controls-card h2 { text-align: center; }
+.controls-quality-row {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 10px;
+}
+.controls-quality-lbl {
+  font-size: 12px; font-weight: 900; color: #cbd5e1; white-space: nowrap; margin-right: 2px;
+}
+.controls-quality-row .btn {
+  flex: 1; padding: 7px 6px; font-size: 12px; min-height: 34px;
+}
 .controls-grid { display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
 .controls-grid-touch { display: none; }
 body.touch-ui .controls-grid-pc { display: none; }

@@ -10,6 +10,7 @@
     vkBridge: null,
     isVkEnv: false,
     vkRewardReady: false,
+    vkInterstitialReady: false,
     ready: false,
     isYandexEnv: false,
     gameplayActive: false,
@@ -69,11 +70,9 @@
             });
           }
           await this._vkSendSafe('VKWebAppInit', {}, 1500);
-          // Warm up VK Native Ads cache asynchronously
-          this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'reward' }, 2000).then((r) => {
-            if (r && r.result) this.vkRewardReady = true;
-          });
-          this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 2000);
+          // Warm up VK Native Ads cache asynchronously & auto-sync rewarded buttons when available
+          this._refreshVkAds();
+          setTimeout(() => this._refreshVkAds(), 6000);
         } catch (_) {}
 
         let vkLang = 'ru';
@@ -216,10 +215,21 @@
       let cloudData = null;
       if (this.isVkEnv && this.vkBridge) {
         try {
-          const res = await this._vkSendSafe('VKWebAppStorageGet', { keys: [SAVE_KEY] }, 1800);
-          if (res && Array.isArray(res.keys) && res.keys[0] && res.keys[0].value) {
-            const parsed = JSON.parse(res.keys[0].value);
-            if (parsed && typeof parsed === 'object') cloudData = parsed;
+          const chunkKeys = [SAVE_KEY, SAVE_KEY + '_p2', SAVE_KEY + '_p3'];
+          const res = await this._vkSendSafe('VKWebAppStorageGet', { keys: chunkKeys }, 2000);
+          if (res && Array.isArray(res.keys)) {
+            const byKey = {};
+            res.keys.forEach((item) => {
+              if (item && item.key) byKey[item.key] = item.value || '';
+            });
+            let rawCloud = byKey[SAVE_KEY] || '';
+            if (rawCloud.indexOf('__CHUNKED__:') === 0) {
+              rawCloud = rawCloud.slice(12) + (byKey[SAVE_KEY + '_p2'] || '') + (byKey[SAVE_KEY + '_p3'] || '');
+            }
+            if (rawCloud) {
+              const parsed = JSON.parse(rawCloud);
+              if (parsed && typeof parsed === 'object') cloudData = parsed;
+            }
           }
         } catch (_) {}
       } else if (this.player && typeof this.player.getData === 'function') {
@@ -277,8 +287,19 @@
         localStorage.setItem(SAVE_KEY, str);
       } catch (_) {}
 
-      if (this.isVkEnv && this.vkBridge && str && str.length <= 4000) {
-        this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: str }, 2000);
+      if (this.isVkEnv && this.vkBridge && str) {
+        if (str.length <= 3800) {
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: str }, 2000);
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p2', value: '' }, 2000);
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p3', value: '' }, 2000);
+        } else if (str.length <= 10800) {
+          const c1 = str.slice(0, 3600);
+          const c2 = str.slice(3600, 7200);
+          const c3 = str.slice(7200);
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: '__CHUNKED__:' + c1 }, 2000);
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p2', value: c2 }, 2000);
+          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p3', value: c3 }, 2000);
+        }
       } else if (this.player && typeof this.player.setData === 'function') {
         try {
           this.player.setData(payload, true).catch(function () {});
@@ -399,9 +420,27 @@
       return false;
     },
 
+    _refreshVkAds() {
+      if (!this.isVkEnv || !this.vkBridge) return;
+      this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'reward' }, 2500).then((r) => {
+        const ready = !!(r && r.result);
+        if (this.vkRewardReady !== ready) {
+          this.vkRewardReady = ready;
+          if (global.GameUI && global.GameUI.syncAdButtons) {
+            global.GameUI.syncAdButtons();
+          }
+        }
+      });
+      this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 2500).then((r) => {
+        this.vkInterstitialReady = !!(r && r.result);
+      });
+    },
+
     hasRewardedAds() {
-      if (this.isVkEnv) return true;
-      return !global.__STANDALONE_WEB__;
+      if (this.isVkEnv) return !!this.vkRewardReady;
+      if (this.isYandexEnv) return true;
+      if (global.__STANDALONE_WEB__) return false;
+      return IS_QA;
     },
 
     showFullscreenAd(onDone) {
@@ -414,6 +453,11 @@
       }
 
       if (this.isVkEnv && this.vkBridge) {
+        if (!this.vkInterstitialReady) {
+          this._refreshVkAds();
+          done(false);
+          return;
+        }
         this.adActive = true;
         if (this.pauseCallback) this.pauseCallback('ad');
         this.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' })
@@ -421,12 +465,14 @@
             this.adActive = false;
             this.lastFullscreenAt = Date.now();
             if (this.resumeCallback) this.resumeCallback('ad');
+            this._refreshVkAds();
             done(!!(res && res.result));
           })
           .catch(() => {
             this.adActive = false;
             this.lastFullscreenAt = Date.now();
             if (this.resumeCallback) this.resumeCallback('ad');
+            this._refreshVkAds();
             done(false);
           });
         return;
@@ -476,21 +522,23 @@
             if (this.resumeCallback) this.resumeCallback('ad');
             if (rewarded) {
               rewardCb();
-            } else if (global.GameUI && global.GameUI.toast) {
-              global.GameUI.toast(global.I18n && global.I18n.getLang() === 'ru'
+            } else if (global.GameUI && global.GameUI.showToast) {
+              global.GameUI.showToast(global.I18n && global.I18n.getLang() === 'ru'
                 ? 'Реклама сейчас недоступна — попробуй чуть позже'
                 : 'Ad not available right now — try again shortly');
             }
+            this._refreshVkAds();
             closeCb(rewarded);
           })
           .catch(() => {
             this.adActive = false;
             if (this.resumeCallback) this.resumeCallback('ad');
-            if (global.GameUI && global.GameUI.toast) {
-              global.GameUI.toast(global.I18n && global.I18n.getLang() === 'ru'
+            if (global.GameUI && global.GameUI.showToast) {
+              global.GameUI.showToast(global.I18n && global.I18n.getLang() === 'ru'
                 ? 'Реклама ещё подгружается — попробуй через пару секунд'
                 : 'Ad still loading — try again in a moment');
             }
+            this._refreshVkAds();
             closeCb(false);
           });
         return;

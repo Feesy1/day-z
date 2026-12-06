@@ -451,24 +451,26 @@
         p.hp = Math.min(p.maxHp, p.hp + heal);
         this.shieldTimer = Math.max(this.shieldTimer, 8.0);
         const lang = global.I18n.getLang();
-        vfx.addText(p.x, p.y - 224, lang === 'ru' ? 'БОЕЗАПАС + ЩИТ!' : 'AMMO + SHIELD!', '#fde047', true);
+        const hOffC = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 224;
+        vfx.addText(p.x, p.y - hOffC, lang === 'ru' ? 'БОЕЗАПАС + ЩИТ!' : 'AMMO + SHIELD!', '#fde047', true);
         if (eng.onHudUpdate) eng.onHudUpdate(true);
         return;
       }
       vfx.spawnBurst(crate.x, crate.y - 32, '#f59e0b', 10, false);
 
       // Directly grant combat boost or heal on walk-over (zero consumable button bloat!)
+      const hOffB = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 152 : 218;
       const roll = Math.random();
       if (roll < 0.38) {
         this.dmgBoostTimer = 9.0;
-        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutPower'), '#ef4444', true);
+        vfx.addText(p.x, p.y - hOffB, global.I18n.t('calloutPower'), '#ef4444', true);
       } else if (roll < 0.70) {
         this.speedTimer = 9.0;
-        vfx.addText(p.x, p.y - 218, global.I18n.t('calloutSpeed'), '#38bdf8', true);
+        vfx.addText(p.x, p.y - hOffB, global.I18n.t('calloutSpeed'), '#38bdf8', true);
       } else {
         const heal = Math.round(p.maxHp * 0.35);
         p.hp = Math.min(p.maxHp, p.hp + heal);
-        vfx.addText(p.x, p.y - 218, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
+        vfx.addText(p.x, p.y - hOffB, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
           kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })
         });
       }
@@ -822,19 +824,20 @@
         bd.y = gy;
         if (Math.abs(p.x - bd.x) < 62) {
           global.EventBus.emit('pickup:collected', { type: bd.kind === 'heal' ? 'medkit' : 'gem' });
+          const hOffD = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 152 : 218;
           if (bd.kind === 'power') {
             this.dmgBoostTimer = 9.0;
-            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutPower'), '#ef4444', true);
+            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutPower'), '#ef4444', true);
           } else if (bd.kind === 'speed') {
             this.speedTimer = 9.0;
-            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutSpeed'), '#38bdf8', true);
+            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutSpeed'), '#38bdf8', true);
           } else if (bd.kind === 'shield') {
             this.shieldTimer = 10.0;
-            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('calloutShield'), '#facc15', true);
+            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutShield'), '#facc15', true);
           } else {
             const heal = Math.round(p.maxHp * 0.35);
             p.hp = Math.min(p.maxHp, p.hp + heal);
-            global.VfxSystem.addText(p.x, p.y - 218, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
+            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
               kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })
             });
           }

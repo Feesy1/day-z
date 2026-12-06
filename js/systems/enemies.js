@@ -1129,13 +1129,14 @@
                   global.PlayerSystem.damagePlayer(z.damage, eng);
                   // Plague Hound Bite inflicts 1.5s Bleed; Crawler Bite inflicts 1.2s Leg Snare!
                   if (p.hp < pHp0 && p.hp > 0 && !p.inMech) {
+                    const hOffSt = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 224;
                     if (z.type === 'hound_z') {
                       p.bleedTimer = 1.5;
                       p.bleedTick = 0.45;
-                      vfxZ.addText(p.x, p.y - 224, langU === 'ru' ? '🩸 КРОВОТЕЧЕНИЕ!' : '🩸 BLEEDING!', '#f87171', false);
+                      vfxZ.addText(p.x, p.y - hOffSt, langU === 'ru' ? '🩸 КРОВОТЕЧЕНИЕ!' : '🩸 BLEEDING!', '#f87171', false);
                     } else if (z.isCrawler || z.type === 'crawler') {
                       p.snareTimer = 1.2;
-                      vfxZ.addText(p.x, p.y - 224, langU === 'ru' ? '⛓ ХВАТКА! [SHIFT]' : '⛓ SNARED! [SHIFT]', '#fb923c', true);
+                      vfxZ.addText(p.x, p.y - hOffSt, langU === 'ru' ? '⛓ ХВАТКА! [SHIFT]' : '⛓ SNARED! [SHIFT]', '#fb923c', true);
                     }
                   }
                 }

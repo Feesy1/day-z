@@ -142,7 +142,8 @@
             const bDmg = 3;
             p.hp = Math.max(1, p.hp - bDmg);
             eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.22);
-            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - 196, '-' + bDmg + ' 🔥', '#fb923c', false);
+            const hOff = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 136 : 196;
+            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - hOff, '-' + bDmg + ' 🔥', '#fb923c', false);
             if (eng.onHudUpdate) eng.onHudUpdate(true);
           }
         }
@@ -170,7 +171,8 @@
             const blDmg = 2;
             p.hp = Math.max(1, p.hp - blDmg);
             eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.14);
-            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - 188, '-' + blDmg + ' 🩸', '#f87171', false);
+            const hOff = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 130 : 188;
+            if (global.VfxSystem) global.VfxSystem.addText(p.x + (Math.random() - 0.5) * 22, p.y - hOff, '-' + blDmg + ' 🩸', '#f87171', false);
             if (eng.onHudUpdate) eng.onHudUpdate(true);
           }
         }
@@ -391,11 +393,12 @@
 
       const vfx = global.VfxSystem;
       const langD = global.I18n ? global.I18n.getLang() : 'ru';
+      const hOffDash = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 228;
       // [SHIFT] Dash instantly breaks Crawler Leg Snare & snaps Butcher's Chain Hook (stunning Butcher)!
       if (p.snareTimer > 0) {
         p.snareTimer = 0;
         vfx.spawnBurst(p.x, p.y - 24, '#fb923c', 8, true);
-        vfx.addText(p.x, p.y - 220, langD === 'ru' ? '⚡ ВЫРВАЛСЯ!' : '⚡ BROKE FREE!', '#38bdf8', true);
+        vfx.addText(p.x, p.y - hOffDash, langD === 'ru' ? '⚡ ВЫРВАЛСЯ!' : '⚡ BROKE FREE!', '#38bdf8', true);
       }
       if (p.hookPullTimer > 0) {
         const bSrc = p.hookPullSource;
@@ -408,7 +411,7 @@
           vfx.spawnBurst(bSrc.x, bSrc.y - bSrc.height * 0.55, '#facc15', 14, true);
         }
         vfx.spawnRing(p.x, p.y - 95, 115, '#38bdf8');
-        vfx.addText(p.x, p.y - 236, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
+        vfx.addText(p.x, p.y - hOffDash - 6, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
       }
       vfx.spawnDust(p.x, p.y + 4, -dir * 260, 8);
       vfx.addDashGhost(p.x, p.y);
@@ -421,7 +424,7 @@
           tut.dashDone = true;
           global.SaveManager.addCoins(100);
           const lang = global.I18n ? global.I18n.getLang() : 'en';
-          vfx.addText(p.x, p.y - 235, lang === 'ru' ? '⚡ РЫВОК ОСВОЕН! +100$' : '⚡ DASH MASTERED! +$100', '#38bdf8', true);
+          vfx.addText(p.x, p.y - hOffDash - 6, lang === 'ru' ? '⚡ РЫВОК ОСВОЕН! +100$' : '⚡ DASH MASTERED! +$100', '#38bdf8', true);
         }
       }
 
@@ -455,8 +458,9 @@
       p.fireCooldown = 0;
       const lang = global.I18n.getLang();
       const wName = global.GameData.WEAPON_MAP[wid].name[lang] || global.GameData.WEAPON_MAP[wid].name.ru;
+      const hOffOv = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 162 : 235;
       global.VfxSystem.spawnRing(p.x, p.y - 95, 165, '#e879f9');
-      global.VfxSystem.addText(p.x, p.y - 235, (lang === 'ru' ? 'ПЕРЕГРУЗКА: ' : 'OVERDRIVE: ') + wName + '!', '#fde047', true);
+      global.VfxSystem.addText(p.x, p.y - hOffOv, (lang === 'ru' ? 'ПЕРЕГРУЗКА: ' : 'OVERDRIVE: ') + wName + '!', '#fde047', true);
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
 
@@ -471,8 +475,9 @@
         eng.addShake(6, 0.14);
         global.EventBus.emit('player:hurt', { amount: amount, hp: p.hp, maxHp: p.maxHp });
       }
+      const hOff = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 148 : 210;
       global.VfxSystem.addText(
-        p.x, p.y - 210,
+        p.x, p.y - hOff,
         '-' + amount,
         '#ff4d5a',
         true,

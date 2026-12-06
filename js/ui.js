@@ -72,12 +72,24 @@
       this.updateTopBar();
       this.updateSoundButtons();
       this.syncTouchVisibility();
-      // Hide rewarded-video buttons completely on ad-free standalone portals (itch.io / Newgrounds)
-      if (global.YandexSDK && global.YandexSDK.hasRewardedAds && !global.YandexSDK.hasRewardedAds()) {
-        ['btn-ad-cash', 'brief-rec-ad-box', 'btn-vic-double', 'btn-def-revive'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.classList.add('hidden');
-        });
+      this.syncAdButtons();
+    },
+
+    syncAdButtons() {
+      const hasAds = !(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds();
+      const adCash = document.getElementById('btn-ad-cash');
+      if (adCash) adCash.classList.toggle('hidden', !hasAds);
+      const recBox = document.getElementById('brief-rec-ad-box');
+      if (recBox) recBox.classList.toggle('hidden', !hasAds);
+      const vicDouble = document.getElementById('btn-vic-double');
+      if (vicDouble) {
+        const doubled = !!(this.lastResult && this.lastResult.doubled);
+        vicDouble.classList.toggle('hidden', !hasAds || doubled);
+      }
+      const defRevive = document.getElementById('btn-def-revive');
+      if (defRevive) {
+        const canRev = !!(this.lastResult && this.lastResult.canRevive);
+        defRevive.classList.toggle('hidden', !hasAds || !canRev);
       }
     },
 
@@ -154,10 +166,6 @@
       click('btn-q-low', () => { if (global.ArtQuality) global.ArtQuality.set('low'); syncSettingsQualityBtns(); }, 'tap');
       click('btn-q-med', () => { if (global.ArtQuality) global.ArtQuality.set('medium'); syncSettingsQualityBtns(); }, 'tap');
       click('btn-q-high', () => { if (global.ArtQuality) global.ArtQuality.set('high'); syncSettingsQualityBtns(); }, 'tap');
-      click('btn-open-art-test', () => {
-        document.getElementById('modal-controls').classList.add('hidden');
-        if (global.ArtTestLocation) global.ArtTestLocation.launch();
-      }, 'accept');
       click('btn-top-shop', () => this._openArmoryOnTab('weapons'), 'tap');
       const requestMobileFullscreen = () => {
         try {
@@ -589,6 +597,7 @@
     refreshCurrentScreen() {
       global.I18n.applyDom();
       this.updateTopBar();
+      this.syncAdButtons();
       if (this.currentScreen === 'menu') this.renderMenu();
       else if (this.currentScreen === 'journal') this.renderCityMap();
       else if (this.currentScreen === 'armory') this.renderArmory();

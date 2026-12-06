@@ -206,7 +206,8 @@
         const m3d = (rawM3d && rawM3d.facing === p.facing && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
         const gunTipX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
         const gunTipY = m3d ? m3d.worldY : (p.y - jumpOff + sock.muzzleY - 12 - hop);
-        const spriteH = p.inMech ? 326 : 212;
+        const isRemHero = !!(global.ArtRemaster && global.ArtRemaster.isActive(eng));
+        const spriteH = p.inMech ? 326 : (isRemHero ? 148 : 212);
 
         // Visible physical Tactical Flashlight unit ONLY on firearms / mech (NEVER an ugly headlamp on Katana/melee!)
         if (eng.blackoutTimer > 0) {

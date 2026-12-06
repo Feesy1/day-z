@@ -293,7 +293,7 @@
           const btn = document.createElement('button');
           btn.className = 'zd-wslot' + (idx === p.slotIndex ? ' active' : '');
           const isTrial = (p.trialWeapon === wid);
-          const canBuyAmmo = !!(wObj && !wObj.infiniteAmmo && !isTrial && save.ownedWeapons[wid]);
+          const canBuyAmmo = !!(eng.mode !== 'prologue' && wObj && !wObj.infiniteAmmo && !isTrial && save.ownedWeapons[wid]);
           const trialPill = isTrial ? ('<span class="zd-trial-slot-tag">' + (lang === 'ru' ? 'ТЕСТ' : 'TRIAL') + '</span>') : '';
           const priceTag = canBuyAmmo ? ('<em class="wslot-ammo-cost">+$' + wObj.ammoPrice + '</em>') : '';
           btn.title = canBuyAmmo
