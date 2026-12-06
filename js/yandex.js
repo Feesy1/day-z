@@ -11,6 +11,7 @@
     isVkEnv: false,
     vkRewardReady: false,
     vkInterstitialReady: false,
+    _lastVkCheckAt: 0,
     ready: false,
     isYandexEnv: false,
     gameplayActive: false,
@@ -71,8 +72,8 @@
           }
           await this._vkSendSafe('VKWebAppInit', {}, 1500);
           // Warm up VK Native Ads cache asynchronously & auto-sync rewarded buttons when available
-          this._refreshVkAds();
-          setTimeout(() => this._refreshVkAds(), 6000);
+          this._refreshVkAds(true);
+          setTimeout(() => this._refreshVkAds(true), 6000);
         } catch (_) {}
 
         let vkLang = 'ru';
@@ -420,8 +421,11 @@
       return false;
     },
 
-    _refreshVkAds() {
+    _refreshVkAds(force) {
       if (!this.isVkEnv || !this.vkBridge) return;
+      const now = Date.now();
+      if (!force && this._lastVkCheckAt && (now - this._lastVkCheckAt) < 6000) return;
+      this._lastVkCheckAt = now;
       this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'reward' }, 2500).then((r) => {
         const ready = !!(r && r.result);
         if (this.vkRewardReady !== ready) {
@@ -434,6 +438,10 @@
       this._vkSendSafe('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 2500).then((r) => {
         this.vkInterstitialReady = !!(r && r.result);
       });
+    },
+
+    refreshVkAds(force) {
+      this._refreshVkAds(!!force);
     },
 
     hasRewardedAds() {
@@ -465,14 +473,14 @@
             this.adActive = false;
             this.lastFullscreenAt = Date.now();
             if (this.resumeCallback) this.resumeCallback('ad');
-            this._refreshVkAds();
+            this._refreshVkAds(true);
             done(!!(res && res.result));
           })
           .catch(() => {
             this.adActive = false;
             this.lastFullscreenAt = Date.now();
             if (this.resumeCallback) this.resumeCallback('ad');
-            this._refreshVkAds();
+            this._refreshVkAds(true);
             done(false);
           });
         return;
@@ -527,7 +535,7 @@
                 ? 'Реклама сейчас недоступна — попробуй чуть позже'
                 : 'Ad not available right now — try again shortly');
             }
-            this._refreshVkAds();
+            this._refreshVkAds(true);
             closeCb(rewarded);
           })
           .catch(() => {
@@ -538,7 +546,7 @@
                 ? 'Реклама ещё подгружается — попробуй через пару секунд'
                 : 'Ad still loading — try again in a moment');
             }
-            this._refreshVkAds();
+            this._refreshVkAds(true);
             closeCb(false);
           });
         return;

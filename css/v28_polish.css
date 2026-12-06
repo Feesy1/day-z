@@ -1555,7 +1555,7 @@ html.is-vk-games .indie-feedback-note {
   color: #cbd5e1;
 }
 
-/* Clean Victory Modal: Side x2 Pill + Uncluttered 2-Button Footer */
+/* Prominent Victory x2 Gold CTA + Uncluttered 2-Button Footer */
 .vic-total-with-x2 {
   display: flex !important;
   align-items: center !important;
@@ -1565,15 +1565,29 @@ html.is-vk-games .indie-feedback-note {
 .vic-total-left {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
   gap: 10px;
 }
-.vic-btn-double-side {
-  padding: 6px 12px !important;
-  min-height: 34px !important;
-  font-size: 12.5px !important;
+.vic-btn-double-hero {
+  min-height: 48px !important;
+  font-size: 15px !important;
   font-weight: 900 !important;
-  white-space: nowrap;
-  flex-shrink: 0;
+  letter-spacing: 0.45px;
+  border: 2.5px solid #fef08a !important;
+  box-shadow: 0 4px 0 #78350f, 0 0 18px rgba(250, 204, 21, 0.38) !important;
+  animation: vicX2Pulse 1.9s ease-in-out infinite;
+}
+.vic-btn-revive-hero {
+  min-height: 48px !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  border: 2.5px solid #bbf7d0 !important;
+  box-shadow: 0 4px 0 #14532d, 0 0 16px rgba(74, 222, 128, 0.35) !important;
+}
+@keyframes vicX2Pulse {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.1); transform: scale(1.012); }
 }
 .vic-clean-row {
   display: grid;

@@ -84,7 +84,8 @@
       const vicDouble = document.getElementById('btn-vic-double');
       if (vicDouble) {
         const doubled = !!(this.lastResult && this.lastResult.doubled);
-        vicDouble.classList.toggle('hidden', !hasAds || doubled);
+        const hasCash = !!(this.lastResult && (this.lastResult.total || 0) > 0);
+        vicDouble.classList.toggle('hidden', !hasAds || doubled || !hasCash);
       }
       const defRevive = document.getElementById('btn-def-revive');
       if (defRevive) {
@@ -597,6 +598,9 @@
     refreshCurrentScreen() {
       global.I18n.applyDom();
       this.updateTopBar();
+      if ((this.currentScreen === 'armory' || this.currentScreen === 'journal') && global.YandexSDK && global.YandexSDK.refreshVkAds) {
+        global.YandexSDK.refreshVkAds(false);
+      }
       this.syncAdButtons();
       if (this.currentScreen === 'menu') this.renderMenu();
       else if (this.currentScreen === 'journal') this.renderCityMap();

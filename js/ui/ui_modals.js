@@ -674,8 +674,18 @@
         this._animateCount(document.getElementById('vic-total'), res.total, '$', '');
         this._startVictoryHeroAnim(surv ? surv.id : 'alex');
 
+        if (global.YandexSDK && global.YandexSDK.refreshVkAds) {
+          global.YandexSDK.refreshVkAds(true);
+        }
+        const dblLbl = document.getElementById('btn-vic-double-lbl');
+        if (dblLbl) {
+          const bonusAmt = Math.max(0, Math.round(res.total || 0));
+          dblLbl.textContent = lang === 'ru'
+            ? ('🎬 УДВОИТЬ ЗОЛОТО: +$' + bonusAmt.toLocaleString('en-US') + ' (ЗА ВИДЕО)')
+            : ('🎬 DOUBLE GOLD: +$' + bonusAmt.toLocaleString('en-US') + ' (WATCH AD)');
+        }
         const hasAds = !(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds();
-        document.getElementById('btn-vic-double').classList.toggle('hidden', !hasAds);
+        document.getElementById('btn-vic-double').classList.toggle('hidden', !hasAds || !(res.total > 0));
         document.getElementById('modal-victory').classList.remove('hidden');
 
         // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
@@ -724,6 +734,9 @@
           } else {
             coachEl.classList.add('hidden');
           }
+        }
+        if (global.YandexSDK && global.YandexSDK.refreshVkAds) {
+          global.YandexSDK.refreshVkAds(true);
         }
         const canShowRevive = !!res.canRevive && (!(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds());
         document.getElementById('btn-def-revive').classList.toggle('hidden', !canShowRevive);

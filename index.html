@@ -27,7 +27,7 @@
     })();
   </script>
   <link rel="stylesheet" href="./css/style.css?v=v62" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v62" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v63" />
 </head>
 <body>
   <div id="app" class="app-root">
@@ -623,15 +623,15 @@
                   <span data-i18n="resTotal">Итого денег</span>
                   <strong id="vic-total" class="text-gold">$0</strong>
                 </div>
-                <button id="btn-vic-double" class="btn zd-btn zd-btn-amber vic-btn-double-side">
-                  <span data-i18n="btnDoubleReward">🎬 ×2 НАГРАДА</span>
-                </button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="modal-actions vic-actions">
+          <button id="btn-vic-double" class="btn zd-btn zd-btn-amber btn-lg full-width vic-btn-double-hero">
+            <span id="btn-vic-double-lbl" data-i18n="btnDoubleReward">🎬 УДВОИТЬ ЗОЛОТО (×2 ЗА ВИДЕО)</span>
+          </button>
           <div class="vic-clean-row">
             <button id="btn-vic-next" class="btn zd-btn zd-btn-red btn-xl vic-btn-main">
               <span id="btn-vic-next-lbl">ПЕРЕЙТИ К ДНЮ 2 →</span>
@@ -704,8 +704,8 @@
         <div id="defeat-coach-tip" class="zd-defeat-coach-tip hidden"></div>
 
         <div class="modal-actions vic-actions">
-          <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width">
-            <span data-i18n="btnRevive">🎬 ВОСКРЕСНУТЬ + УДАРНАЯ ВОЛНА!</span>
+          <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width vic-btn-revive-hero">
+            <span data-i18n="btnRevive">🎬 ВОСКРЕСНУТЬ + УДАРНАЯ ВОЛНА (ЗА ВИДЕО)</span>
           </button>
           <div class="vic-clean-row">
             <button id="btn-def-retry" class="btn zd-btn zd-btn-red btn-lg vic-btn-main" data-i18n="btnRetry">Попробовать снова</button>
@@ -826,10 +826,10 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v62"></script>
+  <script src="./js/i18n.js?v=v63"></script>
   <script src="./js/core/events.js?v=v51"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v51"></script>
-  <script src="./js/yandex.js?v=v62"></script>
+  <script src="./js/yandex.js?v=v63"></script>
   <script src="./js/data.js?v=v62"></script>
   <script src="./js/save.js?v=v51"></script>
   <script src="./js/audio.js?v=v51"></script>
@@ -856,11 +856,11 @@
   <script src="./js/render/combat_vfx_pass.js?v=v61"></script>
   <script src="./js/renderer.js?v=v61"></script>
   <script src="./js/engine.js?v=v61"></script>
-  <script src="./js/ui.js?v=v62"></script>
+  <script src="./js/ui.js?v=v63"></script>
   <script src="./js/ui/ui_hud.js?v=v62"></script>
   <script src="./js/ui/ui_map.js?v=v62"></script>
   <script src="./js/ui/ui_armory.js?v=v61"></script>
-  <script src="./js/ui/ui_modals.js?v=v61"></script>
+  <script src="./js/ui/ui_modals.js?v=v63"></script>
   <script src="./js/main.js?v=v61"></script>
 </body>
 </html>
