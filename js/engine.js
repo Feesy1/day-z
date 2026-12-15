@@ -108,6 +108,7 @@
     },
 
     setViewport(w, h, hasTouch) {
+      const oldGround = this.groundY;
       this.viewWidth = w;
       this.viewHeight = h;
       if (this.active && this.dayConfig?.type !== 'reach' && this.worldWidth < w + 360) {
@@ -124,12 +125,14 @@
       const zs = global.EnemySystem.zombies;
       for (let i = 0; i < zs.length; i++) {
         zs[i].y = this.groundY + (zs[i].depthJitter || 0);
+        if (zs[i].isBoss) global.EnemySystem.fitBoss(zs[i], this);
       }
       if (this.active && global.PropsSystem) {
         const syncArr = (arr) => {
           if (!arr) return;
           for (let i = 0; i < arr.length; i++) arr[i].y = this.groundY;
         };
+        for (const c of global.VfxSystem.corpses) c.y += this.groundY - oldGround;
         syncArr(global.PropsSystem.barrels);
         if (global.PropsSystem.streetHazards) {
           for (let i = 0; i < global.PropsSystem.streetHazards.length; i++) {
@@ -203,6 +206,7 @@
       this.active = true;
       this.paused = false;
       this.ended = false;
+      this._finish = null;
       this.groundY = this._computeGroundY(this.viewWidth || 1280, this.viewHeight || 720);
       this.laneTop = this.groundY;
       this.laneBottom = this.groundY;
@@ -431,13 +435,24 @@
       }
     },
 
+    failedObjective() {
+      const props = global.PropsSystem;
+      switch (this.dayConfig?.type) {
+        case 'defend': return props.generator?.hp <= 0 ? 'defend' : null;
+        case 'convoy': return props.convoyVan?.hp <= 0 ? 'convoy' : null;
+        case 'rescue': return props.civilians.some(c => c.dead || c.hp <= 0) ? 'rescue' : null;
+        default: return null;
+      }
+    },
+
     revivePlayer() {
-      if (!this.player || !this.active) return;
+      if (!this.player || !this.active || !this.ended || this.revivedOnce || this.player.hp > 0 || this.failedObjective()) return false;
       this.ended = false;
       this.paused = false;
       this.revivedOnce = true;
       const p = this.player;
       p.hp = p.maxHp;
+      p.downPose = 0;
       p.invuln = 3.6;
       p.reloading = false;
       p.dashCdTimer = 0;
@@ -459,12 +474,13 @@
       global.YandexSDK.gameplayStart();
       global.EventBus.emit('music:mode', { mode: this.getActiveBoss() ? 'boss' : 'combat' });
       global.EventBus.emit('mission:banner', { text: global.I18n.t('revivedMsg') });
+      return true;
     },
 
     selectWeaponSlot(idx) { global.WeaponSystem.selectSlot(this, idx); },
     cycleWeapon(dir) { global.WeaponSystem.cycle(this, dir); },
-    triggerReload() { if (this.firstRun) return; global.WeaponSystem.triggerReload(this); },
-    triggerDash() { if (this.firstRun) return false; return global.PlayerSystem.triggerDash(this); },
+    triggerReload() { if (this.firstRun || this._finish) return; global.WeaponSystem.triggerReload(this); },
+    triggerDash() { if (this.firstRun || this._finish) return false; return global.PlayerSystem.triggerDash(this); },
     triggerJump() {},
     getActiveBoss() { return global.EnemySystem.getActiveBoss(); },
 
@@ -476,6 +492,11 @@
     update(dt) {
       if (!this.active || this.paused || this.ended) return;
       const step = Math.min(dt, 0.05);
+
+      if (this._finish) {
+        this._advanceFinish(step);
+        return;
+      }
 
       if (this.hitstop > 0) {
         this.hitstop -= step;
@@ -596,10 +617,14 @@
       }
 
       global.PlayerSystem.update(step, this);
+      if (this._finish || this.ended) return;
       global.WeaponSystem.updateTurrets(step, this);
       global.EnemySystem.update(step, this);
+      if (this._finish || this.ended) return;
       global.CombatSystem.update(step, this);
+      if (this._finish || this.ended) return;
       if (global.PropsSystem) global.PropsSystem.update(step, this);
+      if (this._finish || this.ended) return;
       global.VfxSystem.update(step, this.laneBottom);
       if (global.ArtTestLocation) {
         if (this.biomeKey === 'art_test') global.ArtTestLocation.update(step, this);
@@ -621,7 +646,14 @@
       if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
       // 100% Infinite Left-Right Camera Follow (NEVER clamps at 0 or worldWidth)!
-      this.cameraX += (desiredCam - this.cameraX) * Math.min(1, step * 9.5);
+      // Deliveries change direction repeatedly. Ease through centre on a turn
+      // and leave more space on the side the player is moving towards.
+      if (this.dayConfig?.type === 'bio_retrieval') {
+        const vx = this.player.vx;
+        const lead = Math.abs(vx) < 15 ? .5 : vx > 0 ? .36 : .64;
+        desiredCam = this.player.x - this.viewWidth * lead;
+      }
+      this.cameraX += (desiredCam - this.cameraX) * (1 - Math.exp(-step * 10));
 
       if (this.onHudUpdate) this.onHudUpdate(false);
     },
@@ -740,6 +772,42 @@
       }
     },
 
+    // Only the visual end beat runs here. Freeze damage, mission timers,
+    // movement and secondary hits before handing off to the result screen.
+    _finishOnContact(victory) {
+      if (this.ended || this._finish) return;
+      const last = this.corpses[this.corpses.length-1];
+      const seconds = victory
+        ? (last ? (last.fallTime || .47) + .09 - (last.age || 0) : 0)
+        : .58;
+      if (seconds <= .09 || this.mode === 'prologue') return this.endMission(victory);
+      this._finish = { victory, seconds, time:0 };
+      this.hitstop = 0;
+      this.pointerShooting = false;
+      for (const body of this.corpses) body.dominoActive = false;
+      const p = this.player;
+      p.vx = p.vy = p.dashTimer = p.meleeLungeVx = 0;
+      if (!victory) p.reloading = false;
+    },
+
+    _advanceFinish(dt) {
+      const f = this._finish, p = this.player;
+      this.time += dt;
+      f.time += dt;
+      const phase = Math.min(1,f.time / f.seconds);
+      if (!f.victory) p.downPose = phase * phase * (3 - 2*phase);
+      p._moveBlend = (p._moveBlend || 0)*Math.exp(-dt*12);
+      p.jumpZ = Math.max(0, (p.jumpZ || 0) - 420*dt);
+      p.muzzleFlash = Math.max(0,(p.muzzleFlash || 0) - dt);
+      p.shotKickAnim = Math.max(0,(p.shotKickAnim || 0) - dt*6);
+      p.recoilOffset = Math.max(0,(p.recoilOffset || 0) - dt*42);
+      p.meleeSwing = Math.max(0,(p.meleeSwing || 0) - dt*3);
+      this.shakeTime = Math.max(0,this.shakeTime-dt);
+      this.hurtFlash = Math.max(0,this.hurtFlash-dt*3.2);
+      global.VfxSystem.update(dt, this.laneBottom);
+      if (phase >= 1) this.endMission(f.victory);
+    },
+
     _checkMissionObjective() {
       if (this.mode !== 'campaign' || !this.dayConfig) return;
       const cfg = this.dayConfig;
@@ -748,20 +816,20 @@
           this._victoryBannerShown = true;
           global.EventBus.emit('mission:banner', { text: global.I18n.t('levelClean') });
         }
-        this.endMission(true);
+        this._finishOnContact(true);
       }
-      else if (cfg.type === 'survive' && this.elapsed >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'defend' && this.elapsed >= cfg.target && (!global.PropsSystem.generator || global.PropsSystem.generator.hp > 0)) this.endMission(true);
-      else if (cfg.type === 'rescue' && global.PropsSystem && global.PropsSystem.rescuedCount >= 1) this.endMission(true);
-      else if (cfg.type === 'reach' && this.player.x >= this.evacX - 35) this.endMission(true);
-      else if (cfg.type === 'purge_nests' && (this.nestsDestroyed || 0) >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'hunt_elites' && (this.elitesKilled || 0) >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'blitz' && this.kills >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'blackout_hold' && this.elapsed >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'convoy' && global.PropsSystem && global.PropsSystem.convoyVan && global.PropsSystem.convoyVan.delivered) this.endMission(true);
-      else if (cfg.type === 'bio_retrieval' && global.PropsSystem && global.PropsSystem.bioCasesDelivered) this.endMission(true);
-      else if (cfg.type === 'subway_train' && this.elapsed >= cfg.target) this.endMission(true);
-      else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this.endMission(true);
+      else if (cfg.type === 'survive' && this.elapsed >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'defend' && this.elapsed >= cfg.target && (!global.PropsSystem.generator || global.PropsSystem.generator.hp > 0)) this._finishOnContact(true);
+      else if (cfg.type === 'rescue' && global.PropsSystem && global.PropsSystem.rescuedCount >= 1) this._finishOnContact(true);
+      else if (cfg.type === 'reach' && this.player.x >= this.evacX - 35) this._finishOnContact(true);
+      else if (cfg.type === 'purge_nests' && (this.nestsDestroyed || 0) >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'hunt_elites' && (this.elitesKilled || 0) >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'blitz' && this.kills >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'blackout_hold' && this.elapsed >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'convoy' && global.PropsSystem && global.PropsSystem.convoyVan && global.PropsSystem.convoyVan.delivered) this._finishOnContact(true);
+      else if (cfg.type === 'bio_retrieval' && global.PropsSystem && global.PropsSystem.bioCasesDelivered) this._finishOnContact(true);
+      else if (cfg.type === 'subway_train' && this.elapsed >= cfg.target) this._finishOnContact(true);
+      else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this._finishOnContact(true);
     },
 
     triggerPrologueCataclysm() {
@@ -825,6 +893,7 @@
 
     endMission(victory) {
       if (this.ended) return;
+      this._finish = null;
       if (this.mode === 'prologue') {
         this.finishPrologue();
         return;
@@ -892,7 +961,8 @@
             victory: false, mode: this.mode,
             day: this.dayConfig ? this.dayConfig.day : 0,
             wave: this.endlessWave, kills: this.kills,
-            salvaged: salvaged, canRevive: !this.revivedOnce
+            salvaged, failedObjective: this.failedObjective(),
+            canRevive: !this.revivedOnce && this.player?.hp <= 0 && !this.failedObjective() && this.mode !== 'training'
           });
         }
       }

@@ -39,17 +39,66 @@
         return;
       }
       // Exact 1:1 viewport-height Zombie Diary 2 wall framing so the built-in floor line sits cleanly at ~72% Y!
-      const scale = h / ih;
-      const tileW = Math.ceil(iw * scale);
-      const tileH = h;
-      const drawY = 0;
-
+      // Painted wall/floor boundary on the 720 px reference plates. All nearby
+      // objects now use world units on rotation, just like actors and props.
+      const eng = global.GameEngine;
+      const train = eng?.dayConfig?.type === 'subway_train';
+      const floor = {docks:512,suburbs:491,industrial:523,downtown:528,
+        overpass:481,subway:484,highway:576,slaughter:501,factory:500,
+        quarantine:550,reactor:476}[eng?.biomeKey] || 506;
+      const tileH = train ? Math.min(h,760) : 702;
+      const tileW = Math.round(iw / ih * tileH);
+      const drawY = Math.round(train ? (groundY - tileH*.60) : groundY - 49 - floor * tileH / 720);
+      this._stageProjection = {tileW, tileH, drawY, floorY:groundY-49};
       const firstTile = Math.floor(scrollX / tileW) - 1;
       const count = Math.ceil(w / tileW) + 3;
-
+      const bottom = drawY + tileH;
+      const cap = Math.max(1,Math.floor(ih * .12));
+      const street = Math.max(1, Math.floor(ih * Math.min(.13,(720-floor-10)/720)));
+      const streetH = Math.round(tileH * street / ih);
+      // Extend the dark stage margins without vertically stretching the
+      // foreground paint. Preserve road cracks at the actor contact line.
+      if (drawY > 0 || bottom < h) {
+        ctx.fillStyle = '#091221';
+        ctx.fillRect(-10,-10,w+20,h+20);
+      }
       for (let t = firstTile; t < firstTile + count; t++) {
         const dx = Math.floor(t * tileW - scrollX);
+        if (dx > w+16 || dx + tileW < -16) continue;
         ctx.drawImage(img, dx, drawY, tileW + 1, tileH);
+        if (drawY > 0) {
+          ctx.save();
+          ctx.translate(0,drawY);
+          ctx.scale(1,-1);
+          ctx.drawImage(img,0,0,iw,cap,dx,0,tileW+1,Math.round(tileH*.12));
+          ctx.restore();
+        }
+        if (bottom < h) {
+          ctx.save();
+          ctx.translate(0,bottom);
+          ctx.scale(1,-1);
+          ctx.drawImage(img,0,ih-street,iw,street,dx,0,tileW+1,streetH);
+          ctx.restore();
+        }
+      }
+      if (drawY > 0 || bottom < h) {
+        if (drawY > 0) {
+          const top = ctx.createLinearGradient(0,drawY - tileH*.11,0,drawY + tileH*.16);
+          top.addColorStop(0,'#091221');
+          top.addColorStop(.4,'rgba(9,18,33,.88)');
+          top.addColorStop(1,'rgba(9,18,33,0)');
+          ctx.fillStyle=top;
+          ctx.fillRect(-8,-8,w+16,drawY+tileH*.16+10);
+        }
+        if (bottom < h) {
+          const start = Math.max(groundY+18,bottom - streetH*.85);
+          const shade = ctx.createLinearGradient(0,start,0,bottom+streetH-1);
+          shade.addColorStop(0,'rgba(9,18,33,0)');
+          shade.addColorStop(.5,'rgba(9,18,33,.70)');
+          shade.addColorStop(1,'#091221');
+          ctx.fillStyle=shade;
+          ctx.fillRect(-8,start,w+16,h-start+8);
+        }
       }
 
       if (tint && !(global.ArtRemaster && global.ArtRemaster.isActive())) {
@@ -58,7 +107,7 @@
       }
 
       // Subtle Atmospheric Depth Integration Pass (gentle when hand-painted remaster is active so full chiaroscuro shines!)
-      const curbLine = Math.min(Math.floor(h * 0.74), (groundY || Math.floor(h * 0.85)) - 14);
+      const curbLine = Math.round(groundY - 49);
       if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine) {
         const c = document.createElement('canvas');
         c.width = 4; c.height = Math.max(64, h);

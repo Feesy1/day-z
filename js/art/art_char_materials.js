@@ -234,9 +234,10 @@
     const T = global.THREE;
     const tex = new T.Texture(img);
     tex.encoding = T.sRGBEncoding;
-    tex.minFilter = T.LinearFilter;
+    const mip = !!global.SpineWebGL?.renderer?.capabilities?.isWebGL2;
+    tex.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter;
     tex.magFilter = T.LinearFilter;
-    tex.generateMipmaps = false;
+    tex.generateMipmaps = mip;
     tex.needsUpdate = true;
     return tex;
   }
@@ -426,7 +427,9 @@
             }
           }
 
-          if (p.frontMat.map !== targetTex) {
+          // Keep texture identity stable through HD load, damage and death.
+        if (global.CastArt) targetTex = global.CastArt.dress(canonId,pname,targetTex);
+        if (p.frontMat.map !== targetTex) {
             p.frontMat.map = targetTex;
             p.frontMat.needsUpdate = true;
           }

@@ -442,13 +442,14 @@
             const ws = global.GameData.WEAPON_MAP[wid];
             if (ws && !ws.infiniteAmmo) {
               const add = Math.max(ws.magSize || 20, ws.ammoPackSize || 30);
-              global.SaveManager.state.ammo[wid] = (global.SaveManager.state.ammo[wid] || 0) + add;
+              const stock = p.trialAmmo?.[wid] !== undefined ? p.trialAmmo : global.SaveManager.state.ammo;
+              stock[wid] = (stock[wid] || 0) + add;
               p.mags[wid] = ws.magSize;
             }
           });
           p.reloading = false;
         }
-        const heal = Math.round(p.maxHp * 0.35);
+        const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
         p.hp = Math.min(p.maxHp, p.hp + heal);
         this.shieldTimer = Math.max(this.shieldTimer, 8.0);
         const lang = global.I18n.getLang();
@@ -469,7 +470,7 @@
         this.speedTimer = 9.0;
         vfx.addText(p.x, p.y - hOffB, global.I18n.t('calloutSpeed'), '#38bdf8', true);
       } else {
-        const heal = Math.round(p.maxHp * 0.35);
+        const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
         p.hp = Math.min(p.maxHp, p.hp + heal);
         vfx.addText(p.x, p.y - hOffB, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
           kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })
@@ -531,7 +532,7 @@
         let blocking = 0;
         for (let i = 0; i < zs.length; i++) {
           const d = zs[i].x - v.x;
-          if (d > -235 && d < 305) blocking++;
+          if (d > -198 && d < 256) blocking++;
         }
         v.blocked = blocking >= 2;
         const playerNear = Math.abs(p.x - v.x) < 680;
@@ -553,13 +554,13 @@
           const dx = v.curSpeed * dt;
           v.x += dx;
           // Exact physical wheel rotation without slip (tire outer radius = 56px at dh=298)
-          v.wheelRot = (v.wheelRot || 0) + dx / 56;
+          v.wheelRot = (v.wheelRot || 0) + dx / 48;
           v.suspPhase = (v.suspPhase || 0) + dx * 0.045;
           v.dustCd = (v.dustCd || 0) - dt;
           if (v.dustCd <= 0 && global.VfxSystem) {
             v.dustCd = 0.085;
-            global.VfxSystem.spawnDust(v.x - 142, v.y + 3, -v.curSpeed * 0.7, 7);
-            if (Math.random() < 0.55) global.VfxSystem.spawnDust(v.x + 146, v.y + 3, -v.curSpeed * 0.5, 5);
+            global.VfxSystem.spawnDust(v.x - 108, v.y, -v.curSpeed * 0.7, 7);
+            if (Math.random() < 0.55) global.VfxSystem.spawnDust(v.x + 136, v.y, -v.curSpeed * 0.5, 5);
           }
           v.dropTimer -= dt;
           if (v.dropTimer <= 0) {
@@ -716,7 +717,7 @@
             const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
             // Reward safe bio-case delivery with field med-patch (+30 HP) on early days!
             if (curDay <= 3 && p.hp < p.maxHp) {
-              const healAmt = Math.min(p.maxHp - p.hp, 30);
+              const healAmt = Math.min(p.maxHp - p.hp, Math.round(30 * (p.stats?.healMult || 1)));
               p.hp += healAmt;
               global.VfxSystem.addText(p.x, p.y - 210, '+' + Math.round(healAmt) + ' HP', '#4ade80', true);
             }
@@ -838,7 +839,7 @@
             this.shieldTimer = 10.0;
             global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutShield'), '#facc15', true);
           } else {
-            const heal = Math.round(p.maxHp * 0.35);
+            const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
             p.hp = Math.min(p.maxHp, p.hp + heal);
             global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
               kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })

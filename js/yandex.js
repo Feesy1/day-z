@@ -580,6 +580,7 @@
     },
 
     showRewardedAd(onReward, onClose) {
+      if (this.adActive) return;
       const rewardCb = typeof onReward === 'function' ? onReward : function () {};
       const closeCb = typeof onClose === 'function' ? onClose : function () {};
 
@@ -617,7 +618,7 @@
       }
 
       if (this.ysdk && this.ysdk.adv && typeof this.ysdk.adv.showRewardedVideo === 'function') {
-        let rewarded = false;
+        let rewarded = false, closed = false;
         this.adActive = true;
         this.gameplayStop();
         if (this.pauseCallback) this.pauseCallback('ad');
@@ -629,6 +630,8 @@
               rewarded = true;
             },
             onClose: () => {
+              if (closed) return;
+              closed = true;
               this.adActive = false;
               this.lastFullscreenAt = Date.now();
               if (this.resumeCallback) this.resumeCallback('ad');
@@ -636,6 +639,8 @@
               closeCb(rewarded);
             },
             onError: () => {
+              if (closed) return;
+              closed = true;
               this.adActive = false;
               if (this.resumeCallback) this.resumeCallback('ad');
               closeCb(false);

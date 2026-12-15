@@ -381,6 +381,7 @@
       this.zombies.push({
         uid: 'crawler_' + Math.random().toString(36).slice(2),
         type: 'crawler',
+        fallToCrawl: .42, armLost: !!srcZ.armLost, _crawlDistance: 0,
         crawlerRig: srcZ.crawlerRig || srcZ.type || 'walker',
         spriteKey: srcZ.spriteKey || 'z_walker',
         blood: srcZ.blood || '#dc2626',
@@ -406,7 +407,7 @@
         reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
         ranged: false, leaps: false, leapCd: 99, explodes: false, explodeRadius: 0,
         animTime: Math.random() * 6,
-        hitFlash: 0.08, flinchTimer: 0.14, stagger: 0.18,
+        hitFlash: 0.055, flinchTimer: 0.14, stagger: 0.42,
         burnTimer: srcZ.burnTimer || 0, burnDps: srcZ.burnDps || 0, burnTick: 0,
         freezeTimer: 0
       });
@@ -540,6 +541,15 @@
       global.EventBus.emit('enemy:boss_spawned', { bossId: v.type });
     },
 
+    fitBoss(z, eng) {
+      const def = global.GameData.BOSSES[z.type];
+      if (!def) return;
+      // Use the entire attack envelope, not just the idle head height.
+      const scale = Math.min(.82, Math.max(.54, (eng.groundY - eng.viewHeight*.245) / 518));
+      z.height = Math.round(def.height * scale);
+      z.width = Math.round(def.width * scale);
+    },
+
     spawnBoss(bossId, hpScale, eng) {
       const def = global.GameData.BOSSES[bossId] || global.GameData.BOSSES.butcher;
       const bossSide = (eng.cameraX + eng.viewWidth < eng.worldWidth - 40) ? 1 : -1;
@@ -566,6 +576,7 @@
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
+      this.fitBoss(this.zombies[this.zombies.length-1], eng);
       global.EventBus.emit('enemy:boss_spawned', { bossId: def.id });
     },
 
@@ -595,6 +606,40 @@
       }
     },
 
+    // Resolve the original target once, at the contact frame. A dash past
+    // the attacker or a rescue during the wind-up must not redirect a hit.
+    _resolveContact(z, eng) {
+      const t = z._swingTarget, p = eng.player, props = global.PropsSystem;
+      const vfx = global.VfxSystem;
+      z.guardStrikePending = false;
+      z._swingTarget = null;
+      if (!t || t.dead || t.rescued || t.delivered || t.hp <= 0 || eng.ended) return;
+      const dx = (t.x - z.x) * z._strikeDir;
+      if (dx < -10 || dx > (z.ranged ? 96 : z.attackRange) + 14 || (t === p && p.dashTimer > 0)) {
+        if (z._heavySwing && t === p) {
+          z.exposedTimer = 1.55;
+          vfx.spawnBurst(z.x + z.facing * 20, z.y - z.height * .65, '#38bdf8', 7, true);
+        }
+        return;
+      }
+      if (t === props.convoyVan) props.damageConvoyVan(z.damage, eng);
+      else if (t === props.generator) props.damageGenerator(z.damage, eng);
+      else if (t.following) props.damageCivilian(t, z.damage, eng);
+      else if (t === p) {
+        const pHp0 = p.hp;
+        global.PlayerSystem.damagePlayer(z.damage, eng);
+        // Plague Hound Bite inflicts 1.5s Bleed; Crawler Bite inflicts 1.2s Leg Snare!
+        if (p.hp < pHp0 && p.hp > 0 && !p.inMech) {
+          if (z.type === 'hound_z') {
+            p.bleedTimer = 1.5;
+            p.bleedTick = 0.45;
+          } else if (z.isCrawler || z.type === 'crawler') {
+            p.snareTimer = 1.2;
+          }
+        }
+      }
+    },
+
     _updateZombies(dt, eng) {
       const p = eng.player;
       const combat = global.CombatSystem;
@@ -605,12 +650,28 @@
         const z = this.zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
+        if (z.isCrawler) {
+          z.fallToCrawl = Math.max(0, (z.fallToCrawl || 0) - dt);
+          const step = Math.abs(z.x - (z._crawlX ?? z.x));
+          z._crawlDistance = (z._crawlDistance || 0) + Math.min(step, 12);
+          z._crawlX = z.x;
+        }
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z._hpBarTimer > 0) z._hpBarTimer = Math.max(0, z._hpBarTimer - dt);
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
         if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
         if (z.freezeTimer > 0) z.freezeTimer = Math.max(0, z.freezeTimer - dt);
+        if (Math.abs(z.recoilV || 0) > .5) {
+          const decay = Math.exp(-13 * dt);
+          z.x += z.recoilV * (1-decay) / 13;
+          z.recoilV *= decay;
+        }
+        if (z.guardStrikePending && (z.stagger > 0 || z.trainLaunched)) {
+          z.guardStrikePending = false;
+          z._swingTarget = null;
+          z.attackAnim = 0;
+        }
 
         if (z.attackAnim > 0) {
           z.attackAnim = Math.max(0, z.attackAnim - dt);
@@ -619,18 +680,7 @@
             z.strikePending = false;
             this._triggerHeavyCleaveStrike(z, eng, 1.0);
           } else if (z.guardStrikePending && z.attackAnim <= (z.attackDur || 0.46) * 0.42) {
-            z.guardStrikePending = false;
-            const tRef = z._swingTarget || p;
-            if (Math.abs(tRef.x - z.x) <= z.attackRange + 14) {
-              if (tRef === global.PropsSystem.convoyVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
-              else if (tRef === global.PropsSystem.generator) global.PropsSystem.damageGenerator(z.damage, eng);
-              else if (tRef.following) global.PropsSystem.damageCivilian(tRef, z.damage, eng);
-              else if (!tRef.isAlarmLure) global.PlayerSystem.damagePlayer(z.damage, eng);
-            } else if (tRef === p) {
-              // Player baited the heavy/shield zombie's swing and stepped back 1 step -> Guard Open!
-              z.exposedTimer = 1.55;
-              global.VfxSystem.spawnBurst(z.x + z.facing * 20, z.y - z.height * 0.65, '#38bdf8', 7, true);
-            }
+            this._resolveContact(z,eng);
           }
         }
 
@@ -851,6 +901,11 @@
         } else if (z.isMiniBoss) {
           this._updateEliteAI(z, dt, dir, absDx, slowFactor, eng);
         } else {
+          if (z.guardStrikePending) {
+            z._moveBlend = (z._moveBlend || 0) * Math.exp(-16*dt);
+            z.facing = z._strikeDir;
+            continue;
+          }
           const onScreenZ = z.x > eng.cameraX - 20 && z.x < eng.cameraX + eng.viewWidth + 20;
           const vfxZ = global.VfxSystem;
 
@@ -1106,13 +1161,20 @@
           z.facing = dir;
 
           // Relocate far-off stragglers on the infinite arena so kiting miles in one direction keeps the horde right on your heels!
-          if (p && !z.isHuntTarget && Math.abs(z.x - p.x) > 1850) {
-            const leadSide = (Math.abs(p.vx) > 25 ? Math.sign(p.vx) : p.facing) || 1;
-            z.x = this._pickOffscreenX(eng, leadSide, 160 + Math.random() * 140);
-            z.facing = p.x >= z.x ? 1 : -1;
+          if (p && !z.isHuntTarget && !targetingVan && !targetingGen && !targetCiv &&
+              !targetingLure && absDx > 1850 && !onScreenZ &&
+              (z.x < eng.cameraX - 240 || z.x > eng.cameraX + eng.viewWidth + 240)) {
+            // Compress only the invisible stretch of road, never swap sides.
+            const side = Math.sign(z.x-p.x);
+            const next = this._pickOffscreenX(eng, side, 210);
+            if (Math.abs(next-p.x) < absDx-320) {
+              z.x = next;
+              z._crawlX = next;
+              z._inMeleeRange = false;
+              continue;
+            }
           }
-
-          const stopDist = targetingLure ? 48 : (z.attackRange - 4);
+          const stopDist = targetingLure ? 48 : (z.ranged ? 92 : z.attackRange - 4);
           if (z._inMeleeRange) {
             if (absDx > stopDist + 18) z._inMeleeRange = false;
           } else if (absDx <= stopDist) {
@@ -1140,40 +1202,15 @@
             const isHeavyGuard = !!(z.hasShield || z.hasPotHelmet || z.armor > 0 || z.type === 'tank' || z.type === 'firefighter');
             if (z.attackTimer <= 0 && z.attackAnim <= 0) {
               z.attackTimer = z.attackCd / slowFactor;
-              if (targetingLure) {
-                z.attackDur = 0.36;
-                z.attackAnim = 0.36;
-              } else if (isHeavyGuard && targetObj === p) {
-                // Windup swing so stepping/dashing back baits a whiff & opens Frontal Guard-Break!
-                z.attackDur = 0.48;
-                z.attackAnim = 0.48;
-                z.guardStrikePending = true;
-                z._swingTarget = targetObj;
-                global.EventBus.emit('enemy:attack', { type: z.type });
-              } else {
-                z.attackDur = 0.36;
-                z.attackAnim = 0.36;
-                global.EventBus.emit('enemy:attack', { type: z.type });
-                if (targetingVan) global.PropsSystem.damageConvoyVan(z.damage, eng);
-                else if (targetingGen) global.PropsSystem.damageGenerator(z.damage, eng);
-                else if (targetCiv) global.PropsSystem.damageCivilian(targetCiv, z.damage, eng);
-                else {
-                  const pHp0 = p.hp;
-                  global.PlayerSystem.damagePlayer(z.damage, eng);
-                  // Plague Hound Bite inflicts 1.5s Bleed; Crawler Bite inflicts 1.2s Leg Snare!
-                  if (p.hp < pHp0 && p.hp > 0 && !p.inMech) {
-                    const hOffSt = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 224;
-                    if (z.type === 'hound_z') {
-                      p.bleedTimer = 1.5;
-                      p.bleedTick = 0.45;
-                      vfxZ.addText(p.x, p.y - hOffSt, langU === 'ru' ? '🩸 КРОВОТЕЧЕНИЕ!' : '🩸 BLEEDING!', '#f87171', false);
-                    } else if (z.isCrawler || z.type === 'crawler') {
-                      p.snareTimer = 1.2;
-                      vfxZ.addText(p.x, p.y - hOffSt, langU === 'ru' ? '⛓ ХВАТКА! [SHIFT]' : '⛓ SNARED! [SHIFT]', '#fb923c', true);
-                    }
-                  }
+                z._heavySwing = isHeavyGuard && targetObj === p;
+                z.attackDur = z._heavySwing ? .48 : .36;
+                z.attackAnim = z.attackDur;
+                if (!targetingLure) {
+                  z.guardStrikePending = true;
+                  z._swingTarget = targetObj;
+                  z._strikeDir = dir;
+                  global.EventBus.emit('enemy:attack', { type:z.type });
                 }
-              }
             }
           }
         }

@@ -92,7 +92,7 @@
           this._drawFlatGroundStrip(ctx, w, h, groundY, bgScrollX, eng.biomeKey, eng.time);
         }
         // 1b. Cached depth-enhancing curb/road shadow strip (0 per-frame CanvasGradient allocations!)
-        const curbTop = Math.min(Math.floor(h * 0.74), groundY - 18) - 34;
+        const curbTop = (this._stageProjection?.floorY ?? groundY - 49) - 34;
         const curbSpan = Math.max(16, h - curbTop);
         ctx.drawImage(this._getCurbGradStrip(curbSpan), 0, curbTop, w, curbSpan);
         if (isCampaignRem) {
@@ -178,9 +178,10 @@
       if (eng.corpses && eng.corpses.length && global.ZDPuppet) {
         for (let i = 0; i < eng.corpses.length; i++) {
           const c = eng.corpses[i];
-          if (c.x + 180 < camL || c.x - 180 > camR) continue;
-          const prog = 1 - Math.max(0, c.life / c.maxLife);
-          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y + 6, c.height * 1.05, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, !!c.isCrawler);
+          const reach = Math.max(180,c.height * 1.3);
+          if (c.x + reach < camL || c.x - reach > camR) continue;
+          const prog = Math.min(1, (c.age || 0) / (c.fallTime || .47));
+          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, !!c.isCrawler, c);
         }
       }
 

@@ -352,7 +352,7 @@
         if (ft.x < camL || ft.x > camR) continue;
         const a = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
         // In Art_Test_Location, style numeric hit popups like the bold golden-amber comic '99' in the reference!
-        const isNumHit = isArtTxt && /^-\d+$/.test(String(ft.text || ''));
+        const isNumHit = ft.kind !== 'hurt' && isArtTxt && /^-\d+$/.test(String(ft.text || ''));
         const dispTxt = isNumHit ? String(ft.text).slice(1) : ft.text;
         const dispCol = isNumHit ? '#fbbf24' : ft.color;
         const stamp = this._getTextStamp(dispTxt, dispCol, !!(ft.big || isNumHit));
@@ -360,7 +360,9 @@
         const dw = stamp.width * scale;
         const dh = stamp.height * scale;
         ctx.globalAlpha = a;
-        ctx.drawImage(stamp, ft.x - dw * 0.5, ft.y - dh * 0.78, dw, dh);
+        const textX = Math.max(camL + 6, Math.min(camR-dw-6,ft.x-dw*.5));
+        const textY = Math.max(eng.viewHeight*.14,ft.y - dh * .78);
+        ctx.drawImage(stamp, textX, textY, dw, dh);
       }
       ctx.globalAlpha = 1;
     },

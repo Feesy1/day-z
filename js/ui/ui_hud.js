@@ -397,7 +397,12 @@
                 : (lang === 'ru' ? 'Беги вправо и удерживай пробел' : 'Move right and hold Space');
             }
           } else if (eng.dayConfig.type === 'bio_retrieval' && d === 2 && !global.PropsSystem.bioCasesDelivered) {
-            msg = global.PropsSystem.carryingBioCase
+            if (!tut.dashDone && !global.PropsSystem.carryingBioCase && eng.player.x > 520 && eng.player.x < 930) {
+              pulseDash = true;
+              msg = isMob
+                ? (lang === 'ru' ? 'Нажми молнию для рывка к кейсу' : 'Tap the bolt to dash toward the case')
+                : (lang === 'ru' ? 'Shift — рывок к кейсу' : 'Shift to dash toward the case');
+            } else msg = global.PropsSystem.carryingBioCase
               ? (lang === 'ru' ? '← Верни кейс в синий круг' : '← Bring the case to the blue circle')
               : global.PropsSystem.bioCasesCollected
                 ? (lang === 'ru' ? 'Первый сдан. Найди второй кейс  →' : 'One down. Find the second case  →')

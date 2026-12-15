@@ -31,12 +31,20 @@
   function mapPtClamped(rect, nx, ny, viewW, viewH) {
     const rawX = rect.ox + nx * rect.w;
     const rawY = rect.oy + ny * rect.h;
-    const padX = Math.min(114, viewW * 0.22);
-    const topSafe = Math.max(viewW < viewH ? 321 : 194, Math.round(viewH * 0.32));
-    const botSafe = Math.max(viewW < viewH ? 196 : 100, Math.round(viewH * 0.15));
+    const portrait = viewW < viewH;
+    const compact = !portrait && viewH <= 490;
+    const padX = Math.min(portrait ? 84 : 130, viewW * .225);
+    const topSafe = portrait ? Math.min(viewH*.51, 264) : compact ? 151 : 204;
+    const bottom = portrait ? viewH - (viewH < 630 ? 132 : 188) : viewH - (compact ? 118 : 142);
+    const safeY = Math.max(topSafe, bottom);
+    // Keep landmarks inside the playable space even on portrait screens
+    // where the wide illustration is cropped at both edges.
+    const normalized = v => Math.max(0, Math.min(1, (v-.15)/.70));
+    const x = portrait ? padX + (viewW-2*padX)*normalized(nx) : rawX;
+    const y = portrait || compact ? topSafe + (safeY-topSafe)*normalized(ny) : rawY;
     return {
-      x: Math.max(padX, Math.min(viewW - padX, rawX)),
-      y: Math.max(topSafe, Math.min(viewH - botSafe, rawY))
+      x: Math.max(padX, Math.min(viewW-padX, x)),
+      y: Math.max(topSafe, Math.min(safeY, y))
     };
   }
 
@@ -107,10 +115,16 @@
       const m = global.SaveManager.getDayStageState(day)?.activeMission;
       if (!m) return p;
       const focus = this.getPointScreenPos(m.mapX,m.mapY,w,h);
-      if (Math.abs(focus.x-p.x)<162 && Math.abs(focus.y-p.y)<148) {
-        if (w < h && h >= 720) p.y = focus.y > h*.55 ? focus.y-154 : focus.y+154;
-        else if (w < h) p.x = focus.x > w*.5 ? w*.23 : w*.77;
-        else p.x = focus.x > w*.5 ? focus.x-164 : focus.x+164;
+      if (Math.abs(focus.x-p.x)<166 && Math.abs(focus.y-p.y)<146) {
+        if (w<h && h>=690) {
+          const top=238, bottom=h-184;
+          p.y = focus.y > (top+bottom)*.5 ? Math.max(top,focus.y-154) : Math.min(bottom,focus.y+154);
+          if (Math.abs(focus.y-p.y)<134) p.x=focus.x > w*.5 ? 72 : w-72;
+        } else {
+          const offset = w < h ? 137 : 173;
+          const pad = w < h ? 68 : 100;
+          p.x = focus.x > w*.5 ? Math.max(pad,focus.x-offset) : Math.min(w-pad,focus.x+offset);
+        }
       }
       return p;
     },

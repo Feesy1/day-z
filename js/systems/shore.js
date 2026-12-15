@@ -53,7 +53,8 @@
       if (eng.kills === 0) return touch
         ? (ru ? 'Удерживай кнопку прицела' : 'Hold the crosshair button')
         : (ru ? 'Удерживай пробел для стрельбы' : 'Hold Space to fire');
-      if (eng.kills < 3) return ru ? 'Ещё двое справа. Удерживай огонь' : 'Two more on the right. Keep firing';
+      if (eng.kills === 1) return ru ? 'Ещё двое справа. Удерживай огонь' : 'Two more on the right. Keep firing';
+      if (eng.kills === 2) return ru ? 'Ещё один справа' : 'One more on the right';
       return '';
     },
 

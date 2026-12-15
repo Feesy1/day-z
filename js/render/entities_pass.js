@@ -90,8 +90,7 @@
       }
 
       const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
-      const strideDir = (p.vx * p.facing < -5) ? -1 : 1;
-      const stridePhase = p.animTime * 13 * strideDir;
+      const stridePhase = p.animTime * 13;
       const stride = moving ? Math.sin(stridePhase) : 0;
       const tilt = p.dashTimer > 0 ? (-p.dashDir * 0.14) : (moving ? stride * 0.05 : 0);
 
@@ -111,13 +110,25 @@
         if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
           const iw = bcImg.naturalWidth || bcImg.width;
           const ih = bcImg.naturalHeight || bcImg.height;
-          const dh = 50;
+          const dh = 56;
           const dw = dh * (iw / ih);
           ctx.save();
-          ctx.translate(p.x - p.facing * 20, p.y - jumpOff - 104 - hopBack);
+          ctx.translate(p.x - p.facing * 42, p.y - jumpOff - 76 - hopBack*.55);
           ctx.scale(p.facing, 1);
-          ctx.rotate(-0.24);
-          ctx.drawImage(bcImg, -dw * 0.5, -dh * 0.5, dw, dh);
+          ctx.rotate(-.16 + stride*.04);
+          ctx.strokeStyle = '#09111b';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(20, -32);
+          ctx.lineTo(-2, -18);
+          ctx.lineTo(19, 16);
+          ctx.stroke();
+          ctx.strokeStyle = '#958067';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.drawImage(bcImg,-dw*.31,-dh*.5,dw*.69,dh);
+          ctx.fillStyle = '#8fffd0';
+          ctx.fillRect(-dw*.22, -4, 4, 12);
           ctx.restore();
         }
       }
@@ -145,7 +156,7 @@
           animDir: p.animDir || 1, jumpZ: jumpOff,
           stridePhase: stridePhase, recoil: p.recoilOffset || 0,
           squashX: squashX, squashY: squashY, tilt: tilt,
-          bandCtx:ctx, weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
+          weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
         });
       }
       ctx.restore();
@@ -157,8 +168,7 @@
       const dir = p.facing || 1;
       const jumpOff = p.jumpZ || 0;
       const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
-      const strideDir = (p.vx * dir < -5) ? -1 : 1;
-      const stride = moving ? Math.sin(p.animTime * 13 * strideDir) : 0;
+      const stride = moving ? Math.sin(p.animTime * 13) : 0;
       const hop = moving ? Math.abs(stride) * (p.inMech ? 5 : 8) : Math.sin((eng.time || 0) * 3.2) * 1.8;
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
       if (p.inMech) {
@@ -195,8 +205,7 @@
       if (p) {
         const jumpOff = p.jumpZ || 0;
         const moving = Math.abs(p.vx) > 15 && jumpOff === 0;
-        const strideDir = (p.vx * p.facing < -5) ? -1 : 1;
-        const stride = moving ? Math.sin(p.animTime * 13 * strideDir) : 0;
+        const stride = moving ? Math.sin(p.animTime * 13) : 0;
         const hop = moving ? Math.abs(stride) * (p.inMech ? 5 : 8) : Math.sin(time * 3.2) * 1.8;
         const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
         const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -114 };
@@ -352,7 +361,9 @@
             ctx.restore();
             const langSn = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
-              txt: langSn === 'ru' ? '⛓ ХВАТКА! [SHIFT]' : '⛓ SNARED! [SHIFT]',
+              txt: global.__IS_MOBILE_DEVICE__
+                ? (langSn === 'ru' ? 'ХВАТКА · РЫВОК' : 'SNARED · DASH')
+                : (langSn === 'ru' ? 'ХВАТКА · SHIFT' : 'SNARED · SHIFT'),
               bg: '#9a3412', border: '#fdba74', textCol: '#ffedd5'
             });
           }
@@ -370,7 +381,9 @@
             ctx.restore();
             const langHk = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
-              txt: langHk === 'ru' ? '🪝 ЦЕПЬ! ЖМИ [SHIFT]' : '🪝 HOOKED! [SHIFT]',
+              txt: global.__IS_MOBILE_DEVICE__
+                ? (langHk === 'ru' ? 'ЦЕПЬ · РЫВОК' : 'HOOKED · DASH')
+                : (langHk === 'ru' ? 'ЦЕПЬ · SHIFT' : 'HOOKED · SHIFT'),
               bg: '#b91c1c', border: '#fde047', textCol: '#fef9c3'
             });
           }
@@ -568,13 +581,13 @@
         const z = eng.zombies[i];
         if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
         const jumpOff = z.jumpZ || 0;
-        const drawH = z.isCrawler ? 82 : (z.height * 1.08);
+        const drawH = z.isCrawler ? 89 : (z.height * 1.08);
         if (z.burnTimer > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           for (let f = 0; f < 3; f++) {
             const fx = z.x + Math.sin(time * 12 + f * 2.1) * (z.width * 0.28);
-            const fy = z.y - z.height * (0.3 + f * 0.25) - ((time * 40 + f * 17) % 18);
+            const fy = z.y - drawH * (0.3 + f * 0.25) - ((time * 40 + f * 17) % 18);
             ctx.fillStyle = f % 2 === 0 ? 'rgba(255, 120, 20, 0.7)' : 'rgba(255, 220, 60, 0.7)';
             ctx.beginPath(); ctx.arc(fx, fy, 11 + Math.sin(time * 15 + f) * 3, 0, Math.PI * 2); ctx.fill();
           }
@@ -582,7 +595,7 @@
         }
         if (z.freezeTimer > 0) {
           ctx.save();
-          const bx = z.x, by = z.y, bw = z.width * 0.52, bh = z.height * 0.96;
+          const bx = z.x + (z.isCrawler ? z.facing * 28 : 0), by = z.y, bw = z.isCrawler ? 54 : z.width * .52, bh = z.isCrawler ? drawH * .84 : z.height * .96;
           const ig = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by);
           ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
           ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
@@ -1028,14 +1041,15 @@
     },
 
     _drawZombie(ctx, z, time) {
-      const speedMult = z.freezeTimer > 0 ? 0.35 : 1;
+      const crawling = !!z.isCrawler;
       const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
       const gaitFreq = z.type === 'hound_z' ? 11.2 : (isFast ? 9.2 : 7.4);
-      const stridePhase = (z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0)) * speedMult;
+      const stridePhase = z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0);
+      z._visualStride = stridePhase;
       const jumpOff = z.jumpZ || 0;
 
       // Contact shadow (for crawlers, center shadow beneath horizontal chest/stomach!)
-      const shX = z.isCrawler ? (z.x + z.facing * 22) : z.x;
+      const shX = z.isCrawler ? (z.x + z.facing * 30) : z.x;
       const shRx = z.isCrawler ? 50 : (z.width * 0.52);
       this._drawShadow(ctx, shX, z.y + 4, shRx);
 
@@ -1064,18 +1078,20 @@
           y: z.y - jumpOff,
           height: drawH,
           flipX: flipX,
-          isCrawler: !!z.isCrawler,
+          isCrawler: crawling,
+          crawlPhase: (z._crawlDistance || 0) * (Math.PI * 2 / 90) + (z.phaseOffset || 0),
+          fallToCrawl: z.fallToCrawl || 0,
           moving: (z._isMoving !== undefined) ? !!z._isMoving : (z.stagger <= 0),
           moveBlend: z._moveBlend,
           airBlend: z._airBlend,
           stridePhase: stridePhase,
           phaseSeed: z.phaseOffset || 0,
           jumpZ: jumpOff,
-          flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,
+          flinch: z.flinchTimer > 0 ? Math.sin(Math.PI * Math.pow(1-Math.min(1,z.flinchTimer/.17), .58)) * (z.flinchWeight ?? .5) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
           scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
           armLost: !global.VfxSystem.reduced && !!z.armLost,
-          legCrippled: !!z.legCrippled,
+          legCrippled: !global.VfxSystem.reduced && !!z.legCrippled,
           woundStage: z.woundStage || 0,
           hasArmor: z.armor > 0,
           enraged: !!z.enraged,
@@ -1327,7 +1343,7 @@
 
       const genImg = (flash && this.whiteCache.prop_generator) ? this.whiteCache.prop_generator : this.images.prop_generator;
       if (genImg && genImg.width) {
-        const dh = 172;
+        const dh = 154;
         const dw = dh * (genImg.width / genImg.height);
         ctx.drawImage(genImg, -dw * 0.5 + rumble, -dh + 4, dw, dh);
       }
@@ -1381,7 +1397,9 @@
     },
 
     _drawConvoyVan(ctx, van, time) {
-      const dh = 298; // Heavy SWAT/Survivor Armored Truck — towers ~56px above the 242px hero!
+      // Body, suspension and lights share a local scale. Keep labels in world units.
+      const vehicleScale = .84;
+      const dh = 298;
       const bodyImg = (van.hitFlash > 0 && this.whiteCache.prop_convoy_van_body)
         ? this.whiteCache.prop_convoy_van_body
         : (this.images.prop_convoy_van_body || this.images.prop_convoy_van);
@@ -1392,9 +1410,11 @@
       const dw = dh * aspect; // ~610px long armored truck!
       const sc = dh / 205;
 
-      this._drawShadow(ctx, van.x, van.y + 9, 268);
+      this._drawShadow(ctx, van.x, van.y + 2, 268*vehicleScale);
       ctx.save();
-      ctx.translate(van.x, van.y);
+      ctx.translate(van.x, van.y - 5);
+      ctx.save();
+      ctx.scale(vehicleScale, vehicleScale);
 
       const speedFrac = Math.min(1, (van.curSpeed || 0) / Math.max(1, van.speed || 102));
       const sp = van.suspPhase || 0;
@@ -1490,6 +1510,8 @@
       }
 
       // 3. Overhead Armored Van HP Bar + Blocked Alert Pill (positioned cleanly above roof cargo rack!)
+      ctx.restore();
+      ctx.translate(0, (1-vehicleScale)*298);
       const frac = Math.max(0, van.hp / van.maxHp);
       ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
       ctx.fillRect(-84, -308, 168, 13);
@@ -1523,15 +1545,15 @@
       const civId = (rawId === 'civ_vika') ? 'vika' : rawId;
       if (global.ZDPuppet) {
         global.ZDPuppet.queueHero(civId, {
-          x: civ.x, y: civ.y, height: 208, flipX: civ.facing || 1,
+          x: civ.x, y: civ.y, height: 162, flipX: civ.facing || 1,
           moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
           hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
         });
       }
       ctx.save();
-      ctx.translate(civ.x, civ.y);
+      ctx.translate(civ.x, civ.y + 36);
       // Iconic ZD2 Hostage blue-framed orange/red overhead HP bar!
-      const hpFrac = Math.max(0, (civ.hp || 100) / (civ.maxHp || 100));
+      const hpFrac = Math.max(0, (civ.hp ?? 100) / (civ.maxHp || 100));
       ctx.fillStyle = '#090b10';
       ctx.fillRect(-44, -214, 88, 14);
       ctx.strokeStyle = '#38bdf8';

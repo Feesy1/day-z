@@ -14,8 +14,44 @@
       ctx.setTransform(1,0,0,1,0,0);
       ctx.clearRect(0,0,canvas.width,canvas.height);
     }
+    const highlights = new WeakMap();
+    function flashImage(image) {
+      let lit = highlights.get(image);
+      if (lit) return lit;
+      lit = document.createElement('canvas');
+      lit.width = image.width;
+      lit.height = image.height;
+      const g = lit.getContext('2d',{willReadFrequently:true});
+      g.drawImage(image, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(255,215,164,.23)';
+      g.fillRect(0, 0, lit.width, lit.height);
+      highlights.set(image, lit);
+      return lit;
+    }
+    function triangle(img, cols, i, point, b, c, origin) {
+      const [x,y] = origin;
+      const u = c[0]-x, v = c[1]-y, s = b[0]-x, t = b[1]-y;
+      if (Math.abs(u*t-v*s) < .01) return;
+      const mx = (point[0]+b[0]+c[0])/3, my = (point[1]+b[1]+c[1])/3;
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.beginPath();
+      for (const p of [point,b,c]) {
+        const dx = p[0]-mx, dy = p[1]-my;
+        const pad = .38 / Math.max(.01, Math.hypot(dx,dy));
+        ctx.lineTo(p[0]+dx*pad,p[1]+dy*pad);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.setTransform(u,v,s,t,x,y);
+      ctx.drawImage(img,-i,0,cols,1);
+      ctx.restore();
+    }
     function drawPart(mesh, camera) {
-      const mat = mesh.material, img = mat.map.image;
+      const mat = mesh.material;
+      let img = mat.map.image;
+      if (mat.userData?.impact && img?.width) img = flashImage(img);
       const pos = mesh.geometry.attributes.position;
       if (!img.width || !img.height || !pos?.count) return;
       const m = mesh.matrixWorld.elements;
@@ -28,15 +64,21 @@
           pos.getX(1)-pos.getX(0), pos.getY(0)-pos.getY(2));
         return;
       }
+      // Map both triangles, including the fourth corner of each bent strip.
+      // Clip in device pixels. A subpixel bleed keeps the shared edges closed.
       const cols = pos.count / 2 - 1;
-      const slice = img.width / cols;
+      const point = i => {
+        const x = pos.getX(i), y = pos.getY(i);
+        return [(x*m[0] + y*m[4] + m[12] - camera.left) * dpr,
+                (camera.top - x*m[1] - y*m[5] - m[13]) * dpr];
+      };
+      let a = point(0), b = point(1);
       for (let i=0; i<cols; i++) {
-        const a = i*2;
-        const x = pos.getX(a), y = pos.getY(a);
-        ctx.save();
-        ctx.transform(pos.getX(a+2)-x,pos.getY(a+2)-y,pos.getX(a+1)-x,pos.getY(a+1)-y,x,y);
-        ctx.drawImage(img, i*slice, 0, slice, img.height, 0, 0, 1.05, 1);
-        ctx.restore();
+        const c = point(2*i+2), d = point(2*i+3);
+        triangle(img, cols, i, a, b, c, a);
+        triangle(img, cols, i, d, b, c, [b[0]+c[0]-d[0], b[1]+c[1]-d[1]]);
+        a = c;
+        b = d;
       }
     }
     return {

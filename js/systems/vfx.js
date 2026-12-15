@@ -374,7 +374,8 @@
       if (this.reduced) {
         corpse.decapitated = corpse.splitHalf = false;
         corpse.deathStyle = 'normal';
-        corpse.life = Math.min(1.05,corpse.life);
+        corpse.life = Math.min(1.38,corpse.life);
+        corpse.maxLife = corpse.life;
       }
       this.corpses.push(corpse);
       if (this.corpses.length > MAX_CORPSES) this.corpses.shift();
@@ -674,6 +675,7 @@
       let cw = 0;
       for (let i = 0; i < this.corpses.length; i++) {
         const c = this.corpses[i];
+        c.age = (c.age || 0) + dt;
         c.life -= dt;
         if (c.life > 0) {
           c.x += c.vx * dt;

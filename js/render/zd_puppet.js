@@ -330,7 +330,7 @@
       torso:    { h: 31.8, piv: [0.50, 0.88], neck: [2.0, 27.2], shF: [-6.6, 22.0], shB: [7.4, 21.6], hipF: [3.2, 4.4], hipB: [-3.8, 4.4] },
       thigh:    { w: 13.8, h: 20.6, piv: [0.50, 0.16], boneLen: 13.2 },
       shin:     { w: 18.2, h: 20.6, piv: [0.36, 0.16], soleDrop: 16.0 },
-      arm_full: { h: 10.0, shU: 0.14, wrU: 0.74, gripU: 0.88, L1: 12.2, L2: 12.8 },
+      arm_full: { h: 10.9, shU: 0.148, wrU: 0.74, gripU: 0.88, L1: 12.7, L2: 13.2 },
       blood: '#b91c1c'
     },
     ref_walker: {
@@ -697,6 +697,7 @@
         c.width = dw;
         c.height = dh;
         const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
         g.drawImage(src, 0, 0, dw, dh);
         src = c;
         isCanvas = true;
@@ -704,9 +705,10 @@
     }
     const tex = isCanvas ? new T.CanvasTexture(src) : new T.Texture(src);
     tex.encoding = T.sRGBEncoding;
-    tex.minFilter = T.LinearFilter;
+    const mip = !!global.SpineWebGL?.renderer?.capabilities?.isWebGL2;
+    tex.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter;
     tex.magFilter = T.LinearFilter;
-    tex.generateMipmaps = false;
+    tex.generateMipmaps = mip;
     tex.needsUpdate = true;
     return tex;
   }
@@ -728,42 +730,22 @@
     return m;
   }
 
-  function _whiteFlashBeforeCompile(shader) {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      'vec4 texelColor = texture2D( map, vUv );\nif ( texelColor.a < 0.05 ) discard;\nfloat lum = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));\nvec3 flashCol = mix(vec3(0.10, 0.06, 0.08), vec3(1.0, 0.92, 0.86), smoothstep(0.10, 0.32, lum));\ndiffuseColor = vec4( mix(texelColor.rgb, flashCol, 0.44), texelColor.a );'
-    );
-  }
-  function _whiteFlashCacheKey() { return 'zd_wflash_v1'; }
-
-  function makeWhiteFlashMat(tex, isRefRig) {
+  // A short, warm highlight that preserves the painted contour and face.
+  function makeWhiteFlashMat(tex) {
     const T = global.THREE;
-    if (isRefRig) {
-      // Painterly impact flash for art_test: keeps dark tunnel shading intact with subtle warm crimson-gold sting (ZERO chalky white cutout!)
-      const mRef = new T.MeshBasicMaterial({
-        color: 0xffd6c2,
-        map: tex,
-        transparent: true,
-        alphaTest: 0.03,
-        depthTest: false,
-        depthWrite: false,
-        side: T.DoubleSide
-      });
-      if (global.ArtLighting && global.ArtLighting.enhanceMaterial) {
-        global.ArtLighting.enhanceMaterial(mRef);
-      }
-      return mRef;
-    }
     const m = new T.MeshBasicMaterial({
-      color: 0xffffff,
-      map: tex,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      side: T.DoubleSide
+      color: 0xffffff, map: tex, transparent: true, alphaTest: 0.03,
+      depthTest: false, depthWrite: false, side: T.DoubleSide
     });
-    m.onBeforeCompile = _whiteFlashBeforeCompile;
-    m.customProgramCacheKey = _whiteFlashCacheKey;
+    m.userData.impact = true;
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', [
+        '#include <map_fragment>',
+        'float tone = smoothstep(0.01, 0.42, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));',
+        'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.,.79,.58), .06 + .30 * tone);'
+      ].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'zd_impact_65';
     return m;
   }
 
@@ -794,9 +776,10 @@
     const T = global.THREE;
     const tex = new T.CanvasTexture(c);
     tex.encoding = T.sRGBEncoding;
-    tex.minFilter = T.LinearFilter;
+    const mip = !!global.SpineWebGL?.renderer?.capabilities?.isWebGL2;
+    tex.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter;
     tex.magFilter = T.LinearFilter;
-    tex.generateMipmaps = false;
+    tex.generateMipmaps = mip;
     tex.needsUpdate = true;
     return tex;
   }
@@ -945,7 +928,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xd8b4fe),
             backMat: makeMat(src.frontMat.map, 0x9b7cc4),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
@@ -960,7 +943,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xfca5a5),
             backMat: makeMat(src.frontMat.map, 0xc08497),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         this._templates.alpha_butcher = { id: 'alpha_butcher', rig: bTpl.rig, parts: aParts, stumpMat: bTpl.stumpMat };
@@ -974,7 +957,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xffffff),
             backMat: makeMat(src.frontMat.map, 0xa8b2c4),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         this._templates.colossus = { id: 'colossus', rig: oTpl.rig, parts: cParts, stumpMat: oTpl.stumpMat };
@@ -988,7 +971,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xfecaca),
             backMat: makeMat(src.frontMat.map, 0xb91c1c),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         const fcRig = Object.assign({}, fTpl.rig, { isBossRig: true, track: 'boss_cleave' });
@@ -1007,7 +990,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xd8b4fe),
             backMat: makeMat(src.frontMat.map, 0x8b6eb8),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
@@ -1022,7 +1005,7 @@
             geo: src.geo, w: src.w, h: src.h,
             frontMat: makeMat(src.frontMat.map, 0xfecaca),
             backMat: makeMat(src.frontMat.map, 0x993333),
-            whiteMat: src.whiteMat
+            whiteMat: makeWhiteFlashMat(src.frontMat.map)
           };
         });
         const rfcRig = Object.assign({}, rf.rig, { isBossRig: true, refScale: 1.0, track: 'boss_cleave' });
@@ -1044,7 +1027,7 @@
       rig.partsList.forEach((p) => {
         const img = imgs[p];
         if (!img) return;
-        const tex = makeTex(img);
+        const tex = makeTex(img, rig.isBossRig ? 360 : rig.isRefRig ? 288 : 216);
         const spec = rig[p] || (p.indexOf('head_') === 0 ? rig.head : null);
         const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, spec);
         parts[p] = {
@@ -1056,7 +1039,22 @@
           whiteMat: makeWhiteFlashMat(tex, !!rig.isRefRig)
         };
       });
-      this._templates[cid] = { id: cid, rig: rig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
+      // UV centres of the painted sleeve openings on each torso, measured
+      // before rotation. Keep the socket in torso space for every pose.
+      const socket = {
+        ref_alex: [.143,.314], ref_walker: [.847,.33], ref_runner: [.785,.35],
+        ref_scientist: [.85,.32], ref_bucket: [.828,.36], ref_exploder: [.85,.283],
+        ref_spitter: [.853,.336], ref_riot: [.838,.424], ref_tank: [.845,.356],
+        ref_hazmat: [.845,.36], ref_screamer: [.798,.254], ref_firefighter: [.839,.365],
+        ref_raider: [.863,.311]
+      }[cid];
+      let boundRig = rig;
+      if (socket && parts.torso) {
+        const [u,v] = rig.torso.piv;
+        const shF = [(socket[0]-u) * parts.torso.w, (v-socket[1]) * parts.torso.h];
+        boundRig = { ...rig, torso: { ...rig.torso, shF } };
+      }
+      this._templates[cid] = { id: cid, rig: boundRig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
       this._buildDerivedVariants();
       if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
         global.ArtCharMaterials.applyToLoadedPuppets(true);
@@ -1430,7 +1428,10 @@
         const a1 = dir * th;
         const a2 = a1 + dir * sh;
         const ky = hipY - L1 * Math.cos(a1);
-        return ky - L2 * Math.cos(a2);
+        // Heel and toe bound the contact, not just the ankle centre.
+        const end = Math.sin(a2) * rig.shin.w;
+        const toe = end < 0 ? rig.shin.piv[0] : 1 - rig.shin.piv[0];
+        return ky - L2 * Math.cos(a2) - Math.abs(end) * toe * .64;
       };
       return Math.min(soleY(rig.torso.hipF[1], thF, shF), soleY(rig.torso.hipB[1], thB, shB));
     },
@@ -1446,7 +1447,12 @@
       const baseL2 = spec.L2 || 11.4;
       const rawD = Math.hypot(targetPelvisX - sx, targetPelvisY - sy);
       const maxR = baseL1 + baseL2;
-      const stretch = rawD > (maxR - 0.5) ? Math.min(1.16, rawD / maxR) : 1.0;
+      if (rig.isRefRig && rawD > maxR * 1.14) {
+        const reach = maxR * 1.14 / rawD;
+        targetPelvisX = sx + (targetPelvisX - sx) * reach;
+        targetPelvisY = sy + (targetPelvisY - sy) * reach;
+      }
+      const stretch = Math.max(1, Math.min(1.14, rawD / maxR));
       const L1 = baseL1 * stretch, L2 = baseL2 * stretch;
 
       const [ex, ey] = solve2BoneUp(sx, sy, targetPelvisX, targetPelvisY, L1, L2, bendDir);
@@ -1547,7 +1553,7 @@
       // Live Multi-Expression Facial Animation for Hero Alex (Idle / Blink / Gritting Shoot / Battle-Cry Shout / Hurt Pain!)
       if (rig.isRefRig && rec.tpl.parts) {
         const P = rec.tpl.parts;
-        const hurtNow = !!(opts.hurt || (global.GameEngine && global.GameEngine.hurtFlash > 0.04));
+        const hurtNow = !!(player?.downPose || opts.hurt || (global.GameEngine && global.GameEngine.hurtFlash > 0.04));
         const meleeNow = !!(ws.meleeSwing && meleeSwing > 0);
         const shoutNow = meleeNow || (firing && (isHeavyGun || wid === 'spas12' || (Math.floor(time * 5.5) % 2 === 0)));
         const blinkNow = !hurtNow && !firing && !shotActive && !meleeNow && (((time + 0.8) % 3.4) < 0.12);
@@ -2031,6 +2037,20 @@
         }
       }
 
+      // Alex plants the forward boot, folds the back knee and lowers his
+      // head. Solve the hands after the pose so the grip stays connected.
+      const down = heroId === 'alex' ? (player?.downPose || 0) : 0;
+      if (down > 0) {
+        const buckle = Math.min(1,down*1.35);
+        legThF += (1.42-legThF)*buckle;
+        legShF += (-1.71-legShF)*buckle;
+        legThB += (.25-legThB)*buckle;
+        legShB += (-1.90-legShB)*buckle;
+        torsoLean += .64*down - .22*Math.sin(down*Math.PI);
+        meleeHeadExtra += .36*down;
+        lungeX -= 4.5*buckle;
+        meleeHopY *= 1-buckle;
+      }
       rec.root.scale.set(
         flipX * sc * (opts.squashX || 1) * meleeScaleX,
         sc * (opts.squashY || 1) * meleeScaleY,
@@ -2055,32 +2075,8 @@
       rec.torsoG.rotation.z = torsoRotZ;
       rec.headG.rotation.z = -torsoRotZ * 0.45 - dir * (pose.head + meleeHeadExtra) + (firing ? 0.045 : 0);
 
-      // Twin cloth tails, anchored at the knot in the animated head coordinate system.
-      // The trailing edge flattens under motion and catches up over several frames.
-      if (player && rig.isRefRig && opts.bandCtx) {
-        rec.headG.updateWorldMatrix(true,false);
-        const m = rec.headG.matrixWorld.elements, ctx = opts.bandCtx;
-        const drive = Math.min(1,Math.abs(player.vx)/300);
-        const dt = Math.min(.05,Math.max(0,time-(player._clothTime || 0)));
-        player._clothTime = time;
-        const wind = player._clothWind = (player._clothWind || 0) +
-          (drive - (player._clothWind || 0)) * (1-Math.exp(-dt*9));
-        const lift = Math.sin(time*5.2)*2.1 + Math.cos(time*7.7) + wind*6;
-        ctx.save();
-        ctx.transform(m[0],-m[1],m[4],-m[5],m[12]+sp._cameraX,sp.viewH-m[13]);
-        ctx.translate(-12,14);
-        ctx.strokeStyle='#130d16';ctx.lineWidth=1.15;ctx.lineJoin='round';
-        for(let i=1;i>=0;i--){
-          const length = 22 + wind*13 - i*4;
-          const tip = lift - 6 - i*7 + Math.sin(time*6-i)*2;
-          ctx.beginPath();ctx.moveTo(0,1);
-          ctx.bezierCurveTo(-8,3-i*5,-length*.58,tip+6,-length,tip);
-          ctx.lineTo(-length+2,tip-3.8);
-          ctx.bezierCurveTo(-length*.55,tip+2,-9,-2-i*7,0,-1);
-          ctx.closePath();ctx.fillStyle=i?'#671827':'#af252a';ctx.stroke();ctx.fill();
-        }
-        ctx.restore();
-      }
+      // Alex's bandana is painted into every head expression. Drawing another
+      // silhouette on the world layer detached the tails during a turn.
 
       // Unarmed Hero / Rescue Civilian (Vika calling "СПАСИ!" or running "ПРИКРОЙ!")
       if (!player) {
@@ -2218,8 +2214,22 @@
         }
       }
 
-      const gripPelvisX = ws.ox + kickX + mOffX;
-      const gripPelvisY = (ws.oy - 24.5) + kickY + vibY + carryBobY + mOffY;
+      if (down > 0) {
+        mOffY -= 13*down;
+        mOffX += 3*down;
+        wRot -= .7*down;
+      }
+      let gripPelvisX = ws.ox + kickX + mOffX;
+      let gripPelvisY = (ws.oy - 24.5) + kickY + vibY + carryBobY + mOffY;
+      if (rig.isRefRig && !ws.oneHand && pistolGripMode !== 'far') {
+        // Keep the carried object and hand together at the end of the reach.
+        const [ax,ay] = rig.torso.shF;
+        const c = Math.cos(torsoRotZ), s = Math.sin(torsoRotZ);
+        const dx = gripPelvisX - ax*c + ay*s;
+        const dy = gripPelvisY - ax*s - ay*c;
+        const excess = 1 - 1.125 * (rig.arm_full.L1 + rig.arm_full.L2) / Math.max(1,Math.hypot(dx,dy));
+        if (excess > 0) { gripPelvisX -= dx * excess; gripPelvisY -= dy * excess; }
+      }
       const gOffX = (0.5 - gripU) * wDrawW;
       const gOffY = (gripV - 0.5) * wDrawH;
       const cR = Math.cos(wRot), sR = Math.sin(wRot);
@@ -2369,7 +2379,7 @@
       const stride = opts.stridePhase || 0;
       const isAir = (opts.jumpZ || 0) > 6;
       const time = opts.time || 0;
-      const flinch = opts.flinch || 0;
+      const flinch = Math.min(.82, opts.flinch || 0);
       const lunge = opts.attackLunge || 0;
       const armLost = !!opts.armLost && !rig.hasShield && !rig.isBossRig;
       const legCrippled = !!opts.legCrippled && !rig.isBossRig;
@@ -2401,7 +2411,14 @@
       const whirlScaleX = opts.whirlSpin ? (Math.max(0.32, Math.abs(Math.cos(opts.whirlSpin))) * whirlSign) : 1;
       rec.root.position.set(sx, sy, 0);
       rec.root.scale.set(flipX * sc * whirlScaleX, sc, 1);
-      rec.root.rotation.z = opts.collapseRot ? (-flipX * opts.collapseRot) : 0;
+      rec.root.rotation.z = -(opts.fallDir || flipX) * (opts.collapseRot || 0);
+      if (opts.fall) {
+        // Lift the rotating body by the side depth at contact. Its pivot is
+        // between the feet and the hips, independent of which way it faced.
+        const tilt = Math.sin(opts.collapseRot);
+        rec.root.position.x -= (opts.fallDir || flipX) * tilt * sc * 13;
+        rec.root.position.y += sc * tilt * tilt * (rig.head.h * .40 + 1.4);
+      }
 
       let trackKey = rig.track;
       if (k === 'scientist' && opts.enraged) trackKey = 'runner';
@@ -2411,7 +2428,7 @@
       const zAb = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
       const isHulk = (rig.track === 'hulk_titan');
       const br = Math.sin(time * (isHulk ? 2.4 : 3.0));
-      const isRefDead = !!(rig.isRefRig && opts.collapseRot && opts.collapseRot > 0.5);
+      const isRefDead = !!(rig.isRefRig && opts.fall > 0.5);
       const zIdleP = isRefDead ? {
         bob: 0, torso: 0.04, head: -0.06,
         thF: 0.10, shF: -0.14, thB: -0.06, shB: -0.12,
@@ -2488,50 +2505,81 @@
 
       const isCrawler = !!opts.isCrawler && !rig.isBossRig;
       if (isCrawler) {
-        // Full-Scale 1:1 Belly-Crawl using the EXACT standing zombie's head, torso & arms!
-        // Note: zombie arms natively point horizontally forward (-X at worldRot=0), so worldRot ~ +0.26 aims slightly down to the asphalt!
+        // The size of the upright donor must not determine the size of the
+        // crawler. Keep the donor's proportions and drive the gait by travel.
+        const lower = 1 - Math.min(1, (opts.fallToCrawl || 0) / .42);
+        const u = lower*lower*(3-2*lower), rest = opts.fall || 0;
+        const live = 1 - rest;
+        const crawlH = Math.min(164, Math.max(137, drawH * .72)) * 40 / Math.max(37,rig.head.h);
+        const cs = (drawH + (crawlH - drawH) * u) / 100;
         rec.root.position.set(sx, sp.viewH - opts.y, 0);
         rec.root.rotation.z = 0;
-        setOrd(rec.headM, baseOrd + 22); // Chin sits naturally over shoulder sockets while hands reach forward ahead of face
-        const deadCrawl = !!opts.collapseRot;
-        const cMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
-        const cp = stride * 1.25;
-        const crawlBob = deadCrawl ? 0 : (Math.abs(Math.sin(cp)) * 1.5 * cMb + Math.sin(time * 3.5) * 0.4 * (1 - cMb));
-        const crawlReach = deadCrawl ? 0.22 : (Math.sin(cp) * cMb + Math.sin(time * 3.8) * 0.10 * (1 - cMb));
-        rec.thighFG.visible = false;
-        rec.thighBG.visible = false;
-        rec.pelvis.position.set(lungeShiftX, deadCrawl ? 7.2 : (10.5 + crawlBob), 0);
-        const crawlLean = deadCrawl ? 1.48 : (1.34 + (Math.sin(cp * 2) * 0.045 * cMb) + atkTorso * 0.28);
-        const cTorsoRot = -dir * crawlLean;
+        rec.root.scale.set(flipX * cs, cs, 1);
+        setOrd(rec.headM, baseOrd + 22);
+        const cp = opts.crawlPhase ?? stride;
+        const effort = zMb * live;
+        const pull = Math.sin(cp*2) * effort;
+        const hip = (1-u)*25 + u * (4 + live*(4.4 + pull*1.35 + Math.sin(time*3.1)*.42));
+        const lean = .21 + u*(1.07 + rest*.30 + pull*.075 + atkTorso*.28);
+        const tr = -dir*lean;
+        rec.pelvis.position.set(lungeShiftX + dir*pull*1.6, hip, 0);
+        rec.pelvis.rotation.z = 0;
         rec.torsoG.position.set(0, 0, 0);
-        rec.torsoG.rotation.z = cTorsoRot;
-        rec.headG.position.set(rig.torso.neck[0], rig.torso.neck[1] + 2.2, 0);
+        rec.torsoG.rotation.z = tr;
+        rec.thighFG.visible = rec.thighBG.visible = u < .54;
+        rec.thighFG.position.set(...rig.torso.hipF,0);
+        rec.thighBG.position.set(...rig.torso.hipB,0);
+        rec.thighFG.rotation.z = -dir * u * 2.45;
+        rec.thighBG.rotation.z = -dir * u * 1.94;
+        rec.shinFG.rotation.z = rec.shinBG.rotation.z = -dir * .75 * u;
+        rec.shinBM.visible = !legCrippled;
+        rec.headG.position.set(rig.torso.neck[0],rig.torso.neck[1] + 1.8*u,0);
         rec.headG.visible = !headless;
-        if (!headless) {
-          rec.headG.rotation.z = deadCrawl
-            ? (-cTorsoRot * 0.82 - dir * 0.10)
-            : (-cTorsoRot * 0.96 - dir * (-0.08) + dir * flinch * 0.20);
-        }
-        // Tuck shoulders onto the underside of the horizontal chest so hands claw forward along the pavement ahead of the jaw!
-        rec.armFG.position.set(dir * 5.5, rig.torso.shF[1] + 4.5, 0);
-        rec.armBG.position.set(dir * 7.0, rig.torso.shB[1] + 5.5, 0);
-        rec.stumpM.position.set(dir * 5.5, rig.torso.shF[1] + 4.5, 0);
+        rec.headG.rotation.z = -tr*.93 + dir*(.12*live - .98*rest + flinch*.1);
+        rec.headG.scale.set(1,1,1);
+        // Alternate a planted palm with a reaching arm. Solve in torso space
+        // so the shoulder does not slip as the upper body rises and falls.
+        const support = (front,phase) => {
+          const pivot = front ? rig.torso.shF : rig.torso.shB;
+          const arm = front ? rec.armFG : rec.armBG;
+          const fore = front ? rec.foreFG : rec.foreBG;
+          arm.visible = !front || !armLost;
+          arm.position.set(pivot[0],pivot[1],0);
+          const shoulderY = hip + pivot[0]*Math.sin(tr) + pivot[1]*Math.cos(tr);
+          const lift = Math.pow(Math.max(0,Math.sin(phase)),2) * 5.4 * effort;
+          const drop = Math.max(.2,shoulderY - 4.1 - lift);
+          const reach = 17 + (front ? 0 : 4) - Math.cos(phase)*6*effort + rest*5;
+          if (!fore || !rig.arm_upper) {
+            // One-piece artwork already includes a bent elbow. Subtract
+            // that angle before aiming the hand at the pavement.
+            const part = front ? rig.arm_weapon_1p : rig.arm_back_1p;
+            const authored = part ? Math.atan2(part.h * (.83-part.piv[1]),
+              part.w * (part.piv[0] - .12)) : .42;
+            const reachAngle = Math.asin(Math.min(.95,drop/Math.max(20,(part?.w || 32)*.86)));
+            arm.rotation.z = -tr - dir * (reachAngle - authored + .08 * effort * Math.cos(phase));
+            return;
+          }
+          const upper = rig.arm_upper.boneLen, lowerArm = rig.arm_fore.gripLen || 14;
+          const dx = Math.min(reach,Math.sqrt(Math.max(2,Math.pow(upper+lowerArm-.15,2)-drop*drop)));
+          // Bend toward the chest when the elbow would sink below the road.
+          const elbow = solve2BoneUp(0,0,dx,-drop,upper,lowerArm,1);
+          const a = Math.atan2(elbow[1],elbow[0]);
+          const b = Math.atan2(-drop-elbow[1],dx-elbow[0]);
+          arm.rotation.z = dir*a - tr;
+          fore.rotation.z = dir*(b-a);
+        };
+        support(false,cp+Math.PI);
+        support(true,cp);
+        rec.stumpM.position.set(...rig.torso.shF,0);
         rec.stumpM.visible = armLost;
-        const worldDownTilt = deadCrawl ? 0.18 : 0.28;
-        rec.armBG.rotation.z = -cTorsoRot - dir * (worldDownTilt + crawlReach * 0.28 - atkArmB * 0.35);
-        if (rec.foreBG) rec.foreBG.rotation.z = dir * (deadCrawl ? 0.12 : (0.20 + Math.max(0, crawlReach) * 0.22));
-        rec.armFG.visible = !armLost;
-        if (!armLost) {
-          rec.armFG.rotation.z = -cTorsoRot - dir * (worldDownTilt - crawlReach * 0.28 - atkArmF * 0.40);
-          if (rec.foreFG) rec.foreFG.rotation.z = dir * (deadCrawl ? 0.14 : (0.20 + Math.max(0, -crawlReach) * 0.22 + atkForeF * 0.35));
-        }
         if (rec.shieldM) rec.shieldM.visible = false;
-        this._setFlash(rec, !!opts.useWhite);
-        if (rec.tpl.parts.head_bare) {
-          const hPart = opts.hasArmor === false ? rec.tpl.parts.head_bare : rec.tpl.parts.head;
-          if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
-          rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
-        }
+        this._setFlash(rec,!!opts.useWhite);
+        const P = rec.tpl.parts;
+        const bare = P.head_bare && opts.hasArmor === false;
+        const head = bare ? P.head_bare : rest > .35 && P.head_dead ? P.head_dead :
+          lunge > .15 && P.head_attack ? P.head_attack : P.head;
+        rec.headM.geometry = head.geo;
+        rec.headM.material = opts.useWhite ? head.whiteMat : head.frontMat;
         return;
       }
 
@@ -2548,7 +2596,7 @@
         ? (rig.torso.hipF[1] - rig.thigh.boneLen * Math.cos(dir * pose.thF) - rig.shin.soleDrop * Math.cos(dir * (pose.thF + pose.shF)))
         : this._calcMinSoleY(rig, pose.thF, pose.shF, effThB, effShB, dir);
       const specPelvisDrop = (opts.crouchPose ? -8.5 : 0) + (opts.sawStuck ? -5.0 : 0) + (opts.exhausted ? (-4.5 + Math.sin(time * 9.5) * 1.8) : 0);
-      const pelvisY = (isAir || opts.collapseRot) ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
+      const pelvisY = isAir ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
 
       rec.pelvis.position.set(lungeShiftX, pelvisY, 0);
       rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : (opts.backflipRot ? (dir * opts.backflipRot) : 0);
@@ -2567,7 +2615,7 @@
       const pArmBiasB = rig.isRefRig ? (Math.sin(pSeed * 13.1) * 0.16) : 0;
       const pHeadTilt = rig.isRefRig ? (Math.cos(pSeed * 9.1) * 0.055) : 0;
 
-      const torsoRotZ = -dir * (torsoLean + pHunch - (rig.isRefRig ? flinch * 0.38 : 0));
+      const torsoRotZ = -dir * (torsoLean + pHunch - (rig.isRefRig ? flinch * .11 : 0));
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
 
@@ -2578,15 +2626,15 @@
           rec.headG.rotation.z = -torsoRotZ * 0.85 - dir * (pose.head + jawNod) + dir * flinch * 0.22;
         } else {
           // Expressive head/jaw bob in gait + dramatic backward head whip on bullet impact (Reference style!)
-          const flSnap = rig.isRefRig ? 0.72 : 0.38;
+          const flSnap = .31;
           rec.headG.rotation.z = -torsoRotZ * 0.35 - dir * (pose.head + jawNod + pHeadTilt) + dir * flinch * flSnap + (opts.exhausted ? (-dir * 0.24) : 0);
         }
       }
 
       const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
       // Positive flArm raises hanging zombie arms UP & OUT defensively when struck by gunfire (1:1 Hit Walker #2 in reference!)
-      const flArmF = rig.isRefRig ? (flinch * 1.15) : 0;
-      const flArmB = rig.isRefRig ? (flinch * 0.92) : 0;
+      const flArmF = rig.isRefRig ? (flinch * .54) : 0;
+      const flArmB = rig.isRefRig ? (flinch * .35) : 0;
       const specArmF = (opts.raiseRitual ? 1.15 : 0) + (opts.sawStuck ? (-0.95 + Math.sin(time * 45) * 0.14) : 0) + (opts.whirlSpin ? -0.25 : 0) + (opts.packBoost ? 0.26 : 0) + (opts.riseFrac > 0 ? 0.85 : 0);
       const specArmB = (opts.raiseRitual ? 1.05 : 0) + (opts.packBoost ? 0.32 : 0) + (opts.riseFrac > 0 ? 0.78 : 0);
       rec.armBG.rotation.z = -(pose.aB * swingMult + pArmBiasB + atkArmB + specArmB + flArmB);
@@ -2611,13 +2659,13 @@
       if (rig.isRefRig && rec.tpl.parts) {
         const P = rec.tpl.parts;
         const bare = (P.head_bare && opts.hasArmor === false);
-        const isDeadFace = !!(opts.collapseRot && opts.collapseRot > 0.35);
-        const isPainFace = !isDeadFace && (flinch > 0.08 || !!opts.useWhite);
+        const isDeadFace = !!(opts.fall > .25);
+        const isPainFace = !isDeadFace && flinch > .38;
         const organicRoar = !isDeadFace && !isPainFace && zMb > 0.25 && (Math.sin(time * 1.55 + pSeed * 4.3) > 0.76);
         const isAtkFace = !isDeadFace && !isPainFace && (lunge > 0.04 || !!opts.crouchPose || !!opts.raiseRitual || !!opts.enraged || organicRoar);
         let hPart = bare ? P.head_bare : P.head;
         let zHsx = 1.0, zHsy = 1.0;
-        if (isDeadFace && P.head_dead) {
+        if (isDeadFace && !bare && P.head_dead) {
           hPart = P.head_dead;
         } else if (isPainFace && P.head_pain && !bare) {
           hPart = P.head_pain;
@@ -2710,16 +2758,32 @@
       rec.root.rotation.z = -(rot || 0);
     },
 
-    queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, isCrawler) {
-      const ease = 1 - Math.pow(1 - Math.min(1, prog * 9.0), 3);
+    queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, isCrawler, body = {}) {
+      const t = Math.min(1, Math.max(0,prog));
+      const settle = Math.max(0,(t-.82)/.18);
+      const fall = Math.min(1,t/.82);
+      const ease = fall * (.24 + .76*fall) - Math.sin(settle*Math.PI)*.032;
+      // Let the knees fold under a large boss on narrow screens. Calculate
+      // the pivot once in world space so the body never follows the camera.
+      if (body.bossId) {
+        const sp = global.SpineWebGL, dir = body.fallDir || flipX;
+        if (body.foldOffset == null && sp?.viewW) {
+          const px = x - (sp._cameraX || 0);
+          const room = dir > 0 ? sp.viewW-px : px;
+          body.foldOffset = px < 0 || px > sp.viewW ? 0
+            : Math.min(height*.60, Math.max(0,height*.86 + 23 - room));
+        }
+        x -= dir * (body.foldOffset || 0) * ease;
+      }
       this.queueZombie(typeKey, {
-        x: x, y: y, height: height, flipX: flipX, moving: false,
-        isCrawler: !!isCrawler,
-        headless: !!decapitated, armLost: !!splitHalf, hasArmor: false,
-        useWhite: deathStyle === 'zap' && prog < 0.08,
-        collapseRot: ease * 1.56,
-        collapseDrop: ease * 26,
-        zOrder: -60, time: 0
+        x, y, height, flipX, moving:false, isCrawler:!!isCrawler,
+        headless:!!decapitated, armLost:!!splitHalf, hasArmor:!!body.hasArmor,
+        legCrippled:!!body.legCrippled, scaleVar:body.scaleVar || 1,
+        phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,
+        moveBlend:(body.moveBlend || 0)*Math.max(0,1-t*3),
+        useWhite:deathStyle === 'zap' && prog < .12,
+        collapseRot:ease * 1.55, fall:ease, fallDir:body.fallDir || flipX,
+        zOrder:-60, time:0
       });
     },
 

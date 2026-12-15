@@ -415,6 +415,7 @@
       const p = global.GameData.SUPPLY_PRICES;
       const dogLv = s.cyberDogLevel || 1;
       const dogUpgCost = global.SaveManager.getCyberDogUpgradePrice();
+      const pack = global.SaveManager.supplyPack();
       const extraCards = [
         {
           id: 'cyberDog', img: './assets/companion_dog.png',
@@ -427,11 +428,12 @@
         {
           id: 'ammoPack', svg: this._icons.ammoPack,
           name: global.I18n.t('supplyAmmoPackName'),
-          desc: global.I18n.t('supplyAmmoPackDesc'),
-          ownedForever: false, price: p.ammoPack
+          desc: (lang === 'ru' ? 'По пачке для каждого предмета · ' : 'One refill per item · ') + pack.items.length + (lang === 'ru' ? ' шт. По отдельности $' : ' items. Separately $') + pack.separate,
+          ownedForever: false, price: pack.price
         }
       ];
       extraCards.forEach((it) => {
+        if (it.id === 'ammoPack' && !pack.items.length) return;
         const card = document.createElement('div');
         card.className = 'shop-card' + (it.ownedForever ? ' equipped' : '');
         const art = it.img

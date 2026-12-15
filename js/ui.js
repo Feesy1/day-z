@@ -482,9 +482,12 @@
       // Victory
       click('btn-vic-double', () => {
         if (!this.lastResult || !this.lastResult.victory || this.lastResult.doubled) return;
-        const extra = this.lastResult.total;
+        const result = this.lastResult;
+        const extra = result.total;
+        if (!(extra > 0)) return;
         global.YandexSDK.showRewardedAd(() => {
-          this.lastResult.doubled = true;
+          if (result !== this.lastResult || result.doubled) return;
+          result.doubled = true;
           global.SaveManager.addCoins(extra);
           this.updateTopBar();
           document.getElementById('btn-vic-double').classList.add('hidden');
@@ -495,6 +498,7 @@
       const returnToMapAfterVictory = () => {
         this.hideAllModals();
         this.selectedDayIndex = Math.max(0, (global.SaveManager.state.unlockedDay || 1) - 1);
+        this.mapChapterId = null;
         this.selectedMissionSlot = 0;
         global.GameEngine.stopMission();
         global.YandexSDK.showFullscreenAd(() => {
@@ -514,6 +518,7 @@
         }
         this.hideAllModals();
         this.selectedDayIndex = Math.max(0, (global.SaveManager.state.unlockedDay || 1) - 1);
+        this.mapChapterId = null;
         this.selectedMissionSlot = 0;
         global.GameEngine.stopMission();
         global.YandexSDK.showFullscreenAd(() => {
@@ -522,6 +527,7 @@
             ? res.day
             : (global.SaveManager.state.unlockedDay || 1);
           const openNextStageBriefing = () => {
+            if (res?.day === 30 && (res.allCleared || res.wasBoss)) return;
             const stg = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(curDay) : null;
             if (stg && stg.activeMission) {
               this.openMissionBriefing(stg.activeMission);
@@ -547,9 +553,12 @@
       // Defeat
       click('btn-def-revive', () => {
         if (!this.lastResult || this.lastResult.victory || !this.lastResult.canRevive) return;
+        const result = this.lastResult;
         global.YandexSDK.showRewardedAd(() => {
+          if (result !== this.lastResult || !result.canRevive || this.defeatSaved) return;
+          if (!global.GameEngine.revivePlayer()) return;
+          result.canRevive = false;
           this.hideAllModals();
-          global.GameEngine.revivePlayer();
         });
       });
       click('btn-def-retry', () => {

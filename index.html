@@ -26,9 +26,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v64" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v64" />
-  <link rel="stylesheet" href="./css/ink.css?v=v64" />
+  <link rel="stylesheet" href="./css/style.css?v=v65" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v65" />
+  <link rel="stylesheet" href="./css/ink.css?v=v65" />
   <link rel="preload" as="image" href="./assets/cover.jpg"/>
 </head>
 <body>
@@ -575,7 +575,8 @@
           <h2 id="victory-title" class="vic-subtitle" data-i18n="victoryTitle">ДЕНЬ ПРОЙДЕН!</h2>
         </div>
 
-        <div class="zd-vic-body">
+        <div class="result-scroll">
+          <div class="zd-vic-body">
           <!-- Left Triumphant Comic Hero Print & Winged Golden Military Rank Medal -->
           <div class="zd-rank-box">
             <div class="zd-rank-rays"></div>
@@ -653,6 +654,7 @@
           </div>
         </div>
 
+        </div>
         <div class="modal-actions vic-actions">
           <button id="btn-vic-double" class="btn zd-btn zd-btn-amber btn-lg full-width vic-btn-double-hero">
             <span id="btn-vic-double-lbl" data-i18n="btnDoubleReward">🎬 УДВОИТЬ ЗОЛОТО (×2 ЗА ВИДЕО)</span>
@@ -705,7 +707,8 @@
           <h2 id="defeat-title" class="vic-subtitle defeat-subtitle" data-i18n="defeatTitle">ОРДА ПРОРВАЛАСЬ</h2>
         </div>
 
-        <div class="def-dossier-body">
+        <div class="result-scroll">
+          <div class="def-dossier-body">
           <div class="def-emblem-box">
             <img src="./assets/pins/pin_boss.png" alt="" draggable="false" />
           </div>
@@ -727,6 +730,7 @@
 
         <div id="defeat-coach-tip" class="zd-defeat-coach-tip hidden"></div>
 
+        </div>
         <div class="modal-actions vic-actions">
           <button id="btn-def-revive" class="btn zd-btn zd-btn-green btn-lg full-width vic-btn-revive-hero">
             <span data-i18n="btnRevive">🎬 ВОСКРЕСНУТЬ + УДАРНАЯ ВОЛНА (ЗА ВИДЕО)</span>
@@ -850,44 +854,45 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v64"></script>
-  <script src="./js/core/events.js?v=v64"></script>
-  <script src="./js/vendor/vk-bridge.min.js?v=v64"></script>
-  <script src="./js/yandex.js?v=v64"></script>
-  <script src="./js/data.js?v=v64"></script>
-  <script src="./js/save.js?v=v64"></script>
-  <script src="./js/audio.js?v=v64"></script>
-  <script src="./js/systems/vfx.js?v=v64"></script>
-  <script src="./js/systems/props.js?v=v64"></script>
-  <script src="./js/systems/combat.js?v=v64"></script>
-  <script src="./js/systems/weapons.js?v=v64"></script>
-  <script src="./js/systems/enemies.js?v=v64"></script>
-  <script src="./js/systems/player.js?v=v64"></script>
-  <script src="./js/vendor/three.min.js?v=v64"></script>
-  <script src="./js/art/art_quality.js?v=v64"></script>
-  <script src="./js/art/art_biome_presets.js?v=v64"></script>
-  <script src="./js/art/art_char_materials.js?v=v64"></script>
-  <script src="./js/art/art_lighting_shader.js?v=v64"></script>
-  <script src="./js/art/art_remaster.js?v=v64"></script>
-  <script src="./js/art/art_test_location.js?v=v64"></script>
-  <script src="./js/render/canvas_stage.js?v=v64"></script>
-  <script src="./js/render/spine_webgl.js?v=v64"></script>
-  <script src="./js/render/zd_puppet.js?v=v64"></script>
-  <script src="./js/render/weapons_art.js?v=v64"></script>
-  <script src="./js/render/world_map.js?v=v64"></script>
-  <script src="./js/render/assets_loader.js?v=v64"></script>
-  <script src="./js/render/stage_bg.js?v=v64"></script>
-  <script src="./js/render/entities_pass.js?v=v64"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v64"></script>
-  <script src="./js/renderer.js?v=v64"></script>
-  <script src="./js/systems/transmissions.js?v=v64"></script>
-  <script src="./js/systems/shore.js?v=v64"></script>
-  <script src="./js/engine.js?v=v64"></script>
-  <script src="./js/ui.js?v=v64"></script>
-  <script src="./js/ui/ui_hud.js?v=v64"></script>
-  <script src="./js/ui/ui_map.js?v=v64"></script>
-  <script src="./js/ui/ui_armory.js?v=v64"></script>
-  <script src="./js/ui/ui_modals.js?v=v64"></script>
-  <script src="./js/main.js?v=v64"></script>
+  <script src="./js/i18n.js?v=v65"></script>
+  <script src="./js/core/events.js?v=v65"></script>
+  <script src="./js/vendor/vk-bridge.min.js?v=v65"></script>
+  <script src="./js/yandex.js?v=v65"></script>
+  <script src="./js/data.js?v=v65"></script>
+  <script src="./js/save.js?v=v65"></script>
+  <script src="./js/audio.js?v=v65"></script>
+  <script src="./js/systems/vfx.js?v=v65"></script>
+  <script src="./js/systems/props.js?v=v65"></script>
+  <script src="./js/systems/combat.js?v=v65"></script>
+  <script src="./js/systems/weapons.js?v=v65"></script>
+  <script src="./js/systems/enemies.js?v=v65"></script>
+  <script src="./js/systems/player.js?v=v65"></script>
+  <script src="./js/vendor/three.min.js?v=v65"></script>
+  <script src="./js/art/art_quality.js?v=v65"></script>
+  <script src="./js/art/art_biome_presets.js?v=v65"></script>
+  <script src="./js/art/cast_art.js?v=v65"></script>
+  <script src="./js/art/art_char_materials.js?v=v65"></script>
+  <script src="./js/art/art_lighting_shader.js?v=v65"></script>
+  <script src="./js/art/art_remaster.js?v=v65"></script>
+  <script src="./js/art/art_test_location.js?v=v65"></script>
+  <script src="./js/render/canvas_stage.js?v=v65"></script>
+  <script src="./js/render/spine_webgl.js?v=v65"></script>
+  <script src="./js/render/zd_puppet.js?v=v65"></script>
+  <script src="./js/render/weapons_art.js?v=v65"></script>
+  <script src="./js/render/world_map.js?v=v65"></script>
+  <script src="./js/render/assets_loader.js?v=v65"></script>
+  <script src="./js/render/stage_bg.js?v=v65"></script>
+  <script src="./js/render/entities_pass.js?v=v65"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v65"></script>
+  <script src="./js/renderer.js?v=v65"></script>
+  <script src="./js/systems/transmissions.js?v=v65"></script>
+  <script src="./js/systems/shore.js?v=v65"></script>
+  <script src="./js/engine.js?v=v65"></script>
+  <script src="./js/ui.js?v=v65"></script>
+  <script src="./js/ui/ui_hud.js?v=v65"></script>
+  <script src="./js/ui/ui_map.js?v=v65"></script>
+  <script src="./js/ui/ui_armory.js?v=v65"></script>
+  <script src="./js/ui/ui_modals.js?v=v65"></script>
+  <script src="./js/main.js?v=v65"></script>
 </body>
 </html>

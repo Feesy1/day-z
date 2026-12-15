@@ -130,7 +130,7 @@
       }
 
       this.scene = new T.Scene();
-      this.scene.autoUpdate = false;
+      this.scene.matrixWorldAutoUpdate = false;
       this.camera = new T.OrthographicCamera(0, 1280, 720, 0, -1000, 1000);
       this.camera.position.set(0, 0, 500);
       this.camera.lookAt(0, 0, 0);
@@ -149,8 +149,8 @@
       const zoom = global.__WORLD_ZOOM__ || 1;
       const dynScale = global.__DYN_RES_SCALE__ || 1;
       const isMob = isMobGpu();
-      const maxDpr = isMob ? 1.0 : 2.0;
-      const dpr = Math.max(0.72, Math.min((global.devicePixelRatio || 1) * zoom * dynScale, maxDpr));
+      const maxDpr = isMob ? Math.min(1.6,Math.sqrt(1500000 / Math.max(1,w*h))) : 2.0;
+      const dpr = Math.max(0.62, Math.min((global.devicePixelRatio || 1) * zoom, maxDpr) * dynScale);
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;

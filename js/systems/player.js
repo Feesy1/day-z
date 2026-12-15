@@ -71,7 +71,7 @@
         spriteKey: surv.sprite || 'hero_alex_body',
         hp: heroStats.maxHp, maxHp: heroStats.maxHp,
         moveSpeed: heroStats.moveSpeed,
-        dashCooldown: 2.4,
+        dashCooldown: heroStats.dashCooldown,
         dashCdTimer: 0, dashTimer: 0, dashDir: 1, _ghostTick: 0,
         invuln: 0.7, animTime: 0,
         equipped: equipped, slotIndex: initSlot, activeWeaponId: equipped[initSlot],
@@ -318,8 +318,9 @@
       }
       p.vy = 0;
 
-      // 100% Infinite Left-Right Scrolling Arena: ZERO invisible walls trapping you in corners!
-      p.x = p.x + (p.vx + (p.meleeLungeVx || 0)) * dt;
+      const previousX = p.x;
+      const nextX = previousX + (p.vx + (p.meleeLungeVx || 0)) * dt;
+      p.x = eng.mode === 'campaign' ? Math.min(eng.worldWidth - 68, Math.max(68,nextX)) : nextX;
       p.y = eng.groundY || eng.laneBottom;
 
       if (eng.dayConfig?.missionId === 'd2_m0') {
@@ -333,6 +334,8 @@
         p.x = Math.min(limit, Math.max(s.marker - Math.min(490, eng.viewWidth * .45), p.x));
         if (s.wave === 1 && !eng.kills) p.invuln = .15;
       }
+      const stepDistance = Math.abs(p.x - previousX);
+      if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
       const wantMove = isRunningNow ? 1 : 0;
       const wantAir = (p.jumpZ || 0) > 6 ? 1 : 0;
@@ -341,13 +344,11 @@
       p._leanBlend = (p._leanBlend === undefined ? p.animDir : p._leanBlend + (p.animDir - p._leanBlend) * Math.min(1, dt * 12.0));
 
       if (isRunningNow) {
-        p.animTime += dt * (Math.abs(p.vx) / 260) * p.animDir;
+        const previousFoot = Math.floor(p.animTime * 13 / Math.PI);
+        p.animTime += Math.min(70,stepDistance) / 260 * p.animDir;
         // Track actual distance rather than frame count. A held key at a wall is silent.
-        const stepDistance = Math.abs(p.x - (p._lastStepX ?? p.x));
         if (stepDistance > 0 && stepDistance < 96) {
-          p._stride = (p._stride || 0) + stepDistance;
-          if (p._stride >= 61) {
-            p._stride %= 61;
+          if (Math.floor(p.animTime * 13 / Math.PI) !== previousFoot) {
             const wet = eng.biomeKey === 'suburbs' || global.GameData.BIOMES[eng.biomeKey]?.rain;
             const dir = Math.sign(p.vx);
             p._leftStep = !p._leftStep;
@@ -362,10 +363,7 @@
           }
         }
       }
-      p._lastStepX = p.x;
-      if (!isRunningNow) {
-        p._stride = 44;
-      }
+
 
       if (wantShoot && !p.reloading && p.fireCooldown <= 0) {
         global.WeaponSystem.fireActive(eng);
@@ -499,7 +497,7 @@
 
     damagePlayer(amount, eng) {
       const p = eng.player;
-      if (p.invuln > 0 || eng.ended) return;
+      if (p.invuln > 0 || eng.ended || eng._finish || p.hp <= 0) return;
       // One grace window per hit on the training route, including overlapping attackers.
       if (eng.dayConfig?.missionId === 'd2_m0') p.invuln = .78;
       if (eng.dayConfig?.day === 1) {
@@ -516,13 +514,16 @@
       }
       const hOff = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 148 : 210;
       global.VfxSystem.addText(
-        p.x, p.y - hOff,
-        '-' + amount,
+        p.x - p.facing*67, p.y - hOff + 23,
+        '−' + amount,
         '#ff4d5a',
         true,
-        { kind: 'hurt', amount: amount, format: (v) => '-' + v }
+        { kind: 'hurt', amount: amount, format: (v) => '−' + v }
       );
-      if (p.hp <= 0) eng.endMission(false);
+      if (p.hp <= 0) {
+        if (global.SaveManager.state.selectedSurvivor === 'alex' && !p.inMech) eng._finishOnContact(false);
+        else eng.endMission(false);
+      }
     }
   };
 

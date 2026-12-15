@@ -760,14 +760,18 @@
       }
 
       z.hp -= dmg;
-      z.hitFlash = z.isBoss ? 0.036 : 0.045;
+      // Keep impact weight continuous. Small hits should not redraw the silhouette.
+      z.hitFlash = z.isBoss ? 0.045 : 0.06;
+      z.flinchWeight = Math.min(1, (z.isBoss ? 0.08 : 0.19) + Math.min(.38, dmg / z.maxHp) * 1.65 + (isCrit ? .13 : 0));
       z.flinchTimer = 0.17;
       z._hpBarTimer = 2.0;
 
       const hitX = z.x - dir * (z.width * 0.18) + (Math.random() - 0.5) * 16;
-      const hitY = (source && source._hitY)
-        ? (source._hitY + (Math.random() - 0.5) * 14)
-        : (z.y - z.height * (hitPot ? 0.82 : (0.42 + Math.random() * 0.28)));
+      const hh = z.isCrawler ? 80 : z.height;
+      const hitY = z.isCrawler ? z.y - 42 - Math.random() * 12 :
+        (source && source._hitY)
+          ? Math.max(z.y - hh * .92, Math.min(z.y - 18, source._hitY + (Math.random() - .5) * 14))
+          : z.y - hh * (hitPot ? .82 : .42 + Math.random() * .28);
 
       // 2. Mad Scientist ("Очкарик-мутант") ENRAGES & Sprints on First Wound!
       if (!z.isBoss && z.hp > 0 && z.enragesOnHit && !z.enraged) {
@@ -780,7 +784,7 @@
       // Multi-Stage Progressive Live Dismemberment when Zombie survives hits!
       // Stage 1 (<= 82% HP on heavy/blade weapons or <= 68% HP on any weapon): Sever Front Arm -> 1-Armed Shambler!
       // Stage 2 (<= 44% HP): Shatter/Sever Lower Leg -> Hobbling Limping Cripple!
-      if (!z.isBoss && !z.isMiniBoss && z.hp > 0) {
+      if (!z.isBoss && !z.isMiniBoss && !z.isCrawler && z.type !== 'hound_z' && z.hp > 0) {
         const wid0 = source ? (source.id || source.weaponId || '') : '';
         const heavyLimber = !!(isCrit || (source && (source.isMelee || source.isExplosive || source.isSniper || wid0 === 'deagle' || wid0 === 'shotgun' || wid0 === 'doublebarrel' || wid0 === 'spas12' || wid0 === 'ak47' || wid0 === 'm4laser' || wid0 === 'scar')));
         const armThresh = heavyLimber ? 0.86 : 0.68;
@@ -809,9 +813,12 @@
 
       if (!z.isBoss && knockback >= 140) {
         z.vx = dir * knockback;
-        z.stagger = Math.min(0.22, (knockback - 95) / 1150);
+        z.recoilV = 0;
+        z.stagger = Math.max(z.stagger || 0, Math.min(0.22, (knockback - 95) / 1150));
       } else if (!z.isBoss && knockback > 0) {
-        z.x = Math.max(-360, Math.min(eng.worldWidth + 360, z.x + dir * (knockback * 0.15)));
+        // Apply the impulse over several frames instead of teleporting the mesh
+        // away from the contact effect in the same frame.
+        z.recoilV = dir * Math.min(126, knockback * 1.1);
       }
 
       if (!isSecondary) {
@@ -961,7 +968,8 @@
         const wid = source ? (source.id || source.weaponId) : '';
         const shotgunOrBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12'));
         const heavyBlast = !!(shotgunOrBlast || wid === 'deagle' || wid === 'ak47' || wid === 'scar');
-        const decap = !z.isBoss && !isZapKill && (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
+        const decap = !vfx.reduced && !z.isBoss && !z.isCrawler && z.type !== 'hound_z' && !isZapKill &&
+          (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
         const floorG = (eng.groundY || eng.laneBottom) + 8;
 
         // Tenacious Crawling Zombie Mechanic: non-crit body kill can blow a zombie's legs off and leave it crawling!
@@ -1002,8 +1010,10 @@
             blood: z.blood
           });
         }
-        if (!z.isBoss && (heavyBlast || wasCrit || Math.random() < 0.55)) {
+        let armLost = !!z.armLost, legLost = !!z.legCrippled;
+        if (!vfx.reduced && !z.isBoss && !z.isCrawler && z.type !== 'hound_z' && (heavyBlast || wasCrit || Math.random() < .55)) {
           if (!z.armLost) {
+            armLost = true;
             vfx.spawnFlyingArm({
               rigKey: rigKey, type: rigKey,
               x: z.x + z.facing * 14, y: z.y - z.height * 0.48,
@@ -1011,7 +1021,8 @@
               height: z.height, flipX: -z.facing, blood: z.blood
             });
           }
-          if (!z.isCrawler && (heavyBlast || Math.random() < 0.48)) {
+          if (!legLost && (heavyBlast || Math.random() < .48)) {
+            legLost = true;
             vfx.spawnFlyingLeg({
               rigKey: rigKey, type: rigKey,
               x: z.x - z.facing * 10, y: z.y - z.height * 0.24,
@@ -1030,15 +1041,24 @@
           rigKey: rigKey,
           type: rigKey,
           isCrawler: !!z.isCrawler,
-          bossId: z.bossId || null,
+          bossId: z.bossId || (z.isBoss ? z.type : null),
           blood: z.blood || '#dc2626',
           decapitated: decap,
-          splitHalf: isBladeSplit || heavyBlast,
+          splitHalf: !vfx.reduced && armLost,
+          legCrippled: !vfx.reduced && legLost,
+          hasArmor: z.armor > 0 && !z.potLost,
+          scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
+          phaseSeed: z.phaseOffset || 0,
+          stridePhase: z._visualStride || 0,
+          moveBlend: z._moveBlend || 0,
+          fallDir: dir || -z.facing || 1,
+          fallTime: z.isBoss ? .72 : z.isCrawler ? .34 : .47,
+          age: 0,
           deathStyle: deathStyle,
           x: z.x, y: z.y,
-          width: z.width, height: z.isCrawler ? 195 : z.height,
+          width: z.width, height: z.height,
           facing: z.facing,
-          vx: (dir || 1) * (z.isBoss ? 140 : (dominoEligible ? 485 : 210)),
+          vx: (dir || 1) * (z.isBoss ? 68 : z.isCrawler ? 80 : (dominoEligible ? 380 : 140)),
           dominoActive: dominoEligible,
           dominoDir: dir || 1,
           dominoDmg: Math.max(26, Math.round(z.maxHp * 0.44)),
@@ -1137,7 +1157,7 @@
         // Gems are never dropped or collected during combat by design
         return;
       } else if (it.type === 'medkit') {
-        const heal = Math.round(eng.player.maxHp * 0.30);
+        const heal = Math.min(eng.player.maxHp - eng.player.hp, Math.round(eng.player.maxHp * 0.30 * (eng.player.stats?.healMult || 1)));
         eng.player.hp = Math.min(eng.player.maxHp, eng.player.hp + heal);
         vfx.addText(eng.player.x, eng.player.y - 240, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {
           kind: 'hp', amount: heal, format: (v) => global.I18n.t('hpGain', { n: v })

@@ -386,9 +386,11 @@
       const isMob = !!global.__IS_MOBILE_DEVICE__;
 
       // Compute exact seamless tile geometry matching _drawSeamlessBg (1280x720 -> scaled to h)
-      const tileW = Math.max(320, Math.ceil((1280 / 720) * h));
+      const plate = global.GameRenderer._stageProjection;
+      const tileW = plate?.tileW || Math.ceil(1280 / 720 * h);
+      const mapY = ny => (plate?.drawY || 0) + ny * (plate?.tileH || h);
       const camX = eng.cameraX || 0;
-      const scrollX = bgScrollX || camX;
+      const scrollX = bgScrollX ?? camX;
       const heroX = (eng.player && eng.player.x) ? eng.player.x : (camX + w * 0.5);
 
       // Update live muzzle flash floor pulse
@@ -423,7 +425,7 @@
             bestAccentDist = ad;
             bestAccent = {
               x: ax,
-              y: cfg.accent.ny * h,
+              y: mapY(cfg.accent.ny),
               radius: cfg.accent.radius,
               intensity: cfg.accent.intensity * (0.90 + Math.sin(t * 3.8 + ti) * 0.10)
             };
@@ -433,7 +435,7 @@
         for (let li = 0; li < cfg.lamps.length; li++) {
           const lm = cfg.lamps[li];
           const sx = tileScreenX + lm.nx * tileW;
-          const sy = lm.ny * h;
+          const sy = mapY(lm.ny);
           const wx = camX + sx;
           const flick = 0.90 + Math.sin(t * 4.4 + lm.seed + ti * 1.7) * 0.06 + Math.sin(t * 11.3 + lm.seed) * 0.04;
           allLamps.push({

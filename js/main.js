@@ -28,13 +28,12 @@
   function computeWorldViewport(rawW, rawH) {
     const rw = Math.max(320, rawW || 1280);
     const rh = Math.max(240, rawH || 720);
-    const isShortLandscape = rh <= 540 && rw > rh;
-    const baseH = isShortLandscape ? 465 : 560;
-    const baseW = isShortLandscape ? 600 : 620;
-    // Keep the cast legible on desktop without changing the mobile field of view.
+    // Keep room for a full pose plus HUD. Very tall displays reserve the
+    // extra height for the skyline and foreground, not for taller scenery.
+    const short = rw > rh && rh <= 540;
     const z = rh >= 640 && rw >= 1070
       ? Math.min(1.85, rw / 1070, rh / 640)
-      : Math.min(1, Math.max(0.62, Math.min(rw / baseW, rh / baseH)));
+      : Math.min(1, Math.max(.43, Math.min(rw / 620, rh / (short ? 552 : 604))));
     return {
       zoom: z,
       w: rw / z,
@@ -70,7 +69,8 @@
   function getOptimalDpr() {
     const raw = window.devicePixelRatio || 1;
     if (isMobileFast()) {
-      return Math.max(0.75, Math.min(raw, 1.0) * dynResScale);
+      const cap = Math.min(1.65, Math.sqrt(1450000 / Math.max(1,window.innerWidth * window.innerHeight)));
+      return Math.max(.82,Math.min(raw,Math.max(1,cap))*dynResScale);
     }
     return Math.min(raw, 2.0);
   }
@@ -102,7 +102,7 @@
       canvas.height = ch;
     }
     if (fxCanvas) {
-      const fxDpr = isMobileFast() ? Math.min(1.0, dpr) : dpr;
+      const fxDpr = dpr;
       const fw = Math.max(1, Math.floor(viewW * fxDpr));
       const fh = Math.max(1, Math.floor(viewH * fxDpr));
       if (fxCanvas.width !== fw || fxCanvas.height !== fh) {
@@ -481,7 +481,7 @@
     // 11.2ms skips odd 8.33ms ticks cleanly while NEVER dropping jittered 15.0-16.7ms ticks on 60Hz phones!
     const isMob = isMobileFast();
     const rawDeltaMs = lastRenderTime > 0 ? (now - lastRenderTime) : 16.6;
-    if (isMob && lastRenderTime > 0 && rawDeltaMs < 11.2) {
+    if (isMob && lastRenderTime > 0 && rawDeltaMs < 9.5) {
       return;
     }
     lastRenderTime = now;
@@ -520,10 +520,10 @@
                 global.__DYN_RES_SCALE__ = dynResScale;
                 dynResCooldown = 1.6;
                 resizeCanvas();
-              } else if (rollingFrameMs < 14.2 && dynResScale < 0.99) {
+              } else if (rollingFrameMs < 17.45 && dynResScale < 0.99) {
                 dynResScale = Math.min(1.0, +(dynResScale + 0.09).toFixed(2));
                 global.__DYN_RES_SCALE__ = dynResScale;
-                dynResCooldown = 2.2;
+                dynResCooldown = 3.4;
                 resizeCanvas();
               }
             }
@@ -533,7 +533,7 @@
         const dpr = getOptimalDpr();
         ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
         if (fxCtx) {
-          const fxDpr = isMob ? Math.min(1.0, dpr) : dpr;
+          const fxDpr = dpr;
           fxCtx.setTransform(fxDpr * worldZoom, 0, 0, fxDpr * worldZoom, 0, 0);
         }
         eng.update(dt);

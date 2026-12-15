@@ -38,7 +38,7 @@
         if (priceEl) priceEl.textContent = pStr;
         if (buyBtn) buyBtn.textContent = lang === 'ru' ? 'КУПИТЬ' : 'BUY';
       } else {
-        const price = global.GameData.SUPPLY_PRICES.ammoPack;
+        const price = global.SaveManager.supplyPack().price;
         if (nameEl) nameEl.textContent = lang === 'ru' ? 'Боекомплект' : 'Ammo Crate';
         if (artEl) artEl.innerHTML = this._icons.ammoPack;
         if (priceEl) priceEl.textContent = '$' + price;
@@ -159,6 +159,7 @@
       this._renderBriefLoadoutStrip();
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
+      document.querySelectorAll('#modal-briefing, #modal-briefing .zd-brief-card, #modal-briefing .zd-brief-body').forEach(el => { el.scrollTop = 0; });
     },
 
     openTrainingBriefing() {
@@ -184,6 +185,7 @@
       this._populateRecommendCard({ kind: 'weapon', id: 'uzi' });
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
+      document.querySelectorAll('#modal-briefing, #modal-briefing .zd-brief-card, #modal-briefing .zd-brief-body').forEach(el => { el.scrollTop = 0; });
     },
 
     openEndlessBriefing() {
@@ -219,6 +221,7 @@
       this._renderBriefLoadoutStrip();
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
+      document.querySelectorAll('#modal-briefing, #modal-briefing .zd-brief-card, #modal-briefing .zd-brief-body').forEach(el => { el.scrollTop = 0; });
     },
 
     renderCityMap() {
@@ -266,6 +269,8 @@
           btn.textContent = unlocked
             ? cname
             : ('🔒 ' + cname + (lang === 'ru' ? (' (Д' + ch.minDay + ')') : (' (D' + ch.minDay + ')')));
+          btn.setAttribute('aria-label',btn.textContent);
+          btn.dataset.region = ['I','II','III'][ch.id-1];
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!unlocked) {

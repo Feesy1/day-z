@@ -99,6 +99,7 @@
 
       this._stopComicVfxLoop();
       modal.classList.remove('hidden');
+      document.getElementById('comic-book-spread').scrollTop = 0;
     },
 
     finishComicCutscene() {
@@ -337,11 +338,11 @@
       const s = global.SaveManager.state;
       if (!s.seenComics) s.seenComics = {};
       const dayNum = s.unlockedDay || 1;
-      if (dayNum >= 19 && !s.seenComics.act3) {
+      if (dayNum > 19 && !s.seenComics.act3 && !s.seenComics.day_19) {
         s.seenComics.act3 = true;
         global.SaveManager.save();
         this.openDayStoryComic(19);
-      } else if (dayNum >= 9 && !s.seenComics.act2) {
+      } else if (dayNum > 9 && !s.seenComics.act2 && !s.seenComics.day_9) {
         s.seenComics.act2 = true;
         global.SaveManager.save();
         this.openDayStoryComic(9);
@@ -694,6 +695,7 @@
         const hasAds = !(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds();
         document.getElementById('btn-vic-double').classList.toggle('hidden', !hasAds || !(res.total > 0));
         document.getElementById('modal-victory').classList.remove('hidden');
+        document.querySelector('#modal-victory .result-scroll').scrollTop = 0;
 
         // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
         const st = global.SaveManager.state;
@@ -702,8 +704,8 @@
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           this.showToast(lang === 'ru'
-            ? '💡 Совет: прокачай Пистолет ($550) или купи новый ствол в Магазине оружия! А если нужны деньги — фарми в «Волнах ∞» на карте.'
-            : '💡 Tip: Upgrade your Pistol ($550) or buy new guns in the Weapons Shop! Need extra cash anytime? Farm Waves ∞ on the City Map!');
+            ? 'В магазине доступно первое улучшение за $550.'
+            : 'Your first upgrade is available for $550 in the shop.');
         }
 
         // Request Yandex Games player review once after defeating a Boss on Day 3+
@@ -720,7 +722,13 @@
           if (defTitle) defTitle.textContent = lang === 'ru' ? ('ЗАРАБОТАНО +' + res.salvaged + '$!') : ('EARNED +$' + res.salvaged + '!');
         } else {
           if (defBadge) defBadge.textContent = global.I18n.t('defeatBadge');
-          if (defTitle) defTitle.textContent = global.I18n.t('defeatTitle');
+          const lost = {
+            defend: ['ГЕНЕРАТОР РАЗРУШЕН', 'GENERATOR DESTROYED'],
+            convoy: ['ФУРГОН ПОТЕРЯН', 'VAN LOST'],
+            rescue: ['СПУТНИЦА ПОГИБЛА', 'SURVIVOR LOST']
+          }[res.failedObjective];
+          if (defBadge && lost) defBadge.textContent = lang === 'ru' ? 'ЦЕЛЬ ПОТЕРЯНА' : 'OBJECTIVE LOST';
+          if (defTitle) defTitle.textContent = lost ? lost[lang === 'ru' ? 0 : 1] : global.I18n.t('defeatTitle');
         }
         document.getElementById('def-kills').textContent = String(res.kills);
         document.getElementById('def-loot').textContent = '$' + res.salvaged;
@@ -736,7 +744,8 @@
           if (res.mode !== 'training') {
             const e = global.GameEngine;
             const tips = {
-              bio_retrieval: ['Возвращай каждый кейс к синему кругу слева.', 'Bring each case back to the blue circle on the left.'],
+              rescue: ['Не отрывайся от спутницы. Доведи её до выхода.', 'Stay close until the survivor reaches the exit.'],
+              bio_retrieval: ['Верни образец к маяку слева. Ищи знак доставки.', 'Return each sample to the drop marker on the left.'],
               convoy: ['Держись рядом с фургоном. В одиночку он остановится.', 'Stay close to the van or it will stop.'],
               reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],
               defend: ['Следи за обеими сторонами генератора.', 'Watch both sides of the generator.'],
@@ -757,6 +766,7 @@
         const canShowRevive = !!res.canRevive && (!(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds());
         document.getElementById('btn-def-revive').classList.toggle('hidden', !canShowRevive);
         document.getElementById('modal-defeat').classList.remove('hidden');
+        document.querySelector('#modal-defeat .result-scroll').scrollTop = 0;
       }
       this.updateTopBar();
     }

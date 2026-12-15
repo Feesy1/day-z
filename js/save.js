@@ -101,9 +101,10 @@
       this.state.ammo = Object.assign({}, def.ammo, data.ammo || {});
       // Migrate removed middle M870 'shotgun' cleanly to 'doublebarrel' so old saves never lose value!
       if (this.state.ownedWeapons.shotgun) {
-        this.state.ownedWeapons.doublebarrel = 1;
+        this.state.ownedWeapons.doublebarrel = Math.min(5, Math.max(1, this.state.ownedWeapons.doublebarrel || 0, this.state.ownedWeapons.shotgun || 0));
         this.state.ammo.doublebarrel = Math.max(this.state.ammo.doublebarrel || 0, (this.state.ammo.shotgun || 0) + 24);
         delete this.state.ownedWeapons.shotgun;
+        delete this.state.ammo.shotgun;
       }
       this.state.upgrades = Object.assign({}, def.upgrades, data.upgrades || {});
       this.state.dayStars = Object.assign({}, data.dayStars || {});
@@ -227,14 +228,14 @@
         heroLevel: lv,
         maxHp: 120 + surv.bonusHp + (upg.hp || 0) * 30 + (lv - 1) * 5,
         moveSpeed: 236 + (upg.speed || 0) * 20,
-        dashCooldown: Math.max(1.8, 3.0 - (upg.speed || 0) * 0.22),
+        dashCooldown: Math.max(1.8, 2.4 - (upg.speed || 0) * 0.10),
         critChance: 0.08 + (upg.crit || 0) * 0.05,
         critMult: 2.0,
         reloadMult: Math.max(0.5, 1 - (upg.reload || 0) * 0.08 - (surv.bonusReload || 0)),
         pickupRadius: 86 + (upg.reload || 0) * 18,
         damageMult: 1 + (surv.bonusDmg || 0) + (lv - 1) * 0.02,
         cashMult: 1 + (surv.bonusCash || 0),
-        healMult: 0.6 + (surv.bonusHeal || 0)
+        healMult: 1 + (surv.bonusHeal || 0)
       };
     },
 
@@ -336,6 +337,14 @@
       return true;
     },
 
+    supplyPack() {
+      const items = Object.keys(this.state.ownedWeapons)
+        .map(id => global.GameData.WEAPON_MAP[id])
+        .filter(w => w && !w.infiniteAmmo && w.ammoPackSize > 0);
+      const separate = items.reduce((sum, w) => sum + w.ammoPrice, 0);
+      return { items, separate, price: Math.min(global.GameData.SUPPLY_PRICES.ammoPack, separate) };
+    },
+
     buySupply(type) {
       const p = global.GameData.SUPPLY_PRICES;
       if (type === 'cyberDog' && !this.state.hasCyberDog && this.spend(p.cyberDog, 'cash')) { this.state.hasCyberDog = true; this.state.cyberDogLevel = 1; this.save(); return true; }
@@ -345,11 +354,11 @@
         const cost = this.getCyberDogUpgradePrice();
         if (this.spend(cost, 'cash')) { this.state.cyberDogLevel = lv + 1; this.save(); return true; }
       }
-      if (type === 'ammoPack' && this.spend(p.ammoPack, 'cash')) {
-        Object.keys(this.state.ownedWeapons).forEach((id) => {
-          const w = global.GameData.WEAPON_MAP[id];
-          if (w && !w.infiniteAmmo) this.state.ammo[id] = (this.state.ammo[id] || 0) + w.ammoPackSize;
-        });
+      if (type === 'ammoPack') {
+        const { items, price } = this.supplyPack();
+        if (!items.length || !(price > 0) || !this.canAfford(price,'cash')) return false;
+        this.state.coins -= price;
+        for (const w of items) this.state.ammo[w.id] = (this.state.ammo[w.id] || 0) + w.ammoPackSize;
         this.save();
         return true;
       }

@@ -113,6 +113,36 @@ async function check(browser, url, canvas) {
         e.stopMission();
       }
     }
+    // Regression checks for the frame where a hit becomes damage, the
+    // defeat pose, a destroyed mission objective and empty supply purchases.
+    const launch = (day, slot) => {
+      GameUI.hideAllModals();
+      GameUI.launchMission({mode:'campaign', mission:GameData.getDayMissions(day)[slot]});
+      EnemySystem.reset();
+      e.player.invuln = 0;
+    };
+    launch(4,1);
+    const p = e.player;
+    EnemySystem.spawnZombieAt(p.x+58,'walker',1,e);
+    const walker = EnemySystem.zombies.at(-1), before = p.hp;
+    walker.attackTimer = 0;
+    EnemySystem._updateZombies(1/60,e);
+    if (!walker.guardStrikePending || p.hp!==before) throw Error('Early contact');
+    p.x -= 180;
+    for (let i=0; i<16; i++) EnemySystem._updateZombies(1/60,e);
+    if (walker.guardStrikePending || p.hp!==before) throw Error('Dodged swing');
+    PlayerSystem.damagePlayer(p.hp+10,e);
+    const elapsed = e.elapsed;
+    for (let i=0; i<13; i++) e.update(.05);
+    if (!e.ended || p.downPose!==1 || elapsed!==e.elapsed || !e.revivePlayer() || p.downPose) throw Error('Revive');
+    e.stopMission();
+    launch(5,1);
+    PropsSystem.damageGenerator(99999,e);
+    if (!e.ended || !e.failedObjective() || GameUI.lastResult.canRevive || e.revivePlayer()) throw Error('Lost objective');
+    e.stopMission();
+    save.ownedWeapons = {pistol:1};
+    save.coins = 4000;
+    if (SaveManager.buySupply('ammoPack').ok || save.coins!==4000) throw Error('Empty supply pack');
     return {
       renderer:SpineWebGL.renderer.isCanvasStage ? 'Canvas' : 'WebGL',
       missions:ids.size, biomes:biomes.size, types:types.size, signals:save.signals
