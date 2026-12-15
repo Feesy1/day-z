@@ -503,14 +503,16 @@
     },
 
     damageCivilian(civ, amount, eng) {
-      if (!civ || civ.dead || civ.rescued || eng.ended) return;
+      if (!civ || civ.dead || civ.rescued || civ.exiting || eng.ended) return;
       civ.hp = Math.max(0, civ.hp - amount);
       civ.hitFlash = 0.12;
       global.VfxSystem.spawnBurst(civ.x, civ.y - 100, '#dc2626', 8, false);
       global.VfxSystem.addText(civ.x, civ.y - 210, '-' + amount, '#ff4d5a', false);
       if (civ.hp <= 0) {
         civ.dead = true;
-        global.VfxSystem.addText(civ.x, civ.y - 210, global.I18n.getLang() === 'ru' ? 'ЗАЛОЖНИК ПОГИБ!' : 'HOSTAGE LOST!', '#ef4444', true);
+        global.VfxSystem.addText(civ.x, civ.y - 210, eng.dayConfig?.day === 4
+          ? (global.I18n.getLang() === 'ru' ? 'ВИКТОРИЯ ПОГИБЛА' : 'VICTORIA LOST')
+          : (global.I18n.getLang() === 'ru' ? 'ЗАЛОЖНИК ПОГИБ!' : 'HOSTAGE LOST!'), '#ef4444', true);
         eng.endMission(false);
       }
     },
@@ -804,21 +806,44 @@
       for (let i = 0; i < this.civilians.length; i++) {
         const civ = this.civilians[i];
         if (!civ || civ.dead || civ.rescued) continue;
-        civ.y = gy;
+        // Follow a short trail of travelled distance. Looking at a threat behind
+        // the escort must not order a dash through the player.
+        civ.y = gy - 14;
         if (civ.hitFlash > 0) civ.hitFlash -= dt;
-        const goalX = p.x - p.facing * 92;
-        const dx = goalX - civ.x;
-        if (Math.abs(dx) > 26) {
-          civ.facing = dx >= 0 ? 1 : -1;
-          civ.x += civ.facing * Math.min(265, Math.abs(dx) * 3.4) * dt;
-          civ.moving = true;
-          civ.animTime += dt;
-        } else {
-          civ.moving = false;
+        if (!civ.trail) civ.trail = [civ.x, p.x];
+        const trail = civ.trail;
+        if (Math.abs(p.x - trail[trail.length - 1]) >= 6) trail.push(p.x);
+        let budget = 120, goalX = p.x;
+        for (let k = trail.length - 1; k >= 0; --k) {
+          const segment = trail[k] - goalX;
+          if (Math.abs(segment) >= budget) {
+            goalX += Math.sign(segment) * budget;
+            if (k > 0) trail.splice(0, k);
+            break;
+          }
+          budget -= Math.abs(segment);
+          goalX = trail[k];
         }
-        if (p.x >= eng.evacX - 65 && civ.x >= eng.evacX - 180) {
-          civ.rescued = true;
-          this.rescuedCount += 1;
+        // Once the player reaches the checkpoint the companion enters first.
+        if (p.x >= eng.evacX - 65 || civ.exiting) {
+          civ.exiting = true;
+          goalX = eng.evacX + 16;
+        }
+        const dx = goalX - civ.x;
+        const maxStep = Math.min(315, 4.65 * Math.abs(dx) + 32) * dt;
+        const step = Math.sign(dx) * Math.min(Math.abs(dx), maxStep);
+        civ.moving = Math.abs(dx) > (civ.exiting ? 2 : 8);
+        if (civ.moving) {
+          civ.facing = Math.sign(dx);
+          civ.x += step;
+          civ.animTime += Math.abs(step) / 198;
+        }
+        if (civ.exiting && civ.x >= eng.evacX + 8) {
+          civ.entered = (civ.entered || 0) + dt;
+          if (civ.entered >= .38) {
+            civ.rescued = true;
+            this.rescuedCount += 1;
+          }
         }
       }
 

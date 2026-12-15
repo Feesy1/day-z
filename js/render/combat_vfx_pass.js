@@ -158,6 +158,8 @@
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.rot);
+        ctx.globalAlpha = Math.min(1,Math.max(0,s.life/.45)) * (s.y >= s.groundY - 1 ? .58 : .91);
+        ctx.scale(s.isMag ? .78 : .58, s.isMag ? .78 : .61);
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = 1.6;
         if (s.isMag) {
@@ -211,8 +213,9 @@
             ctx.fillRect(-2.5, -8, 5, 2.5);
           }
         } else {
-          ctx.fillStyle = s.color || '#facc15';
+          ctx.fillStyle = s.color === '#dc2626' ? '#984637' : '#ba8144';
           ctx.fillRect(-5.5, -2.4, 11, 4.8);
+          ctx.fillStyle = '#ffdb88'; ctx.fillRect(-4.3,-1.7,7.7,1);
           ctx.strokeRect(-5.5, -2.4, 11, 4.8);
           if (s.color === '#dc2626') {
             ctx.fillStyle = '#facc15';
@@ -258,10 +261,9 @@
           ctx.stroke();
         } else if (p.cloud) {
           const r = Math.max(3.5, p.size * (1.02 - alpha * 0.35));
-          ctx.globalAlpha = alpha * 0.24;
+          ctx.globalAlpha = alpha * .135;
           ctx.fillStyle = p.color || '#3e394d';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          this._smokeLobe(ctx,p.x,p.y,r*.78,i);
           ctx.fill();
         } else if (p.isBlood) {
           const isArtP = this._isArtVfx(eng);
@@ -374,7 +376,7 @@
     _drawMuzzleDecal(ctx, md) {
       const a = Math.max(0, md.life / md.maxLife);
       const grow = 0.72 + (1 - a) * 0.48;
-      const sc = (md.scale || 1) * grow;
+      const sc = (md.scale || 1) * grow * .78;
       const isArt = this._isArtVfx();
       ctx.save();
       ctx.translate(md.x, md.y);
@@ -393,7 +395,7 @@
         if (gSpr) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = Math.min(0.90, a * 0.96);
+          ctx.globalAlpha = Math.min(.61, a * .78);
           const gW = (isShotgun ? 175 : (isDeagle ? 155 : 148)) * sc;
           const gH = (isShotgun ? 132 : (isDeagle ? 138 : 112)) * sc;
           ctx.drawImage(gSpr, -36 * sc, -gH * 0.5, gW, gH);
@@ -902,77 +904,53 @@
       ctx.restore();
     },
 
+    // A repeatable scalloped contour instead of stacks of solid circles.
+    _smokeLobe(ctx,x,y,r,seed) {
+      ctx.beginPath();
+      for (let k=0;k<19;k++) {
+        const a = k*Math.PI*2/19;
+        const q = r*(.91+.119*Math.sin(5*a+seed)+.085*Math.cos(a*3+seed*3));
+        ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q*1.08);
+      }
+      ctx.closePath();
+    },
+
     _drawAcidPool(ctx, pool, time) {
       const a = Math.min(0.96, pool.life / 1.1);
-      const rx = pool.r * 1.18;
-      const ry = Math.max(20, pool.r * 0.44);
+      // Keep the readable outer contour close to the damage radius.
+      const rx = pool.r * 1.06, ry = Math.max(12, rx*.245);
       ctx.save();
+      ctx.translate(pool.x,pool.y);
       ctx.globalAlpha = a;
-
-      // 1. Soft Radioactive Floor Spill Glow
-      const gSpr = this._getGlowSprite ? this._getGlowSprite('132, 235, 32') : null;
-      if (gSpr) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = a * 0.55;
-        ctx.drawImage(gSpr, pool.x - rx * 1.35, pool.y - ry * 1.55, rx * 2.7, ry * 3.1);
-        ctx.restore();
-      }
-
-      // 2. Bold Organic Comic Acid Puddle Body (UNMISTAKABLE high-contrast silhouette on dark asphalt!)
-      const wob = Math.sin(time * 4.5 + pool.x * 0.05) * 2.5;
-      ctx.beginPath();
-      ctx.ellipse(pool.x, pool.y, rx + wob, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#15803d';
-      ctx.fill();
-      ctx.strokeStyle = '#052e16';
-      ctx.lineWidth = 4.2;
-      ctx.stroke();
-
-      // Inner bright toxic lime puddle sheen
-      ctx.beginPath();
-      ctx.ellipse(pool.x, pool.y - 1.5, rx * 0.84, ry * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#65a30d';
-      ctx.fill();
-      ctx.strokeStyle = '#bef264';
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
-
-      // Glowing acid core swirl
-      ctx.beginPath();
-      ctx.ellipse(pool.x - rx * 0.14, pool.y - 2.5, rx * 0.42, ry * 0.36, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#bef264';
-      ctx.fill();
-
-      // 3. 5 Animated Swelling & Popping Toxic Acid Bubbles + Rising Green Vapor Wisps!
-      for (let i = 0; i < 5; i++) {
-        const ph = (time * 1.85 + i * 0.21 + pool.x * 0.013) % 1;
-        const bx = pool.x + Math.sin(i * 2.4 + pool.x) * rx * 0.64;
-        const by = pool.y + Math.cos(i * 3.3) * ry * 0.42 - ph * 14;
-        const br = (3.4 + ph * 6.2) * (1 - Math.max(0, (ph - 0.82) * 5));
-        if (br > 1) {
-          ctx.fillStyle = 'rgba(190, 242, 100, 0.85)';
-          ctx.strokeStyle = '#052e16';
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.arc(bx, by, br, 0, Math.PI * 2);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(bx - br * 0.3, by - br * 0.3, Math.max(1, br * 0.28), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Rising toxic vapor fume curls (38px tall so puddle is impossible to miss!)
-        const fph = (time * 0.95 + i * 0.37) % 1;
-        const fx = pool.x + Math.sin(i * 1.9 + time * 2.2) * rx * 0.45;
-        const fy = pool.y - 8 - fph * 38;
-        ctx.save();
-        ctx.globalAlpha = a * Math.sin(fph * Math.PI) * 0.42;
-        ctx.fillStyle = '#a3e635';
+      const shape = (size,fill,stroke,width) => {
         ctx.beginPath();
-        ctx.arc(fx, fy, 4 + fph * 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        for (let k=0;k<36;k++) {
+          const t = k*Math.PI/18;
+          const q = size*(.956+.05*Math.sin(5*t+pool.x)+.05*Math.cos(3*t)+.028*Math.sin(7*t+time*2));
+          ctx.lineTo(Math.cos(t)*rx*q,Math.sin(t)*ry*q);
+        }
+        ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+        if (stroke) {ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+      };
+      shape(1.05,'#254523','#101919',2.4);
+      shape(.956,'#77a536','#c7de59',1.8);
+      shape(.752,'#568228');
+      for (let i=0;i<13;i++) {
+        const phase = ((time*.756+i*.371+pool.x*.071)%1+1)%1;
+        const x = Math.sin(i*81.57+pool.x)*rx*.72, y = Math.cos(i*44.292)*ry*.42;
+        if (i%2 === 0) {
+          ctx.fillStyle = '#b7df57';ctx.strokeStyle='#334a24';ctx.lineWidth=1;
+          ctx.beginPath();ctx.ellipse(x,y-13*phase,3.8*(1-phase)+.25,4.2*(1-phase)+.25,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.fillStyle='#e3ed97';ctx.fillRect(x-1,y-phase*13-1,1.3,1.1);
+        } else {
+          ctx.fillStyle='#d5e573';ctx.fillRect(x,y,2+Math.sin(i*7+time)*4,1.12);
+        }
+      }
+      const mist=this._getGlowSprite?.('156, 207, 48');
+      if (mist) for(let i=0;i<3;i++){
+        const ph=(time*.76+i/3)%1;
+        ctx.globalAlpha = .21*a*Math.sin(ph*Math.PI);
+        ctx.drawImage(mist,Math.sin(i*5+time*.72)*rx*.4-17,-14-ph*35,34,41);
       }
       ctx.restore();
     },
@@ -1620,13 +1598,13 @@
         const alpha = pt < 0.12 ? (pt / 0.12) : Math.max(0, 1 - Math.pow((pt - 0.12) / 0.88, 1.55));
 
         ctx.save();
-        ctx.globalAlpha = alpha * 0.94;
+        ctx.globalAlpha = alpha * (pt < .32 ? .89 : .58);
         // Bold dark comic smoke/blast silhouette rim
         ctx.fillStyle = pt > 0.56 ? '#1f232e' : (isP ? '#581c87' : '#7c1d12');
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = Math.max(1.5, 3.2 * (1 - pt * 0.5));
         ctx.beginPath();
-        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        this._smokeLobe(ctx,px,py,pr,i);
         ctx.fill();
         ctx.stroke();
 
@@ -1634,7 +1612,7 @@
         if (pt < 0.74) {
           ctx.fillStyle = pt < 0.36 ? (isP ? '#d946ef' : '#f97316') : (isP ? '#7e22ce' : '#c2410c');
           ctx.beginPath();
-          ctx.arc(px - pr * 0.08, py - pr * 0.08, pr * (0.78 - pt * 0.22), 0, Math.PI * 2);
+          this._smokeLobe(ctx,px-pr*.08,py-pr*.08,pr*(.76-pt*.22),i);
           ctx.fill();
         }
         // Incandescent white-yellow heart during initial detonation!
@@ -1643,7 +1621,7 @@
           ctx.globalAlpha = alpha * coreA;
           ctx.fillStyle = pt < 0.18 ? '#ffffff' : (isP ? '#fae8ff' : '#fef08a');
           ctx.beginPath();
-          ctx.arc(px - pr * 0.06, py - pr * 0.06, pr * 0.52 * coreA + 4, 0, Math.PI * 2);
+          this._smokeLobe(ctx,px-pr*.06,py-pr*.06,pr*.52*coreA+4,i);
           ctx.fill();
         }
         ctx.restore();

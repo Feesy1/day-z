@@ -121,6 +121,27 @@ async function check(browser, url, canvas) {
       EnemySystem.reset();
       e.player.invuln = 0;
     };
+    // Looking back while standing still must not make Victoria cross Alex.
+    launch(4,2);
+    const escort = PropsSystem.civilians[0];
+    for (let i=0; i<40; i++) PropsSystem.update(1/60,e);
+    const standingX = escort.x;
+    for (let i=0; i<90; i++) {
+      e.player.facing = i<45 ? -1 : 1;
+      PropsSystem.update(1/60,e);
+    }
+    if (escort.x !== standingX) throw Error('Escort moved on turn');
+    // Stop at the threshold. Only passing the gate can finish the rescue.
+    for (let i=0; i<2000 && !escort.rescued; i++) {
+      e.player.x = Math.min(e.evacX-55, e.player.x+4);
+      PropsSystem.update(1/60,e);
+      if (escort.trail.length>24) throw Error('Unbounded escort trail');
+    }
+    for (let i=0; i<30; i++) PropsSystem.update(1/60,e);
+    if (escort.x<e.evacX || !escort.rescued || PropsSystem.rescuedCount!==1)
+      throw Error('Gate did not register a single rescue');
+    GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
+    e.stopMission();
     launch(4,1);
     const p = e.player;
     EnemySystem.spawnZombieAt(p.x+58,'walker',1,e);

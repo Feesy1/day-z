@@ -254,8 +254,10 @@
       this._lastRect = rect;
       const sc = Math.max(0.7, Math.min(1.3, w / 1280));
 
-      // 1. Full Uncropped Illustrated City Map + Seamless Outskirts Extension!
-      if (img && (img.naturalWidth || img.width)) {
+      // Old Town uses a live orthographic street. The illustrated map remains
+      // available for low power devices and if the GPU context is unavailable.
+      const town = chap.id === 1 && global.OldTown?.render(ctx,w,h,time);
+      if (!town && img && (img.naturalWidth || img.width)) {
         const baked = this._getSeamlessMapCanvas(chap.mapKey || ('act' + chap.id), img, w, h);
         ctx.drawImage(baked, 0, 0, w, h);
       }
@@ -274,7 +276,7 @@
       ctx.fillRect(0, h - 90, w, 90);
 
       // 2. Subtle Breathing District Lighting (Cached Glow Sprites -> ZERO per-frame Gradient GC & ZERO crude shapes!)
-      const spots = AMBIENT_SPOTS[chap.id] || AMBIENT_SPOTS[1];
+      const spots = town ? [] : AMBIENT_SPOTS[chap.id] || AMBIENT_SPOTS[1];
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < spots.length; i++) {
@@ -291,7 +293,7 @@
       ctx.restore();
 
       // 2b. Clean Painted-Art-Preserving Light Shimmer (Police Lightbar Glows, Warm Ember/Slag Breath & Soft Watchtower Haze)
-      this._drawLiveMapFX(ctx, rect, chap.id || 1, sc, time);
+      if (!town) this._drawLiveMapFX(ctx, rect, chap.id || 1, sc, time);
 
       // 3. Tactical Ground Target Rings beneath Story Pins and Endless Horde Survival (∞)!
       const save = global.SaveManager;
@@ -310,7 +312,7 @@
           const rp = (time * 1.15 + i * 0.27) % 1;
           const isTrial = !!m.trialWeapon;
           const isBoss = m.type === 'boss';
-          const ringCol = isBoss ? '#facc15' : (isTrial ? '#fbbf24' : '#38bdf8');
+          const ringCol = isBoss ? '#ff7755' : '#ffbd55';
           ctx.save();
           ctx.strokeStyle = ringCol;
           ctx.globalAlpha = (1 - rp) * 0.85;
@@ -327,8 +329,8 @@
         const endPt = this.getEndlessScreenPos(w, h);
         const rp3 = (time * 0.95 + 0.45) % 1;
         ctx.save();
-        ctx.strokeStyle = '#a855f7';
-        ctx.globalAlpha = (1 - rp3) * 0.86;
+        ctx.strokeStyle = '#e2c197';
+        ctx.globalAlpha = (1 - rp3) * 0.43;
         ctx.lineWidth = 3.4 * sc;
         ctx.beginPath();
         ctx.ellipse(endPt.x, endPt.y, (20 + rp3 * 42) * sc, (10 + rp3 * 21) * sc, 0, 0, Math.PI * 2);

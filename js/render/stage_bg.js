@@ -572,85 +572,83 @@
     },
 
     _drawEvacBeacon(ctx, x, laneTop, laneBottom, time) {
-      const midY = (laneTop + laneBottom) * 0.5;
-      const t = time || 0;
+      const eng = global.GameEngine;
+      const escort = eng.dayConfig?.type === 'rescue';
+      const civilian = escort && global.PropsSystem?.civilians?.[0];
+      const accepted = !!(civilian && (civilian.entered > .17 || civilian.rescued));
+      const distance = Math.abs((eng.player?.x ?? x-400)-x);
+      const open = accepted ? 1-Math.min(1,Math.max(0,(civilian.entered-.17)/.2))
+        : civilian?.exiting ? 1 : Math.max(0,Math.min(1,(320-distance)/201));
+      const day=String(eng.dayConfig?.day || 1).padStart(2,'0');
+      const ru=global.I18n.getLang()==='ru';
+      const label=ru ? 'КПП '+day+'   /   '+(accepted?'ПРИНЯТО':'ВЫХОД →')
+        : 'GATE '+day+'   /   '+(accepted?'SAFE':'EXIT →');
+      const t=time||0, ink='#0b101e', frame='#485262', lamp='#ffc56a';
+      const shade=(sx,sy,w,h,opacity)=>{
+        ctx.fillStyle='rgba(6,9,17,'+opacity+')';
+        ctx.beginPath();ctx.ellipse(sx,sy,w,h,0,0,2*Math.PI);ctx.fill();
+      };
+      const poly=(points,fill,line,width)=>{
+        ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);ctx.closePath();
+        ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke();
+      };
+      const stroke=(x,y,x2,y2,c,w)=>{
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);
+        ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();
+      };
+      const aura=(x,y,size,color,alpha)=>{
+        ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha;
+        const g=ctx.createRadialGradient(x,y,0,x,y,size);
+        g.addColorStop(0,color);g.addColorStop(1,color+'00');
+        ctx.fillStyle=g;ctx.fillRect(x-size,y-size,size*2,size*2);ctx.restore();
+      };
       ctx.save();
-
-      // 1. Soft Emerald Extraction Light Beam + Rising Flare Smoke Plumes
-      const pulse = 0.68 + Math.sin(t * 5.2) * 0.22;
-      const beam = ctx.createLinearGradient(x, Math.max(0, midY - 420), x, midY + 12);
-      beam.addColorStop(0, 'rgba(34, 197, 94, 0)');
-      beam.addColorStop(0.58, 'rgba(74, 222, 128, ' + (0.15 * pulse).toFixed(3) + ')');
-      beam.addColorStop(1, 'rgba(34, 197, 94, ' + (0.38 * pulse).toFixed(3) + ')');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(x - 84, Math.max(0, midY - 420));
-      ctx.lineTo(x + 84, Math.max(0, midY - 420));
-      ctx.lineTo(x + 76, midY + 10);
-      ctx.lineTo(x - 76, midY + 10);
-      ctx.closePath();
-      ctx.fill();
-
-      // 2. Hand-Painted Zombie-Diary Comic Extraction Pad Sprite (`prop_evac_beacon`)!
+      ctx.translate(x,(laneTop+laneBottom)*.5);
+      ctx.scale(.88,.88);ctx.translate(-741,-388);
+      function r(x,y,w,h,bg,line=ink,wid=2){
+      ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
+      if(line){ctx.strokeStyle=line;ctx.lineWidth=wid;ctx.strokeRect(x,y,w,h)}
+      }
       ctx.save();
-      ctx.translate(x, midY + 8);
-      const padImg = this.images && this.images.prop_evac_beacon;
-      if (padImg && (padImg.naturalWidth || padImg.width)) {
-        const iw = padImg.naturalWidth || padImg.width;
-        const ih = padImg.naturalHeight || padImg.height;
-        const dw = 204;
-        const dh = dw * (ih / iw);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(0, 2, dw * 0.46, dh * 0.24, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.drawImage(padImg, -dw * 0.5, -dh * 0.72, dw, dh);
-      }
-      const gSpr = this._getGlowSprite ? this._getGlowSprite('74, 222, 128') : null;
-      if (gSpr) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.34 * pulse;
-        ctx.drawImage(gSpr, -96, -54, 192, 92);
-        ctx.restore();
-      }
-      const flares = [-76, 76];
-      for (let fi = 0; fi < flares.length; fi++) {
-        const fx = flares[fi];
-        for (let sm = 0; sm < 4; sm++) {
-          const ph = (t * 0.88 + sm * 0.25 + fi * 0.5) % 1;
-          const sx = fx + Math.sin(t * 3.6 + sm * 1.7 + fi) * (6 + ph * 12);
-          const sy = -18 - ph * 125;
-          const sr = 7 + ph * 19;
-          ctx.fillStyle = 'rgba(74, 222, 128, ' + ((1 - ph) * 0.38).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+      shade(779,380,229,29,.797);
+      ctx.globalAlpha=.79;
+      poly([[534,402],[548,394],[601,395],[614,401],[603,409],[584,409],[595,402],[550,403],[542,410],[527,409]],'#ba975d','#482f26',1.8);
+      for(let i=0;i<5;i++)poly([[657+i*33,373],[679+i*33,373],[667+i*33,383],[645+i*33,383]],i%2?'#b49652':'#c6af78',ink,1.2);
+      ctx.globalAlpha=1;
+      poly([[625,365],[824,365],[898,393],[698,392]],'#19212d',ink,2.52);
+      r(628,154,229,218,'#414450',ink,4);
+      r(650,174,183,187,'#141b25',ink,3.75);
+      const door=ctx.createLinearGradient(650,0,833,0);door.addColorStop(0,'#2d4250');door.addColorStop(.4,'#121e29');door.addColorStop(1,'#080d17');
+      r(652,179,179,180,door,null);
+      for(let j=0;j<4;j++)stroke(653+j*42,179,653+j*42,356,'#131d29',2);
+      for(let j=0;j<2;j++){stroke(659+j*159,193,659+j*159,338,'#8f794b',3);stroke(661+j*159,202,661+j*159,271,'#ffb553',1.66)}
+      ctx.save();ctx.beginPath();ctx.rect(649,171,184,193);ctx.clip();ctx.translate(0,-178*open);
+      for(let k=0;k<14;k++){r(648,167+14*k,188,14,k%3===0?'#384353':'#343e4c','#161f2b',1.39);stroke(651,169+14*k,831,169+14*k,'#586273',1.12)}
+      ctx.font='bold 59px Oswald, sans-serif';ctx.fillStyle='#93866e';ctx.textAlign='center';ctx.fillText(day,739,292);
+      for(let i=0;i<10;i++)poly([[648+i*20,361],[658+i*20,361],[650+i*20,346],[640+i*20,346]],'#c09853',ink,1.206);
       ctx.restore();
+      for(let x of [627,829]){
+      r(x,153,25,216,'#404a57',ink,2.5);
+      r(x+4,165,5,199,'#5a6674',null);r(x-4,328,33,45,'#282f3e',ink,2.4);
+      for(let i=0;i<4;i++){r(x+1,231+i*16,22,10,'#191d27',null);poly([[x+2,239+16*i],[x+10,239+16*i],[x+21,232+16*i],[x+13,232+16*i]],'#ba8843')}
+      }
+      r(616,143,249,41,'#292e37',ink,3.71);
+      r(623,149,234,28,'#192330','#906f41',1.55);
+      ctx.fillStyle='#ffd589';ctx.font='bold 21px Oswald, sans-serif';ctx.textAlign='center';ctx.fillText(label,741,171,211);
+      r(611,135,260,11,frame,ink,2);
+      for(let x of [642,841]){
+      let shade=accepted?'#84c097':lamp;
+      r(x-5,122,10,13,shade,ink,2.43);r(x-9,131,18,4,ink,null);
+      aura(x,127,45,shade,accepted?.373:.5+.25*Math.sin(8.94*t+x))
+      }
+      const beacon=accepted?'#83c994':'#ffb548';
+      for(let i of [605,857]){
+      shade(i,391,29,6,.82);
+      r(i-5,344,10,48,'#292e33',ink,2);r(i-7,339,14,9,beacon,ink,2.2);r(i-9,388,18,5,frame,ink);
+      aura(i,343,34,beacon,.384)
+      }
 
-      // 3. Comic Extraction Callout Tag floating above pad!
-      const signY = midY - 142 + Math.sin(t * 4.5) * 5;
-      const lbl = global.I18n.t('evacZone');
-      ctx.save();
-      ctx.translate(x, signY);
-      ctx.fillStyle = '#14532d';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 3.8;
-      this._roundRectPath(ctx, -78, -18, 156, 32, 8);
-      ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#4ade80';
-      ctx.lineWidth = 2;
-      this._roundRectPath(ctx, -74, -14, 148, 24, 6);
-      ctx.stroke();
-      ctx.font = '900 16px "Segoe UI", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ecfccb';
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 3.2;
-      ctx.strokeText(lbl, 0, 4);
-      ctx.fillText(lbl, 0, 4);
       ctx.restore();
-
       ctx.restore();
     },
 

@@ -1,0 +1,135 @@
+/* The same field signage appears on roofs, checkpoints and report cards. */
+#app #screen-journal .zd-map-pin {
+  --pin-ink: #131923; --paint: #ffc865;
+  transform:translate(-50%,-92%)!important;
+  animation:none!important; transition:filter .15s;
+  filter:drop-shadow(0 3px 1px #050912) drop-shadow(0 5px 9px #08071090);
+  outline:none; gap:0;
+}
+#app #screen-journal .zd-pin-boss {--paint:#ff8259}
+#app #screen-journal .zd-map-pin:hover,
+#app #screen-journal .zd-map-pin:focus-visible {filter:brightness(1.13) drop-shadow(0 0 7px #ffcf6790)}
+#app #screen-journal .zd-map-pin:focus-visible .zd-pin-sub{outline:2px solid #fff4d8!important}
+#app #screen-journal .zd-pin-box{
+  width:52px!important;height:52px!important;
+  background:var(--paint)!important; color:var(--pin-ink)!important;
+  border:3px solid var(--pin-ink)!important;
+  clip-path:polygon(0 0,100% 0,100% 82%,84% 100%,0 100%);
+  transform:none!important;animation:none!important;
+}
+#app #screen-journal .zd-pin-box:before,#app #screen-journal .zd-pin-box:after {content:none!important}
+#app #screen-journal .zd-map-pin .zd-pin-medallion{
+  display:block!important;width:72%!important;height:72%!important;
+  background:none!important;filter:none!important;transform:none!important;animation:none!important;
+}
+#app #screen-journal .zd-map-pin :is(.zd-pin-sub,.zd-pin-step-badge,.zd-pin-trial-tag){
+  position:relative!important;left:auto;top:auto;bottom:auto;
+  transform:none!important;margin:0!important;
+  font:650 13px/1.26 Oswald,Impact,sans-serif!important;letter-spacing:.055em;
+  padding:4px 11px;outline:none!important;box-shadow:none!important;
+  background:var(--pin-ink)!important;color:var(--paint)!important;
+  border:none!important;border-radius:0!important;white-space:nowrap;
+}
+#app #screen-journal .zd-pin-current .zd-pin-step-badge{border-top:2px solid var(--paint)!important}
+#app #screen-journal .zd-pin-current .zd-pin-sub{
+  color:var(--pin-ink)!important;background:var(--paint)!important;
+  clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%)
+}
+#app #screen-journal .zd-map-pin:after{
+  content:"";width:2px;height:13px;background:var(--paint);position:relative
+}
+#app #screen-journal .zd-pin-endless{--paint:#eed4a1}
+#app #screen-journal .zd-pin-endless .zd-pin-box{background:#121c29f0!important;color:var(--paint)!important;width:40px!important;height:40px!important;border:1.6px solid var(--paint)!important}
+#app #screen-journal .zd-pin-endless .zd-pin-sub{font-size:12px!important;border-bottom:1px solid #ad8b60!important}
+#app #screen-journal .zd-pin-current .zd-pin-trial-tag {display:none!important}
+#app #screen-journal .zd-map-pin:active {filter:brightness(1.35)}
+#app #wmap-tasks-hint {background:linear-gradient(105deg,#131923,#131923df)!important;border-color:#ffc865;letter-spacing:.02em}
+#app #screen-journal #btn-daily-tasks img{display:none!important}
+#app #screen-journal #btn-daily-tasks{display:grid;place-items:center}
+#app #screen-journal #daily-tasks-arrow:not(.hidden){top:-3px!important;right:-3px!important;left:auto!important;inset-inline-start:auto!important;width:12px!important;height:12px!important;font-size:0!important;border-radius:50%;background:#ff9862;box-shadow:0 0 0 2px #121826;animation:none!important;transform:none!important}
+#app #btn-daily-tasks{background:#101927ed!important;box-shadow:0 2px 0 #070c15!important;color:#ffc865;border:1px solid #e8c99a61!important}
+#app #btn-daily-tasks:before{content:'★';font:26px/1 Oswald,sans-serif;text-shadow:none;color:#ffc865}
+#app #btn-signals {color:#ffd799!important;border-color:#bf9762!important;background:#101927ed!important}
+#app #modal-briefing #brief-rec-card{display:none!important}
+#app #modal-briefing .zd-brief-wrap{width:min(94vw,930px);justify-content:center}
+#app #modal-briefing .zd-brief-card{width:100%;margin:auto;flex:1}
+#app #modal-briefing #brief-preview-box{isolation:isolate;overflow:hidden}
+#app #brief-preview-box.is-victoria:after {
+  content:"";position:absolute;inset:5% 0 0;pointer-events:none;
+  background:url(../assets/hero_vika.png) 47% 20% / auto 153% no-repeat;
+  filter:drop-shadow(7px 4px 5px #090e1f9c);
+}
+#app #brief-preview-box.is-victoria #brief-stage-img{filter:brightness(.7) saturate(.76);object-position:72% 60%}
+#app #brief-preview-box #brief-loc-badge{z-index:4;font:600 16px/1.25 var(--press);border-left:3px solid var(--signal)}
+#app :is(#modal-briefing .zd-brief-card,#modal-victory .result-card,#modal-defeat .result-card){
+  --trim:#eeb661;
+  border:1px solid #716046!important;
+  border-top:4px solid var(--trim)!important;
+  background:
+    linear-gradient(112deg,transparent 71%,#eac08806 71.2%,#eac08806 80%,transparent 80.3%),
+    radial-gradient(ellipse at 2% 5%,#2b3646,#151e2b 61%,#101722)!important;
+  box-shadow:0 2px 0 #0a101a,0 18px 58px #060911bf!important;
+}
+#app #modal-defeat .result-card{--trim:#c0654d}
+#app #modal-briefing .zd-brief-head{background:#101723!important;color:#eac18a!important;letter-spacing:.05em}
+#app #modal-briefing #brief-stage-title{color:#fff1ce!important}
+#app #modal-briefing #brief-objective-pill{color:#ffcb6e!important}
+#app #modal-briefing #brief-threat-card{border-color:#d7754f;background:#101826cf!important}
+#app #modal-briefing #brief-reward-row{background:none!important;border-block:1px solid #e0b9863b}
+#app #modal-briefing #brief-threat-badge {color:#f5936b!important}
+#app #modal-victory .zd-rank-box{
+  background:linear-gradient(180deg,#0d132213 46%,#0a111fef 98%),url(../assets/bg_art_ref_street.jpg) 72% 50% / cover!important;
+  border:1px solid #907a57!important;clip-path:polygon(0 0,100% 0,100% 94%,91% 100%,0 100%);
+  box-shadow:none!important
+}
+#app #modal-victory .zd-rank-rays{display:none}
+#app #modal-victory .vic-stat-chip {
+  border:0!important;border-bottom:1px solid #ba9f694a!important;
+  border-radius:0!important;background:none!important;
+}
+#app #modal-victory .vic-payout-ticket{
+  background:#0d1521b8!important;box-shadow:inset 3px 0 #cd9751!important;
+  border:0!important;border-radius:0!important
+}
+#app #modal-victory .vic-total-stamp {border-top:1px dashed #b49458!important;background:none!important}
+#app #modal-victory .vic-chip-lbl {color:#bec6d2!important}
+#app #modal-victory #victory-title{color:#f9ca80!important}
+#app :is(#btn-accept-mission,#btn-vic-next,#btn-def-retry){background:linear-gradient(105deg,#feca6a,#efac44)!important;color:#151c27!important}
+@media(min-height:580px) and (min-width:800px){
+  #app #modal-victory .result-card{width:min(750px,92vw)!important;padding:25px!important}
+  #app #modal-victory .zd-victory-header{border-bottom:1px solid #deb47655!important;padding-bottom:12px}
+  #app #modal-victory .zd-vic-body{gap:20px!important}
+  #app #modal-victory .zd-victory-banner{font-size:clamp(28px,3vw,40px)!important}
+  #app #modal-victory .vic-stat-grid{gap:6px 12px!important}
+  #app #modal-victory .vic-stat-chip{padding:10px 6px!important}
+  #app #modal-victory .vic-stat-chip strong{font:600 25px/1.3 var(--press)!important}
+  #app #modal-briefing .zd-brief-body{padding:22px!important;column-gap:23px}
+  #app #modal-briefing .zd-brief-head{font-family:var(--press);font-size:17px}
+}
+@media (max-height:490px),(max-width:660px) {
+  #app #screen-journal .zd-map-pin .zd-pin-box{width:42px!important;height:42px!important}
+  #app #screen-journal .zd-map-pin :is(.zd-pin-step-badge,.zd-pin-sub){font-size:12px!important;padding:3px 8px}
+  #app #screen-journal .zd-map-pin:after{height:6px}
+  #app #brief-preview-box #brief-loc-badge {font-size:12px}
+}
+
+
+#app #screen-journal .zd-pin-box{border-radius:0!important}
+#app #top-bar #btn-top-leaderboard{background:#101927ed!important}
+#app #top-bar #btn-top-leaderboard svg rect{fill:#ffd38b!important;stroke:none}
+#app #modal-victory .zd-rank-box{isolation:isolate}
+#app #modal-victory .zd-rank-crest {z-index:2}
+#app #modal-victory #victory-stars{z-index:3}
+@media(min-width:751px) and (min-height:556px){
+  #app #modal-victory .zd-rank-box{align-self:stretch!important;position:relative!important;height:auto!important;min-height:215px!important;max-height:none!important;overflow:hidden!important;display:block!important}
+  #app #modal-victory #vic-hero-canvas{position:absolute!important;left:0!important;top:0!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;transform:none!important;margin:0!important}
+  #app #modal-victory .zd-rank-crest{position:absolute!important;left:50%!important;bottom:20px!important;top:auto!important;transform:translateX(-50%)!important;width:92px!important;height:56px!important;margin:0!important}
+  #app #modal-victory #victory-stars{position:absolute!important;bottom:5px!important;left:50%!important;transform:translateX(-50%)!important;font-size:17px!important}
+}
+@media (max-width:620px){
+  #app #modal-victory .modal-actions .vic-clean-row button{font-size:clamp(13px,3.8vw,16px)!important}
+}
+#app #modal-victory .rank-medal-svg {filter:saturate(.55)}
+#app #modal-victory .vic-stat-chip strong,#app #modal-victory #vic-total{font-variant-numeric:tabular-nums}
+#app #modal-victory .vic-vendor-note {font:500 12px/1.26 var(--font-ui);color:#e6c690;margin:6px 0 0;text-align:center}
+#app #brief-threat-img {width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}

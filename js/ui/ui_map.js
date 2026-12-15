@@ -3,6 +3,24 @@
 
   // UI Module 3/5: 3-Chapter City World Map, Mission Pins, Briefing & Recommend Card
   const GameUI = global.GameUI = global.GameUI || {};
+  // One two-colour stencil set for the map and its mission card.
+  function marker(type) {
+    const paths = {
+      rescue:'M16 5a2.6 2.6 0 1 1-5.2 0A2.6 2.6 0 1 1 16 5 M4 14l5-4 5 1 3 4 5-2 M13 11l-3 6 6 2 2 4 M10 17l-5 5H2',
+      reach:'M4 20V4h10v4 M14 16v4H4 M9 12h13m-4-4 4 4-4 4',
+      boss:'M5 15Q0 3 12 3t7 12l-3 2v4H8v-4z M8 10l2 2m4 0 2-2M12 19v2',
+      defend:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11h8m-4-4v8',
+      hunt_elites:'M9 4a9 9 0 1 0 6 0 M12 2v5M12 17v5M2 12h5m10 0h5M11 12h2',
+      blackout_hold:'M13 2 5 14h6v8l8-12h-6z',
+      purge_nests:'M12 2Q3 10 5 16a7 6 0 0 0 14 0q1-6-7-14ZM9 15l4-3v5',
+      convoy:'M2 17V6h12v11H8 M14 9h4l4 5v3h-2 M5 15a2 2 0 1 0 .1 4H5a2 2 0 0 0 0-4 M18 15a2 2 0 1 0 .1 4H18a2 2 0 0 0 0-4',
+      bio_retrieval:'M7 3h10 M9 3v7L4 19l1 2h14l1-2-5-9V3 M8 14h8',
+      subway_train:'M6 17V5q0-2 2-2h8q2 0 2 2v12z M6 10h12 M9 14h.2m5.8 0h.2 M8 18l-3 4m11-4 3 4',
+      endless:'M12 12C9 7 3 5 2 12s7 5 10 0 9-7 10 0-7 5-10 0',
+      clear:'M5 20V3m0 1h14l-3 5 3 5H5'
+    };
+    return '<svg class="zd-pin-medallion" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[type]||paths.clear)+'"/></svg>';
+  }
   Object.assign(GameUI, {
     // Returns ONLY the 1 Active Unlocked Story Stage of the current Day!
     getActiveDayMissions() {
@@ -77,7 +95,9 @@
       }
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      const rawPrev = (m.comicImg || biome.preview || './assets/bg_zd_street.jpg');
+      const rescue = m.type === 'rescue' && m.day === 4;
+      document.getElementById('brief-preview-box').classList.toggle('is-victoria',rescue);
+      const rawPrev = rescue ? './assets/bg_art_ref_street.jpg' : (biome.preview || m.comicImg || './assets/bg_zd_street.jpg');
       const remPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(rawPrev) : rawPrev;
       this._setImgNoFlash(document.getElementById('brief-stage-img'), remPrev + (remPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
       const locBadge = document.getElementById('brief-loc-badge');
@@ -127,13 +147,15 @@
         }
       }
 
-      // Full-Body Mutant / Boss Threat Dossier Card right inside Briefing (zero second popup!)
+      // Prefer a close-up from the in-game rig where the dossier has a matching portrait.
       const threatCard = document.getElementById('brief-threat-card');
       if (threatCard) {
         const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
         const tInfo = m.threatId ? dossiers[m.threatId] : null;
         if (tInfo) {
-          this._setImgNoFlash(document.getElementById('brief-threat-img'), tInfo.img + '?v=v51');
+          const hasPortrait = /^(scientist|raider|firefighter|screamer|hazmat|bucket|exploder|spitter|riot|tank)$/.test(m.threatId);
+          const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.png' : tInfo.img;
+          this._setImgNoFlash(document.getElementById('brief-threat-img'), portrait + '?v=v66');
           const tBdg = document.getElementById('brief-threat-badge');
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');
@@ -165,6 +187,7 @@
     openTrainingBriefing() {
       const lang = global.I18n.getLang();
       this.activeBriefMission = { mode: 'training' };
+      document.getElementById('brief-preview-box').classList.remove('is-victoria');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) objPill.classList.add('hidden');
       const trialBanner = document.getElementById('brief-trial-banner');
@@ -194,6 +217,7 @@
       const chap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : { biomes: ['suburbs'] };
       const previewBiome = global.GameData.BIOMES[chap.biomes[0]] || global.GameData.BIOMES.suburbs;
       this.activeBriefMission = { mode: 'endless' };
+      document.getElementById('brief-preview-box').classList.remove('is-victoria');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) {
         objPill.textContent = lang === 'ru'
@@ -337,58 +361,57 @@
           ? global.WorldMapRenderer.getPointScreenPos(m.mapX, m.mapY, vw, vh)
           : { x: m.mapX * vw, y: m.mapY * vh };
 
-        let pinSrc = './assets/pins/pin_clear.png';
         let pinVariant = 'zd-pin-red';
         let subText = lang === 'ru' ? 'ЗАЧИСТКА' : 'CLEAR';
         if (m.type === 'boss') {
-          pinSrc = './assets/pins/pin_boss.png';
+
           pinVariant = 'zd-pin-red zd-pin-boss';
           subText = lang === 'ru' ? 'БОСС!' : 'BOSS!';
         } else if (m.type === 'reach') {
-          pinSrc = './assets/pins/pin_evac.png';
+
           pinVariant = 'zd-pin-evac';
           subText = (lang === 'ru' ? 'ПРОРЫВ ' : 'EVAC ') + (m.meters || 40) + (lang === 'ru' ? 'М' : 'M');
         } else if (m.type === 'rescue') {
-          pinSrc = './assets/pins/pin_evac.png';
+
           pinVariant = 'zd-pin-evac';
           subText = lang === 'ru' ? 'СПАСЕНИЕ' : 'RESCUE';
         } else if (m.type === 'survive' || m.type === 'defend') {
-          pinSrc = './assets/pins/pin_defend.png';
+
           pinVariant = 'zd-pin-defend';
           subText = m.type === 'defend' ? (lang === 'ru' ? 'ГЕНЕРАТОР' : 'DEFEND') : (lang === 'ru' ? 'ОБОРОНА' : 'SURVIVE');
         } else if (m.type === 'purge_nests') {
-          pinSrc = './assets/pins/pin_hive.png';
+
           pinVariant = 'zd-pin-nest';
           subText = (lang === 'ru' ? 'КОКОНЫ ×' : 'NESTS ×') + (m.target || 3);
         } else if (m.type === 'hunt_elites') {
-          pinSrc = './assets/pins/pin_hunt.png';
+
           pinVariant = 'zd-pin-elite';
           subText = (lang === 'ru' ? 'ОХОТА ×' : 'HUNT ×') + (m.target || 2);
         } else if (m.type === 'convoy') {
-          pinSrc = './assets/pins/pin_convoy.png';
+
           pinVariant = 'zd-pin-evac';
           subText = (lang === 'ru' ? 'КОНВОЙ ' : 'CONVOY ') + (m.meters || 45) + (lang === 'ru' ? 'М' : 'M');
         } else if (m.type === 'blackout_hold') {
-          pinSrc = './assets/pins/pin_blackout.png';
+
           pinVariant = 'zd-pin-defend';
           subText = lang === 'ru' ? 'ЗАТМЕНИЕ' : 'BLACKOUT';
         } else if (m.type === 'blitz') {
-          pinSrc = './assets/pins/pin_blitz.png';
+
           pinVariant = 'zd-pin-red';
           subText = lang === 'ru' ? 'ШТУРМ ОРДЫ' : 'BLITZ';
         } else if (m.type === 'bio_retrieval') {
-          pinSrc = './assets/pins/pin_vaccine.png';
+
           pinVariant = 'zd-pin-evac';
           subText = (lang === 'ru' ? 'ВАКЦИНА ×' : 'VACCINE ×') + (m.target || 3);
         } else if (m.type === 'subway_train') {
-          pinSrc = './assets/pins/pin_train.png';
+
           pinVariant = 'zd-pin-defend';
           subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
         }
 
         const stepLbl = '<span class="zd-pin-step-badge">' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1) + '/' + allDayMissions.length)) + '</span>';
         const trialTag = m.trialWeapon
-          ? ('<span class="zd-pin-trial-tag">★ ' + (lang === 'ru' ? 'ТЕСТ СТВОЛА' : 'FREE GUN') + '</span>')
+          ? ('<span class="zd-pin-trial-tag">' + (lang === 'ru' ? 'ИСПЫТАНИЕ' : 'TRIAL') + '</span>')
           : '';
 
         const pin = document.createElement('button');
@@ -402,7 +425,7 @@
         pin.innerHTML =
           trialTag +
           stepLbl +
-          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="' + pinSrc + '?v=v36" alt="" draggable="false" /></div>' +
+          '<div class="zd-pin-box">' + marker(m.type) + '</div>' +
           '<span class="zd-pin-sub">' + subText + '</span>';
         pin.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -426,7 +449,7 @@
         endPin.style.top = Math.round(endPos.y) + 'px';
         endPin.title = lang === 'ru' ? 'Бесконечные волны (фарм монет с каждого зомби!)' : 'Endless Wave Survival (farm cash per zombie!)';
         endPin.innerHTML =
-          '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png?v=v32" alt="" draggable="false" /></div>' +
+          '<div class="zd-pin-box">' + marker('endless') + '</div>' +
           '<span class="zd-pin-sub">' + (lang === 'ru' ? 'ВЫЖИВАНИЕ' : 'SURVIVAL') + '</span>';
         endPin.addEventListener('click', (e) => {
           e.stopPropagation();

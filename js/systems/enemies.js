@@ -403,7 +403,7 @@
         attackTimer: 0.35, attackAnim: 0, attackDur: 0.36,
         width: Math.max(142, srcZ.width || 142), height: srcZ.height || 218,
         scaleVar: srcZ.scaleVar || 1.0,
-        gaitSpeed: 1.15, phaseOffset: Math.random() * 8,
+        gaitSpeed: 1.15, phaseOffset: srcZ.phaseOffset || 0,
         reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
         ranged: false, leaps: false, leapCd: 99, explodes: false, explodeRadius: 0,
         animTime: Math.random() * 6,
@@ -784,7 +784,7 @@
         } else if (global.PropsSystem && global.PropsSystem.civilians.length && !z.isBoss && !z.isMiniBoss) {
           for (let ci = 0; ci < global.PropsSystem.civilians.length; ci++) {
             const c = global.PropsSystem.civilians[ci];
-            if (c.following && !c.rescued && !c.dead && Math.abs(c.x - z.x) < Math.abs(p.x - z.x) + 40) {
+            if (c.following && !c.exiting && !c.rescued && !c.dead && Math.abs(c.x - z.x) < Math.abs(p.x - z.x) + 40) {
               targetObj = c;
               targetCiv = c;
               break;

@@ -680,6 +680,49 @@
     (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 960)
   );
 
+  // Paint lids into the original silhouette once, before upload. A hit never
+  // substitutes the unrelated pain/death drawings or changes the head pivot.
+  function walkerEyes(img, lid) {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const g = canvas.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.scale(canvas.width/358, canvas.height/392);
+    function eye(x,y,r,offset) {
+      g.save(); g.translate(x,y); g.rotate(-.08);
+      g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.clip();
+      const light = g.createRadialGradient(-r*.21,-r*.22,r*.02,0,0,r);
+      light.addColorStop(0,'#fff9c6'); light.addColorStop(.6,'#ffe066'); light.addColorStop(1,'#e49727');
+      g.fillStyle=light; g.fillRect(-r,-r,r*2,r*2);
+      g.fillStyle='#280e19'; g.beginPath(); g.ellipse(offset,1.3,r*.16,r*.185,0,0,Math.PI*2); g.fill();
+      g.fillStyle='#fffee4'; g.beginPath(); g.arc(offset-1,-1.7,r*.056,0,Math.PI*2); g.fill();
+      if (lid > 0) {
+        const h = r*(2.2*lid-1), skin=g.createLinearGradient(0,-r,0,r);
+        skin.addColorStop(0,'#605133');skin.addColorStop(.41,'#b3a267');skin.addColorStop(1,'#685234');
+        g.fillStyle=skin; g.strokeStyle='#24141a';g.lineWidth=.11*r;
+        g.beginPath();g.moveTo(-r,-r);g.lineTo(-r,h);
+        g.quadraticCurveTo(0,h+r*.21,r,h-r*.16);g.lineTo(r,-r);g.fill();g.stroke();
+        if (lid===1) {g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,r*.58,r,-r*.15);g.stroke();}
+      }
+      g.restore();
+    }
+    eye(194,197,41.4,-15); eye(55,225,30.5,-9);
+    return canvas;
+  }
+
+  function poseFace(rec, opts, flinch) {
+    const p = rec.tpl.parts;
+    const bare = p.head_bare && opts.hasArmor === false;
+    const isWalker = rec.tpl.id === 'ref_walker';
+    const part = bare ? p.head_bare :
+      isWalker && opts.fall > .48 ? p.head_dead :
+      isWalker && flinch > .28 ? p.head_pain : p.head;
+    rec.headM.geometry = bare ? p.head_bare.geo : p.head.geo;
+    rec.headM.material = opts.useWhite ? part.whiteMat : part.frontMat;
+    rec.headG.scale.set(1,1,1);
+  }
+
   function makeTex(img, maxMobDim) {
     const T = global.THREE;
     let src = img;
@@ -702,6 +745,14 @@
         src = c;
         isCanvas = true;
       }
+    }
+    // Some original transparent margins contain pure magenta RGB. A canvas
+    // upload clears those hidden colours before interpolation builds mipmaps.
+    if (!isCanvas && src && src.naturalWidth && src.naturalHeight) {
+      const c = document.createElement('canvas');
+      c.width=src.naturalWidth;c.height=src.naturalHeight;
+      c.getContext('2d').drawImage(src,0,0);
+      src=c;isCanvas=true;
     }
     const tex = isCanvas ? new T.CanvasTexture(src) : new T.Texture(src);
     tex.encoding = T.sRGBEncoding;
@@ -742,10 +793,10 @@
       shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', [
         '#include <map_fragment>',
         'float tone = smoothstep(0.01, 0.42, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));',
-        'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.,.79,.58), .06 + .30 * tone);'
+        'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.,.79,.58), .018 + .145 * tone);'
       ].join('\n'));
     };
-    m.customProgramCacheKey = () => 'zd_impact_65';
+    m.customProgramCacheKey = () => 'zd_impact_66';
     return m;
   }
 
@@ -1025,11 +1076,16 @@
 
       const parts = {};
       rig.partsList.forEach((p) => {
-        const img = imgs[p];
+        let img = imgs[p];
+        if (cid === 'ref_walker' && (p === 'head' || p === 'head_pain' || p === 'head_dead')) {
+          img = walkerEyes(imgs.head, p === 'head' ? 0 : p === 'head_pain' ? .34 : 1);
+        }
         if (!img) return;
         const tex = makeTex(img, rig.isBossRig ? 360 : rig.isRefRig ? 288 : 216);
         const spec = rig[p] || (p.indexOf('head_') === 0 ? rig.head : null);
-        const gInfo = buildPartGeo(img.naturalWidth || img.width, img.naturalHeight || img.height, spec);
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        // Narrow the jacket, retaining the old height and the painted shoulder coordinates.
+        const gInfo = buildPartGeo(cid === 'ref_alex' && p === 'torso' ? w*.927 : w, h, spec);
         parts[p] = {
           geo: gInfo.geo,
           w: gInfo.w,
@@ -1078,8 +1134,11 @@
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
       const vTag = rigDef.isRefRig ? '?v=v61' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
-        const img = new Image();
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
+        if (rigDef.role === 'zombie' && /^head_(attack|pain|dead)$/.test(pname)) {
+          done(); return;
+        }
+        const img = new Image();
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
         img.src = basePath + pname + '.png' + vTag;
@@ -1517,7 +1576,8 @@
       const isPistol = (wid === 'pistol' || wid === 'deagle');
       const isHeavyGun = (wid === 'deagle' || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12' || wid === 'sniper' || wid === 'rpg' || wid === 'railgun' || wid === 'minigun');
       const shotActive = !!(player && !ws.meleeSwing && !player.reloading && (firing || (player.shotIdleTimer || 0) > 0 || (player.shotKickAnim || 0) > 0 || (player.gunSpinTimer || 0) > 0 || (player.jumpShotTimer || 0) > 0));
-      const shotStance = (player && shotActive) ? (player.shotStanceIdx || 0) : 0;
+      const alex = id === 'ref_alex' || id === 'alex';
+      const shotStance = (player && shotActive && !alex) ? (player.shotStanceIdx || 0) : 0;
       // Pistol grip mode: 'two' (Stance 0/3), 'far' (Stance 1 one-hand swagger), 'near' (Stance 2 cross-hand swap!)
       const pistolGripMode = (isPistol && player && !player.reloading && shotActive)
         ? (shotStance === 2 ? 'near' : (shotStance === 1 ? 'far' : 'two'))
@@ -1555,16 +1615,16 @@
         const P = rec.tpl.parts;
         const hurtNow = !!(player?.downPose || opts.hurt || (global.GameEngine && global.GameEngine.hurtFlash > 0.04));
         const meleeNow = !!(ws.meleeSwing && meleeSwing > 0);
-        const shoutNow = meleeNow || (firing && (isHeavyGun || wid === 'spas12' || (Math.floor(time * 5.5) % 2 === 0)));
+        const shoutNow = meleeNow || (isHeavyGun && shotActive && (player.shotKickAnim || 0) > .42);
         const blinkNow = !hurtNow && !firing && !shotActive && !meleeNow && (((time + 0.8) % 3.4) < 0.12);
         let hPart = P.head;
         let hSx = 1.0, hSy = 1.0;
         if (hurtNow && P.head_hurt) {
           hPart = P.head_hurt;
-          hSx = 0.96; hSy = 1.04;
+          hSx = 1; hSy = 1;
         } else if (shoutNow && P.head_shout) {
           hPart = P.head_shout;
-          hSx = 1.03; hSy = 0.98;
+          hSx = 1; hSy = 1;
         } else if ((firing || shotActive) && P.head) {
           hPart = P.head;
         } else if (blinkNow && P.head_blink) {
@@ -1670,7 +1730,14 @@
       const meleeStyleIdx = (player && player.meleeStyleIdx) || 0;
       const shotKick = (player && !ws.meleeSwing && player.shotKickAnim) ? Math.max(0, Math.min(1, player.shotKickAnim)) : 0;
       const kickAlt = (player && (player.kickPhase || 0) % 2 === 1) ? 1.08 : 0.94;
-      const shotSnap = shotKick > 0 ? Math.sin(Math.min(1, (1 - shotKick) / 0.34) * Math.PI) * kickAlt : 0;
+      const wind = 1 - shotKick;
+      const peak = isHeavyGun ? .22 : .154;
+      const end = isHeavyGun ? .96 : .63;
+      const returnPhase = Math.max(0, Math.min(1,(wind-peak)/(end-peak)));
+      const impulse = wind < peak ? Math.sin(wind / peak * Math.PI*.5)
+        : 1-returnPhase*returnPhase*(3-2*returnPhase);
+      const shotSnap = shotKick > 0 ? (alex ? impulse :
+        Math.sin(Math.min(1,wind/.34)*Math.PI))*kickAlt : 0;
       const shotSettle = (shotKick > 0 && shotKick < 0.56) ? (-Math.sin(((0.56 - shotKick) / 0.56) * Math.PI) * 0.16) : 0;
 
       if (wid === 'chainsaw') {
@@ -1984,14 +2051,14 @@
           legShB = legShB + (-0.22 - legShB) * sb;
         }
 
-        if (swapT > 0 && isPistol) {
+        if (swapT > 0 && isPistol && !alex) {
           const su = 1 - swapT;
           const tossArc = Math.sin(su * Math.PI);
           gunStanceOffY += tossArc * 7.5;
           gunStanceOffX += tossArc * 2.5;
           gunSpinRot += tossArc * 0.85;
         }
-        if (spinT > 0 && isPistol && !firing) {
+        if (spinT > 0 && isPistol && !firing && !alex) {
           const spU = 1 - spinT;
           const spEase = 1 - Math.pow(1 - spU, 2.4);
           gunSpinRot += spEase * Math.PI * 2;
@@ -2417,7 +2484,7 @@
         // between the feet and the hips, independent of which way it faced.
         const tilt = Math.sin(opts.collapseRot);
         rec.root.position.x -= (opts.fallDir || flipX) * tilt * sc * 13;
-        rec.root.position.y += sc * tilt * tilt * (rig.head.h * .40 + 1.4);
+        rec.root.position.y += sc * tilt * tilt * (rig.head.h * .335 + .7);
       }
 
       let trackKey = rig.track;
@@ -2428,12 +2495,12 @@
       const zAb = (opts.airBlend !== undefined && opts.airBlend !== null) ? Math.max(0, Math.min(1, opts.airBlend)) : (isAir ? 1 : 0);
       const isHulk = (rig.track === 'hulk_titan');
       const br = Math.sin(time * (isHulk ? 2.4 : 3.0));
-      const isRefDead = !!(rig.isRefRig && opts.fall > 0.5);
-      const zIdleP = isRefDead ? {
+      const restingPose = {
         bob: 0, torso: 0.04, head: -0.06,
         thF: 0.10, shF: -0.14, thB: -0.06, shB: -0.12,
-        aF: -1.42, fF: 0.16, aB: -1.28, fB: 0.14
-      } : {
+        aF: -1.54, fF: 0.13, aB: -1.16, fB: 0.19
+      };
+      const zIdleP = {
         bob: br * (isHulk ? 1.15 : 0.7),
         torso: isHulk ? (0.15 + br * 0.025) : (rig.isRefRig ? (rig.track === 'ref_runner' ? 0.34 : 0.18) : (rig.track === 'runner' ? 0.20 : 0.11)),
         head: br * 0.04,
@@ -2446,6 +2513,16 @@
         aB: (rig.track === 'tank' ? -0.78 : (isHulk ? -0.08 : (rig.isRefRig ? (rig.track === 'ref_bucket' ? -1.24 : -0.96) : -0.12))) - br * 0.06,
         fB: rig.isRefRig ? (rig.track === 'ref_bucket' ? 0.26 : 0.38) : 0.18
       };
+      // Bend the knees first, let the shoulders follow. Never snap from the
+      // walk cycle to the landing silhouette midway through a fall.
+      if (opts.fall) {
+        const f = opts.fall, drop = Math.sin(Math.PI * f);
+        for (const key of Object.keys(restingPose)) zIdleP[key] += (restingPose[key]-zIdleP[key])*f;
+        zIdleP.thF += drop*.66; zIdleP.shF -= drop*1.03;
+        zIdleP.thB -= drop*.16; zIdleP.shB -= drop*.58;
+        zIdleP.head -= drop*.21; zIdleP.torso -= drop*.17;
+        zIdleP.aF += drop*.45; zIdleP.aB -= drop*.34;
+      }
       let zGndP = zIdleP;
       if (zMb > 0.001) {
         const zWalkP = sampleTrack(trackFrames, stride / (Math.PI * 2), _poseScratch);
@@ -2504,38 +2581,47 @@
       const lungeShiftX = dir * lungeStep - dir * flinch * 4.8 + (opts.sawStuck ? Math.sin(time * 48) * 1.6 : 0);
 
       const isCrawler = !!opts.isCrawler && !rig.isBossRig;
+      rec.torsoM.scale.set(1,1,1);
+      rec.shinFM.visible = true;
+      rec.headM.scale.set(1,1,1);
       if (isCrawler) {
-        // The size of the upright donor must not determine the size of the
-        // crawler. Keep the donor's proportions and drive the gait by travel.
         const lower = 1 - Math.min(1, (opts.fallToCrawl || 0) / .42);
         const u = lower*lower*(3-2*lower), rest = opts.fall || 0;
         const live = 1 - rest;
-        const crawlH = Math.min(164, Math.max(137, drawH * .72)) * 40 / Math.max(37,rig.head.h);
+        // Keep the head and shoulder dimensions from the donor. Cap only the
+        // exceptional runners/tanks, preserving the first frame of the fall.
+        const crawlH = Math.min(182, drawH);
         const cs = (drawH + (crawlH - drawH) * u) / 100;
         rec.root.position.set(sx, sp.viewH - opts.y, 0);
         rec.root.rotation.z = 0;
         rec.root.scale.set(flipX * cs, cs, 1);
-        setOrd(rec.headM, baseOrd + 22);
+        setOrd(rec.headM, baseOrd + 18);
         const cp = opts.crawlPhase ?? stride;
         const effort = zMb * live;
         const pull = Math.sin(cp*2) * effort;
-        const hip = (1-u)*25 + u * (4 + live*(4.4 + pull*1.35 + Math.sin(time*3.1)*.42));
-        const lean = .21 + u*(1.07 + rest*.30 + pull*.075 + atkTorso*.28);
+        const hip = (1-u)*25 + u * (9.5 + live*(1.1 + pull*1.08 + Math.sin(time*3.1)*.29));
+        const lean = .21 + u*(1.028 + rest*.287 + pull*.056 + atkTorso*.19);
         const tr = -dir*lean;
         rec.pelvis.position.set(lungeShiftX + dir*pull*1.6, hip, 0);
         rec.pelvis.rotation.z = 0;
         rec.torsoG.position.set(0, 0, 0);
         rec.torsoG.rotation.z = tr;
-        rec.thighFG.visible = rec.thighBG.visible = u < .54;
-        rec.thighFG.position.set(...rig.torso.hipF,0);
+        // The far leg is the one shed by combat. The near thigh and boot
+        // remain attached, dragging with a small phase lag behind the hip.
+        rec.thighFG.visible = true;
+        rec.thighBG.visible = u < .31;
+        rec.thighFG.position.set(rig.torso.hipF[0]+u*4, rig.torso.hipF[1]-u*1.6,0);
         rec.thighBG.position.set(...rig.torso.hipB,0);
-        rec.thighFG.rotation.z = -dir * u * 2.45;
-        rec.thighBG.rotation.z = -dir * u * 1.94;
-        rec.shinFG.rotation.z = rec.shinBG.rotation.z = -dir * .75 * u;
+        const drag = Math.sin(cp*2-.91)*effort;
+        rec.thighFG.rotation.z = -dir*(u*(1.25+.038*drag) - (1-u)*pose.thF);
+        rec.thighBG.rotation.z = -dir*u*1.51;
+        rec.shinFG.rotation.z = -dir*(u*(.39-.064*drag) - (1-u)*pose.shF);
+        rec.shinBG.rotation.z = -dir*u*.28;
         rec.shinBM.visible = !legCrippled;
+        rec.torsoM.scale.x = 1 - .16*u;
         rec.headG.position.set(rig.torso.neck[0],rig.torso.neck[1] + 1.8*u,0);
         rec.headG.visible = !headless;
-        rec.headG.rotation.z = -tr*.93 + dir*(.12*live - .98*rest + flinch*.1);
+        rec.headG.rotation.z = -tr*.89 + dir*(.055*live - 1.14*rest + flinch*.085 + pull*.04);
         rec.headG.scale.set(1,1,1);
         // Alternate a planted palm with a reaching arm. Solve in torso space
         // so the shoulder does not slip as the upper body rises and falls.
@@ -2544,11 +2630,18 @@
           const arm = front ? rec.armFG : rec.armBG;
           const fore = front ? rec.foreFG : rec.foreBG;
           arm.visible = !front || !armLost;
-          arm.position.set(pivot[0],pivot[1],0);
-          const shoulderY = hip + pivot[0]*Math.sin(tr) + pivot[1]*Math.cos(tr);
-          const lift = Math.pow(Math.max(0,Math.sin(phase)),2) * 5.4 * effort;
-          const drop = Math.max(.2,shoulderY - 4.1 - lift);
-          const reach = 17 + (front ? 0 : 4) - Math.cos(phase)*6*effort + rest*5;
+          const localX = pivot[0]*(1-.16*u);
+          arm.position.set(localX,pivot[1],0);
+          const shoulderY = hip + localX*Math.sin(tr) + pivot[1]*Math.cos(tr);
+          const cycle = ((phase/(Math.PI*2))%1+1)%1;
+          const swing = Math.max(0, (cycle-.57)/.43);
+          const advance = swing*swing*(3-2*swing);
+          const lift = Math.sin(swing*Math.PI)*4.65*effort;
+          const drop = Math.max(.2,shoulderY - 3.75 - lift);
+          // Counter the distance travelled during support. The free hand then
+          // reaches forward while its partner remains on the road.
+          const strideLen = 56 / Math.max(1.32,cs);
+          const reach = (front ? 13 : 15) + (.285-cycle+advance)*strideLen*effort - pull*1.6 + rest*4;
           if (!fore || !rig.arm_upper) {
             // One-piece artwork already includes a bent elbow. Subtract
             // that angle before aiming the hand at the pavement.
@@ -2562,7 +2655,8 @@
           const upper = rig.arm_upper.boneLen, lowerArm = rig.arm_fore.gripLen || 14;
           const dx = Math.min(reach,Math.sqrt(Math.max(2,Math.pow(upper+lowerArm-.15,2)-drop*drop)));
           // Bend toward the chest when the elbow would sink below the road.
-          const elbow = solve2BoneUp(0,0,dx,-drop,upper,lowerArm,1);
+          const elbow = solve2BoneUp(0,0,dx,-drop,upper,lowerArm,-1);
+          if (elbow[1] < -shoulderY+2.7) solve2BoneUp(0,0,dx,-drop,upper,lowerArm,1);
           const a = Math.atan2(elbow[1],elbow[0]);
           const b = Math.atan2(-drop-elbow[1],dx-elbow[0]);
           arm.rotation.z = dir*a - tr;
@@ -2574,12 +2668,7 @@
         rec.stumpM.visible = armLost;
         if (rec.shieldM) rec.shieldM.visible = false;
         this._setFlash(rec,!!opts.useWhite);
-        const P = rec.tpl.parts;
-        const bare = P.head_bare && opts.hasArmor === false;
-        const head = bare ? P.head_bare : rest > .35 && P.head_dead ? P.head_dead :
-          lunge > .15 && P.head_attack ? P.head_attack : P.head;
-        rec.headM.geometry = head.geo;
-        rec.headM.material = opts.useWhite ? head.whiteMat : head.frontMat;
+        poseFace(rec, opts, flinch);
         return;
       }
 
@@ -2595,14 +2684,15 @@
       const minSole = legCrippled
         ? (rig.torso.hipF[1] - rig.thigh.boneLen * Math.cos(dir * pose.thF) - rig.shin.soleDrop * Math.cos(dir * (pose.thF + pose.shF)))
         : this._calcMinSoleY(rig, pose.thF, pose.shF, effThB, effShB, dir);
-      const specPelvisDrop = (opts.crouchPose ? -8.5 : 0) + (opts.sawStuck ? -5.0 : 0) + (opts.exhausted ? (-4.5 + Math.sin(time * 9.5) * 1.8) : 0);
+      const weightShift = rig.isBossRig ? Math.min(1,Math.abs(atkTorso)*3.1) : 0;
+      const specPelvisDrop = -weightShift*2.85 + (opts.crouchPose ? -8.5 : 0) + (opts.sawStuck ? -5.0 : 0) + (opts.exhausted ? (-4.5 + Math.sin(time * 9.5) * 1.8) : 0);
       const pelvisY = isAir ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
 
       rec.pelvis.position.set(lungeShiftX, pelvisY, 0);
       rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : (opts.backflipRot ? (dir * opts.backflipRot) : 0);
       rec.thighFG.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
       rec.thighBG.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-      const crouchKnee = opts.crouchPose ? 0.55 : 0;
+      const crouchKnee = opts.crouchPose ? 0.55 : weightShift*.25;
       rec.thighFG.rotation.z = dir * (pose.thF + crouchKnee);
       rec.shinFG.rotation.z  = dir * (pose.shF - crouchKnee * 1.35);
       rec.thighBG.rotation.z = dir * (effThB - crouchKnee * 0.35);
@@ -2610,7 +2700,7 @@
       rec.shinBM.visible = !legCrippled;
 
       const pSeed = opts.phaseSeed || 0;
-      const pHunch = rig.isRefRig ? (Math.sin(pSeed * 11.7) * 0.065) : 0;
+      const pHunch = rig.isRefRig ? (Math.sin(pSeed * 11.7) * .049) : 0;
       const pArmBiasF = rig.isRefRig ? (Math.cos(pSeed * 7.3) * 0.16) : 0;
       const pArmBiasB = rig.isRefRig ? (Math.sin(pSeed * 13.1) * 0.16) : 0;
       const pHeadTilt = rig.isRefRig ? (Math.cos(pSeed * 9.1) * 0.055) : 0;
@@ -2631,7 +2721,7 @@
         }
       }
 
-      const swingMult = rig.isOnePieceArm ? 1.55 : 1.0;
+      const swingMult = rig.isOnePieceArm ? (rig.isBossRig ? 1.11 : 1.24) : 1.0;
       // Positive flArm raises hanging zombie arms UP & OUT defensively when struck by gunfire (1:1 Hit Walker #2 in reference!)
       const flArmF = rig.isRefRig ? (flinch * .54) : 0;
       const flArmB = rig.isRefRig ? (flinch * .35) : 0;
@@ -2655,38 +2745,7 @@
       }
 
       this._setFlash(rec, !!opts.useWhite);
-      // Live Zombie Facial Expression State Machine (Dead / Hit Pain / Attack Bite-Roar / Staggered Organic Snarl / Roam!)
-      if (rig.isRefRig && rec.tpl.parts) {
-        const P = rec.tpl.parts;
-        const bare = (P.head_bare && opts.hasArmor === false);
-        const isDeadFace = !!(opts.fall > .25);
-        const isPainFace = !isDeadFace && flinch > .38;
-        const organicRoar = !isDeadFace && !isPainFace && zMb > 0.25 && (Math.sin(time * 1.55 + pSeed * 4.3) > 0.76);
-        const isAtkFace = !isDeadFace && !isPainFace && (lunge > 0.04 || !!opts.crouchPose || !!opts.raiseRitual || !!opts.enraged || organicRoar);
-        let hPart = bare ? P.head_bare : P.head;
-        let zHsx = 1.0, zHsy = 1.0;
-        if (isDeadFace && !bare && P.head_dead) {
-          hPart = P.head_dead;
-        } else if (isPainFace && P.head_pain && !bare) {
-          hPart = P.head_pain;
-          zHsx = 0.94; zHsy = 1.06;
-        } else if (isAtkFace && P.head_attack && !bare) {
-          hPart = P.head_attack;
-          zHsx = 1.04; zHsy = 0.97;
-        }
-        if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
-        rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
-        rec.headG.scale.set(zHsx, zHsy, 1);
-      } else {
-        rec.headG.scale.set(1, 1, 1);
-        // Swap Bucket-Head's saucepan head to bare head the instant his pot armor is knocked off!
-        if (rec.tpl.parts.head_bare) {
-          const bare = opts.hasArmor === false;
-          const hPart = bare ? rec.tpl.parts.head_bare : rec.tpl.parts.head;
-          if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
-          rec.headM.material = opts.useWhite ? hPart.whiteMat : hPart.frontMat;
-        }
-      }
+      poseFace(rec, opts, flinch);
     },
 
     queueSeveredHead(typeKey, x, y, height, flipX, rot) {
@@ -2762,7 +2821,7 @@
       const t = Math.min(1, Math.max(0,prog));
       const settle = Math.max(0,(t-.82)/.18);
       const fall = Math.min(1,t/.82);
-      const ease = fall * (.24 + .76*fall) - Math.sin(settle*Math.PI)*.032;
+      const ease = fall * (.2 + .8*fall) - Math.sin(settle*Math.PI)*.024;
       // Let the knees fold under a large boss on narrow screens. Calculate
       // the pivot once in world space so the body never follows the camera.
       if (body.bossId) {

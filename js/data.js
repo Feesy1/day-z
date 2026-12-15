@@ -934,8 +934,8 @@
         en: 'Elite Plague Surgeons have locked down Victoria\'s lab and shield the horde — eliminate both marked Elites!\nMISSION: HUNT 2 ELITE TARGETS.' },
       { biome: 'suburbs', type: 'rescue', meters: 48, comic: 'sniper', threat: 'hazmat', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
         title: { ru: 'ЭВАКУАЦИЯ ВИКТОРИИ', en: 'ESCORT VICTORIA TO SAFETY' },
-        ru: 'Двери вскрыты — Виктория с нами! Прикрой её с жёстким диском «Генома-Z» на протяжении 48 метров до точки эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (48 М).',
-        en: 'Victoria is free! Protect her and the Genome-Z drive across 48 meters to the extraction pad!\nMISSION: ESCORT SURVIVOR (48M).' }
+        ru: 'У Виктории диск «Генома-Z». У ворот с номером 04 дождись, пока она пройдёт внутрь.\nЗАДАНИЕ: ПРОВЕДИ ВИКТОРИЮ 48 М ДО КПП.',
+        en: 'Victoria has the Genome-Z drive. Wait at Gate 04 until she gets inside.\nMISSION: ESCORT VICTORIA 48 M TO THE GATE.' }
     ],
     5: [
       { biome: 'suburbs', type: 'bio_retrieval', target: 3, comic: 'bio', threat: 'bucket', debut: true, elite: 'plague_doc', pool: ['walker', 'runner', 'bucket', 'firefighter'],

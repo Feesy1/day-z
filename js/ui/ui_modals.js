@@ -548,6 +548,27 @@
       const cid = (raw === 'vika' || raw === 'viktor') ? raw : 'alex';
       if (!this._vicPrintCache) this._vicPrintCache = {};
 
+      // Same face, sleeve and jacket as in the actual combat rig.
+      if (cid === 'alex') {
+        const portrait = global.ZDPuppet?._templates?.ref_alex?.parts;
+        const face = portrait?.head_idle?.frontMat?.map?.image;
+        const body = portrait?.torso?.frontMat?.map?.image;
+        const sleeve = portrait?.arm_full?.frontMat?.map?.image;
+        if (face && body && sleeve) {
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.save();
+          ctx.scale(canvas.width/240,canvas.height/250);
+          ctx.drawImage(body,56,123,136,149);
+          ctx.save();ctx.translate(75,166);ctx.rotate(1.46);ctx.drawImage(sleeve,-19,-22,145,45);ctx.restore();
+          ctx.drawImage(face,18,4,181,169);
+          const edge=ctx.createLinearGradient(0,146,0,250);
+          edge.addColorStop(0,'rgba(9,15,28,0)');edge.addColorStop(1,'rgba(9,15,28,.94)');
+          ctx.fillStyle=edge;ctx.fillRect(0,146,240,104);
+          ctx.restore();
+          return;
+        }
+      }
+
       const drawVictoryPrint = () => {
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
@@ -700,12 +721,14 @@
         // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
         const st = global.SaveManager.state;
         const tut = st.tutorialsDone || (st.tutorialsDone = {});
+        document.querySelector('#modal-victory .vic-vendor-note')?.remove();
         if (res.day >= 2 && !tut.firstUpgradeHint && st.coins >= 550 && (st.ownedWeapons.pistol || 1) === 1) {
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
-          this.showToast(lang === 'ru'
-            ? 'В магазине доступно первое улучшение за $550.'
-            : 'Your first upgrade is available for $550 in the shop.');
+          const note = document.createElement('p');
+          note.className='vic-vendor-note';
+          note.textContent=lang==='ru'?'Первое улучшение в магазине стоит $550.':'Your first shop upgrade costs $550.';
+          document.querySelector('#modal-victory .result-scroll')?.appendChild(note);
         }
 
         // Request Yandex Games player review once after defeating a Boss on Day 3+

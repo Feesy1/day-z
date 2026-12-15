@@ -375,7 +375,7 @@
           this._applyMeleeContact(eng, wid, ws, muzzleY, false);
         }
       } else if (ws.isGrenadeLauncher) {
-        vfx.addMuzzleDecal(muzzleX, muzzleY, p.facing, 'shotgun', '#fbbf24');
+        vfx.addMuzzleDecal(muzzleX, muzzleY, p.facing, 'shotgun', '#fbbf24', true);
         vfx.spawnSmoke(muzzleX + p.facing * 14, muzzleY, 11);
         combat.grenades.push({
           x: p.x + p.facing * 32, y: muzzleY,
@@ -416,7 +416,7 @@
       } else if (ws.isSniper) {
         // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
         // (ZERO blue/cyan sci-fi laser beam!)
-        vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, 'deagle', '#fde047');
+        vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, 'deagle', '#fde047', true);
         vfx.spawnMachRing(muzzleX + p.facing * 24, muzzleY, 18);
         vfx.pushShell({
           x: p.x + p.facing * 20, y: muzzleY, groundY: p.y + 6,
@@ -449,7 +449,7 @@
         if (isBallistic) {
           // Pistols, SMGs, Shotguns, AK-47, M4A1, SCAR, M249, Minigun:
           // 100% Instant Hitscan from player body outward — full screen reach on pistols/rifles/MGs!
-          vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, isOvercharged ? '#f59e0b' : (ws.color || '#fde047'));
+          vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, isOvercharged ? '#f59e0b' : (ws.color || '#fde047'), true);
           vfx.pushShell({
             x: p.x + p.facing * 18, y: muzzleY + 2, groundY: p.y + 6,
             vx: -p.facing * (78 + Math.random() * 88), vy: -148 - Math.random() * 92,

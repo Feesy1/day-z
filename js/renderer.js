@@ -156,7 +156,7 @@
       // 3. Extraction Beacon / Bio-Vaccine Drop Zone
       if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'convoy')) {
         const bx = eng.dayConfig.type === 'rescue'
-          ? (eng.worldWidth - 120)
+          ? eng.evacX
           : ((eng.dayConfig.type === 'convoy' && eng.convoyVan && Number.isFinite(eng.convoyVan.targetX)) ? eng.convoyVan.targetX : eng.evacX);
         if (bx + 120 >= camL && bx - 120 <= camR) {
           if (!eng.receiver) this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
@@ -364,7 +364,13 @@
       for (let i = 0; i < eng.slashes.length; i++) this._drawSlash(oc, eng.slashes[i]);
       for (let i = 0; i < eng.lightnings.length; i++) this._drawLightning(oc, eng.lightnings[i]);
       if (eng.muzzleDecals && eng.muzzleDecals.length) {
-        for (let i = 0; i < eng.muzzleDecals.length; i++) this._drawMuzzleDecal(oc, eng.muzzleDecals[i]);
+        // Alex already has a flash anchored to his current pose. A second
+        // world-space flash would drift across his chest when running.
+        const poseFlash = (global.SaveManager?.state?.selectedSurvivor || 'alex') === 'alex'
+          && (eng.biomeKey === 'art_test' || global.ArtRemaster?.isActive(eng));
+        for (const decal of eng.muzzleDecals) {
+          if (!decal.fromPlayer || !poseFlash) this._drawMuzzleDecal(oc, decal);
+        }
       }
       if (eng.impactDecals && eng.impactDecals.length) {
         for (let i = 0; i < eng.impactDecals.length; i++) this._drawImpactDecal(oc, eng.impactDecals[i]);

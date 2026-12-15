@@ -76,7 +76,7 @@
     },
 
     // Multi-frame animated Zombie Diary comic Muzzle Blast Decal (ZERO flying bullets!)
-    addMuzzleDecal(x, y, facing, weaponId, color) {
+    addMuzzleDecal(x, y, facing, weaponId, color, fromPlayer = false) {
       const heavy = (weaponId === 'deagle' || weaponId === 'shotgun' || weaponId === 'doublebarrel' || weaponId === 'spas12' || weaponId === 'ak47' || weaponId === 'scar' || weaponId === 'm249');
       const smg = (weaponId === 'uzi' || weaponId === 'mp5' || weaponId === 'minigun');
       const scale = heavy ? (1.28 + Math.random() * 0.22) : (smg ? (0.86 + Math.random() * 0.18) : (0.98 + Math.random() * 0.16));
@@ -88,6 +88,7 @@
         sparks.push({ ang: ang, dist: dist, sz: (2.2 + Math.random() * 2.4) * scale });
       }
       this.muzzleDecals.push({
+        fromPlayer,
         x: x,
         y: y,
         facing: facing || 1,
@@ -357,6 +358,7 @@
     },
 
     pushShell(s) {
+      s.life = Math.min(s.life, s.isMag ? 2.15 : 1.48);
       this.shells.push(s);
       if (this.shells.length > MAX_SHELLS) this.shells.shift();
     },
