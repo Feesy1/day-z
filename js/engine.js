@@ -101,8 +101,8 @@
         // Reference-calibrated wet tunnel floor strip (feet on glowing amber lane, puddles & dark rubble cleanly below!)
         return Math.max(250, Math.min(h - 115, Math.floor(h * 0.788)));
       }
-      if (w <= 620 && h > w) {
-        return Math.max(250, Math.min(h - 140, Math.floor(h * 0.82)));
+      if (h > w) {
+        return Math.max(250, Math.min(h - 190, Math.floor(h * 0.69)));
       }
       return Math.max(250, Math.min(h - 72, Math.floor(h * 0.865)));
     },
@@ -110,7 +110,7 @@
     setViewport(w, h, hasTouch) {
       this.viewWidth = w;
       this.viewHeight = h;
-      if (this.active && this.worldWidth < w + 360) {
+      if (this.active && this.dayConfig?.type !== 'reach' && this.worldWidth < w + 360) {
         this.worldWidth = w + 360;
         this.evacX = this.worldWidth - 180;
       }
@@ -196,7 +196,9 @@
       } else {
         this.worldWidth = minScrollW;
       }
-      this.evacX = this.worldWidth - 180;
+      this.evacX = this.dayConfig?.type === 'reach'
+        ? 280 + this.dayConfig.target + 35
+        : this.worldWidth - 180;
 
       this.active = true;
       this.paused = false;
@@ -257,6 +259,9 @@
       }
       if (global.PropsSystem) global.PropsSystem.setupForMission(this);
       this.cameraX = this.player.x - this.viewWidth * 0.45;
+      global.Shore.init(this);
+      global.Transmissions.setup(this);
+      this._prologueShellCd = 2.4;
       this.keys = {};
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
       this.pointerShooting = false;
@@ -308,7 +313,7 @@
           m: lang === 'ru' ? 'Бесконечный штурм начался! Каждая голова приносит чистые деньги!' : 'Endless siege active — every kill pays cash!',
           p: './assets/portrait_viktor.jpg?v=v22'
         });
-      } else if (this.dayConfig) {
+      } else if (this.dayConfig && this.dayConfig.day > 1) {
         if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
           const twObj = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon];
           const twName = twObj.name[lang] || twObj.name.ru;
@@ -317,13 +322,13 @@
           });
           this._radioEvents.push({
             t: 0.65,
-            s: lang === 'ru' ? 'АРСЕНАЛ • ТЕСТ-ДРАЙВ ОРУЖИЯ' : 'ARMORY • FREE WEAPON TRIAL',
-            m: lang === 'ru'
-              ? ('На этот бой вам бесплатно выдан «' + twName + '» с полным боекомплектом! Испытайте его в деле — переключать слоты можно клавишами 1–4 / Q / E.')
-              : ('You have been issued "' + twName + '" with full ammo for free on this mission! Test it in action!'),
+            s: lang === 'ru' ? 'ВИКТОР' : 'VICTOR',
+            m: global.GameUI.touchVisible || global.__IS_MOBILE_DEVICE__
+              ? (lang === 'ru' ? 'Для смены оружия нажми на его значок вверху.' : 'Tap an icon at the top to switch gear.')
+              : (lang === 'ru' ? 'Сменить оружие можно клавишами 1–4.' : 'Use 1–4 to switch gear.'),
             p: './assets/portrait_viktor.jpg?v=v25'
           });
-        } else {
+        } else if (this.dayConfig.day !== 2 || this.dayConfig.type !== 'bio_retrieval') {
           const ttlObj = this.dayConfig && this.dayConfig.title;
           const ttlStr = ttlObj ? (ttlObj[lang] || ttlObj.ru || '') : '';
           global.EventBus.emit('mission:banner', {
@@ -362,7 +367,7 @@
               : 'Alert! High-density horde blitz with two mini-bosses incoming!',
             p: './assets/portrait_vika.jpg?v=v22'
           });
-        } else if (mType === 'bio_retrieval') {
+        } else if (mType === 'bio_retrieval' && this.dayConfig.day > 2) {
           this._radioEvents.push({
             t: 2.1,
             s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
@@ -389,23 +394,6 @@
               : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
             p: './assets/portrait_viktor.jpg?v=v22'
           });
-        }
-
-        // Contextual Day 1 Stage 1 Non-Intrusive Combat Controls Onboarding!
-        if (this.dayConfig.day === 1 && (this.dayConfig.slot || 0) === 0 && global.SaveManager && global.SaveManager.state) {
-          const tut = global.SaveManager.state.tutorialsDone || (global.SaveManager.state.tutorialsDone = {});
-          if (!tut.day1Controls) {
-            tut.day1Controls = true;
-            global.SaveManager.save();
-            this._radioEvents.push({
-              t: 1.25,
-              s: lang === 'ru' ? 'ОБУЧЕНИЕ • ОСНОВЫ БОЯ' : 'TUTORIAL • COMBAT BASICS',
-              m: isTouch
-                ? (lang === 'ru' ? 'Стрелки ◀ ▶ слева — шаг и отход от толпы, кнопка прицела справа — огонь, барабан 🔄 — перезарядка!' : 'Use ◀ ▶ to kite the horde, Fire button to shoot, and 🔄 to reload!')
-                : (lang === 'ru' ? 'Двигайся клавишами [A / D] (или ◀ ▶), стреляй [ЛКМ / Пробел], смена стволов [1–4 / Q / E], перезарядка [R]!' : 'Move with [A / D], shoot with [LMB / Space], switch guns [1–4 / Q / E], reload [R]!'),
-              p: './assets/portrait_vika.jpg?v=v25'
-            });
-          }
         }
 
         if (this.biomeKey !== 'art_test' && this.dayConfig.day >= 2 && mType !== 'boss' && mType !== 'blackout_hold' && ((this.dayConfig.day + (this.dayConfig.slot || 0)) % 3 === 1)) {
@@ -475,8 +463,8 @@
 
     selectWeaponSlot(idx) { global.WeaponSystem.selectSlot(this, idx); },
     cycleWeapon(dir) { global.WeaponSystem.cycle(this, dir); },
-    triggerReload() { global.WeaponSystem.triggerReload(this); },
-    triggerDash() { return global.PlayerSystem.triggerDash(this); },
+    triggerReload() { if (this.firstRun) return; global.WeaponSystem.triggerReload(this); },
+    triggerDash() { if (this.firstRun) return false; return global.PlayerSystem.triggerDash(this); },
     triggerJump() {},
     getActiveBoss() { return global.EnemySystem.getActiveBoss(); },
 
@@ -622,12 +610,13 @@
           }
         }
       }
+      global.Transmissions.update(this,step);
       this._checkMissionObjective();
 
       const screenX = this.player.x - this.cameraX;
       const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'rescue' || this.dayConfig.type === 'convoy');
       const leftMargin = this.viewWidth * (forwardPush ? 0.24 : 0.28);
-      const rightMargin = this.viewWidth * (forwardPush ? 0.52 : 0.72);
+      const rightMargin = this.viewWidth * (this.shore ? .34 : forwardPush ? .40 : .68);
       let desiredCam = this.cameraX;
       if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
@@ -855,12 +844,17 @@
         const stars = hpRatio >= 0.7 ? 3 : (hpRatio >= 0.35 ? 2 : 1);
         const rank = hpRatio >= 0.85 ? 'S' : (hpRatio >= 0.55 ? 'A' : (hpRatio >= 0.25 ? 'B' : 'C'));
         const rankGemBonus = (rank === 'S' && this.dayConfig && this.dayConfig.type === 'boss') ? 1 : 0;
-        const bonus = this.dayConfig ? this.dayConfig.reward : 0;
+        const shoreBonus = this.firstRun && !global.SaveManager.state.prologueDone;
+        const bonus = (this.dayConfig ? this.dayConfig.reward : 0) + (shoreBonus ? 1500 : 0);
+        if (this.firstRun) {
+          global.SaveManager.state.tutorialsDone.moveShootDone = true;
+          global.SaveManager.state.prologueDone = true;
+        }
         const hpBonus = hpRatio >= 0.99 ? Math.round(bonus * 0.10) : 0;
         const mId = this.dayConfig && this.dayConfig.missionId;
         const bonusGems = (this.dayConfig ? (this.dayConfig.gems || 1) : 1) + rankGemBonus;
         const totalCash = this.lootCash + bonus + hpBonus;
-        const totalGems = this.lootGems + bonusGems;
+        const totalGems = this.lootGems + bonusGems + (shoreBonus ? 2 : 0);
 
         const progRes = global.SaveManager.completeDay(
           this.dayConfig.day,
@@ -874,7 +868,7 @@
         global.EventBus.emit('mission:ended', { victory: true });
         if (this.onMissionEnd) {
           this.onMissionEnd({
-            victory: true,
+            victory: true, wasBoss: this.dayConfig.type === 'boss',
             day: this.dayConfig.day,
             dayAdvanced: !!(progRes && progRes.dayAdvanced),
             allCleared: !!(progRes && progRes.allCleared),

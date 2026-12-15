@@ -250,7 +250,7 @@
       }
       if (global.ArtCharMaterials) {
         global.ArtCharMaterials.hdActive = true;
-        global.ArtCharMaterials.preloadHdParts();
+        // The loader selects the current chapter before decoding the rest.
       }
     },
 
@@ -261,11 +261,14 @@
         'ref_hazmat', 'ref_firefighter', 'ref_scientist', 'ref_raider',
         'ref_exploder', 'ref_spitter', 'ref_tank', 'ref_screamer', 'ref_hound_z'
       ];
-      const tasks = refIds.map((id) => {
+      const firstDay = global.SaveManager.state.unlockedDay === 1 && !/[?&]art_test=1/.test(location.search);
+      const essential = firstDay ? refIds.slice(0,3) : refIds;
+      this._laterRigs = refIds.slice(essential.length);
+      const tasks = essential.map((id) => {
         try { return global.ZDPuppet._loadCharRig(id); } catch (_) { return Promise.resolve(); }
       });
       if (global.ArtCharMaterials && global.ArtCharMaterials.preloadHdParts) {
-        tasks.push(global.ArtCharMaterials.preloadHdParts());
+        tasks.push(global.ArtCharMaterials.preloadHdParts(firstDay));
       }
       return Promise.all(tasks).then(() => {
         if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
@@ -311,6 +314,20 @@
           if (global.GameRenderer._getArtBloodPoolSprites) global.GameRenderer._getArtBloodPoolSprites();
         }
       });
+    },
+
+    warmupRigs() {
+      if (this._classic || !this._laterRigs?.length) return;
+      const list = this._laterRigs.splice(0);
+      const pump = () => {
+        if (!list.length) return;
+        if (document.hidden || (global.GameEngine.active && !global.GameEngine.ended)) {
+          setTimeout(pump, 1600);
+          return;
+        }
+        global.ZDPuppet._loadCharRig(list.shift()).then(() => setTimeout(pump, 220));
+      };
+      pump();
     },
 
     _ensureSprites() {

@@ -49,7 +49,6 @@
     _radioTimeout: null,
     _comicContinueCb: null,
     _hudTick: 0,
-    _autoDailyShown: false,
 
     _weaponArt(wid, level) {
       const remIcon = (global.ArtRemaster && global.ArtRemaster.getWeaponIconUrl) ? global.ArtRemaster.getWeaponIconUrl(wid) : null;
@@ -151,6 +150,12 @@
       click('btn-top-achieve', () => this._openArmoryOnTab('achieve'), 'tap');
       click('btn-top-leaderboard', () => this.openLeaderboardModal(), 'tap');
       const syncSettingsQualityBtns = () => {
+        const reduced = global.SaveManager.state.reducedEffects;
+        const effects = document.getElementById('btn-effects');
+        effects.textContent = global.I18n.getLang() === 'ru'
+          ? (reduced ? 'Меньше крови и тряски ✓' : 'Все эффекты')
+          : (reduced ? 'Less blood and shake ✓' : 'Full effects');
+        effects.setAttribute('aria-pressed',String(reduced));
         const lvl = global.ArtQuality ? global.ArtQuality.getLevel() : 'high';
         const map = { low: 'btn-q-low', medium: 'btn-q-med', high: 'btn-q-high' };
         Object.keys(map).forEach((k) => {
@@ -163,6 +168,11 @@
       click('btn-top-settings', () => {
         syncSettingsQualityBtns();
         document.getElementById('modal-controls').classList.remove('hidden');
+      }, 'tap');
+      click('btn-effects', () => {
+        global.SaveManager.state.reducedEffects = !global.SaveManager.state.reducedEffects;
+        global.SaveManager.save();
+        syncSettingsQualityBtns();
       }, 'tap');
       click('btn-q-low', () => { if (global.ArtQuality) global.ArtQuality.set('low'); syncSettingsQualityBtns(); }, 'tap');
       click('btn-q-med', () => { if (global.ArtQuality) global.ArtQuality.set('medium'); syncSettingsQualityBtns(); }, 'tap');
@@ -249,9 +259,12 @@
 
       click('btn-play-campaign', () => {
         const st = global.SaveManager.state;
-        if (!st.prologueDone) {
-          this.startPrologueSequence();
-          return;
+        if (st.unlockedDay === 1) {
+          const mission = global.SaveManager.getDayStageState(1).activeMission;
+          if (mission) {
+            this.launchMission({ mode: 'campaign', mission });
+            return;
+          }
         }
         this.mapChapterId = null;
         this.showScreen('journal');
@@ -259,7 +272,10 @@
       }, 'accept');
       click('btn-open-armory', () => this._openArmoryOnTab('weapons'), 'tap');
       click('btn-play-endless', () => this.launchMission({ mode: 'endless' }), 'accept');
-      click('btn-daily-bonus', () => this.openDailyRewardModal(), 'tap');
+      click('btn-daily-bonus', () => {
+        document.getElementById('modal-daily-tasks').classList.add('hidden');
+        this.openDailyRewardModal();
+      }, 'tap');
       click('btn-open-leaderboard', () => this.openLeaderboardModal(), 'tap');
       click('btn-close-leaderboard', () => document.getElementById('modal-leaderboard').classList.add('hidden'), 'close');
       const lbModal = document.getElementById('modal-leaderboard');
@@ -269,14 +285,27 @@
         this.launchMission({ mode: 'endless' });
       }, 'accept');
       click('btn-open-controls', () => document.getElementById('modal-controls').classList.remove('hidden'), 'tap');
-      click('btn-close-controls', () => document.getElementById('modal-controls').classList.add('hidden'), 'close');
+      click('btn-close-controls', () => {
+        this._resetUntil = 0;
+        document.getElementById('btn-reset-save').textContent = global.I18n.t('btnResetSave');
+        document.getElementById('modal-controls').classList.add('hidden');
+      }, 'close');
       click('btn-reset-save', () => {
+        const reset = document.getElementById('btn-reset-save');
+        if (!this._resetUntil || performance.now() > this._resetUntil) {
+          this._resetUntil = performance.now() + 4000;
+          reset.textContent = global.I18n.getLang() === 'ru' ? 'Удалить всё? Нажми ещё раз' : 'Erase save? Press again';
+          clearTimeout(this._resetTimer);
+          this._resetTimer = setTimeout(() => { reset.textContent = global.I18n.t('btnResetSave'); }, 4050);
+          return;
+        }
+        this._resetUntil = 0;
         global.SaveManager.resetAll();
         this.selectedDayIndex = 0;
         this.mapChapterId = null;
         this.selectedWeaponId = 'pistol';
         document.getElementById('modal-controls').classList.add('hidden');
-        this.refreshCurrentScreen();
+        this.showScreen('menu');
         this.showToast(global.I18n.t('resetDone'));
       }, 'close');
 
@@ -288,6 +317,8 @@
           this.openMissionBriefing(stg.activeMission);
         }
       }, 'tap');
+      click('btn-signals', () => global.Transmissions.open(), 'tap');
+      click('btn-close-signals', () => document.getElementById('modal-signals').classList.add('hidden'), 'close');
       click('btn-daily-tasks', () => this.openDailyTasksModal(), 'tap');
       click('btn-close-daily-tasks', () => document.getElementById('modal-daily-tasks').classList.add('hidden'), 'close');
       const dtModal = document.getElementById('modal-daily-tasks');
@@ -476,6 +507,11 @@
 
       const advanceDirectToNextStage = () => {
         const res = this.lastResult;
+        if (res?.missionId === 'd1_m0') {
+          global.GameEngine.stopMission();
+          this.launchMission({ mode: 'campaign', dayIndex: 0, missionSlot: 1 });
+          return;
+        }
         this.hideAllModals();
         this.selectedDayIndex = Math.max(0, (global.SaveManager.state.unlockedDay || 1) - 1);
         this.selectedMissionSlot = 0;
@@ -558,6 +594,7 @@
       const backBtn = document.getElementById('btn-back');
       const shopBtn = document.getElementById('btn-top-shop');
       document.body.dataset.screen = name;
+      document.getElementById('toast').classList.add('hidden');
 
       if (name === 'game') {
         topBar.classList.add('hidden');
@@ -588,15 +625,12 @@
       }
       this.refreshCurrentScreen();
 
-      // Auto-show 5-Cup Daily Reward popup once when entering City Map if today's bonus is unclaimed!
-      if (name === 'journal' && !this._autoDailyShown && global.SaveManager.canClaimDaily()) {
-        this._autoDailyShown = true;
-        this.openDailyRewardModal();
-      }
     },
 
     refreshCurrentScreen() {
       global.I18n.applyDom();
+      document.body.dataset.day = String(global.SaveManager.state.unlockedDay);
+      document.documentElement.lang = global.I18n.getLang();
       this.updateTopBar();
       if ((this.currentScreen === 'armory' || this.currentScreen === 'journal') && global.YandexSDK && global.YandexSDK.refreshVkAds) {
         global.YandexSDK.refreshVkAds(false);
@@ -609,7 +643,7 @@
     },
 
     hideAllModals() {
-      ['modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-leaderboard', 'modal-comic'].forEach((id) => {
+      ['modal-signals', 'modal-pause', 'modal-victory', 'modal-defeat', 'modal-controls', 'modal-upgrade', 'modal-briefing', 'modal-daily-tasks', 'modal-daily-reward', 'modal-leaderboard', 'modal-comic'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -674,6 +708,22 @@
     renderMenu() {
       const s = global.SaveManager.state;
       const surv = global.SaveManager.getSelectedSurvivor();
+      const ru = global.I18n.getLang() === 'ru';
+      const stage = global.SaveManager.getDayStageState(s.unlockedDay);
+      const fresh = s.unlockedDay === 1 && stage.activeIdx === 0;
+      const title = stage.activeMission?.storyTitle;
+      const day = String(s.unlockedDay).padStart(2, '0');
+      document.querySelector('.ink-logo').setAttribute('aria-label', ru ? 'День Z' : 'Day Z');
+      document.getElementById('issue-label').textContent = (ru ? 'ДЕНЬ ' : 'DAY ') + day + '  /  30';
+      document.getElementById('cover-story').textContent = fresh
+        ? (ru ? 'Мост рухнул. Ты выжил. На другом конце города ещё работает рация.' : 'The bridge is gone. You survived. A radio is still broadcasting across town.')
+        : (title ? title[ru ? 'ru' : 'en'] : (ru ? 'Город спасён' : 'The city is safe'));
+      document.getElementById('cover-location').textContent = s.unlockedDay < 9
+        ? (ru ? 'Старый город' : 'Old town') : s.unlockedDay < 19
+          ? (ru ? 'Промзона' : 'Foundry') : (ru ? 'Военный порт' : 'Naval port');
+      document.getElementById('cover-action').textContent = fresh
+        ? (ru ? 'Начать игру' : 'Start game') : (ru ? 'Продолжить' : 'Continue');
+      document.getElementById('btn-play-prologue').textContent = ru ? 'Осада моста  /  Пролог' : 'Bridge siege  /  Prologue';
       const maxDayEl = document.getElementById('menu-max-day');
       const bestEndEl = document.getElementById('menu-best-endless');
       const survNameEl = document.getElementById('menu-survivor-name');
@@ -695,6 +745,11 @@
     },
 
     launchMission(options) {
+      clearTimeout(this._bannerTimeout);
+      clearTimeout(this._radioTimeout);
+      clearTimeout(this._radioQueueTimeout);
+      this._bannerVisibleUntil = 0;
+      for (const id of ['hud-banner','hud-radio','toast']) document.getElementById(id)?.classList.add('hidden');
       this.defeatSaved = false;
       this.lastResult = null;
       this._avatarSet = false;

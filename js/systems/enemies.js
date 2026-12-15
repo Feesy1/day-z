@@ -15,6 +15,7 @@
       this.zombies = [];
       this.spawnTimer = 0.45;
       this.day1Spawned = 0;
+      this.labPatrol = 0;
       this.initialBurstDone = false;
       this._prologueSwarmInit = false;
       this.lastSpawnByType = {};
@@ -78,6 +79,38 @@
     },
 
     _updateSpawning(dt, eng) {
+      if (eng.shore) return global.Shore.update(dt, eng, this);
+      if (eng.dayConfig?.missionId === 'd2_m0') {
+        // A short trip to learn the colour code, then a guarded corridor in both directions.
+        const props = global.PropsSystem;
+        const x = eng.player.x;
+        const checkpoints = [
+          [0, 410, 940, 'walker'], [1, 420, 1160, 'scientist'], [1, 820, 1580, 'walker'],
+          [1, 1110, 1910, 'walker'], [1, 1480, 2280, 'scientist']
+        ];
+        const point = checkpoints[this.labPatrol];
+        if (point && props.bioCasesCollected >= point[0] && x >= point[1]) {
+          this.spawnZombieAt(point[2],point[3],.88,eng);
+          this.labPatrol++;
+        }
+        if (props.carryingBioCase && props.bioCasesCollected === 1 && x < 1660 && this.labPatrol === checkpoints.length) {
+          this.spawnZombieAt(940,'walker',.91,eng);
+          this.spawnZombieAt(550,'walker',.91,eng);
+          this.labPatrol++;
+        }
+        return;
+      }
+      // The relay route has fixed encounters, with a quiet stretch for learning dash.
+      if (eng.dayConfig?.missionId === 'd1_m1') {
+        const patrols = [[480,1140,'walker'],[830,1430,'walker'],[1120,1800,'crawler'],
+          [1440,2080,'walker'],[1770,2440,'walker'],[1970,2590,'crawler'],[2270,2910,'walker']];
+        const next = patrols[this.day1Spawned];
+        if (next && eng.player.x >= next[0]) {
+          this.spawnZombieAt(next[1], next[2], .88, eng);
+          this.day1Spawned++;
+        }
+        return;
+      }
       const cfg = eng.mode === 'campaign' ? eng.dayConfig : null;
       const isDay1 = !!(cfg && cfg.day === 1);
 
@@ -222,10 +255,10 @@
         if (!this._prologueSwarmInit) {
           this._prologueSwarmInit = true;
           const openerTypes = ['runner', 'walker', 'hound_z', 'runner', 'walker', 'exploder', 'runner', 'hound_z'];
-          const openerCnt = isMobProl ? 12 : 16;
+          const openerCnt = isMobProl ? 5 : 6;
           for (let i = 0; i < openerCnt; i++) {
             const side = (i % 2 === 0) ? 1 : -1;
-            const dist = 290 + Math.floor(i / 2) * 68 + Math.random() * 30;
+            const dist = 465 + Math.floor(i / 2) * 138 + Math.random() * 30;
             const sx = Math.max(80, Math.min(eng.worldWidth - 80, eng.player.x + side * dist));
             this.spawnZombieAt(sx, openerTypes[i % openerTypes.length], 0.72, eng);
           }
@@ -262,7 +295,7 @@
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
         this.spawnTimer -= dt;
-        const maxHorde = isMobProl ? (eng.bossSpawned ? 14 : 18) : (eng.bossSpawned ? 22 : 30);
+        const maxHorde = t < 5 ? 7 : t < 10 ? 12 : isMobProl ? (eng.bossSpawned ? 14 : 18) : (eng.bossSpawned ? 22 : 30);
         if (this.spawnTimer <= 0 && this.zombies.length < maxHorde) {
           const pool = t < 8 ? ['walker', 'runner', 'hound_z', 'exploder'] : ['walker', 'runner', 'hound_z', 'hazmat', 'screamer', 'exploder', 'leaper'];
           // Spawn in pairs so the bridge feels like a true apocalyptic flood!
@@ -270,7 +303,7 @@
             const tid = pool[Math.floor(Math.random() * pool.length)];
             this.spawnZombie(tid, 0.72, eng, (b === 0 ? 1 : (Math.random() < 0.65 ? 1 : -1)));
           }
-          this.spawnTimer = eng.bossSpawned ? 0.36 : 0.22;
+          this.spawnTimer = t < 8 ? 1.15 : eng.bossSpawned ? 0.56 : 0.48;
         }
       } else if (eng.mode === 'training') {
         const t = eng.elapsed;

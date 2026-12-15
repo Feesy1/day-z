@@ -86,8 +86,14 @@
 
       this._hudTick++;
       const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
-      if (!forceRebuild && this._hudTick % hudStride !== 0) return;
-      if (forceRebuild) this._hudCache = {};
+      if (!forceRebuild && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
+      if (forceRebuild) {
+        this._hudCache = {};
+        document.body.classList.toggle('day-one', eng.dayConfig?.day === 1);
+        document.body.classList.toggle('one-slot', p.equipped.length === 1);
+      }
+      const phase = eng.shore?.phase || '';
+      if (document.body.dataset.lesson !== phase) document.body.dataset.lesson = phase;
 
       if (forceRebuild || !this._avatarSet) {
         this._avatarSet = true;
@@ -109,7 +115,7 @@
       this._setHudTxt('hud-gems', String(curTotalGems));
 
       const comboWrap = this._hudEl('hud-combo-wrap');
-      if (eng.combo >= 2) {
+      if (eng.combo >= 2 && !eng.firstRun) {
         this._setHudHidden('hud-combo-wrap', false);
         this._setHudTxt('hud-combo', String(eng.combo));
         if (eng.combo !== this._lastComboShown) {
@@ -158,9 +164,9 @@
         const artTag = artBid === 'street_night'
           ? 'ART TEST • УЛИЦА'
           : (artBid === 'factory_furnace' ? 'ART TEST • ЗАВОД' : 'ART TEST • A-3');
-        dTxt = eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
+        dTxt = eng.shore ? (lang === 'ru' ? 'ПРИСТАНЬ' : 'PIER') : eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
-          oTxt = eng.kills + ' / ' + cfg.target;
+          oTxt = eng.shore && eng.shore.phase !== 'fight' ? (lang === 'ru' ? 'К сигналу' : 'Reach flare') : eng.kills + ' / ' + cfg.target;
           pPct = Math.min(100, Math.round((eng.kills / cfg.target) * 100));
         } else if (cfg.type === 'survive' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
@@ -179,7 +185,9 @@
             oTxt = (lang === 'ru' ? '◀ Сдай кейс: ' : '◀ Deliver: ') + remM + (lang === 'ru' ? ' м' : 'm');
             pPct = Math.min(96, Math.round(((gotC + 0.6) / totalC) * 100));
           } else {
-            oTxt = (lang === 'ru' ? '▶ Кейс ' : '▶ Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
+            const next = global.PropsSystem.bioCases?.[gotC];
+            const arrow = next && next.x < p.x ? '◀ ' : '▶ ';
+            oTxt = arrow + (lang === 'ru' ? 'Кейс ' : 'Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
             pPct = Math.min(95, Math.round((gotC / totalC) * 100));
           }
         } else if (cfg.type === 'convoy') {
@@ -207,8 +215,8 @@
           oTxt = global.I18n.t('hudRescue', { m: remMeters, hp: hPct });
           pPct = Math.round(frac * 100);
         } else if (cfg.type === 'reach') {
-          const totalDist = Math.max(1, eng.evacX - 240);
-          const frac = Math.max(0, Math.min(1, (p.x - 240) / totalDist));
+          const totalDist = Math.max(1, eng.evacX - 315);
+          const frac = Math.max(0, Math.min(1, (p.x - 280) / totalDist));
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 20)));
           oTxt = remMeters + (lang === 'ru' ? ' м' : 'm');
           pPct = Math.round(frac * 100);
@@ -255,6 +263,10 @@
         return (p.trialAmmo && p.trialAmmo[wid] !== undefined) ? p.trialAmmo[wid] : (save.ammo[wid] || 0);
       };
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
+      if (this._hudCache.activeGear !== p.activeWeaponId) {
+        this._hudCache.activeGear = p.activeWeaponId;
+        document.body.classList.toggle('no-reload', !!activeW.noReload || eng.mode === 'prologue');
+      }
       const mag = p.mags[p.activeWeaponId] || 0;
       const actPool = getWeaponPool(p.activeWeaponId, activeW);
       const resv = activeW.infiniteAmmo ? '∞' : String(Math.max(0, actPool - mag));
@@ -341,7 +353,7 @@
           const m = p.mags[wid] || 0;
           const pool = getWeaponPool(wid, w);
           const r = w.infiniteAmmo ? '∞' : Math.max(0, pool - m);
-          const nextTxt = (i === p.slotIndex && p.reloading) ? '...' : (w.infiniteAmmo ? '∞' : String(m + r));
+          const nextTxt = eng.mode === 'prologue' ? '∞' : (i === p.slotIndex && p.reloading) ? '...' : (w.infiniteAmmo ? '∞' : String(m + r));
           if (ref.span && ref.lastTxt !== nextTxt) {
             ref.lastTxt = nextTxt;
             ref.span.textContent = nextTxt;
@@ -367,26 +379,29 @@
         let pulseDash = false;
         if (eng.mode === 'campaign' && eng.dayConfig && !eng.ended && !eng.paused) {
           const d = eng.dayConfig.day || 1;
-          if (!tut.moveShootDone && d === 1 && eng.kills < 2) {
-            msg = isMob
-              ? (lang === 'ru' ? '① Жми ◀ ▶ чтобы бегать  •  Кнопка прицела — огонь!' : '① Hold ◀ ▶ to move  •  Tap Reticle to shoot!')
-              : (lang === 'ru' ? '① Бег: [A / D]  •  Огонь: [ПРОБЕЛ / ЛКМ] — убей 2 зомби!' : '① Move: [A / D]  •  Shoot: [SPACE / CLICK] — kill 2 zombies!');
-          } else {
-            if (!tut.moveShootDone && d === 1 && eng.kills >= 2) {
-              tut.moveShootDone = true;
-              global.SaveManager.save();
-            }
-            if (!tut.dashDone && d <= 2) {
+          if (eng.shore) {
+            msg = global.Shore.hint(eng, isMob, lang === 'ru');
+          } else if (d === 1 && eng.dayConfig.type === 'reach') {
+            if (eng.player.x < 530) {
+              msg = lang === 'ru' ? 'Доберись до рации  →' : 'Reach the radio  →';
+            } else if (eng.evacX - eng.player.x < 520) {
+              msg = lang === 'ru' ? 'Зайди в круг у рации  →' : 'Reach the circle by the radio  →';
+            } else if (!tut.dashDone) {
               pulseDash = true;
               msg = isMob
-                ? (lang === 'ru' ? '② ⚡ Жми кнопку МОЛНИИ — РЫВОК сквозь зомби (неуязвимость)!' : '② ⚡ Tap BOLT button to DASH through zombies (Invulnerable)!')
-                : (lang === 'ru' ? '② ⚡ Нажми [SHIFT] или [F] — РЫВОК сквозь толпу зомби (неуязвимость)!' : '② ⚡ Press [SHIFT] or [F] to DASH through zombies (Invulnerable)!');
-            } else if (eng.dayConfig.type === 'bio_retrieval' && d === 2 && ((global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0) < 1) {
-              const carrying = !!(global.PropsSystem && global.PropsSystem.carryingBioCase);
-              msg = carrying
-                ? (lang === 'ru' ? '📦 Кейс у тебя! Беги НАЛЕВО (◀) к зелёной зоне сброса • Используй [SHIFT] рывок!' : '📦 Case grabbed! Run LEFT (◀) to the green Drop Zone • Use [SHIFT] Dash!')
-                : (lang === 'ru' ? '📦 Пробейся НАПРАВО (▶) к светящемуся Био-кейсу, подбери и верни его налево!' : '📦 Push RIGHT (▶) to the glowing Bio-Case, grab it, and carry it back LEFT!');
+                ? (lang === 'ru' ? 'Нажми молнию и проскочи сквозь толпу' : 'Tap the bolt to dash through the crowd')
+                : (lang === 'ru' ? 'Shift — рывок сквозь толпу' : 'Shift — dash through the crowd');
+            } else if (!eng.kills && eng.player.x > 1180 && eng.player.x < 2350) {
+              msg = isMob
+                ? (lang === 'ru' ? 'Беги вправо и удерживай прицел' : 'Move right and hold the crosshair')
+                : (lang === 'ru' ? 'Беги вправо и удерживай пробел' : 'Move right and hold Space');
             }
+          } else if (eng.dayConfig.type === 'bio_retrieval' && d === 2 && !global.PropsSystem.bioCasesDelivered) {
+            msg = global.PropsSystem.carryingBioCase
+              ? (lang === 'ru' ? '← Верни кейс в синий круг' : '← Bring the case to the blue circle')
+              : global.PropsSystem.bioCasesCollected
+                ? (lang === 'ru' ? 'Первый сдан. Найди второй кейс  →' : 'One down. Find the second case  →')
+                : (lang === 'ru' ? 'Подбери светящийся кейс  →' : 'Pick up the glowing case  →');
           }
         }
         if (msg) {

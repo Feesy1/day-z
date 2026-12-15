@@ -890,11 +890,11 @@
         ctx.fillStyle = '#fff';
         ctx.fillText(rightCount, w - 40, y + 5);
       }
-      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue') && eng.player && eng.player.x < eng.evacX - 240) {
-        if (Math.sin(eng.time * 6.5) > -0.35) {
-          const goTxt = global.I18n.t('goArrow');
+      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue') && eng.player && eng.player.x < eng.evacX - (eng.receiver ? eng.viewWidth*.54 : 240)) {
+        if (eng.receiver || Math.sin(eng.time * 6.5) > -0.35) {
+          const goTxt = eng.receiver ? (global.I18n.getLang() === 'ru' ? 'РАЦИЯ  →' : 'RADIO  →') : global.I18n.t('goArrow');
           ctx.save();
-          ctx.font = '900 26px "Segoe UI", system-ui, sans-serif';
+          ctx.font = '700 23px Golos, sans-serif';
           const gx = w - Math.max(92, Math.ceil(ctx.measureText(goTxt).width * 0.5) + 24) + Math.sin(eng.time * 8) * 6;
           const gy = Math.floor(eng.viewHeight * 0.42);
           ctx.translate(gx, gy);

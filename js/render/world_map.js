@@ -31,10 +31,9 @@
   function mapPtClamped(rect, nx, ny, viewW, viewH) {
     const rawX = rect.ox + nx * rect.w;
     const rawY = rect.oy + ny * rect.h;
-    const padX = Math.min(86, viewW * 0.08);
-    // Keep pin foot low enough that its 95px-tall shield medallion never touches floating top-bar buttons!
-    const topSafe = Math.max(142, Math.round(viewH * 0.32));
-    const botSafe = Math.max(76, Math.round(viewH * 0.15));
+    const padX = Math.min(114, viewW * 0.22);
+    const topSafe = Math.max(viewW < viewH ? 321 : 194, Math.round(viewH * 0.32));
+    const botSafe = Math.max(viewW < viewH ? 196 : 100, Math.round(viewH * 0.15));
     return {
       x: Math.max(padX, Math.min(viewW - padX, rawX)),
       y: Math.max(topSafe, Math.min(viewH - botSafe, rawY))
@@ -98,6 +97,22 @@
     isRadarActive() {
       if (this._radarStart < 0) return false;
       return (performance.now() / 1000 - this._radarStart) < this._radarDuration;
+    },
+
+    getEndlessScreenPos(w, h) {
+      const chap = this.getActiveChapter();
+      const p = this.getPointScreenPos(chap.endlessPos.x, chap.endlessPos.y, w, h);
+      const day = global.SaveManager.state.unlockedDay;
+      if (chap.id !== global.GameData.getChapterForDay(day).id) return p;
+      const m = global.SaveManager.getDayStageState(day)?.activeMission;
+      if (!m) return p;
+      const focus = this.getPointScreenPos(m.mapX,m.mapY,w,h);
+      if (Math.abs(focus.x-p.x)<162 && Math.abs(focus.y-p.y)<148) {
+        if (w < h && h >= 720) p.y = focus.y > h*.55 ? focus.y-154 : focus.y+154;
+        else if (w < h) p.x = focus.x > w*.5 ? w*.23 : w*.77;
+        else p.x = focus.x > w*.5 ? focus.x-164 : focus.x+164;
+      }
+      return p;
     },
 
     getPointScreenPos(nx, ny, w, h) {
@@ -294,8 +309,8 @@
       }
 
       // Purple-Emerald Endless Survival Ring (∞) right at the central crossroads!
-      if (chap.endlessPos) {
-        const endPt = mapPtClamped(rect, chap.endlessPos.x, chap.endlessPos.y, w, h);
+      if (dayNum >= 3 && chap.endlessPos) {
+        const endPt = this.getEndlessScreenPos(w, h);
         const rp3 = (time * 0.95 + 0.45) % 1;
         ctx.save();
         ctx.strokeStyle = '#a855f7';

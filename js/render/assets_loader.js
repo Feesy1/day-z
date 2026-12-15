@@ -191,9 +191,11 @@
         if (bm && bm.bg) neededBgs[bm.bg] = true;
       }
 
+      const firstDay = curDay === 1 && !/[?&]art_test=1/.test(location.search);
       const allKeys = Object.keys(ASSET_MANIFEST);
       // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
       const keys = allKeys.filter((k) => {
+        if (firstDay && (k === 'train_car_comic' || k === 'bg_zd_overpass' || k.startsWith('prop_') && k !== 'prop_evac_beacon')) return false;
         if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
         if (k.startsWith('bg_')) return !!neededBgs[k];
         return true;
@@ -204,10 +206,10 @@
       const total = Math.max(1, keys.length);
       let prog2d = 0;
       let progWeap = 0;
-      let progPuppet = 0;
+      let progPuppet = 0, progRef = 0;
       const report = () => {
         if (onProgress) {
-          onProgress(Math.min(0.99, prog2d * 0.30 + progWeap * 0.20 + progPuppet * 0.50));
+          onProgress(Math.min(0.99, prog2d * 0.30 + progWeap * 0.20 + progPuppet * 0.26 + progRef * 0.24));
         }
       };
 
@@ -221,6 +223,7 @@
         ? global.ArtRemaster.preloadCampaignRefRigs()
         : Promise.resolve();
 
+      pRefRigs.then(() => { progRef = 1; report(); });
       const p2d = new Promise((resolve) => {
         keys.forEach((key) => {
           const img = new Image();
@@ -254,13 +257,25 @@
         this.loaded = true;
         if (onProgress) onProgress(1);
         // Silent background warmup: zero pop-in in Armory, Briefings, Victory screen & future biomes!
-        setTimeout(() => this._warmupBackgroundAssets(deferredKeys, curDay), 350);
+        // Let the menu and the first input land before requesting non-essential assets.
+        const warm = () => this._warmupBackgroundAssets(deferredKeys, curDay);
+        setTimeout(() => {
+          if (global.requestIdleCallback) global.requestIdleCallback(warm,{timeout:1500});
+          else warm();
+        }, 1250);
       });
     },
 
     _warmupBackgroundAssets(deferredKeys, curDay) {
       if (this._bgWarmupStarted) return;
       this._bgWarmupStarted = true;
+      global.ArtRemaster?.warmupRigs();
+      if (curDay === 1) {
+        if (global.ArtCharMaterials?.hdActive) global.ArtCharMaterials.preloadHdParts();
+        // Props have no just-in-time loader. Keep them available for the next chapter.
+        const props = deferredKeys.filter(k => k.startsWith('prop_') || k === 'train_car_comic' || k === 'bg_zd_overpass');
+        props.forEach((k,i) => setTimeout(() => this.ensureAssetLoaded(k), i*120));
+      }
       const isMob = !!(
         global.__IS_MOBILE_DEVICE__ ||
         (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
@@ -312,7 +327,8 @@
         }
         if (qi >= queue.length) {
           // On desktop, also silently warm remaining biome backgrounds & act maps while in Menu/Map
-          if (!isMob && deferredKeys && deferredKeys.length) {
+          if (!isMob && deferredKeys?.length && !this._deferredBgsStarted) {
+            this._deferredBgsStarted = true;
             let dk = 0;
             const nextBg = () => {
               if (dk >= deferredKeys.length) return;

@@ -907,7 +907,7 @@
         30: { key: 'streakUnstop',  cash: 140 },
         45: { key: 'streakGodlike', cash: 200 }
       };
-      if (streakMap[eng.combo]) {
+      if (!eng.firstRun && streakMap[eng.combo]) {
         const st = streakMap[eng.combo];
         eng.furyTimer = 5.5;
         eng.lootCash += st.cash;
@@ -965,7 +965,7 @@
         const floorG = (eng.groundY || eng.laneBottom) + 8;
 
         // Tenacious Crawling Zombie Mechanic: non-crit body kill can blow a zombie's legs off and leave it crawling!
-        const canBecomeCrawler = !z.isBoss && !z.isMiniBoss && !z.isCrawler && !wasCrit && !decap
+        const canBecomeCrawler = !eng.firstRun && !z.isBoss && !z.isMiniBoss && !z.isCrawler && !wasCrit && !decap
           && !isBladeSplit && !isChainsaw && !(source && (source.isExplosive || source.isRocket || source.isSniper))
           && !z.explodes && z.type !== 'hound_z' && eng.mode !== 'prologue';
         if (canBecomeCrawler && global.EnemySystem && global.EnemySystem.spawnCrawlerFromZombie) {

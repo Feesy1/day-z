@@ -66,7 +66,7 @@
               if (t === 'VKWebAppViewHide') {
                 if (this.pauseCallback) this.pauseCallback('vk_hide');
               } else if (t === 'VKWebAppViewRestore') {
-                if (!this.adActive && this.resumeCallback) this.resumeCallback('vk_hide');
+                if (this.resumeCallback) this.resumeCallback('vk_hide');
               }
             });
           }
@@ -216,7 +216,12 @@
       let cloudData = null;
       if (this.isVkEnv && this.vkBridge) {
         try {
+          // Keep the previous format readable. The two new banks are alternated so
+          // an interrupted multi-part save never overwrites the active tail.
           const chunkKeys = [SAVE_KEY, SAVE_KEY + '_p2', SAVE_KEY + '_p3'];
+          for (const bank of ['a','b']) {
+            for (let i=1;i<=3;i++) chunkKeys.push(SAVE_KEY + '_' + bank + i);
+          }
           const res = await this._vkSendSafe('VKWebAppStorageGet', { keys: chunkKeys }, 2000);
           if (res && Array.isArray(res.keys)) {
             const byKey = {};
@@ -224,7 +229,16 @@
               if (item && item.key) byKey[item.key] = item.value || '';
             });
             let rawCloud = byKey[SAVE_KEY] || '';
-            if (rawCloud.indexOf('__CHUNKED__:') === 0) {
+            const header = /^__Z64([ab])([1-3])__:/.exec(rawCloud);
+            if (header) {
+              this._vkBank = header[1];
+              rawCloud = rawCloud.slice(header[0].length);
+              for (let i=1; i<=Number(header[2]); i++) {
+                const part = byKey[SAVE_KEY + '_' + this._vkBank + i];
+                if (!part) throw new Error('Missing save data');
+                rawCloud += part;
+              }
+            } else if (rawCloud.indexOf('__CHUNKED__:') === 0) {
               rawCloud = rawCloud.slice(12) + (byKey[SAVE_KEY + '_p2'] || '') + (byKey[SAVE_KEY + '_p3'] || '');
             }
             if (rawCloud) {
@@ -249,12 +263,19 @@
     },
 
     _mergeMonotonicSaves(localData, cloudData) {
+      // An explicit player reset supersedes all saves created before it.
+      if ((localData.resetAt || 0) !== (cloudData.resetAt || 0)) {
+        return (localData.resetAt || 0) > (cloudData.resetAt || 0) ? localData : cloudData;
+      }
       const newer = (cloudData.updatedAt || 0) >= (localData.updatedAt || 0) ? cloudData : localData;
       const older = newer === cloudData ? localData : cloudData;
       const merged = Object.assign({}, older, newer);
 
       // Monotonic progression fields never roll backward due to clock skew
       merged.unlockedDay = Math.max(localData.unlockedDay || 1, cloudData.unlockedDay || 1);
+      merged.bossKills = Math.max(localData.bossKills || 0, cloudData.bossKills || 0);
+      merged.hasCyberDog = !!(localData.hasCyberDog || cloudData.hasCyberDog);
+      merged.cyberDogLevel = Math.max(localData.cyberDogLevel || 1,cloudData.cyberDogLevel || 1);
       merged.totalKills = Math.max(localData.totalKills || 0, cloudData.totalKills || 0);
       merged.bestEndlessWave = Math.max(localData.bestEndlessWave || 0, cloudData.bestEndlessWave || 0);
       merged.bestEndlessKills = Math.max(localData.bestEndlessKills || 0, cloudData.bestEndlessKills || 0);
@@ -268,6 +289,16 @@
         });
         return out;
       };
+      merged.signals = Math.max(localData.signals || 0,cloudData.signals || 0);
+      merged.prologueDone = !!(localData.prologueDone || cloudData.prologueDone);
+      merged.missionStars = mergeMaxMap(localData.missionStars,cloudData.missionStars);
+      merged.tutorialsDone = Object.assign({},older.tutorialsDone,newer.tutorialsDone);
+      merged.seenComics = Object.assign({},older.seenComics,newer.seenComics);
+      // Day 30 pins reset after the finale, so the latest replay state wins there.
+      merged.clearedPins = Object.assign({}, newer.clearedPins);
+      for (const id of Object.keys(older.clearedPins || {})) {
+        if (!id.startsWith('d30_') && older.clearedPins[id]) merged.clearedPins[id] = true;
+      }
       merged.dayStars = mergeMaxMap(localData.dayStars, cloudData.dayStars);
       merged.ownedWeapons = mergeMaxMap(localData.ownedWeapons, cloudData.ownedWeapons);
       merged.upgrades = mergeMaxMap(localData.upgrades, cloudData.upgrades);
@@ -280,6 +311,48 @@
       return merged;
     },
 
+    async _saveVk(str) {
+      this._vkPending = str;
+      if (this._vkWriting) return;
+      this._vkWriting = true;
+      const write = async (key,value) => {
+        const res = await this._vkSendSafe('VKWebAppStorageSet', {key,value}, 2500);
+        return !!res && res.result !== false;
+      };
+      try {
+        while (this._vkPending) {
+          const raw = this._vkPending;
+          this._vkPending = null;
+          // Split by UTF-8 bytes without breaking a surrogate pair.
+          const parts = [''];
+          let bytes = 0;
+          for (const ch of raw) {
+            const n = ch.codePointAt(0);
+            const size = n < 128 ? 1 : n < 2048 ? 2 : n < 65536 ? 3 : 4;
+            if (bytes + size > 3600) { parts.push(''); bytes = 0; }
+            parts[parts.length-1] += ch;
+            bytes += size;
+          }
+          if (parts.length === 1) {
+            await write(SAVE_KEY, raw);
+            continue;
+          }
+          if (parts.length > 4) continue; // Local copy remains intact.
+          const bank = this._vkBank === 'a' ? 'b' : 'a';
+          let ok = true;
+          for (let i=1; i<parts.length; i++) {
+            ok = await write(SAVE_KEY + '_' + bank + i, parts[i]);
+            if (!ok) break;
+          }
+          if (!ok || this._vkPending) continue;
+          const header = '__Z64' + bank + (parts.length-1) + '__:';
+          if (await write(SAVE_KEY, header + parts[0])) this._vkBank = bank;
+        }
+      } finally {
+        this._vkWriting = false;
+      }
+    },
+
     saveCloudData(data) {
       const payload = Object.assign({}, data, { updatedAt: Date.now() });
       let str = '';
@@ -289,18 +362,7 @@
       } catch (_) {}
 
       if (this.isVkEnv && this.vkBridge && str) {
-        if (str.length <= 3800) {
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: str }, 2000);
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p2', value: '' }, 2000);
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p3', value: '' }, 2000);
-        } else if (str.length <= 10800) {
-          const c1 = str.slice(0, 3600);
-          const c2 = str.slice(3600, 7200);
-          const c3 = str.slice(7200);
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY, value: '__CHUNKED__:' + c1 }, 2000);
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p2', value: c2 }, 2000);
-          this._vkSendSafe('VKWebAppStorageSet', { key: SAVE_KEY + '_p3', value: c3 }, 2000);
-        }
+        this._saveVk(str);
       } else if (this.player && typeof this.player.setData === 'function') {
         try {
           this.player.setData(payload, true).catch(function () {});
@@ -455,7 +517,9 @@
       const done = typeof onDone === 'function' ? onDone : function () {};
       const now = Date.now();
       // Respect gentle client-side cooldown (65s) in addition to platform throttling
-      if (now - this.lastFullscreenAt < 65000) {
+      if (global.GameEngine?.dayConfig?.day === 1 ||
+          global.SaveManager?.state.unlockedDay === 1 ||
+          now - this.lastFullscreenAt < 65000) {
         done(false);
         return;
       }

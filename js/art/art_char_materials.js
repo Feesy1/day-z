@@ -303,10 +303,12 @@
     },
 
     // Preload non-destructive HD comic part, weapon & prop overrides (ONLY inside Art_Test_Location!)
-    preloadHdParts() {
-      if (this._preloadPromise) return this._preloadPromise;
+    preloadHdParts(starterOnly = false) {
+      const key = starterOnly ? '_starterPromise' : '_preloadPromise';
+      if (this[key]) return this[key];
       const tasks = [];
       Object.keys(HD_CHAR_PARTS).forEach((cid) => {
+        if (starterOnly || !['executioner','overlord'].includes(cid)) return;
         HD_CHAR_PARTS[cid].forEach((pname) => {
           const key = cid + '/' + pname;
           if (_hdImgCache[key]) return;
@@ -323,6 +325,7 @@
         });
       });
       HD_WEAPONS.forEach((wid) => {
+        if (starterOnly && wid !== 'pistol') return;
         if (_hdWeapImgCache[wid]) return;
         tasks.push(new Promise((resolve) => {
           const img = new Image();
@@ -345,10 +348,10 @@
           img.src = './assets/parts_hd/prop_barrel.png?v=v53';
         }));
       }
-      this._preloadPromise = Promise.all(tasks).then(() => {
+      this[key] = Promise.all(tasks).then(() => {
         if (this.hdActive) this.applyToLoadedPuppets(true);
       });
-      return this._preloadPromise;
+      return this[key];
     },
 
     getHdWeaponTex(wid) {
@@ -400,6 +403,8 @@
           const pname = partNames[pi];
           const p = tpl.parts[pname];
           if (!p || !p.frontMat) continue;
+          p.frontMat._artHero = isHero;
+          if (p.backMat) p.backMat._artHero = isHero;
 
           // Snapshot original maps & colors once so exit() is 100% lossless!
           if (!p._artOrigSaved) {

@@ -7,44 +7,44 @@
   position: relative;
   background:
     radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.14), transparent 62%),
-    linear-gradient(180deg, #1d2436 0%, #111622 65%, #0b0e17 100%) !important;
-  border: 3.5px solid #05070c !important;
-  outline: 2px solid rgba(250, 204, 21, 0.52) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 12px 0 #05070c, 0 26px 56px rgba(0, 0, 0, 0.92), inset 0 1.5px 0 rgba(255, 255, 255, 0.16) !important;
-  overflow: visible !important;
+    linear-gradient(180deg, #1d2436 0%, #111622 65%, #0b0e17 100%);
+  border: 3.5px solid #05070c;
+  outline: 2px solid rgba(250, 204, 21, 0.52);
+  border-radius: 16px;
+  box-shadow: 0 12px 0 #05070c, 0 26px 56px rgba(0, 0, 0, 0.92), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+  overflow: visible;
 }
 .zd-brief-head {
-  background: linear-gradient(90deg, #7f1d1d 0%, #b91c1c 50%, #7f1d1d 100%) !important;
-  padding: 10px 44px 10px 18px !important;
-  border-radius: 13px 13px 0 0 !important;
-  border-bottom: 2.5px solid #05070c !important;
+  background: linear-gradient(90deg, #7f1d1d 0%, #b91c1c 50%, #7f1d1d 100%);
+  padding: 10px 44px 10px 18px;
+  border-radius: 13px 13px 0 0;
+  border-bottom: 2.5px solid #05070c;
   text-shadow: 0 2px 0 #05070c;
 }
 #brief-day-lbl {
-  font-weight: 900 !important;
+  font-weight: 900;
   letter-spacing: 0.06em;
-  color: #fef08a !important;
-  font-size: 16px !important;
+  color: #fef08a;
+  font-size: 16px;
 }
 #brief-time-lbl {
   background: rgba(5, 7, 12, 0.58);
   border: 1.5px solid rgba(254, 240, 138, 0.48);
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 12.5px !important;
-  color: #fde68a !important;
+  font-size: 12.5px;
+  color: #fde68a;
 }
 .zd-brief-preview {
   position: relative;
-  border: 3.5px solid #05070c !important;
+  border: 3.5px solid #05070c;
   outline: 2.5px solid #f4ead5;
-  border-radius: 10px !important;
+  border-radius: 10px;
   overflow: hidden;
   max-height: 214px;
   cursor: pointer;
   background: #090d16;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.84) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.84);
   transition: transform 0.12s ease, outline-color 0.12s ease;
 }
 .zd-brief-preview:hover {
@@ -75,8 +75,8 @@
 .zd-brief-preview img {
   display: block;
   width: 100%;
-  height: 196px !important;
-  object-fit: cover !important;
+  height: 196px;
+  object-fit: cover;
   object-position: center 34%;
 }
 .zd-brief-preview::after {
@@ -198,10 +198,10 @@
   display: none !important;
 }
 .zd-brief-reward {
-  background: linear-gradient(90deg, rgba(120, 53, 15, 0.48), rgba(30, 41, 59, 0.75)) !important;
-  border: 2px solid rgba(250, 204, 21, 0.52) !important;
-  border-radius: 10px !important;
-  padding: 8px 14px !important;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.48), rgba(30, 41, 59, 0.75));
+  border: 2px solid rgba(250, 204, 21, 0.52);
+  border-radius: 10px;
+  padding: 8px 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -1055,38 +1055,38 @@ body.touch-ui .zd-dash-btn {
 
   /* Keep Briefing + Recommend side-by-side & compact on 667x375..915x412 landscape */
   #modal-briefing .zd-brief-wrap {
-    flex-direction: row !important;
-    align-items: stretch !important;
-    max-height: 95dvh !important;
-    width: min(690px, 96vw) !important;
-    gap: 10px !important;
-    overflow: visible !important;
+    flex-direction: row;
+    align-items: stretch;
+    max-height: 95dvh;
+    width: min(690px, 96vw);
+    gap: 10px;
+    overflow: visible;
   }
   #modal-briefing .zd-brief-card {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    max-height: 95dvh !important;
-    display: flex !important;
-    flex-direction: column !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-height: 95dvh;
+    display: flex;
+    flex-direction: column;
   }
   #modal-briefing .zd-brief-head {
-    padding: 5px 40px 5px 12px !important;
+    padding: 5px 40px 5px 12px;
   }
   #brief-day-lbl {
-    font-size: 14px !important;
+    font-size: 14px;
   }
   #modal-briefing .zd-brief-body {
-    padding: 6px 11px !important;
-    gap: 4px !important;
-    overflow-y: auto !important;
+    padding: 6px 11px;
+    gap: 4px;
+    overflow-y: auto;
   }
   #modal-briefing .zd-brief-preview {
-    height: 82px !important;
-    max-height: 82px !important;
-    flex-shrink: 0 !important;
+    height: 82px;
+    max-height: 82px;
+    flex-shrink: 0;
   }
   #modal-briefing .zd-brief-preview img {
-    height: 82px !important;
+    height: 82px;
   }
   #modal-briefing .zd-brief-expand-btn {
     padding: 2px 8px !important;
@@ -1113,8 +1113,8 @@ body.touch-ui .zd-dash-btn {
     line-height: 1.22 !important;
   }
   #modal-briefing .zd-brief-reward {
-    padding: 4px 10px !important;
-    font-size: 11.5px !important;
+    padding: 4px 10px;
+    font-size: 11.5px;
   }
   #modal-briefing .zd-brief-foot {
     padding: 5px 12px 6px !important;
@@ -1234,10 +1234,10 @@ body.touch-ui .zd-dash-btn {
     gap: 5px !important;
   }
   .vic-stat-chip {
-    padding: 3px 8px !important;
+    padding: 3px 8px;
   }
   .vic-payout-ticket {
-    padding: 4px 9px !important;
+    padding: 4px 9px;
   }
   .vic-actions .btn {
     min-height: 34px !important;

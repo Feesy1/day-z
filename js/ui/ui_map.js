@@ -65,6 +65,7 @@
     },
 
     openMissionBriefing(m) {
+      document.getElementById('toast').classList.add('hidden');
       const lang = global.I18n.getLang();
       this.activeBriefMission = m;
       const biome = global.GameData.BIOMES[m.biome] || global.GameData.BIOMES.suburbs;
@@ -81,7 +82,7 @@
       this._setImgNoFlash(document.getElementById('brief-stage-img'), remPrev + (remPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
-        locBadge.textContent = '📍 ' + locName;
+        locBadge.textContent = locName;
         locBadge.classList.remove('hidden');
       }
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
@@ -95,14 +96,14 @@
       const objLine = lines.length > 1 ? lines[lines.length - 1] : '';
       if (objPill) {
         if (objLine) {
-          objPill.textContent = '🎯 ' + objLine;
+          objPill.textContent = objLine.replace(/^(ЗАДАНИЕ|MISSION):\s*/i,'');
           objPill.classList.remove('hidden');
         } else {
           objPill.classList.add('hidden');
         }
       }
       if (descEl) {
-        const shortFlavor = lines[0] || '';
+        const shortFlavor = (lines[0] || '').replace(/^(ЭТАП|STAGE) \d+:\s*/i,'');
         descEl.textContent = shortFlavor;
         descEl.classList.toggle('hidden', !shortFlavor);
       }
@@ -221,6 +222,7 @@
     },
 
     renderCityMap() {
+      global.Transmissions.refresh();
       const s = global.SaveManager.state;
       const lang = global.I18n.getLang();
       const dayNum = s.unlockedDay || 1;
@@ -287,7 +289,7 @@
       }
 
       const starArrow = document.getElementById('daily-tasks-arrow');
-      if (starArrow) starArrow.classList.toggle('hidden', !global.SaveManager.hasUnclaimedDailyTask());
+      if (starArrow) starArrow.classList.toggle('hidden', !(global.SaveManager.hasUnclaimedDailyTask() || global.SaveManager.canClaimDaily()));
 
       const stageSt = global.SaveManager.getDayStageState
         ? global.SaveManager.getDayStageState(dayNum)
@@ -305,8 +307,8 @@
             ? (stageSt.activeMission.storyTitle[lang] || stageSt.activeMission.storyTitle.ru)
             : '';
           hintEl.textContent = lang === 'ru'
-            ? ('ДЕНЬ ' + dayNum + ' • ЭТАП ' + (stageSt.activeIdx + 1) + ' ИЗ ' + stageSt.total + ': «' + curTitle + '»')
-            : ('DAY ' + dayNum + ' • STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ': ' + curTitle);
+            ? ('ДЕНЬ ' + dayNum + ' • ЭТАП ' + (stageSt.activeIdx + 1) + ' ИЗ ' + stageSt.total + '   /   ' + curTitle)
+            : ('DAY ' + dayNum + ' • STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + '   /   ' + curTitle);
         } else {
           hintEl.textContent = lang === 'ru'
             ? ('ДЕНЬ ' + dayNum + ' • Все этапы пройдены!')
@@ -379,7 +381,7 @@
           subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
         }
 
-        const stepLbl = '<span class="zd-pin-step-badge">🎯 ' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1) + '/' + allDayMissions.length)) + '</span>';
+        const stepLbl = '<span class="zd-pin-step-badge">' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1) + '/' + allDayMissions.length)) + '</span>';
         const trialTag = m.trialWeapon
           ? ('<span class="zd-pin-trial-tag">★ ' + (lang === 'ru' ? 'ТЕСТ СТВОЛА' : 'FREE GUN') + '</span>')
           : '';
@@ -406,9 +408,9 @@
       }
 
       // 2. Render Permanent Comic 'ВОЛНЫ • ФАРМ $' ENDLESS SURVIVAL Medallion on the City Map!
-      if (viewChap.endlessPos) {
-        const endPos = (global.WorldMapRenderer && global.WorldMapRenderer.getPointScreenPos)
-          ? global.WorldMapRenderer.getPointScreenPos(viewChap.endlessPos.x, viewChap.endlessPos.y, vw, vh)
+      if (dayNum >= 3 && viewChap.endlessPos) {
+        const endPos = (global.WorldMapRenderer && global.WorldMapRenderer.getEndlessScreenPos)
+          ? global.WorldMapRenderer.getEndlessScreenPos(vw, vh)
           : { x: vw * viewChap.endlessPos.x, y: vh * viewChap.endlessPos.y };
 
         const endPin = document.createElement('button');
@@ -420,7 +422,7 @@
         endPin.title = lang === 'ru' ? 'Бесконечные волны (фарм монет с каждого зомби!)' : 'Endless Wave Survival (farm cash per zombie!)';
         endPin.innerHTML =
           '<div class="zd-pin-box"><img class="zd-pin-medallion" src="./assets/pins/pin_waves.png?v=v32" alt="" draggable="false" /></div>' +
-          '<span class="zd-pin-sub">' + (lang === 'ru' ? 'ВОЛНЫ ∞ • ФАРМ $' : 'WAVES ∞ • FARM $') + '</span>';
+          '<span class="zd-pin-sub">' + (lang === 'ru' ? 'ВЫЖИВАНИЕ' : 'SURVIVAL') + '</span>';
         endPin.addEventListener('click', (e) => {
           e.stopPropagation();
           this._playUi('tap');

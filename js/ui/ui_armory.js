@@ -45,10 +45,16 @@
       const container = document.getElementById('armory-content');
       this.updateTopBar();
       container.classList.toggle('zd-weapons-split', this.armoryTab === 'weapons');
+      const scroll = container.querySelector('.zd-shop-list')?.scrollTop || 0;
+      const prevFilter = container.dataset.filter;
       container.innerHTML = '';
+      container.dataset.filter = this.weaponFilter;
 
       if (this.armoryTab === 'supplies') this.armoryTab = 'upgrades';
-      if (this.armoryTab === 'weapons') this._renderWeaponsTab(container);
+      if (this.armoryTab === 'weapons') {
+        this._renderWeaponsTab(container);
+        if (prevFilter === this.weaponFilter) container.querySelector('.zd-shop-list').scrollTop = scroll;
+      }
       else if (this.armoryTab === 'upgrades') this._renderUpgradesTab(container);
       else if (this.armoryTab === 'survivors') this._renderSurvivorsTab(container);
       else if (this.armoryTab === 'achieve') this._renderAchieveTab(container);
@@ -110,7 +116,9 @@
       const listCol = document.createElement('div');
       listCol.className = 'zd-shop-list';
 
-      global.GameData.WEAPONS.filter(matchFilter).forEach((w) => {
+      const items = global.GameData.WEAPONS.filter(matchFilter);
+      if (items.length && !items.some(w => w.id === this.selectedWeaponId)) this.selectedWeaponId = items[0].id;
+      items.forEach((w) => {
         const ownedLv = s.ownedWeapons[w.id] || 0;
         const slotIdx = s.equipped.indexOf(w.id);
         const isGem = w.currency === 'gems';
@@ -153,6 +161,16 @@
           });
         }
 
+        row.tabIndex = 0;
+        row.setAttribute('role','button');
+        row.setAttribute('aria-pressed',String(w.id === this.selectedWeaponId));
+        row.addEventListener('keydown', e => {
+          if (e.target === row && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            row.click();
+            document.querySelector('.zd-wrow.selected-row')?.focus({preventScroll:true});
+          }
+        });
         row.addEventListener('click', () => {
           this._playUi('tap');
           this.selectedWeaponId = w.id;
@@ -230,6 +248,10 @@
         buyBtn.style.gridColumn = 'span 2';
         buyBtn.textContent = global.I18n.t('btnBuy', { p: priceLabel });
         buyBtn.disabled = !global.SaveManager.canAfford(w.price, w.currency);
+        if (buyBtn.disabled) {
+          const missing = w.price - (isGem ? s.gems : s.coins);
+          buyBtn.textContent = (lang === 'ru' ? 'Не хватает ' : 'Need ') + (isGem ? missing + ' ◆' : '$' + missing.toLocaleString('en-US')) + (lang === 'ru' ? '' : ' more');
+        }
         buyBtn.addEventListener('click', () => {
           if (global.SaveManager.buyWeapon(w.id)) {
             this._playUi('buy');
@@ -245,7 +267,8 @@
         const eqBtn = document.createElement('button');
         eqBtn.className = 'btn zd-btn full-width ' + (slotIdx !== -1 ? 'zd-btn-steel' : 'zd-btn-green');
         if (ownedLv >= 5) eqBtn.style.gridColumn = 'span 2';
-        eqBtn.textContent = slotIdx !== -1 ? global.I18n.t('btnUnequip') : global.I18n.t('btnEquip');
+        eqBtn.disabled = slotIdx !== -1 && s.equipped.length === 1;
+        eqBtn.textContent = eqBtn.disabled ? (lang === 'ru' ? 'В руках' : 'Equipped') : slotIdx !== -1 ? global.I18n.t('btnUnequip') : global.I18n.t('btnEquip');
         eqBtn.addEventListener('click', () => {
           const res = global.SaveManager.toggleEquip(w.id);
           if (!res.ok) {

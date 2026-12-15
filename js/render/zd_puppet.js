@@ -1099,9 +1099,9 @@
       const selSurv = (st && st.selectedSurvivor) || 'alex';
       const curDay = (st && st.unlockedDay) || 1;
       // Fast Critical-Path Rigs: Hero + Prologue & Day N enemies (cuts cold-start boot ~3x!)
-      const critSet = { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
+      const critSet = curDay === 1 ? {alex:true,walker:true,runner:true} : { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
       critSet[selSurv] = true;
-      if (st && st.cyberDogOwned) critSet.dog = true;
+      if (st && st.hasCyberDog) critSet.dog = true;
       if (global.GameData && global.GameData.getDayMissions) {
         (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
           (m.pool || []).forEach((z) => {
@@ -2054,6 +2054,33 @@
       rec.torsoG.position.set(0, 0, 0);
       rec.torsoG.rotation.z = torsoRotZ;
       rec.headG.rotation.z = -torsoRotZ * 0.45 - dir * (pose.head + meleeHeadExtra) + (firing ? 0.045 : 0);
+
+      // Twin cloth tails, anchored at the knot in the animated head coordinate system.
+      // The trailing edge flattens under motion and catches up over several frames.
+      if (player && rig.isRefRig && opts.bandCtx) {
+        rec.headG.updateWorldMatrix(true,false);
+        const m = rec.headG.matrixWorld.elements, ctx = opts.bandCtx;
+        const drive = Math.min(1,Math.abs(player.vx)/300);
+        const dt = Math.min(.05,Math.max(0,time-(player._clothTime || 0)));
+        player._clothTime = time;
+        const wind = player._clothWind = (player._clothWind || 0) +
+          (drive - (player._clothWind || 0)) * (1-Math.exp(-dt*9));
+        const lift = Math.sin(time*5.2)*2.1 + Math.cos(time*7.7) + wind*6;
+        ctx.save();
+        ctx.transform(m[0],-m[1],m[4],-m[5],m[12]+sp._cameraX,sp.viewH-m[13]);
+        ctx.translate(-12,14);
+        ctx.strokeStyle='#130d16';ctx.lineWidth=1.15;ctx.lineJoin='round';
+        for(let i=1;i>=0;i--){
+          const length = 22 + wind*13 - i*4;
+          const tip = lift - 6 - i*7 + Math.sin(time*6-i)*2;
+          ctx.beginPath();ctx.moveTo(0,1);
+          ctx.bezierCurveTo(-8,3-i*5,-length*.58,tip+6,-length,tip);
+          ctx.lineTo(-length+2,tip-3.8);
+          ctx.bezierCurveTo(-length*.55,tip+2,-9,-2-i*7,0,-1);
+          ctx.closePath();ctx.fillStyle=i?'#671827':'#af252a';ctx.stroke();ctx.fill();
+        }
+        ctx.restore();
+      }
 
       // Unarmed Hero / Rescue Civilian (Vika calling "СПАСИ!" or running "ПРИКРОЙ!")
       if (!player) {

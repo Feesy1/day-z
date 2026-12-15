@@ -7,6 +7,32 @@
     _curbGradCanvas: null,
     _curbGradH: 0,
 
+    _drawWetSteps(ctx, eng) {
+      const steps = eng.player?._footprints;
+      if (!steps?.length) return;
+      while (steps.length && eng.time - steps[0].t >= .65) steps.shift();
+      ctx.save();
+      ctx.strokeStyle = '#9bdeff';
+      ctx.fillStyle = '#c9ecff';
+      ctx.lineWidth = 1.7;
+      for (const step of steps) {
+        const a = Math.max(0,eng.time - step.t) / .65;
+        const r = 9 + Math.sqrt(a) * 37;
+        ctx.globalAlpha = .64 * (1-a);
+        ctx.beginPath();
+        ctx.ellipse(step.x, step.y, r, r*.18, 0, .28, Math.PI*1.78);
+        ctx.stroke();
+        if (a > .52) continue;
+        const u = a / .52;
+        for (let i=0; i<7; i++) {
+          const x = step.x + step.dir * (i-4.5)*(3+u*13);
+          const y = step.y - (9 + i%3*8) * 4*u*(1-u);
+          ctx.fillRect(x,y,2,2+(i%3));
+        }
+      }
+      ctx.restore();
+    },
+
     _getCurbGradStrip(spanH) {
       const sh = Math.max(16, Math.round(spanH));
       if (this._curbGradCanvas && this._curbGradH === sh) return this._curbGradCanvas;
@@ -45,7 +71,7 @@
       let shakeX = 0;
       let shakeY = 0;
       if (eng.shakeTime > 0) {
-        const mag = eng.shakeMag * Math.min(1, eng.shakeTime / 0.22);
+        const mag = eng.shakeMag * (global.VfxSystem.reduced ? .24 : 1) * Math.min(1, eng.shakeTime / 0.22);
         shakeX = (Math.random() - 0.5) * mag * 2;
         shakeY = (Math.random() - 0.5) * mag * 2;
       }
@@ -133,7 +159,7 @@
           ? (eng.worldWidth - 120)
           : ((eng.dayConfig.type === 'convoy' && eng.convoyVan && Number.isFinite(eng.convoyVan.targetX)) ? eng.convoyVan.targetX : eng.evacX);
         if (bx + 120 >= camL && bx - 120 <= camR) {
-          this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
+          if (!eng.receiver) this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
         }
       } else if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem && this._drawBioDropZone) {
         const dzX = global.PropsSystem.bioDropZoneX || 300;
@@ -142,6 +168,7 @@
         }
       }
 
+      this._drawWetSteps(ctx, eng);
       this._drawShellsPass(ctx, eng, camL, camR);
 
       // Begin synchronized GPU Spine-WebGL studio character pass (1:1 pixel-locked to eng.cameraX & shake!)
@@ -220,7 +247,8 @@
         if (z.x + 180 >= camL && z.x - 180 <= camR) pushR('zombie', z.y, z);
       }
       if (eng.companion) pushR('companion', eng.companion.y + 5, eng.companion);
-      if (eng.player) pushR('player', eng.player.y + 4, eng.player);
+      global.Transmissions.draw(ctx,eng);
+      if (eng.player) pushR('player', eng.player.y + 24, eng.player);
       view.length = rCount;
       view.sort((a, b) => a.y - b.y);
 
@@ -299,6 +327,7 @@
 
       // Draw crisp 2D combat overlays ABOVE the 3D WebGL character pass
       this._drawEntityOverlays(oc, eng, camL, camR);
+      global.Shore.draw(oc, eng);
 
       if (eng.bloodBursts && eng.bloodBursts.length) {
         for (let i = 0; i < eng.bloodBursts.length; i++) {
@@ -444,7 +473,14 @@
       const hpRatio = eng.player.hp / eng.player.maxHp;
       const lowHpBlood = (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0;
       const bloodIntensity = Math.max(eng.hurtFlash * 0.85, lowHpBlood, (eng.screenSplatter || 0) * 0.65);
-      if (bloodIntensity > 0.04) {
+      if (bloodIntensity > .04 && global.VfxSystem.reduced) {
+        oc.save();
+        oc.globalAlpha = Math.min(.82,bloodIntensity);
+        oc.strokeStyle = '#ff5635';
+        oc.lineWidth = 12;
+        oc.strokeRect(0,0,w,h);
+        oc.restore();
+      } else if (bloodIntensity > 0.04) {
         this._drawScreenBloodSplatter(oc, w, h, Math.min(1, bloodIntensity));
       }
 

@@ -26,6 +26,9 @@
       heroLevel: 1,
       heroXp: 0,
       unlockedDay: 1,
+      signals: 0,
+      reducedEffects: true,
+      resetAt: 0,
       seenRadarDay: 0,
       dayStars: {},
       missionStars: {},
@@ -92,6 +95,8 @@
     _mergeLoaded(data) {
       const def = createDefaultState();
       this.state = Object.assign({}, def, data);
+      // A returning player keeps the original effects until they change this option.
+      if (typeof data.reducedEffects !== 'boolean') this.state.reducedEffects = false;
       this.state.ownedWeapons = Object.assign({}, def.ownedWeapons, data.ownedWeapons || {});
       this.state.ammo = Object.assign({}, def.ammo, data.ammo || {});
       // Migrate removed middle M870 'shotgun' cleanly to 'doublebarrel' so old saves never lose value!
@@ -129,7 +134,14 @@
       if (!this.state.lastWeaponId || !this.state.equipped.includes(this.state.lastWeaponId)) {
         this.state.lastWeaponId = this.state.equipped[0] || 'pistol';
       }
-      this.state.unlockedDay = Math.max(1, Math.min(global.GameData.DAYS.length, Number(this.state.unlockedDay) || 1));
+      this.state.unlockedDay = Math.max(1, Math.min(global.GameData.DAYS.length, Math.floor(Number(this.state.unlockedDay)) || 1));
+      // Two devices can clear different stages of the same day offline.
+      while (this.state.unlockedDay < global.GameData.DAYS.length) {
+        const missions = global.GameData.getDayMissions(this.state.unlockedDay);
+        if (!missions.length || !missions.every(m => this.isPinCleared(m.missionId))) break;
+        this.state.unlockedDay++;
+      }
+      this.state.signals = Math.min(9,Math.max(0,Math.floor(Number(this.state.signals) || 0)));
       this.state.seenRadarDay = Math.max(0, Math.floor(Number(this.state.seenRadarDay) || 0));
       this.state.coins = Math.max(0, Math.floor(Number(this.state.coins) || 0));
       this.state.gems = Math.max(0, Math.floor(Number(this.state.gems) || 0));
@@ -150,6 +162,7 @@
 
     resetAll() {
       this.state = createDefaultState();
+      this.state.resetAt = Date.now();
       this.save();
     },
 

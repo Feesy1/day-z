@@ -145,7 +145,7 @@
           animDir: p.animDir || 1, jumpZ: jumpOff,
           stridePhase: stridePhase, recoil: p.recoilOffset || 0,
           squashX: squashX, squashY: squashY, tilt: tilt,
-          weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
+          bandCtx:ctx, weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
         });
       }
       ctx.restore();
@@ -262,20 +262,6 @@
             activeBadges.push({
               txt: '⚡ +' + p.overchargeRounds,
               bg: '#b45309', border: '#fef08a', textCol: '#fef9c3'
-            });
-          }
-          if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem.bioCases.length > 0) {
-            const got = global.PropsSystem.bioCasesCollected || 0;
-            const tot = global.PropsSystem.bioCases.length;
-            const carrying = !!global.PropsSystem.carryingBioCase;
-            const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: carrying
-                ? (langB === 'ru' ? '◀ СДАЙ БИО-КЕЙС!' : '◀ DELIVER CASE!')
-                : ('🧪 ' + got + '/' + tot + ' ▶'),
-              bg: carrying ? '#15803d' : '#0f766e',
-              border: '#86efac',
-              textCol: '#ecfdf5'
             });
           }
           if (p.burnTimer > 0) {
@@ -1088,7 +1074,7 @@
           flinch: z.flinchTimer > 0 ? (z.flinchTimer / 0.16) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
           scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
-          armLost: !!z.armLost,
+          armLost: !global.VfxSystem.reduced && !!z.armLost,
           legCrippled: !!z.legCrippled,
           woundStage: z.woundStage || 0,
           hasArmor: z.armor > 0,

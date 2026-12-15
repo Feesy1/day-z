@@ -890,10 +890,10 @@
   // ============================================================================
   const CAMPAIGN_30_DAYS = {
     1: [
-      { biome: 'docks', type: 'kills', target: 14, comic: 'dawn', threat: 'walker', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker'],
+      { biome: 'docks', type: 'kills', target: 7, comic: 'dawn', threat: 'walker', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker'],
         title: { ru: 'ВЫХОД НА БЕРЕГ У МОСТА', en: 'WASHED ASHORE AT THE PIER' },
-        ru: 'ЭТАП 1: после обрушения моста Бегемотом Z-0 течение вынесло тебя к речной пристани Старого города лишь с пистолетом. Отбей первую атаку заражённых!\nЗАДАНИЕ: УНИЧТОЖИТЬ 14 ЗОМБИ.',
-        en: 'STAGE 1: Washed ashore in Old Town with only your pistol after Behemoth Z-0 collapsed the bridge. Fend off the first infected!\nMISSION: KILL 14 ZOMBIES.' },
+        ru: 'ЭТАП 1: после обрушения моста Бегемотом Z-0 течение вынесло тебя к речной пристани Старого города лишь с пистолетом. Отбей первую атаку заражённых!\nЗАДАНИЕ: УНИЧТОЖИТЬ 7 ЗОМБИ.',
+        en: 'STAGE 1: Washed ashore in Old Town with only your pistol after Behemoth Z-0 collapsed the bridge. Fend off the first infected!\nMISSION: KILL 7 ZOMBIES.' },
       { biome: 'suburbs', type: 'reach', meters: 38, comic: 'day1_street', threat: 'crawler', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker', 'crawler'],
         title: { ru: 'ПРОРЫВ К РАЦИИ ПАТРУЛЯ', en: 'PUSH TO THE POLICE RELAY' },
         ru: 'ЭТАП 2: впереди у горящей патрульной машины работает полицейский ретранслятор! Пробейся 38 метров сквозь ходячих и безногих ползунов, чтобы выйти на связь!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 38 МЕТРОВ.',
@@ -1280,7 +1280,7 @@
         hpScale: d === 1 ? 0.90 : (d === 2 ? 0.95 : (isBoss ? +(baseHp * 1.04).toFixed(2) : baseHp)),
         pool: spec.pool || ['walker', 'runner'],
         arenaWidth: arenaW,
-        allowBarrels: spec.type !== 'subway_train',
+        allowBarrels: d > 1 && !(d === 2 && spec.type === 'bio_retrieval') && spec.type !== 'subway_train',
         allowCrates: spec.allowCrates !== undefined ? spec.allowCrates : (d >= 2),
         allowSurge: spec.allowSurge !== undefined ? spec.allowSurge : (d >= 3 && !isBoss),
         title: stg,

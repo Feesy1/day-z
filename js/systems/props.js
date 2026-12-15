@@ -161,7 +161,8 @@
         this.bioDropZoneX = 300;
         this.carryingBioCase = false;
         for (let i = 0; i < cCount; i++) {
-          const cx = 1120 + ((eng.worldWidth - 1480) / Math.max(1, cCount - 1)) * i;
+          const cx = eng.dayConfig.day === 2 ? (i ? 2380 : 1040)
+            : 1120 + ((eng.worldWidth - 1480) / Math.max(1, cCount - 1)) * i;
           this.bioCases.push({
             id: i,
             x: cx,
@@ -667,16 +668,18 @@
             global.EventBus.emit('pickup:collected', { type: 'gem' });
             global.VfxSystem.spawnRing(bc.x, bc.y - 36, 115, '#4ade80');
             global.VfxSystem.spawnBurst(bc.x, bc.y - 36, '#86efac', 16, true);
-            global.EventBus.emit('mission:banner', {
+            if (eng.dayConfig.day > 2) global.EventBus.emit('mission:banner', {
               text: lang === 'ru'
-                ? ('🧪 КЕЙС #' + (i + 1) + ' ВЗЯТ! НЕСИ НАЗАД К ТОЧКЕ СБОРА (◀)!')
+                ? ('КЕЙС #' + (i + 1) + ' ВЗЯТ! НЕСИ НАЗАД К ТОЧКЕ СБОРА (◀)!')
                 : ('🧪 CASE #' + (i + 1) + ' TAKEN! CARRY BACK TO DROP ZONE (◀)!')
             });
             // Gentle early intercept on Day <= 2; full ambush on Day 3+
             const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
             const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
             if (curDay <= 2) {
-              global.EnemySystem.spawnZombie('walker', hpSc, eng, -1, 180);
+              // The return lane only opens when the player has the case.
+              global.EnemySystem.spawnZombieAt(bc.x-560, 'walker', .90, eng);
+              if (i) global.EnemySystem.spawnZombieAt(bc.x-975, 'scientist', .90, eng);
             } else {
               global.EnemySystem.spawnZombie('runner', hpSc, eng, -1, 145);
               if (i >= 1) global.EnemySystem.spawnZombie('raider', hpSc, eng, -1, 220);
@@ -697,12 +700,12 @@
           } else {
             const nextCase = this.bioCases[this.bioCasesCollected];
             if (nextCase) nextCase.unlocked = true;
-            global.EventBus.emit('mission:banner', {
+            if (eng.dayConfig.day > 2) global.EventBus.emit('mission:banner', {
               text: lang === 'ru'
                 ? ('✓ СДАНО (' + this.bioCasesCollected + '/' + totalC + ')! СЛЕДУЮЩИЙ КЕЙС ОТКРЫТ ДАЛЬШЕ ВПЕРЕДИ (▶)!')
                 : ('✓ DELIVERED (' + this.bioCasesCollected + '/' + totalC + ')! NEXT CASE UNLOCKED DEEPER AHEAD (▶)!')
             });
-            global.EventBus.emit('mission:radio', {
+            if (eng.dayConfig.day > 2) global.EventBus.emit('mission:radio', {
               sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
               text: lang === 'ru'
                 ? ('Образец #' + this.bioCasesCollected + ' принят! Засёкся сигнал следующего био-кейса ещё дальше в глубине улицы!')
@@ -717,7 +720,7 @@
               p.hp += healAmt;
               global.VfxSystem.addText(p.x, p.y - 210, '+' + Math.round(healAmt) + ' HP', '#4ade80', true);
             }
-            global.EnemySystem.spawnZombie(curDay <= 2 ? 'walker' : 'runner', hpSc, eng, 1, 170);
+            if (curDay > 2) global.EnemySystem.spawnZombie('runner', hpSc, eng, 1, 170);
           }
           if (eng.onHudUpdate) eng.onHudUpdate(true);
         }

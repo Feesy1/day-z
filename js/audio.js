@@ -520,6 +520,16 @@
     // ========================================================================
     // DISTINCT UI FOLEY: tap, close (X/Back), accept (Start), buy, equip!
     // ========================================================================
+    playStep(wet, left) {
+      if (!this._canPlay() || !this._throttle('step', 125)) return;
+      const t = this.ctx.currentTime;
+      this._schedTone(left ? 135 : 124, 54, .09, 'sine', .125, t, this.sfxGain, 400);
+      if (wet) {
+        this._schedTone(left ? 580 : 500, 930, .036, 'triangle', .025, t+.014, this.sfxGain, 980);
+        this._schedTone(870, 1360, .034, 'sine', .018, t+.046, this.sfxGain, 1600);
+      }
+    },
+
     playUiSound(kind) {
       if (!this._canPlay() || !this._throttle('ui_' + (kind || 'tap'), 35)) return;
       if (kind === 'close') this._playBuf('ui_close', 0.78, 1.0);
@@ -746,6 +756,13 @@
       if (!this._canPlay() || !this._throttle('phurt', 150)) return;
       this._playBuf('hit_flesh_0', 0.75, 0.72);
       this._playBuf('kick', 0.55, 0.8);
+    },
+
+    playRelay(locked) {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      const notes = locked ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 523.25];
+      notes.forEach((f,i) => this._schedTone(f, f, .12, 'triangle', .12, t + i*.095, this.sfxGain));
     },
 
     playHeal() {

@@ -46,6 +46,7 @@
         shader.uniforms[k] = SHARED_UNIFORMS[k];
       });
       shader.uniforms.uArtNormalMap = mat._artNormalUniform;
+      shader.uniforms.uHeroLift = { value: mat._artHero ? 1 : 0 };
       shader.uniforms.uArtMetalBias = mat._artMetalUniform;
 
       shader.vertexShader = shader.vertexShader
@@ -89,6 +90,7 @@
         'uniform float uArtTime;',
         'uniform sampler2D uArtNormalMap;',
         'uniform float uArtMetalBias;',
+        'uniform float uHeroLift;',
         'varying vec2 vArtScreenPos;',
         'varying vec2 vArtTanX;',
         'varying vec2 vArtTanY;'
@@ -204,6 +206,7 @@
         '  litRgb += uFlashColor * rimVis * (flashRim * 0.92);',
         '  litRgb += uRedFanColor * rimVis * (fanRim * 0.34);',
         '  litRgb += vec3(0.32, 0.60, 0.96) * rimVis * upHemisphere * 0.22;',
+        '  litRgb += uHeroLift * (baseRgb * vec3(0.23,0.22,0.21) + vec3(0.23,0.49,0.56) * rimVis * 0.72);',
         // High-knee filmic highlight shoulder above 0.86: preserves bright luminous highlights WITHOUT clipping white!
         '  vec3 over = max(litRgb - vec3(0.86), vec3(0.0));',
         '  litRgb = min(litRgb, vec3(0.86)) + over / (vec3(1.0) + over * 1.75);',

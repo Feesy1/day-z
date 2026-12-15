@@ -87,23 +87,47 @@
         this.canvas.height = 720;
       }
       const isMob = isMobGpu();
+      const useCanvas = () => {
+        if (this.renderer?.isCanvasStage) return;
+        // A canvas with a lost GPU context cannot acquire a 2D context.
+        if (domCanvas) domCanvas.style.visibility = 'hidden';
+        const overlay = document.getElementById('fx-canvas');
+        if (overlay) {
+          const fx = overlay.getContext('2d');
+          fx?.save();
+          fx?.setTransform(1,0,0,1,0,0);
+          fx?.clearRect(0,0,overlay.width,overlay.height);
+          fx?.restore();
+        }
+        this.inDom = false;
+        this.canvas = document.createElement('canvas');
+        this.renderer = global.createCanvasStage(this.canvas);
+        this.viewW = this.viewH = 0;
+      };
       try {
-        this.renderer = new T.WebGLRenderer({
-          canvas: this.canvas,
-          alpha: true,
-          premultipliedAlpha: true,
-          antialias: !isMob,
-          depth: false,
-          stencil: false,
-          preserveDrawingBuffer: false,
-          powerPreference: isMob ? 'low-power' : 'high-performance'
-        });
+        if (new URLSearchParams(location.search).get('canvas') === '1' ||
+            !this.canvas.getContext('webgl2', {alpha:true,antialias:!isMob,depth:false,stencil:false,
+              powerPreference:isMob?'low-power':'high-performance'})) {
+          useCanvas();
+        } else {
+          this.renderer = new T.WebGLRenderer({
+            canvas: this.canvas,
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: !isMob,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: false,
+            powerPreference: isMob ? 'low-power' : 'high-performance'
+          });
+          this.renderer.setClearColor(0x000000, 0);
+          this.renderer.outputEncoding = T.sRGBEncoding;
+          this.canvas.addEventListener('webglcontextlost', useCanvas, {once:true});
+        }
       } catch (e) {
-        console.warn('[SpineWebGL] WebGL unavailable:', e);
-        return false;
+        console.warn('[SpineWebGL] Switching to Canvas', e);
+        useCanvas();
       }
-      this.renderer.setClearColor(0x000000, 0);
-      this.renderer.outputEncoding = T.sRGBEncoding;
 
       this.scene = new T.Scene();
       this.scene.autoUpdate = false;
@@ -190,7 +214,7 @@
       if (!this.init()) return Promise.resolve();
       if (!this._weaponLoading) this._weaponLoading = {};
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
-      const critSet = { pistol: true, minigun: true, spas12: true, flamer: true, katana: true };
+      const critSet = st?.unlockedDay === 1 ? {pistol:true} : { pistol: true, minigun: true, spas12: true, flamer: true, katana: true };
       if (st && st.equipped) st.equipped.forEach((id) => { critSet[id] = true; });
       const curDay = (st && st.unlockedDay) || 1;
       if (global.GameData && global.GameData.getDayMissions) {

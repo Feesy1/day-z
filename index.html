@@ -26,8 +26,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=v62" />
-  <link rel="stylesheet" href="./css/v28_polish.css?v=v63" />
+  <link rel="stylesheet" href="./css/style.css?v=v64" />
+  <link rel="stylesheet" href="./css/v28_polish.css?v=v64" />
+  <link rel="stylesheet" href="./css/ink.css?v=v64" />
+  <link rel="preload" as="image" href="./assets/cover.jpg"/>
 </head>
 <body>
   <div id="app" class="app-root">
@@ -45,7 +47,6 @@
         </div>
       </div>
       <div class="loading-bottom-dock">
-        <p id="loading-feedback-note" class="indie-feedback-note loading-feedback-note" data-i18n="indieFeedbackLoading">💬 Это наш первый проект! Поиграй хотя бы 5 минут и оставь короткий отзыв в комментариях или группе игры — будем безумно благодарны, мы читаем всё и сразу улучшаем игру!</p>
         <div class="loading-status-row">
           <p id="loading-text" class="loading-text" data-i18n="loading">Загрузка города и арсенала...</p>
           <strong id="loading-pct" class="loading-pct">10%</strong>
@@ -128,27 +129,33 @@
 
     <!-- Main Menu Screen (Clean Day Z Branding + Static Comic Splash Art) -->
     <section id="screen-menu" class="overlay screen-menu hidden">
-      <div class="menu-backdrop-vignette"></div>
-      <div class="menu-content">
-        <div class="menu-brand-header">
-          <h1 class="menu-title dayz-logo-hero">
-            <span class="dayz-word" data-i18n="titlePart1">ДЕНЬ</span>
-            <span class="dayz-z" data-i18n="titlePart2">Z</span>
-          </h1>
-        </div>
-
-        <div class="menu-dock menu-dock-clean">
-          <div class="menu-actions menu-actions-clean">
-            <button id="btn-play-campaign" class="btn zd-btn zd-btn-red btn-xl zd-cta-pulse">
-              <span data-i18n="btnCampaign">КАРТА ГОРОДА (СТАРТ)</span>
-            </button>
-            <button id="btn-play-prologue" class="btn zd-btn zd-btn-steel btn-lg menu-btn-prologue">
-              <span data-i18n="btnPrologue">🎬 ПРОЛОГ: ЧАС Z</span>
-            </button>
-          </div>
-          <p id="menu-feedback-note" class="indie-feedback-note menu-feedback-note" data-i18n="indieFeedbackMenu">💬 Наш первый проект! Будем безумно благодарны, если поиграешь 5 минут и оставишь хотя бы пару слов в комментариях — твоё мнение очень важно для нас!</p>
-        </div>
-      </div>
+      <div class="cover-plate" aria-hidden="true"></div>
+      <div class="cover-embers" aria-hidden="true"></div>
+      <main class="cover-copy">
+        <div class="issue"><i></i><span id="issue-label"></span></div>
+        <h1 class="ink-logo" aria-label="День Z">
+          <svg viewBox="0 0 441 158" aria-hidden="true" focusable="false">
+            <defs>
+              <pattern id="scratches" width="57" height="41" patternUnits="userSpaceOnUse">
+                <path fill="#000" d="M1 9l18-4-10 4zm20 2h2v2h-2zm17 17l14-4-11 5zm-9 10l5-3-3 4zM6 22h1v2H6z"/>
+              </pattern>
+              <mask id="worn"><rect width="100%" height="100%" fill="white"/><rect width="100%" height="100%" fill="url(#scratches)"/></mask>
+            </defs>
+            <g mask="url(#worn)" fill="currentColor" fill-rule="evenodd">
+              <path class="ru-mark" d="M2 122h7Q19 89 19 29h62v93h8v31H67v-11H24v11H2zm33 0h19V50H43q-1 48-8 72zM94 29h58v22h-31v21h26v23h-26v24h32v23H94zM160 29h27v43h17V29h27v113h-27V95h-17v47h-27zM241 29h27v38h22q23 0 23 22v31q0 22-23 22h-49zm27 60v31h12q6 0 6-7V96q0-7-6-7z"/>
+              <path class="en-mark" d="M7 29h45q25 0 25 25v63q0 25-25 25H7zm27 22v69h8q8 0 8-8V59q0-8-8-8zM83 142L99 29h42l16 113h-28l-2-22h-15l-2 22zm31-44h11l-5-47zM152 29h29l10 46 10-46h28l-25 74v39h-27v-39zM236 74h68v21h-68z"/>
+              <path fill="#ff492b" d="M308 26L434 5l-4 18 9-2-5 14-67 77 73-12-5 9 6 1-12 21-119 23 6-16-5 1 4-9 66-81-76 9 6-11-8 1z"/>
+            </g>
+          </svg>
+        </h1>
+        <p id="cover-story"></p>
+        <button id="btn-play-campaign" class="ink-start">
+          <span id="cover-action"></span>
+          <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M0 10h29l-7-7 4-3 13 12-13 12-4-3 7-7H0z"/></svg>
+        </button>
+        <button id="btn-play-prologue" class="ink-replay"></button>
+      </main>
+      <div class="cover-footer" aria-hidden="true"><i></i><span id="cover-location"></span></div>
     </section>
 
     <!-- Full-Screen Edge-to-Edge Illustrated 3-Region City Map -->
@@ -156,6 +163,13 @@
       <!-- Clear Current Day & Sequential Stage Banner at Top of Map -->
       <button id="wmap-tasks-hint" type="button" class="wmap-stage-banner" title="Нажми, чтобы открыть текущее сюжетное задание" data-i18n-title="tipTasksHint">
         ДЕНЬ 1 • ЭТАП 1 ИЗ 2
+      </button>
+
+      <button id="btn-signals" type="button" class="hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="10" r="2" fill="currentColor"/>
+          <path d="M9 22l3-10 3 10M8 6q-4 4 0 8m8-8q4 4 0 8M5 3q-7 7 0 14M19 3q7 7 0 14"/>
+        </svg><span></span>
       </button>
 
       <!-- Left Floating Golden Star Medal: DAILY TASKS (Kill 100 / 250 / 500 -> Cash + Gems!) -->
@@ -177,6 +191,16 @@
         </svg>
       </button>
     </section>
+
+    <div id="modal-signals" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="signals-title">
+      <section class="modal-card signals-card">
+        <button id="btn-close-signals" class="zd-brief-close" aria-label="Close">×</button>
+        <h2 id="signals-title"></h2>
+        <nav></nav>
+        <article><small></small><h3></h3><p></p><footer></footer></article>
+        <aside></aside>
+      </section>
+    </div>
 
     <!-- 1:1 ZOMBIE DIARY: SURVIVAL MISSION BRIEFING POPUP + YELLOW 'RECOMMEND' CARD -->
     <div id="modal-briefing" class="modal-backdrop hidden">
@@ -243,6 +267,7 @@
       <div class="zd-dtasks-card">
         <button id="btn-close-daily-tasks" class="zd-brief-close" aria-label="Close">×</button>
         <h3 id="dtasks-heading" class="zd-dtasks-title" data-i18n="dailyTasksTitle">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</h3>
+        <button id="btn-daily-bonus" class="btn zd-btn zd-btn-amber"><span data-i18n="btnDaily">БОНУС ДНЯ</span> →</button>
         <div id="daily-tasks-list" class="zd-dtasks-list"></div>
       </div>
     </div>
@@ -641,7 +666,6 @@
             </button>
           </div>
         </div>
-        <p id="vic-feedback-note" class="indie-feedback-note result-feedback-note" data-i18n="indieFeedbackResult">💬 Это наша первая игра! Понравилось или нашёл что улучшить? Даже пара слов в комментариях под игрой нам безумно поможет — спасибо!</p>
       </div>
     </div>
 
@@ -712,7 +736,6 @@
             <button id="btn-def-journal" class="btn zd-btn zd-btn-steel btn-lg vic-btn-map" data-i18n="btnJournal">Карта города</button>
           </div>
         </div>
-        <p id="def-feedback-note" class="indie-feedback-note result-feedback-note" data-i18n="indieFeedbackResult">💬 Это наша первая игра! Понравилось или нашёл что улучшить? Даже пара слов в комментариях под игрой нам безумно поможет — спасибо!</p>
       </div>
     </div>
 
@@ -744,6 +767,7 @@
           <button type="button" id="btn-q-high" class="btn zd-btn zd-btn-amber" data-i18n="gfxHigh">ВЫСОКАЯ</button>
         </div>
         <div class="modal-row">
+          <button type="button" id="btn-effects" class="btn zd-btn zd-btn-steel"></button>
           <button id="btn-reset-save" class="btn zd-btn zd-btn-steel full-width" data-i18n="btnResetSave">Сбросить прогресс</button>
           <button id="btn-close-controls" class="btn zd-btn zd-btn-red full-width" data-i18n="btnOk">ОК</button>
         </div>
@@ -826,41 +850,44 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v63"></script>
-  <script src="./js/core/events.js?v=v51"></script>
-  <script src="./js/vendor/vk-bridge.min.js?v=v51"></script>
-  <script src="./js/yandex.js?v=v63"></script>
-  <script src="./js/data.js?v=v62"></script>
-  <script src="./js/save.js?v=v51"></script>
-  <script src="./js/audio.js?v=v51"></script>
-  <script src="./js/systems/vfx.js?v=v61"></script>
-  <script src="./js/systems/props.js?v=v62"></script>
-  <script src="./js/systems/combat.js?v=v61"></script>
-  <script src="./js/systems/weapons.js?v=v51"></script>
-  <script src="./js/systems/enemies.js?v=v62"></script>
-  <script src="./js/systems/player.js?v=v62"></script>
-  <script src="./js/vendor/three.min.js?v=v52"></script>
-  <script src="./js/art/art_quality.js?v=v61"></script>
-  <script src="./js/art/art_biome_presets.js?v=v61"></script>
-  <script src="./js/art/art_char_materials.js?v=v61"></script>
-  <script src="./js/art/art_lighting_shader.js?v=v61"></script>
-  <script src="./js/art/art_remaster.js?v=v61"></script>
-  <script src="./js/art/art_test_location.js?v=v61"></script>
-  <script src="./js/render/spine_webgl.js?v=v61"></script>
-  <script src="./js/render/zd_puppet.js?v=v61"></script>
-  <script src="./js/render/weapons_art.js?v=v61"></script>
-  <script src="./js/render/world_map.js?v=v61"></script>
-  <script src="./js/render/assets_loader.js?v=v61"></script>
-  <script src="./js/render/stage_bg.js?v=v61"></script>
-  <script src="./js/render/entities_pass.js?v=v62"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v61"></script>
-  <script src="./js/renderer.js?v=v61"></script>
-  <script src="./js/engine.js?v=v61"></script>
-  <script src="./js/ui.js?v=v63"></script>
-  <script src="./js/ui/ui_hud.js?v=v62"></script>
-  <script src="./js/ui/ui_map.js?v=v62"></script>
-  <script src="./js/ui/ui_armory.js?v=v61"></script>
-  <script src="./js/ui/ui_modals.js?v=v63"></script>
-  <script src="./js/main.js?v=v61"></script>
+  <script src="./js/i18n.js?v=v64"></script>
+  <script src="./js/core/events.js?v=v64"></script>
+  <script src="./js/vendor/vk-bridge.min.js?v=v64"></script>
+  <script src="./js/yandex.js?v=v64"></script>
+  <script src="./js/data.js?v=v64"></script>
+  <script src="./js/save.js?v=v64"></script>
+  <script src="./js/audio.js?v=v64"></script>
+  <script src="./js/systems/vfx.js?v=v64"></script>
+  <script src="./js/systems/props.js?v=v64"></script>
+  <script src="./js/systems/combat.js?v=v64"></script>
+  <script src="./js/systems/weapons.js?v=v64"></script>
+  <script src="./js/systems/enemies.js?v=v64"></script>
+  <script src="./js/systems/player.js?v=v64"></script>
+  <script src="./js/vendor/three.min.js?v=v64"></script>
+  <script src="./js/art/art_quality.js?v=v64"></script>
+  <script src="./js/art/art_biome_presets.js?v=v64"></script>
+  <script src="./js/art/art_char_materials.js?v=v64"></script>
+  <script src="./js/art/art_lighting_shader.js?v=v64"></script>
+  <script src="./js/art/art_remaster.js?v=v64"></script>
+  <script src="./js/art/art_test_location.js?v=v64"></script>
+  <script src="./js/render/canvas_stage.js?v=v64"></script>
+  <script src="./js/render/spine_webgl.js?v=v64"></script>
+  <script src="./js/render/zd_puppet.js?v=v64"></script>
+  <script src="./js/render/weapons_art.js?v=v64"></script>
+  <script src="./js/render/world_map.js?v=v64"></script>
+  <script src="./js/render/assets_loader.js?v=v64"></script>
+  <script src="./js/render/stage_bg.js?v=v64"></script>
+  <script src="./js/render/entities_pass.js?v=v64"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v64"></script>
+  <script src="./js/renderer.js?v=v64"></script>
+  <script src="./js/systems/transmissions.js?v=v64"></script>
+  <script src="./js/systems/shore.js?v=v64"></script>
+  <script src="./js/engine.js?v=v64"></script>
+  <script src="./js/ui.js?v=v64"></script>
+  <script src="./js/ui/ui_hud.js?v=v64"></script>
+  <script src="./js/ui/ui_map.js?v=v64"></script>
+  <script src="./js/ui/ui_armory.js?v=v64"></script>
+  <script src="./js/ui/ui_modals.js?v=v64"></script>
+  <script src="./js/main.js?v=v64"></script>
 </body>
 </html>

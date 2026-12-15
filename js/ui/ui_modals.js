@@ -181,8 +181,6 @@
     handlePrologueComplete() {
       const lang = global.I18n.getLang();
       this.mapChapterId = null;
-      const hadAutoDaily = this._autoDailyShown;
-      this._autoDailyShown = true;
       this.showScreen('journal');
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ДЕНЬ 1' : 'Z-DAY • DAY 1',
@@ -193,14 +191,10 @@
           : 'The colossal Project Z-0 Behemoth shrugged off gunfire, shattering the defense line and collapsing the bridge!',
         img2: './assets/comics/panel_riverbank_dawn.jpg',
         cap2: lang === 'ru'
-          ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом (+1 500$ и +2 💎). Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
-          : 'Washed ashore in Old Town with only your sidearm (+1,500$ & +2 Gems). Build an arsenal across 30 Days and slay Behemoth Z-0!',
-        btnText: lang === 'ru' ? 'НАЧАТЬ ПУТЬ МЕСТИ →' : 'BEGIN DAY 1 →'
-      }, () => {
-        if (!hadAutoDaily && global.SaveManager.canClaimDaily()) {
-          this.openDailyRewardModal();
-        }
-      });
+          ? 'Течение вынесло тебя на берег Старого города лишь с табельным пистолетом. Собери убойный арсенал за 30 дней и уничтожь Бегемота Z-0 в его логове!'
+          : 'Washed ashore in Old Town with only your sidearm. Build an arsenal across 30 Days and slay Behemoth Z-0!',
+        btnText: lang === 'ru' ? 'К КАРТЕ →' : 'CITY MAP →'
+      }, () => this.renderCityMap());
     },
 
     // Complete 20-Panel Graphic Novel Chronicle — distinct, non-repeating comic art across Days 1..30!
@@ -332,7 +326,6 @@
         this.openDayStoryComic(d, onContinue);
         return true;
       }
-      if (onContinue) onContinue();
       return false;
     },
 
@@ -415,6 +408,8 @@
       const s = global.SaveManager.state;
       global.SaveManager._ensureDailyTasksReset();
       const lang = global.I18n.getLang();
+      const bonus = document.getElementById('btn-daily-bonus');
+      bonus.classList.toggle('hidden', !global.SaveManager.canClaimDaily());
       const hEl = document.getElementById('dtasks-heading');
       if (hEl) hEl.textContent = lang === 'ru' ? 'ЕЖЕДНЕВНЫЕ ЗАДАНИЯ' : 'DAILY TASKS';
       const list = document.getElementById('daily-tasks-list');
@@ -463,6 +458,7 @@
     },
 
     async openLeaderboardModal() {
+      document.getElementById('toast').classList.add('hidden');
       const modal = document.getElementById('modal-leaderboard');
       const list = document.getElementById('leaderboard-list');
       const bestEl = document.getElementById('lb-your-best');
@@ -480,6 +476,12 @@
 
       const data = await global.YandexSDK.getLeaderboardEntries('endless_survival');
       if (!data || !Array.isArray(data.entries)) return;
+      if (!data.isLive) {
+        const sub = modal.querySelector('.zd-lb-sub');
+        if (sub) sub.textContent = global.I18n.getLang() === 'ru'
+          ? 'Локальная таблица. Сравни свой рекорд с результатами персонажей игры.'
+          : 'Local board. Compare your best run with the game’s fictional survivors.';
+      }
       list.innerHTML = '';
       data.entries.forEach((row) => {
         const div = document.createElement('div');
@@ -591,6 +593,7 @@
     },
 
     closePause() {
+      if (document.hidden || global.YandexSDK.adActive) return;
       document.getElementById('modal-pause').classList.add('hidden');
       global.GameEngine.setPaused(false);
     },
@@ -624,7 +627,9 @@
         }
         const titleEl = document.getElementById('victory-title');
         if (titleEl) {
-          if (isGrandFinale) {
+          if (res.missionId === 'd1_m0') {
+            titleEl.textContent = lang === 'ru' ? 'Пристань свободна. Впереди рация.' : 'Pier secured. Find the radio.';
+          } else if (isGrandFinale) {
             titleEl.textContent = lang === 'ru' ? 'ФИНАЛ! БЕГЕМОТ Z-0 ПОВЕРЖЕН!' : 'FINALE! BEHEMOTH Z-0 DEFEATED!';
           } else if (res.dayAdvanced || res.allCleared) {
             titleEl.textContent = (lang === 'ru' ? ('ДЕНЬ ' + res.day + ' ПОЛНОСТЬЮ ПРОЙДЕН!') : ('DAY ' + res.day + ' COMPLETE!'));
@@ -636,7 +641,9 @@
         }
         const nextLbl = document.getElementById('btn-vic-next-lbl');
         if (nextLbl) {
-          if (isGrandFinale) {
+          if (res.missionId === 'd1_m0') {
+            nextLbl.textContent = lang === 'ru' ? 'К рации  →' : 'To the radio  →';
+          } else if (isGrandFinale) {
             nextLbl.textContent = lang === 'ru' ? 'ФИНАЛ ИСТОРИИ →' : 'GRAND FINALE →';
           } else if (nextStage) {
             nextLbl.textContent = lang === 'ru'
@@ -691,7 +698,7 @@
         // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
         const st = global.SaveManager.state;
         const tut = st.tutorialsDone || (st.tutorialsDone = {});
-        if (!tut.firstUpgradeHint && st.coins >= 550 && (st.ownedWeapons.pistol || 1) === 1) {
+        if (res.day >= 2 && !tut.firstUpgradeHint && st.coins >= 550 && (st.ownedWeapons.pistol || 1) === 1) {
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           this.showToast(lang === 'ru'
@@ -727,9 +734,18 @@
         const coachEl = document.getElementById('defeat-coach-tip');
         if (coachEl) {
           if (res.mode !== 'training') {
-            coachEl.textContent = lang === 'ru'
-              ? '💡 СОВЕТ ШТАБА: жми [SHIFT / ⚡] для рывка сквозь толпу! Все монеты сохранены — прокачай пушку в «Магазине оружия» или подфарми денег в «Волнах ∞» на карте!'
-              : '💡 HQ TIP: Press [SHIFT / ⚡] to Dash through crowds! Earned cash is saved — upgrade guns in the Weapons Shop or farm extra cash anytime in Waves ∞ on the City Map!';
+            const e = global.GameEngine;
+            const tips = {
+              bio_retrieval: ['Возвращай каждый кейс к синему кругу слева.', 'Bring each case back to the blue circle on the left.'],
+              convoy: ['Держись рядом с фургоном. В одиночку он остановится.', 'Stay close to the van or it will stop.'],
+              reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],
+              defend: ['Следи за обеими сторонами генератора.', 'Watch both sides of the generator.'],
+              purge_nests: ['Разрушай коконы, пока из них не вышло подкрепление.', 'Break the cocoons before reinforcements hatch.']
+            };
+            const tip = e.shore
+              ? ['Удерживай огонь, пока пристань не опустеет.', 'Keep firing until the pier is clear.']
+              : tips[e.dayConfig?.type] || ['Оставь место для отхода. Рывок помогает вырваться из окружения.', 'Leave room to retreat. Dash to escape a crowd.'];
+            coachEl.textContent = tip[lang === 'ru' ? 0 : 1];
             coachEl.classList.remove('hidden');
           } else {
             coachEl.classList.add('hidden');

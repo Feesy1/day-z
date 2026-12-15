@@ -1,0 +1,142 @@
+/* Run from the repository with Playwright available. Test data stays in an isolated browser context. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = {
+  '.js':'text/javascript', '.css':'text/css', '.html':'text/html',
+  '.ttf':'font/ttf', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp',
+  '.json':'application/json', '.mp3':'audio/mpeg', '.wav':'audio/wav'
+};
+
+function serve(req, res) {
+  const name = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  const local = name === '/' ? 'index.html' : name.slice(1);
+  const file = path.resolve(root,local);
+  if (!/^(index\.html$|(?:js|css|assets)\/)/.test(local) || !file.startsWith(root+path.sep) ||
+      !fs.statSync(file,{throwIfNoEntry:false})?.isFile()) {
+    res.writeHead(404);
+    return res.end();
+  }
+  res.setHeader('content-type', mime[path.extname(file)] || 'application/octet-stream');
+  fs.createReadStream(file).pipe(res);
+}
+
+async function check(browser, url, canvas) {
+  const page = await browser.newPage({
+    viewport:canvas ? {width:844,height:390} : {width:1280,height:720},
+    locale:'ru-RU', hasTouch:canvas, isMobile:canvas
+  });
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('response', r => { if (r.status()>=400) errors.push(r.url()); });
+  page.on('console', msg => { if (msg.type()==='error') errors.push(msg.text()); });
+  await page.goto(url + (canvas ? '?canvas=1' : ''));
+  await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
+  assert.equal(await page.isVisible('#btn-play-prologue'), false);
+  await page.click('#btn-play-campaign');
+  await page.waitForFunction(() => window.GameEngine?.shore?.phase === 'walk');
+  assert.equal(await page.isVisible('#btn-use-dash'), false);
+  if (canvas) assert.equal(await page.isVisible('#touch-fire-btn'), false);
+
+  const firstDay = await page.evaluate(() => {
+    const e = GameEngine;
+    AudioEngine.setMuted(true);
+    for (let i=0; i<300; i++) e.update(1/30);
+    if (e.zombies.length || e.shore.phase !== 'walk') throw Error('Premature encounter');
+    for (let i=0; i<1800 && !e.ended; i++) {
+      e.keys.KeyD = e.shore.phase !== 'fight';
+      e.keys.Space = !e.keys.KeyD;
+      e.update(1/30);
+    }
+    return [e.kills,SaveManager.isPinCleared('d1_m0')];
+  });
+  assert.deepEqual(firstDay,[7,true]);
+  await page.click('#btn-vic-next');
+  const nextDay = await page.evaluate(() => {
+    const e = GameEngine;
+    for (let i=0; i<1200 && !e.ended; i++) {
+      e.keys.KeyD = true;
+      e.keys.Space = true;
+      if (i===46) e.triggerDash();
+      e.update(1/30);
+    }
+    return SaveManager.state.unlockedDay;
+  });
+  assert.equal(nextDay,2);
+  await page.reload();
+  await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
+  assert.equal(await page.evaluate(()=>SaveManager.state.unlockedDay),2);
+
+  const result = await page.evaluate(() => {
+    const e = GameEngine, save = SaveManager.state;
+    const ctx = document.getElementById('game-canvas').getContext('2d');
+    const fx = document.getElementById('fx-canvas').getContext('2d');
+    const ids = new Set(), biomes = new Set(), types = new Set();
+    AudioEngine.setMuted(true);
+    for (let day=1; day<=GameData.DAYS.length; day++) {
+      save.unlockedDay = day;
+      for (const mission of GameData.getDayMissions(day)) {
+        const id = mission.missionId;
+        if (ids.has(id)) throw Error('Duplicate mission '+id);
+        ids.add(id);
+        biomes.add(mission.biome);
+        types.add(mission.type);
+        GameUI.launchMission({mode:'campaign',mission});
+        if (mission.type==='reach' && Math.abs(e.evacX-315-mission.meters*72)>1) throw Error('Distance '+id);
+        if (e.relay) {
+          const gems = save.gems;
+          e.player.x = e.relay.x;
+          e.player.hp -= 10;
+          for (let i=0; i<80; i++) Transmissions.update(e,.05);
+          if (save.gems!==gems+1 || e.player.hp<e.player.maxHp) throw Error('Radio '+id);
+        }
+        // Smoke test only. Keep the hero alive to exercise each scene for the same amount of time.
+        for (let j=0; j<175; j++) {
+          e.player.invuln = 1;
+          e.keys.Space = j%140<90;
+          e.keys.KeyD = j%120<27;
+          if (j===80) e.triggerDash();
+          e.update(1/30);
+          if (!Number.isFinite(e.player.hp+e.player.x+e.groundY+e.cameraX) ||
+              e.zombies.some(z=>!Number.isFinite(z.x+z.y+z.hp))) throw Error('Invalid state '+id);
+        }
+        GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
+        e.setPaused(true);
+        const t = e.elapsed;
+        e.update(.02);
+        if (e.elapsed!==t) throw Error('Pause '+id);
+        e.setPaused(false);
+        e.stopMission();
+      }
+    }
+    return {
+      renderer:SpineWebGL.renderer.isCanvasStage ? 'Canvas' : 'WebGL',
+      missions:ids.size, biomes:biomes.size, types:types.size, signals:save.signals
+    };
+  });
+  console.log(result);
+  assert.equal(result.missions,63);
+  assert.equal(result.signals,9);
+  if (canvas) assert.equal(result.renderer,'Canvas');
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
+async function main() {
+  const server = http.createServer(serve);
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--enable-unsafe-swiftshader']});
+    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    for (const canvas of [false,true]) await check(browser,url,canvas);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+main().catch(err=>{ console.error(err); process.exitCode = 1; });

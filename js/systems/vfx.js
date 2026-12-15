@@ -52,6 +52,7 @@
     flyingCoins: [],
 
     reset() {
+      this.reduced = !!global.SaveManager?.state.reducedEffects;
       this.particles = [];
       this.decals = [];
       this.gibs = [];
@@ -150,6 +151,7 @@
 
     // Compact arterial burst that keeps zombies & bosses clearly readable (never lingers as floating red circles!)
     addBloodBurst(x, y, dir, radius, color) {
+      if (this.reduced) return;
       const effR = Math.min(44, (radius || 38) * 0.58);
       const puffs = [];
       const count = 5;
@@ -177,6 +179,7 @@
 
     // Directional velocity-stretched comic blood droplets that paint mini floor blood splats on impact!
     spawnBloodSpray(x, y, dir, bloodColor, count, speedMult) {
+      if (this.reduced) return;
       const sm = speedMult || 1.0;
       const isAcid = bloodColor === '#84cc16' || (bloodColor && bloodColor.indexOf('132') !== -1);
       const palette = isAcid
@@ -253,6 +256,7 @@
     },
 
     spawnFlyingArm(opts) {
+      if (this.reduced) return;
       this.flyingArms.push({
         rigKey: opts.rigKey,
         x: opts.x, y: opts.y, groundY: opts.groundY,
@@ -271,6 +275,7 @@
     },
 
     spawnFlyingLeg(opts) {
+      if (this.reduced) return;
       this.flyingLegs.push({
         rigKey: opts.rigKey,
         x: opts.x, y: opts.y, groundY: opts.groundY,
@@ -332,6 +337,7 @@
     },
 
     spawnFlyingHead(opts) {
+      if (this.reduced) return;
       // Natural heavy head drop: short arc, 1 single heavy thud, zero endless spinning!
       this.flyingHeads.push({
         rigKey: opts.rigKey,
@@ -365,6 +371,11 @@
     addDashGhost(x, y) { this.dashGhosts.push({ x: x, y: y, alpha: 0.75 }); },
 
     addCorpse(corpse) {
+      if (this.reduced) {
+        corpse.decapitated = corpse.splitHalf = false;
+        corpse.deathStyle = 'normal';
+        corpse.life = Math.min(1.05,corpse.life);
+      }
       this.corpses.push(corpse);
       if (this.corpses.length > MAX_CORPSES) this.corpses.shift();
     },
@@ -418,6 +429,7 @@
     },
 
     spawnGibs(x, y, color, count, dir, laneTop, laneBottom) {
+      if (this.reduced) return;
       const groundY = (laneBottom || 600) + 6 + (Math.random() - 0.5) * 16;
       // Organic crimson flesh chunks ONLY — ZERO cheap cartoon dog-bones/ribs/skulls!
       for (let i = 0; i < count; i++) {
@@ -443,7 +455,7 @@
 
     addDecal(x, y, r, kind, color) {
       // Strictly floor-only flat perspective decals — NEVER spawn mid-air wallSplat circles!
-      if (kind === 'wallSplat') return;
+      if (kind === 'wallSplat' || (this.reduced && kind !== 'scorch')) return;
       const gy = (global.GameEngine && global.GameEngine.groundY) ? global.GameEngine.groundY : y;
       const safeY = Math.max(gy - 2, Math.min(gy + 12, y));
       this._decalSeq = ((this._decalSeq || 0) + 1) & 1023;

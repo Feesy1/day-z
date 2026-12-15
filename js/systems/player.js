@@ -7,6 +7,7 @@
       const heroStats = save.getHeroStats();
       const surv = save.getSelectedSurvivor();
       let equipped = save.state.equipped.slice(0, 4);
+      if (eng.dayConfig?.missionId === 'd1_m0' && !save.isPinCleared('d1_m0')) equipped = ['pistol'];
 
       // EPIC ZERO-HOUR PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): massive bridge siege + Heavy Arsenal + inevitable Behemoth Z-0 showdown!
       if (eng.mode === 'prologue') {
@@ -266,7 +267,7 @@
       else if (leftHeld) mx = -1;
       else if (rightHeld) mx = 1;
 
-      const wantShoot = !sonicPulled && (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire);
+      const wantShoot = (!eng.shore || eng.shore.phase === 'fight') && !sonicPulled && (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire);
       const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
       p._prevWantShoot = !!wantShoot;
 
@@ -292,6 +293,7 @@
           p.facing = mx > 0 ? 1 : -1;
         }
 
+        if (eng.shore) p.facing = 1;
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
         const snareMult = (p.snareTimer > 0 && !p.inMech) ? 0.65 : 1.0;
@@ -320,6 +322,17 @@
       p.x = p.x + (p.vx + (p.meleeLungeVx || 0)) * dt;
       p.y = eng.groundY || eng.laneBottom;
 
+      if (eng.dayConfig?.missionId === 'd2_m0') {
+        const current = global.PropsSystem.bioCases[global.PropsSystem.bioCasesCollected];
+        p.x = Math.min((current?.x || 2380)+135, Math.max(205,p.x));
+      }
+
+      if (eng.shore) {
+        const s = eng.shore;
+        const limit = s.phase === 'fight' ? s.marker : s.marker + 12;
+        p.x = Math.min(limit, Math.max(s.marker - Math.min(490, eng.viewWidth * .45), p.x));
+        if (s.wave === 1 && !eng.kills) p.invuln = .15;
+      }
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
       const wantMove = isRunningNow ? 1 : 0;
       const wantAir = (p.jumpZ || 0) > 6 ? 1 : 0;
@@ -329,9 +342,29 @@
 
       if (isRunningNow) {
         p.animTime += dt * (Math.abs(p.vx) / 260) * p.animDir;
-        if (Math.random() < 0.25) {
-          global.VfxSystem.spawnDust(p.x - Math.sign(p.vx) * 16, p.y + 3, p.vx, 5);
+        // Track actual distance rather than frame count. A held key at a wall is silent.
+        const stepDistance = Math.abs(p.x - (p._lastStepX ?? p.x));
+        if (stepDistance > 0 && stepDistance < 96) {
+          p._stride = (p._stride || 0) + stepDistance;
+          if (p._stride >= 61) {
+            p._stride %= 61;
+            const wet = eng.biomeKey === 'suburbs' || global.GameData.BIOMES[eng.biomeKey]?.rain;
+            const dir = Math.sign(p.vx);
+            p._leftStep = !p._leftStep;
+            if (wet) {
+              const steps = p._footprints || (p._footprints = []);
+              if (steps.length === 5) steps.shift();
+              steps.push({x:p.x-12*dir, y:p.y+(p._leftStep?2:-3), dir, t:eng.time});
+            } else {
+              global.VfxSystem.spawnDust(p.x - dir * 16, p.y + 3, p.vx, 5);
+            }
+            global.AudioEngine.playStep(wet,p._leftStep);
+          }
         }
+      }
+      p._lastStepX = p.x;
+      if (!isRunningNow) {
+        p._stride = 44;
       }
 
       if (wantShoot && !p.reloading && p.fireCooldown <= 0) {
@@ -467,6 +500,12 @@
     damagePlayer(amount, eng) {
       const p = eng.player;
       if (p.invuln > 0 || eng.ended) return;
+      // One grace window per hit on the training route, including overlapping attackers.
+      if (eng.dayConfig?.missionId === 'd2_m0') p.invuln = .78;
+      if (eng.dayConfig?.day === 1) {
+        p.invuln = .92;
+        amount = Math.max(1, Math.round(amount * .65));
+      }
       p.hp = Math.max(0, p.hp - amount);
       eng.hurtFlash = 1.0;
       const now = performance.now();

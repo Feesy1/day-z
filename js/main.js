@@ -31,7 +31,10 @@
     const isShortLandscape = rh <= 540 && rw > rh;
     const baseH = isShortLandscape ? 465 : 560;
     const baseW = isShortLandscape ? 600 : 620;
-    const z = Math.min(1, Math.max(0.62, Math.min(rw / baseW, rh / baseH)));
+    // Keep the cast legible on desktop without changing the mobile field of view.
+    const z = rh >= 640 && rw >= 1070
+      ? Math.min(1.85, rw / 1070, rh / 640)
+      : Math.min(1, Math.max(0.62, Math.min(rw / baseW, rh / baseH)));
     return {
       zoom: z,
       w: rw / z,
@@ -141,7 +144,8 @@
 
     window.addEventListener('keydown', (e) => {
       const eng = global.GameEngine;
-      if (!eng.active) return;
+      if (!eng.active || eng.ended || global.YandexSDK.adActive || document.hidden) return;
+      if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) return;
 
       if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();
@@ -283,6 +287,12 @@
           }
         }
 
+        // On the pier only the forward control is mounted until contact.
+        if (rRect?.width && !lRect?.width && tx >= rRect.left - 20 && tx <= rRect.right + 20 &&
+            ty >= rRect.top - 24 && ty <= rRect.bottom + 24) {
+          wantRight = true;
+          continue;
+        }
         // 2. D-Pad Left / Right check (supports seamless thumb sliding between ◀ and ▶, and instant release off-pad!)
         if (lRect && lRect.width > 0 && rRect && rRect.width > 0) {
           const dpadTop = Math.min(lRect.top, rRect.top) - (origin === 'left' || origin === 'right' ? 42 : 18);
@@ -301,7 +311,7 @@
 
       if (wantLeft && !eng.touchState.left) eng.lastMoveDir = -1;
       if (wantRight && !eng.touchState.right) eng.lastMoveDir = 1;
-      eng.touchState.left = wantLeft;
+      eng.touchState.left = wantLeft && (!eng.shore || eng.shore.phase === 'fight');
       eng.touchState.right = wantRight;
       eng.touchState.fire = wantFire;
       syncHoldVisuals();
@@ -451,7 +461,7 @@
   }
 
   function isBlockingModalOpen() {
-    const ids = ['modal-comic', 'modal-briefing', 'modal-slots', 'modal-controls', 'modal-dev'];
+    const ids = ['modal-signals','modal-comic', 'modal-briefing', 'modal-slots', 'modal-controls', 'modal-dev'];
     for (let i = 0; i < ids.length; i++) {
       const el = document.getElementById(ids[i]);
       if (el && !el.classList.contains('hidden')) return true;
