@@ -731,3 +731,44 @@ body:not([data-screen="menu"]) #mobile-rotate-hint,body:has(.modal-backdrop:not(
   #hud .zd-boost-pill{font-size:10px;border-width:1px}
   #hud .zd-objective-row{max-width:calc(100vw - 153px)}
 }
+
+/* Adjustable sound levels in settings and on the pause screen. */
+#app .zd-mixer {
+  position:relative; z-index:2; width:100%; flex:none; padding:4px 12px;
+  background:#080f17a3; border:1px solid #ffffff1a; border-radius:4px;
+  display:grid; gap:0 20px; font:600 14px/1.1 var(--font-ui); color:var(--paper);
+}
+#app .zd-mixer > div {
+  display:grid; align-items:center; grid-template-columns:78px minmax(0,1fr) 46px; gap:8px;
+  text-align:left; min-width:0;
+}
+#app .zd-mixer > div:first-child {color:var(--signal)}
+#app .zd-mixer output {font-variant-numeric:tabular-nums; text-align:right}
+#app .zd-mixer input {
+  width:100%; min-width:0; height:38px; margin:0; padding:0; cursor:pointer; touch-action:none;
+  appearance:none; -webkit-appearance:none; border:none; accent-color:var(--signal);
+  background:linear-gradient(to right,var(--signal) 0 var(--level),#414c59 var(--level) 100%) center / 100% 6px no-repeat;
+}
+#app .zd-mixer input:focus-visible {outline:2px solid var(--sea); outline-offset:1px}
+#app .zd-mixer input::-webkit-slider-thumb {
+  appearance:none; -webkit-appearance:none; width:19px; height:19px; background:var(--signal);
+  border:2px solid var(--ink); border-radius:50%; box-shadow:0 0 0 1px #ffdb86;
+}
+#app .zd-mixer input::-moz-range-thumb {width:16px; height:16px; background:var(--signal); border:2px solid var(--ink); border-radius:50%}
+#app :is(#modal-controls,#modal-pause) .modal-card {
+  overflow-y:auto!important; max-height:94vh; max-height:94dvh; touch-action:pan-y;
+}
+#app :is(#modal-controls,#modal-pause) .modal-card > * {flex-shrink:0}
+@media (max-width:460px),(max-height:580px) {
+  #app .zd-mixer {font-size:13px; padding:3px 8px; column-gap:16px}
+  #app .zd-mixer > div {grid-template-columns:68px minmax(0,1fr) 38px; gap:6px}
+  #app .zd-mixer input {height:34px}
+  #app :is(#modal-controls,#modal-pause) .modal-card {gap:6px!important;padding:10px 12px!important}
+}
+@media (min-width:540px) and (max-height:580px) {
+  #app :is(#modal-controls,#modal-pause) .modal-card {width:min(640px,95vw)!important}
+  #app .zd-mixer {grid-template-columns:1fr 1fr}
+  #app #modal-pause .modal-actions {display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:0!important}
+  #app #modal-pause .zd-victory-header {margin:0!important}
+  #app #modal-pause .modal-actions button {min-height:43px!important; padding:5px!important; font-size:15px!important}
+}

@@ -631,7 +631,7 @@
     });
 
     // 4. Init Audio, EventBus subscriptions, Engine, UI
-    global.AudioEngine.init(global.SaveManager.state.muted, global.SaveManager.state.musicOff);
+    global.AudioEngine.init(global.SaveManager.state.muted, global.SaveManager.state.musicOff, global.SaveManager.state.volumeLevels);
     global.AudioEngine.bindEvents(global.EventBus);
     global.EventBus.on('mission:banner', (e) => global.GameUI.showBanner(e.text));
     global.EventBus.on('mission:radio', (e) => global.GameUI.showRadio(e.sender, e.text, e.portrait));

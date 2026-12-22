@@ -29,7 +29,13 @@
     'music_menu', 'music_combat', 'music_boss'
   ];
 
+  const defaultLevels = Object.freeze({ master:25, weapons:100, effects:100, music:100 });
+  function percent(value, fallback) {
+    return Number.isFinite(value) ? Math.min(100,Math.max(0,Math.round(value))) : fallback;
+  }
+
   const AudioEngine = {
+    levels: { ...defaultLevels },
     ctx: null,
     compressor: null,
     masterGain: null,
@@ -57,7 +63,10 @@
     _preloadStarted: false,
     _activeSfxCount: 0,
 
-    init(initialMuted, initialMusicOff) {
+    init(initialMuted, initialMusicOff, savedLevels) {
+      for (const key of Object.keys(defaultLevels)) {
+        this.levels[key] = percent(savedLevels?.[key], defaultLevels[key]);
+      }
       this.muted = !!initialMuted;
       this.musicOff = !!initialMusicOff;
       this._prefetchMp3Bytes();
@@ -172,12 +181,10 @@
           this.sfxGain = this.ctx.createGain();
           this.gunGain = this.ctx.createGain();
           this.musicGain = this.ctx.createGain();
-          this.sfxGain.gain.value = 0.75;
-          this.gunGain.gain.value = 0.62;
-          this.musicGain.gain.value = this.musicOff ? 0 : 0.32;
-          this.masterGain.gain.value = (this.muted || this.externalPaused) ? 0 : 1.0;
+          this._applyGains(true);
 
-          this.gunGain.connect(this.sfxGain);
+          // Keep the original mix at 100%, with independent weapon and effect controls.
+          this.gunGain.connect(this.compressor);
           this.sfxGain.connect(this.compressor);
           this.musicGain.connect(this.compressor);
           this.compressor.connect(this.masterGain);
@@ -315,7 +322,7 @@
       const buf = this.buffers[loopBufName];
       if (!buf) return;
       if (startBufName && this.buffers[startBufName]) {
-        this._playBuf(startBufName, vol * 0.9, 1.0);
+        this._playBuf(startBufName, vol * 0.9, 1.0, this.gunGain);
       }
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
@@ -325,7 +332,7 @@
       g.gain.setValueAtTime(0.01, t);
       g.gain.linearRampToValueAtTime(vol || 0.72, t + 0.06);
       src.connect(g);
-      g.connect(this.sfxGain);
+      g.connect(this.gunGain);
       src.start(t);
       this._streams[key] = { src: src, gain: g, lastPing: now, active: true };
     },
@@ -361,12 +368,30 @@
       this._checkStreams();
     },
 
+    getLevel(key) {
+      if ((key === 'master' && this.muted) || (key === 'music' && this.musicOff)) return 0;
+      return this.levels[key];
+    },
+    setLevel(key, value) {
+      if (!Object.prototype.hasOwnProperty.call(defaultLevels,key)) return;
+      const next = percent(value, this.levels[key]);
+      // A quick mute keeps the last nonzero level for the speaker buttons.
+      if (key === 'master' || key === 'music') {
+        if (next > 0) this.levels[key] = next;
+        if (key === 'master') this.setMuted(!next);
+        else this.setMusicOff(!next);
+      } else {
+        this.levels[key] = next;
+        this._applyGains();
+      }
+    },
     setMuted(m) { this.muted = !!m; this._applyGains(); },
     isMuted() { return this.muted; },
     setMusicOff(off) {
+      const wasOff = this.musicOff;
       this.musicOff = !!off;
       this._applyGains();
-      if (!this.musicOff && this.musicMode !== 'none') this._startMenuLoopIfReady();
+      if (wasOff && !this.musicOff && this.musicMode !== 'none') this._startMenuLoopIfReady();
     },
     isMusicOff() { return this.musicOff; },
 
@@ -382,11 +407,18 @@
       }
     },
 
-    _applyGains() {
+    _applyGains(initial = false) {
       if (!this.ctx || !this.masterGain) return;
       const t = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime((this.muted || this.externalPaused) ? 0 : 1.0, t, 0.02);
-      if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.musicOff ? 0 : 0.34, t, 0.04);
+      const set = (node, value) => {
+        if (!node) return;
+        if (initial) node.gain.value = value;
+        else node.gain.setTargetAtTime(value, t, 0.012);
+      };
+      set(this.masterGain, this.externalPaused ? 0 : this.getLevel('master') / 100);
+      set(this.gunGain, .75 * .62 * this.levels.weapons / 100);
+      set(this.sfxGain, .75 * this.levels.effects / 100);
+      set(this.musicGain, .34 * this.getLevel('music') / 100);
     },
 
     _canPlay() {

@@ -28,7 +28,7 @@
   </script>
   <link rel="stylesheet" href="./css/style.css?v=v66" />
   <link rel="stylesheet" href="./css/v28_polish.css?v=v66" />
-  <link rel="stylesheet" href="./css/ink.css?v=v71" />
+  <link rel="stylesheet" href="./css/ink.css?v=v74" />
   <link rel="stylesheet" href="./css/district.css?v=v66" />
   <link rel="preload" as="image" href="./assets/cover.jpg"/>
 </head>
@@ -555,6 +555,12 @@
             <span data-i18n="pauseTitle">ПАУЗА</span>
           </div>
         </div>
+        <div class="zd-mixer">
+          <div><label for="pause-volume-master" data-i18n="volMaster">Общая</label><input id="pause-volume-master" type="range" min="0" max="100" step="1" data-volume="master"><output for="pause-volume-master"></output></div>
+          <div><label for="pause-volume-weapons" data-i18n="volWeapons">Оружие</label><input id="pause-volume-weapons" type="range" min="0" max="100" step="1" data-volume="weapons"><output for="pause-volume-weapons"></output></div>
+          <div><label for="pause-volume-effects" data-i18n="volEffects">Эффекты</label><input id="pause-volume-effects" type="range" min="0" max="100" step="1" data-volume="effects"><output for="pause-volume-effects"></output></div>
+          <div><label for="pause-volume-music" data-i18n="volMusic">Музыка</label><input id="pause-volume-music" type="range" min="0" max="100" step="1" data-volume="music"><output for="pause-volume-music"></output></div>
+        </div>
         <div class="modal-actions" style="position:relative;z-index:2;margin-top:6px">
           <button id="btn-resume" class="btn zd-btn zd-btn-green btn-lg full-width" data-i18n="btnResume">Продолжить бой</button>
           <button id="btn-restart-mission" class="btn zd-btn zd-btn-red full-width" data-i18n="btnRestart">Начать заново</button>
@@ -755,6 +761,12 @@
     <div id="modal-controls" class="modal-backdrop hidden">
       <div class="modal-card controls-card">
         <h2 data-i18n="controlsTitle">УПРАВЛЕНИЕ И ТАКТИКА</h2>
+        <div class="zd-mixer">
+          <div><label for="settings-volume-master" data-i18n="volMaster">Общая</label><input id="settings-volume-master" type="range" min="0" max="100" step="1" data-volume="master"><output for="settings-volume-master"></output></div>
+          <div><label for="settings-volume-weapons" data-i18n="volWeapons">Оружие</label><input id="settings-volume-weapons" type="range" min="0" max="100" step="1" data-volume="weapons"><output for="settings-volume-weapons"></output></div>
+          <div><label for="settings-volume-effects" data-i18n="volEffects">Эффекты</label><input id="settings-volume-effects" type="range" min="0" max="100" step="1" data-volume="effects"><output for="settings-volume-effects"></output></div>
+          <div><label for="settings-volume-music" data-i18n="volMusic">Музыка</label><input id="settings-volume-music" type="range" min="0" max="100" step="1" data-volume="music"><output for="settings-volume-music"></output></div>
+        </div>
         <div class="controls-grid controls-grid-pc">
           <div class="ctrl-item"><kbd>A D</kbd> / <kbd>◀ ▶</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlShootKey">Пробел / ЛКМ</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
@@ -862,13 +874,13 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v73"></script>
+  <script src="./js/i18n.js?v=v74"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
   <script src="./js/yandex.js?v=v66"></script>
   <script src="./js/data.js?v=v73"></script>
   <script src="./js/save.js?v=v66"></script>
-  <script src="./js/audio.js?v=v73"></script>
+  <script src="./js/audio.js?v=v74"></script>
   <script src="./js/systems/vfx.js?v=v73"></script>
   <script src="./js/systems/props.js?v=v70"></script>
   <script src="./js/systems/combat.js?v=v73"></script>
@@ -900,11 +912,11 @@
   <script src="./js/systems/transmissions.js?v=v66"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
   <script src="./js/engine.js?v=v70"></script>
-  <script src="./js/ui.js?v=v72"></script>
+  <script src="./js/ui.js?v=v74"></script>
   <script src="./js/ui/ui_hud.js?v=v70"></script>
   <script src="./js/ui/ui_map.js?v=v66"></script>
   <script src="./js/ui/ui_armory.js?v=v66"></script>
   <script src="./js/ui/ui_modals.js?v=v72"></script>
-  <script src="./js/main.js?v=v66"></script>
+  <script src="./js/main.js?v=v74"></script>
 </body>
 </html>

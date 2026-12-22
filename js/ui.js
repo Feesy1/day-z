@@ -205,6 +205,20 @@
         this.refreshCurrentScreen();
       }, 'tap');
 
+      // Apply every movement locally, but send only the committed value to cloud saves.
+      this._volumeSliders = Array.from(document.querySelectorAll('input[data-volume]'));
+      for (const slider of this._volumeSliders) {
+        slider.addEventListener('input', () => {
+          const audio = global.AudioEngine, save = global.SaveManager.state;
+          audio.setLevel(slider.dataset.volume, slider.valueAsNumber);
+          save.volumeLevels = { ...audio.levels };
+          save.muted = audio.isMuted();
+          save.musicOff = audio.isMusicOff();
+          this.updateSoundButtons();
+        });
+        slider.addEventListener('change', () => global.SaveManager.save());
+      }
+
       const toggleSound = () => {
         const next = !global.AudioEngine.isMuted();
         global.AudioEngine.setMuted(next);
@@ -674,6 +688,13 @@
     },
 
     updateSoundButtons() {
+      for (const slider of this._volumeSliders || []) {
+        const value = global.AudioEngine.getLevel(slider.dataset.volume);
+        if (slider.valueAsNumber !== value) slider.value = value;
+        slider.nextElementSibling.textContent = value + '%';
+        slider.style.setProperty('--level', value + '%');
+        slider.setAttribute('aria-valuetext', value + '%');
+      }
       const icon = global.AudioEngine.isMuted() ? this._icons.soundOff : this._icons.soundOn;
       const b1 = document.getElementById('btn-sound');
       const b2 = document.getElementById('btn-hud-sound');

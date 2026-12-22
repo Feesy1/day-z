@@ -37,9 +37,31 @@ async function check(browser, url, canvas) {
   await page.goto(url + (canvas ? '?canvas=1' : ''));
   await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
   assert.equal(await page.isVisible('#btn-play-prologue'), false);
+  await page.click('#btn-top-settings');
+  const volume = page.locator('#settings-volume-master');
+  assert.equal(await volume.inputValue(), '25');
+  await volume.press('ArrowLeft');
+  await page.locator('#settings-volume-weapons').press('Home');
+  await page.locator('#settings-volume-music').press('Home');
+  await page.click('#btn-close-controls');
+  await page.reload();
+  await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
+  assert.deepEqual(await page.evaluate(() =>
+    ['master','weapons','effects','music'].map(k => AudioEngine.getLevel(k))), [24,0,100,0]);
+  assert.equal(await page.locator('#pause-volume-master').inputValue(), '24');
   await page.click('#btn-play-campaign');
   await page.waitForFunction(() => window.GameEngine?.shore?.phase === 'walk');
   assert.equal(await page.isVisible('#btn-use-dash'), false);
+  await page.evaluate(() => GameUI.openPause());
+  const pauseVolume = page.locator('#pause-volume-master');
+  await pauseVolume.press('Home');
+  assert.equal(await page.evaluate(() => AudioEngine.isMuted()), true);
+  await pauseVolume.press('ArrowRight');
+  await page.locator('#pause-volume-weapons').press('End');
+  await page.locator('#pause-volume-music').press('End');
+  assert.equal(await page.evaluate(() => AudioEngine.isMuted()), false);
+  assert.equal(await volume.inputValue(), '1');
+  await page.click('#btn-resume');
   if (canvas) assert.equal(await page.isVisible('#touch-fire-btn'), false);
 
   const firstDay = await page.evaluate(() => {
