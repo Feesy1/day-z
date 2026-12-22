@@ -195,9 +195,6 @@
         const ih = img.naturalHeight || img.height;
         this._weaponTex[wid] = makeTex(img, 200);
         this._weaponAspect[wid] = iw / Math.max(1, ih);
-        if (global.WeaponsArt && global.WeaponsArt.registerStudioSprite) {
-          global.WeaponsArt.registerStudioSprite(wid, img);
-        }
         if (global.GameUI && global.GameUI.currentScreen === 'armory' && global.GameUI.selectedWeaponId === wid) {
           global.GameUI.renderArmory();
         }
@@ -207,7 +204,7 @@
         delete this._weaponLoading[wid];
         if (onDone) onDone();
       };
-      img.src = './assets/weapons/' + wid + '.png?v=v51';
+      img.src = global.WeaponGallery?.selectedArt(wid,1) || './assets/weapons/' + wid + '.png?v=v51';
     },
 
     preloadWeapons(onProgress) {

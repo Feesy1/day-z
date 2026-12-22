@@ -517,11 +517,12 @@
       const lvWord = global.I18n.t('lvlShort');
       const mod = global.WeaponsArt.getModLabels(wid,lang)[lv-1];
       const evolution = (lang === 'ru' ? nxt.perkLabelRu : nxt.perkLabelEn).replace(/^[^:]*:\s*/, '');
-      const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? evolution : mod);
+      const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? evolution :
+        mod || ((lang === 'ru' ? 'Урон +' : 'Damage +') + (dmgNxt - dmgCur)));
 
       document.getElementById('upg-modal-title').textContent = (w.name[lang] || w.name.ru).toUpperCase() + '  ' + lvWord + lv + ' ➜ ' + lvWord + (lv + 1);
-      document.getElementById('upg-art-before').innerHTML = this._weaponArt(wid, lv, true);
-      document.getElementById('upg-art-after').innerHTML = this._weaponArt(wid, lv + 1, true);
+      document.getElementById('upg-art-before').innerHTML = this._weaponArt(wid, lv);
+      document.getElementById('upg-art-after').innerHTML = this._weaponArt(wid, lv + 1);
       document.getElementById('upg-modal-bars').innerHTML =
         '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
         '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, 15, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + (cur.fireRate !== nxt.fireRate ? '→' + nxt.fireRate : '') + '</b></div>' +

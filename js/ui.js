@@ -50,10 +50,10 @@
     _comicContinueCb: null,
     _hudTick: 0,
 
-    _weaponArt(wid, level, compare = false) {
+    _weaponArt(wid, level) {
       if (global.WeaponsArt) {
         const lv = level ?? global.SaveManager?.state?.ownedWeapons?.[wid] ?? 1;
-        return global.WeaponsArt.getIconHtml(wid,'w-art-img',lv,compare);
+        return global.WeaponsArt.getIconHtml(wid,'w-art-img',lv);
       }
       return global.GameData.WEAPON_SVGS[wid] || '';
     },

@@ -318,20 +318,33 @@ async function verifyWeaponUpgrades() {
     for (let lv=1;lv<=5;lv++) test.insertAdjacentHTML('beforeend',ui._weaponArt(w.id,lv,true));
   }
   async function ready(node) {
-    for (let i=0;i<180 && node.querySelector('[data-weapon-kit]');i++)
-      await new Promise(resolve=>requestAnimationFrame(resolve));
     const images=[...node.querySelectorAll('img')];
     await Promise.all(images.map(img=>img.decode()));
-    if (node.querySelector('[data-weapon-kit]') || images.some(img=>!img.naturalWidth))
-      throw Error('A module failed to render');
+    if (node.querySelector('[data-weapon-kit],canvas') || images.some(img=>!img.naturalWidth))
+      throw Error('A full weapon sprite failed to render');
     return images.map(img=>img.src);
   }
   const icons=await ready(test);
-  if (new Set(icons).size!==GameData.WEAPONS.length*5) throw Error('Duplicate weapon level previews');
+  if (icons.length!==GameData.WEAPONS.length*5) throw Error('Wrong weapon preview count');
+  let i=0;
+  for (const w of GameData.WEAPONS) {
+    const row=icons.slice(i,i+5); i+=5;
+    const levels=WeaponsArt.getModLabels(w.id,'ru');
+    if (levels.length && (levels.length!==4 || new Set(row).size!==5))
+      throw Error('Incomplete evolution set for '+w.id);
+    if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.png')) throw Error('Truncated AK');
+    if (row.some(src=>src.startsWith('data:'))) throw Error('Composited icon for '+w.id);
+  }
   test.remove();
-  ui.openUpgradeModal('pistol');
-  const dialog=await ready(document.querySelector('.zd-upg-compare'));
-  if (dialog.length!==2 || dialog[0]===dialog[1]) throw Error('Identical before and after');
+  for (const id of ['pistol','ak47']) {
+    ui.openUpgradeModal(id);
+    const dialog=await ready(document.querySelector('.zd-upg-compare'));
+    const lv=save.ownedWeapons[id]||1;
+    const a=GameData.getWeaponStats(id,lv), b=GameData.getWeaponStats(id,lv+1);
+    if (dialog.length!==2 || !document.querySelector('#upg-modal-bars').textContent.includes(a.damage+'→'+b.damage))
+      throw Error('Incorrect upgrade comparison: '+id);
+    ui.hideAllModals();
+  }
   if (before!==JSON.stringify(save.ownedWeapons) || save.coins!==wallet) throw Error('Paid for a preview');
   ui.hideAllModals();
 }

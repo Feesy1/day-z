@@ -231,8 +231,9 @@
 
     getWeaponIconUrl(wid) {
       if (this._classic || !wid) return null;
+      if (wid === 'ak47') return './assets/weapons_hd/ak47.png?v=v53';
       const REM_WEAPS = {
-        ak47: 1, spas12: 1, deagle: 1, katana: 1,
+        spas12: 1, deagle: 1, katana: 1,
         pistol: 1, uzi: 1, doublebarrel: 1, mp5: 1, m4laser: 1
       };
       return REM_WEAPS[wid] ? ('./assets/art_ref/weapons/' + wid + '.png' + VERSION_TAG) : null;

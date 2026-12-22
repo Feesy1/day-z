@@ -189,41 +189,12 @@
   }
 
   const WeaponsArt = {
-    _studioSprites: {},
-
-    getModLabels(id, lang) {
-      const ru = lang !== 'en';
-      const pick = (a,b) => ru ? a : b;
-      const end = pick('Эволюция','Evolution');
-      const sight = pick('Коллиматор','Reflex sight');
-      const jacket = pick('Кожух ствола','Barrel shroud');
-      const mag = pick('Накладка магазина','Mag clamp');
-      const optic = pick('Оптика','Scope');
-      if (id === 'katana' || id === 'lightsaber') return [
-        pick('Оплётка','Grip wrap'), pick('Гарда','Guard'),
-        id === 'katana' ? pick('Закалка кромки','Tempered edge') : pick('Излучатель','Emitter'),
-        pick('Длинный клинок','Long blade')];
-      if (id === 'chainsaw') return [pick('Бронепластина','Plate'),pick('Защита рук','Hand guard'),pick('Зубья','Teeth'),end];
-      if (id === 'crossbow') return [pick('Накладка','Stock plate'),optic,pick('Наконечник','Bolt head'),end];
-      if (id === 'doublebarrel' || id === 'spas12' || id === 'grenadelauncher')
-        return [pick('Патронташ','Shell carrier'),sight,jacket,end];
-      if (id === 'uzi' || id === 'mp5') return [mag,sight,jacket,pick('Парные ×2','Dual wield')];
-      if (['cryo','tesla','plasma','railgun'].includes(id))
-        return [pick('Энергоячейка','Cell'),sight,pick('Катушки','Coils'),end];
-      if (['minigun','m249','flamer','rpg'].includes(id)) {
-        const feed = id === 'flamer' ? pick('Регулятор','Regulator') : pick('Усиление','Bracing');
-        return [feed,sight,id === 'rpg' ? pick('Муфта','Collar') : jacket,end];
-      }
-      return [mag, id === 'pistol' || id === 'deagle' ? sight : optic, jacket, end];
+    getModLabels(id,lang) {
+      return global.WeaponGallery.labels(id,lang);
     },
 
     getSocket(id) {
       return WEAPON_SOCKETS[id] || WEAPON_SOCKETS.pistol;
-    },
-
-    registerStudioSprite(id, img) {
-      if (!id || !img) return;
-      this._studioSprites[id] = img;
     },
 
     getCanvasTexture(id) {
@@ -243,9 +214,8 @@
       }
     },
 
-    getIconHtml(id, cls, level, compare) {
-      const painted = global.ArtRemaster?.getWeaponIconUrl(id);
-      return global.WeaponModules.icon(id,cls || 'w-art-img',level,painted,compare);
+    getIconHtml(id, cls, level) {
+      return global.WeaponGallery.icon(id,cls || 'w-art-img',level);
     },
 
     drawInHand(ctx, p, x, y, tilt, time, survId) {

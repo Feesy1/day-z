@@ -27,7 +27,7 @@
 
   const HD_WEAPONS = ['ak47', 'spas12', 'deagle', 'katana', 'pistol', 'uzi', 'doublebarrel', 'mp5', 'm4laser'];
   const ART_REF_WEAPONS = {
-    ak47: true, spas12: true, deagle: true, katana: true,
+    spas12: true, deagle: true, katana: true,
     pistol: true, uzi: true, doublebarrel: true, mp5: true, m4laser: true
   };
 

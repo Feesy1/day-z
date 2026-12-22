@@ -882,15 +882,19 @@
       if (embers) {
         // Batched single-draw-call ember pass (1 fill() instead of 24 separate fill() calls!)
         if (!isMob) ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255, 155, 50, 0.72)';
+        ctx.fillStyle = 'rgba(255, 172, 87, 0.56)';
         ctx.beginPath();
         const cnt = isMob ? 12 : 24;
         for (let i = 0; i < cnt; i++) {
           const p = this._ambientParticles[i];
           const x = ((p.rx * w + Math.sin(time * 1.4 + p.phase) * 40 + time * 26 * p.spd) % w + w) % w;
           const y = ((p.ry * h - time * 42 * p.spd) % h + h) % h;
-          ctx.moveTo(x + p.size, y);
-          ctx.arc(x, y, p.size, 0, Math.PI * 2);
+          const r = Math.min(1.05, p.size * .32);
+          ctx.moveTo(x - r, y);
+          ctx.lineTo(x + r * .8, y - 2.4 * r);
+          ctx.lineTo(x + r, y);
+          ctx.lineTo(x - r * 2, y + r * 2);
+          ctx.closePath();
         }
         ctx.fill();
       }

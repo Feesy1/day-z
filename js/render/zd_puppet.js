@@ -22,7 +22,7 @@
     shotgun:         { len: 128, grip: [0.25, 0.56], fore: [0.64, 0.52], muz: [0.99, 0.32], ox: 6.2,  oy: 34.6, pump: true },
     mp5:             { len: 116, grip: [0.34, 0.60], fore: [0.66, 0.48], muz: [0.99, 0.36], ox: 7.4,  oy: 34.8, vibrate: true },
     katana:          { len: 136, grip: [0.19, 0.54], fore: [0.10, 0.53], muz: [0.98, 0.20], ox: 14.2, oy: 33.8, meleeSwing: true, oneHand: true },
-    ak47:            { len: 130, grip: [0.31, 0.60], fore: [0.64, 0.48], muz: [0.99, 0.34], ox: 6.6,  oy: 34.8, vibrate: true },
+    ak47:            { len: 130, grip: [0.31, 0.55], fore: [0.67, 0.29], muz: [0.99, 0.24], ox: 7.6,  oy: 37.5, vibrate: true },
     spas12:          { len: 130, grip: [0.26, 0.62], fore: [0.65, 0.54], muz: [0.99, 0.32], ox: 6.2,  oy: 34.6, pump: true },
     chainsaw:        { len: 144, grip: [0.14, 0.62], fore: [0.42, 0.24], muz: [0.96, 0.58], ox: 6.8,  oy: 30.8, vibrate: true },
     m4laser:         { len: 128, grip: [0.31, 0.60], fore: [0.64, 0.48], muz: [0.99, 0.40], ox: 6.6,  oy: 34.8 },
@@ -1471,13 +1471,13 @@
       // Weapon meshes for Heroes
       let weapM = null, weapMat = null, dualWeapM = null, dualWeapMat = null;
       if (rig.role === 'hero') {
-        weapMat = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        weapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.DoubleSide });
         if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(weapMat);
         weapM = new T.Mesh(this._sharedUnitGeo, weapMat);
         weapM.frustumCulled = false;
         pelvis.add(weapM);
 
-        dualWeapMat = new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        dualWeapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.DoubleSide });
         if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(dualWeapMat);
         dualWeapM = new T.Mesh(this._sharedUnitGeo, dualWeapMat);
         dualWeapM.frustumCulled = false;
@@ -2212,17 +2212,11 @@
         return;
       }
 
-      // Resolve the actual artwork first, then fit modules on that same silhouette.
       const wLv = global.SaveManager?.state?.ownedWeapons?.[wid] || 1;
-      const hd = global.ArtCharMaterials?.hdActive && global.ArtCharMaterials.getHdWeaponTex(wid);
-      let wTex = hd?.tex || sp._weaponTex[wid];
-      let wAsp = hd?.aspect || sp._weaponAspect[wid] || 2.1;
-      const source = hd?.tex?.image || global.WeaponsArt?._studioSprites[wid];
-      const padInfo = global.WeaponModules.texture(wid,wLv,source,!!hd,makeTex);
-      if (padInfo) {
-        wTex = padInfo.texture;
-        wAsp = padInfo.aspect;
-      }
+      const edition = global.WeaponGallery.model(wid,wLv,makeTex);
+      const hd = !edition?.texture && global.ArtCharMaterials?.hdActive && global.ArtCharMaterials.getHdWeaponTex(wid);
+      let wTex = edition?.texture || hd?.tex || sp._weaponTex[wid];
+      let wAsp = edition?.aspect || hd?.aspect || sp._weaponAspect[wid] || 2.1;
       if (!wTex && global.WeaponsArt && global.WeaponsArt.getCanvasTexture) {
         // The background loader pauses during combat. Request a newly bought
         // weapon now, before installing a temporary procedural fallback.
@@ -2255,26 +2249,17 @@
 
       const wStats = (player && global.GameData && global.GameData.getWeaponStats) ? global.GameData.getWeaponStats(wid) : null;
       const bladeScale = (ws.meleeSwing && wStats && wStats.bladeVisualScale) ? wStats.bladeVisualScale : 1.0;
-      const isRefCarbine = !!(rig.isRefRig && wid === 'ak47');
       const refScaleMap = {
-        ak47: 0.85, spas12: 0.84, deagle: 0.80, katana: 0.92,
+        ak47: 0.78, spas12: 0.84, deagle: 0.80, katana: 0.92,
         pistol: 0.78, uzi: 0.80, doublebarrel: 0.84, mp5: 0.86, m4laser: 0.88
       };
       const refGunScale = rig.isRefRig ? (refScaleMap[wid] || 0.94) : 1.0;
       const baseDrawW = (((ws.len || 136) * bladeScale * refGunScale) * (targetH / 234)) / sc;
-      const padScaleX = padInfo ? (1 + padInfo.pL + padInfo.pR) : 1;
-      const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
-      const wDrawW = baseDrawW * padScaleX;
+      const wDrawW = baseDrawW;
       const wDrawH = (wDrawW / bladeScale) / Math.max(0.65, wAsp) * (1 + (bladeScale - 1) * 0.35);
-      // The grips and muzzle are defined on the unpadded weapon. A sight or
-      // guard must not move either hand or change where shots originate.
-      const padL = padInfo?.pL || 0, padT = padInfo?.pT || 0;
-      const gripU = (padL + (isRefCarbine ? .18 : ws.grip[0])) / padScaleX;
-      const gripV = (padT + (isRefCarbine ? .72 : ws.grip[1])) / padScaleY;
-      const foreU = (padL + (isRefCarbine ? .64 : ws.fore[0])) / padScaleX;
-      const foreV = (padT + (isRefCarbine ? .50 : ws.fore[1])) / padScaleY;
-      const muzU  = (padL + (isRefCarbine ? .97 : ws.muz[0])) / padScaleX;
-      const muzV  = (padT + (isRefCarbine ? .36 : ws.muz[1])) / padScaleY;
+      const [gripU,gripV] = ws.grip;
+      const [foreU,foreV] = ws.fore;
+      const [muzU,muzV] = ws.muz;
 
       const kickX = ws.meleeSwing ? 0 : (-Math.min(6.4, recoil * 0.55) - (isPistol ? (shotSnap * (wid === 'deagle' ? 5.2 : 3.8)) : (shotSnap * (isHeavyGun ? 5.6 : 2.2))));
       const kickY = ws.meleeSwing ? 0 : (Math.min(3.4, recoil * 0.25) + (isPistol ? (shotSnap * (wid === 'deagle' ? 4.2 : 3.0)) : (shotSnap * (isHeavyGun ? 2.8 : 1.0))));
@@ -2381,7 +2366,7 @@
       const pCyc = (ws.pump && player && player.pumpCycleAnim > 0.12 && player.pumpCycleAnim < 0.82)
         ? Math.sin(((player.pumpCycleAnim - 0.12) / 0.70) * Math.PI)
         : 0;
-      const pumpOff = ws.pump ? (-(firing ? 0.05 : 0) - pCyc * 0.14 / padScaleX) : 0;
+      const pumpOff = ws.pump ? (-(firing ? 0.05 : 0) - pCyc * 0.14) : 0;
       const fLocalX = (foreU + pumpOff - 0.5) * wDrawW;
       const fLocalY = (0.5 - foreV) * wDrawH;
       let foreX = wCenterX + fLocalX * cR - fLocalY * sR;
