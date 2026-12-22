@@ -551,26 +551,8 @@
       const cid = (raw === 'vika' || raw === 'viktor') ? raw : 'alex';
       if (!this._vicPrintCache) this._vicPrintCache = {};
 
-      // Same face, sleeve and jacket as in the actual combat rig.
-      if (cid === 'alex') {
-        const portrait = global.ZDPuppet?._templates?.ref_alex?.parts;
-        const face = portrait?.head_idle?.frontMat?.map?.image;
-        const body = portrait?.torso?.frontMat?.map?.image;
-        const sleeve = portrait?.arm_full?.frontMat?.map?.image;
-        if (face && body && sleeve) {
-          ctx.clearRect(0,0,canvas.width,canvas.height);
-          ctx.save();
-          ctx.scale(canvas.width/240,canvas.height/250);
-          ctx.drawImage(body,56,123,136,149);
-          ctx.save();ctx.translate(75,166);ctx.rotate(1.46);ctx.drawImage(sleeve,-19,-22,145,45);ctx.restore();
-          ctx.drawImage(face,18,4,181,169);
-          const edge=ctx.createLinearGradient(0,146,0,250);
-          edge.addColorStop(0,'rgba(9,15,28,0)');edge.addColorStop(1,'rgba(9,15,28,.94)');
-          ctx.fillStyle=edge;ctx.fillRect(0,146,240,104);
-          ctx.restore();
-          return;
-        }
-      }
+      // Use the same face and costume as the survivor in the world.
+      if (cid === 'alex' && !global.ArtRemaster?.isClassic() && global.Alex2D?.portrait(ctx)) return;
 
       const drawVictoryPrint = () => {
         const W = canvas.width, H = canvas.height;

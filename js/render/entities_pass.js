@@ -535,6 +535,14 @@
         if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
         const jumpOff = z.jumpZ || 0;
         const drawH = global.ZDPuppet.visualHeight(z);
+        if (z.type==='spitter') global.SpitFX.pressure(ctx,z,time);
+        if (z.type==='firefighter' && z._paintedPose?.tip && !z.armLost && !z.riseTimer && !jumpOff && !z.trainLaunched) {
+          ctx.save();
+          ctx.translate(z.x,z.y);ctx.scale(-z.facing,1);
+          global.Firefighter2D.scrape(ctx,z._paintedPose,global.VfxSystem.reduced);
+          ctx.restore();
+        }
+        if (z.acidSlow>0) signals.embers(ctx,z.x,z.y-3,signals.toxin,time,28);
         if (z.burnTimer > 0) {
           signals.embers(ctx,z.x,z.y-jumpOff-drawH*.23,signals.heat,time,drawH*.38);
           signals.embers(ctx,z.x+14,z.y-jumpOff-drawH*.4,signals.amber,time+.21,drawH*.27);
@@ -887,6 +895,7 @@
       ctx.save();
       if (global.ZDPuppet) {
         global.ZDPuppet.queueZombie(typeKey, {
+          actor: z,
           x: z.x,
           y: z.y - jumpOff,
           height: drawH,

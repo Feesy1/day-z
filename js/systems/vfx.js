@@ -622,6 +622,10 @@
         s.rot += s.vrot * dt;
         if (s.y >= s.groundY) {
           s.y = s.groundY;
+          if (!s.sounded && Math.abs(s.vy)>65) {
+            s.sounded=true;
+            global.EventBus.emit('weapon:case',s);
+          }
           if (s.isMag && !s.bounced && Math.abs(s.vy) > 65) {
             s.bounced = true;
             this.spawnDust(s.x, s.groundY, 0, 2);

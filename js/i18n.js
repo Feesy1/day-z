@@ -136,7 +136,7 @@
       zScientist: 'Очкарики-мутанты',
       zBucket: 'Зомби в каске',
       zTank: 'Громилы',
-      zSpitter: 'Кислотники',
+      zSpitter: 'Плевальщики',
       zRiot: 'Спецназ в броне',
       zExploder: 'Подрывники',
       zLeaper: 'Прыгуны',

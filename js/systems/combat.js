@@ -153,6 +153,7 @@
             if (!z || z._dead || z.hp <= 0) continue;
             if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
             if (b.hitIds[z.uid]) continue;
+            if (z.backLeapAir>0 && z.y-z.jumpZ<Math.min(prevY,b.y)-8) continue;
             if ((z.x - pX) * bDir < -48) continue;
             const halfW = Math.min(82, z.width * 0.50);
             const hitTol = Math.max(z.height * 0.88, 122);
@@ -219,6 +220,10 @@
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
         const ep = this.enemyProjectiles[i];
+        if (ep.isSpit) {
+          if (global.Spitter.fly(ep,dt,eng)) this.enemyProjectiles.splice(i,1);
+          continue;
+        }
         if (!ep.noGravity) ep.vy += (ep.gravity || 280) * dt;
         if (ep.isSpinningCleaver || ep.isBoomerangCleaver || ep.isConcreteRock) {
           ep.rot = (ep.rot || 0) + (ep.vx >= 0 ? 18 : -18) * dt;
@@ -604,7 +609,7 @@
       const armorEvoMult = (z.armor > 0 && source && source.evoArmorMult) ? source.evoArmorMult : 1.0;
       const bonusCrit = source && source.bonusCrit ? source.bonusCrit : 0;
       const isCrit = !isSecondary && Math.random() < (stats.critChance + bonusCrit);
-      let dmg = Math.round(rawDamage * stats.damageMult * furyMult * boostMult * bossMult * armorEvoMult * (isCrit ? stats.critMult : 1));
+      let dmg = source?.spitAcid ? rawDamage : Math.round(rawDamage * stats.damageMult * furyMult * boostMult * bossMult * armorEvoMult * (isCrit ? stats.critMult : 1));
       // Lv.5 Evolution Hooks: M4A1 crit ammo refund, AK-47 25% incendiary burn, Crossbow explosive bolt!
       if (isCrit && source && source.evoCritRefund && eng.player && source.id) {
         const curM = eng.player.mags[source.id] || 0;
@@ -621,6 +626,7 @@
       let hitArmor = false;
       let hitPot = false;
 
+      if (z.type==='spitter') global.Spitter.interrupt(z,eng,isSecondary);
       const hittingFront = (dir !== z.facing);
       const langZ = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const srcWid = source ? (source.id || source.weaponId || '') : '';
@@ -1087,6 +1093,7 @@
           hasArmor: z.armor > 0 && !z.potLost,
           phaseSeed: z.phaseOffset || 0,
           walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
+          lastPaintedPose: z._paintedPose,
           moveBlend: z._moveBlend || 0,
           fallDir: dir || -z.facing || 1,
           fallTime: z.isBoss ? .79 : .54 - .095*punch,

@@ -340,15 +340,17 @@
       p._airBlend = (p._airBlend === undefined ? wantAir : p._airBlend + (wantAir - p._airBlend) * Math.min(1, dt * 15.0));
       p._leanBlend = (p._leanBlend === undefined ? p.animDir : p._leanBlend + (p.animDir - p._leanBlend) * Math.min(1, dt * 12.0));
 
+      const alex = !p.inMech && global.ZDPuppet?._resolveHeroKey(global.SaveManager?.state?.selectedSurvivor) === 'ref_alex';
+      const contact = alex ? global.AlexMotion.advance(p, stepDistance, dt) : 0;
       if (isRunningNow) {
         const previousFoot = Math.floor(p.animTime * 13 / Math.PI);
         p.animTime += Math.min(70,stepDistance) / 260 * p.animDir;
         // Track actual distance rather than frame count. A held key at a wall is silent.
         if (stepDistance > 0 && stepDistance < 96) {
-          if (Math.floor(p.animTime * 13 / Math.PI) !== previousFoot) {
+          if (alex ? contact : Math.floor(p.animTime * 13 / Math.PI) !== previousFoot) {
             const wet = eng.biomeKey === 'suburbs' || global.GameData.BIOMES[eng.biomeKey]?.rain;
             const dir = Math.sign(p.vx);
-            p._leftStep = !p._leftStep;
+            p._leftStep = alex ? contact < 0 : !p._leftStep;
             if (wet) {
               const steps = p._footprints || (p._footprints = []);
               if (steps.length === 5) steps.shift();
@@ -456,7 +458,7 @@
       if (zs) {
         for (let i = 0; i < zs.length; i++) {
           const z = zs[i];
-          if (!z || z._dead || z.hp <= 0 || z.isBoss || z.trainLaunched) continue;
+          if (!z || z._dead || z.hp <= 0 || z.isBoss || z.trainLaunched || (z.backLeapAir>0 && z.jumpZ>138)) continue;
           const dx = (z.x - p.x) * dir;
           if (dx >= -45 && dx <= 235) {
             z.vx = -dir * 165;

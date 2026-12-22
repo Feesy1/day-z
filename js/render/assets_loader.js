@@ -34,7 +34,7 @@
     prop_cocoon: './assets/prop_cocoon.png',
     train_car_comic: './assets/train_car_comic.png',
     fire_strip: './assets/fire_strip.png',
-    portrait_alex: './assets/portrait_alex.jpg',
+    portrait_alex: './assets/art_ref/ref_alex/portrait78.webp',
     portrait_vika: './assets/portrait_vika.jpg',
     portrait_viktor: './assets/portrait_viktor.jpg'
   };

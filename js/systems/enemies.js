@@ -593,6 +593,72 @@
       }
     },
 
+    // The curve is defined by the obstacle (Alex) and the available
+    // landing space. Once launched, no homing or reset to an absolute X.
+    _leapRoom(p,dir,eng) {
+      if (eng.mode!=='campaign') return 124;
+      return Math.min(124,dir>0 ? eng.worldWidth-60-p.x : p.x-60);
+    },
+
+    _takeOff(z,p,eng) {
+      const dir=z.facing;
+      const gap=(p.x-z.x)*dir, behind=this._leapRoom(p,dir,eng);
+      if (gap<75 || gap>390 || behind<76) {
+        z._skillCd=1.4;
+        z.landedAt=eng.time;
+        z.leapRecover=.16;
+        return;
+      }
+      const distance=gap+behind;
+      // Leave space for the hero's hair and bandana underneath the feet.
+      const crossing=gap/distance;
+      const peak=Math.max(166,169/(4*crossing*(1-crossing)));
+      if (peak>230) {
+        z._skillCd=1.4;
+        z.landedAt=eng.time;
+        z.leapRecover=.16;
+        return;
+      }
+      z.backLeapAir=z.backLeapDur=.555+Math.max(0,distance-225)*.00072;
+      z.leapVx=dir*distance/z.backLeapDur;
+      z.leapPeak=peak;
+      z.jumpVz=0;
+      z.vx=0;
+      z._inMeleeRange=false;
+      z._moveBlend=0;
+      z._leapDir=dir;
+      global.VfxSystem.spawnDust(z.x,z.y+3,-dir*46,7);
+      global.VfxSystem.spawnRing(z.x,z.y+2,38,'#a855f7');
+      global.EventBus.emit('enemy:attack',{type:'leaper'});
+    },
+
+    _flyLeaper(z,dt,eng) {
+      const step=Math.min(z.backLeapAir,dt);
+      z.backLeapAir-=step;
+      z.x+=z.leapVx*step;
+      if (z.stagger>0) {
+        const d=Math.min(step,z.stagger), k=Math.log(25);
+        z.x+=z.vx*(1-Math.exp(-k*d))/k;
+        z.vx*=Math.exp(-k*d);
+        z.stagger-=d;
+      }
+      if(eng.mode==='campaign') z.x=Math.max(44,Math.min(eng.worldWidth-44,z.x));
+      const u=1-z.backLeapAir/z.backLeapDur;
+      z.jumpZ=4*z.leapPeak*u*(1-u);
+      z._airBlend=1;
+      z._isMoving=true;
+      z.y=eng.groundY || eng.laneBottom;
+      if (z.backLeapAir<=0) {
+        z.jumpZ=z.jumpVz=z._airBlend=0;
+        z._isMoving=false;
+        z.landedAt=eng.time;
+        z.leapRecover=.235;
+        global.EventBus.emit('enemy:leap_land',z);
+        z._skillCd=5.6;
+        global.VfxSystem.spawnDust(z.x,z.y+4,z._leapDir*36,9);
+      }
+    },
+
     _updateZombies(dt, eng) {
       const p = eng.player;
       const combat = global.CombatSystem;
@@ -604,6 +670,8 @@
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
         if (z.hitFlash > 0) z.hitFlash -= dt;
+        if (z.acidTick>0) z.acidTick=Math.max(0,z.acidTick-dt);
+        if (z.acidSlow>0) z.acidSlow=Math.max(0,z.acidSlow-dt);
         if (z._hpBarTimer > 0) z._hpBarTimer = Math.max(0, z._hpBarTimer - dt);
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
         if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
@@ -613,6 +681,11 @@
           const decay = Math.exp(-13 * dt);
           z.x += z.recoilV * (1-decay) / 13;
           z.recoilV *= decay;
+        }
+        if (z.helmetBash && (z.armLost || z.trainLaunched || z.stagger > 0)) {
+          z.helmetBash = null;
+          z.guardStrikePending = false;
+          z._swingTarget = null;
         }
         if (z.guardStrikePending && (z.stagger > 0 || z.trainLaunched)) {
           z.guardStrikePending = false;
@@ -642,6 +715,8 @@
         }
 
         if (z.trainLaunched) {
+          if (z.type==='leaper') z.backLeapWindup=z.backLeapAir=z.leapRecover=0;
+          if (z.type==='spitter') z.spit=null;
           // Emergency Train Braking Inertia Flight: zombie rockets across the train roof toward the hero!
           z.x += (z.launchVx || 920) * dt;
           z.jumpZ = Math.max(0, (z.jumpZ || 0) + (z.jumpVz || 0) * dt);
@@ -703,6 +778,10 @@
           continue;
         }
 
+        if (z.backLeapAir>0) {
+          this._flyLeaper(z,dt,eng);
+          continue;
+        }
         if (z.jumpZ > 0 || z.jumpVz > 0) {
           z.jumpZ += z.jumpVz * dt;
           z.jumpVz -= 1050 * dt;
@@ -825,10 +904,25 @@
         }
         const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0)
           * (z.legCrippled ? 0.56 : 1.0)
+          * (z.acidSlow>0 ? .52 : 1)
           * ((z.sonicBoost > 0 && z.type !== 'screamer') ? 1.45 : 1.0)
           * (z._generalBuffTimer > 0 ? 1.35 : 1.0)
           * (z._packBoost ? 1.15 : 1.0)
           * (z.sprintDuckTimer > 0 ? 1.45 : 1.0);
+
+        if (z.helmetBash) {
+          const attack = z.helmetBash, swing = global.HelmetBash;
+          z.facing = z._strikeDir;
+          z.y = eng.groundY || eng.laneBottom;
+          attack.elapsed += dt * Math.min(1, slowFactor);
+          if (!attack.landed && attack.elapsed >= swing.hit) {
+            attack.landed = true;
+            if (z.guardStrikePending) this._resolveContact(z,eng);
+          }
+          if (attack.elapsed < swing.end) continue;
+          z.helmetBash = null;
+          z.attackTimer = .23;
+        }
 
         if (z.stagger > 0) {
           z.stagger = Math.max(0, z.stagger - dt);
@@ -950,44 +1044,32 @@
             }
           }
 
-          // --- 3. TUNNEL LEAPER: Telegraphed High Arc Leap DIRECTLY BEHIND Hero! ---
-          if (z.type === 'leaper') {
-            if (z.backLeapWindup > 0) {
-              z.backLeapWindup -= dt;
-              z._isMoving = false;
-              if (z.backLeapWindup <= 0 && p) {
-                z.backLeapAir = 0.54;
-                z.backLeapDur = 0.54;
-                z._leapStartX = z.x;
-                z._leapTargetX = p.x + z.facing * 124;
-                z._leapDir = z.facing;
-                global.EventBus.emit('enemy:attack', { type: 'leaper' });
-                vfxZ.spawnRing(z.x, z.y + 2, 68, '#a855f7');
+          if (z.type==='leaper') {
+            if (z.leapRecover>0) {
+              // Plant before pivoting. Keep the recovered foot in place
+              // until the weight has settled and the next step can start.
+              const pivot=z.leapRecover>.13;
+              z.leapRecover=Math.max(0,z.leapRecover-dt);
+              if (pivot && z.leapRecover<=.13) z.facing=dir;
+              z._moveBlend=0;
+              continue;
+            }
+            if (z.backLeapWindup>0) {
+              z._moveBlend=(z._moveBlend || 0)*Math.exp(-13*dt);
+              const remaining=z.backLeapWindup;
+              z.backLeapWindup=Math.max(0,remaining-dt);
+              if (!z.backLeapWindup) {
+                this._takeOff(z,p,eng);
+                if (z.backLeapAir>0 && dt>remaining) this._flyLeaper(z,dt-remaining,eng);
               }
               continue;
             }
-            if (z.backLeapAir > 0) {
-              z.backLeapAir = Math.max(0, z.backLeapAir - dt);
-              const u = 1 - (z.backLeapAir / (z.backLeapDur || 0.54));
-              z.x = z._leapStartX + (z._leapTargetX - z._leapStartX) * u;
-              z.jumpZ = Math.sin(u * Math.PI) * 168;
-              z._airBlend = 1;
-              z._isMoving = true;
-              if (z.backLeapAir <= 0) {
-                z.jumpZ = 0;
-                z._airBlend = 0;
-                z.facing = p ? (p.x >= z.x ? 1 : -1) : -z._leapDir;
-                z._skillCd = 5.6;
-                vfxZ.spawnDust(z.x, z.y + 4, 0, 10);
-                vfxZ.spawnRing(z.x, z.y + 2, 62, '#a855f7');
-              }
-              continue;
-            }
-            z._skillCd = (z._skillCd === undefined ? 2.0 : z._skillCd - dt);
-            if (onScreenZ && targetObj === p && z._skillCd <= 0 && absDx > 110 && absDx < 320) {
-              z.facing = dir;
-              z.backLeapWindup = 0.48;
-              vfxZ.addText(z.x, z.y - z.height - 14, langU === 'ru' ? '⚡ ЗА СПИНУ!' : '⚡ FLANK LEAP!', '#c084fc', false);
+            z._skillCd=(z._skillCd ?? 2)-dt;
+            if (onScreenZ && targetObj===p && z._skillCd<=0 && absDx>110 && absDx<320 &&
+                this._leapRoom(p,dir,eng)>=76 && !(z.attackAnim>0)) {
+              z.facing=dir;
+              z.backLeapWindup=.48;
+              vfxZ.addText(z.x,z.y-160,langU==='ru'?'ЗА СПИНУ!':'FLANK LEAP!','#c084fc',false);
               continue;
             }
           }
@@ -1127,18 +1209,12 @@
             z._inMeleeRange = true;
           }
 
-          if (z.ranged && absDx < z.attackRange && absDx > 135 && z.x > eng.cameraX + 30 && z.x < eng.cameraX + eng.viewWidth - 30) {
-            if (z.attackTimer <= 0) {
-              z.attackTimer = z.attackCd / slowFactor;
-              z.attackDur = 0.32;
-              z.attackAnim = 0.32;
-              global.EventBus.emit('enemy:attack', { type: 'spitter' });
-              combat.enemyProjectiles.push({
-                x: z.x + dir * 28, y: z.y - 72, groundY: targetObj.y,
-                vx: dir * 340, vy: -85, damage: z.damage, radius: 9, life: 2.3
-              });
-            }
-          } else if (!z._inMeleeRange) {
+          if (z.type==='spitter') {
+            if (global.Spitter.attack(z,eng,dt,dir,absDx,onScreenZ,targetObj,slowFactor)) continue;
+            if (z._inMeleeRange) global.Walker2D?.braceSpitter(z,eng.time);
+            else z.brace=null;
+          }
+          if (!z._inMeleeRange) {
             // Relentless Horde Rush: zombies NEVER wait politely in single file — every zombie charges straight in to stack & maul!
             const travel = z.speed * slowFactor * dt;
             z.x += dir * travel;
@@ -1149,6 +1225,17 @@
             z.animTime += dt * slowFactor * 0.85;
             const isHeavyGuard = !!(z.hasShield || z.hasPotHelmet || z.armor > 0 || z.type === 'tank' || z.type === 'firefighter');
             if (z.attackTimer <= 0 && z.attackAnim <= 0) {
+              if (z.type==='firefighter' && !z.armLost && !z.isBoss && !z.isMiniBoss &&
+                  global.HelmetBash && global.ZDPuppet?._isArtRemasterOn?.()) {
+                z._heavySwing=targetObj===p;
+                z.guardStrikePending=!targetingLure;
+                z._swingTarget=targetingLure?null:targetObj;
+                z._strikeDir=z.facing=dir;
+                const last=z._paintedPose;
+                z.helmetBash={elapsed:0,landed:false,start:last?.tip && last.elapsed==null ? last:null};
+                global.EventBus.emit('enemy:attack',{type:z.type});
+                continue;
+              }
               z.attackTimer = z.attackCd / slowFactor;
                 z._heavySwing = isHeavyGuard && targetObj === p;
                 z.attackDur = z._heavySwing ? .48 : .36;
@@ -1176,7 +1263,7 @@
         if (!a || a._dead || a.hp <= 0 || (!a.isBoss && !a.isMiniBoss)) continue;
         for (let j = 0; j < this.zombies.length; j++) {
           const b = this.zombies[j];
-          if (!b || b === a || b._dead || b.hp <= 0 || b.isBoss || b.isMiniBoss) continue;
+          if (!b || b === a || b._dead || b.hp <= 0 || b.isBoss || b.isMiniBoss || b.backLeapAir>0) continue;
           const dx = b.x - a.x;
           const absD = Math.abs(dx);
           if (absD < 52) {

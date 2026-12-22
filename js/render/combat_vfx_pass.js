@@ -867,6 +867,7 @@
     },
 
     _drawAcidPool(ctx, pool, time) {
+      if (pool.spit) return global.SpitFX.pool(ctx,pool);
       const a = Math.min(0.96, pool.life / 1.1);
       // Keep the readable outer contour close to the damage radius.
       const rx = pool.r * 1.06, ry = Math.max(12, rx*.245);
@@ -1590,6 +1591,7 @@
     },
 
     _drawEnemyProjectile(ctx, ep) {
+      if (ep.isSpit) return global.SpitFX.flight(ctx,ep);
       ctx.save();
       if (ep.isSpinningCleaver || ep.isBoomerangCleaver) {
         const isBoom = !!ep.isBoomerangCleaver;

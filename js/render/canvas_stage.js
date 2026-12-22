@@ -58,6 +58,24 @@
       ctx.setTransform(m[0]*dpr, -m[1]*dpr, m[4]*dpr, -m[5]*dpr,
         (m[12]-camera.left)*dpr, (camera.top-m[13])*dpr);
       ctx.globalAlpha = mat.opacity;
+      const {paint,pieces}=mesh.geometry.userData;
+      if (paint) {
+        ctx.scale(1,-1);
+        for (const [id,x,y,a,cloth] of paint) {
+          if (cloth) {
+            global.Firefighter2D.drawCloth(ctx,img,cloth);
+            continue;
+          }
+          const item=pieces[id];
+          ctx.save();
+          ctx.translate(x,y);
+          ctx.rotate(a);
+          const sx=item.pageW?img.width/item.pageW:1, sy=item.pageH?img.height/item.pageH:1;
+          ctx.drawImage(img,item.u*sx,item.v*sy,item.w*sx,item.h*sy,item.x0,item.y0,item.x1-item.x0,item.y1-item.y0);
+          ctx.restore();
+        }
+        return;
+      }
       if (pos.count === 4) {
         ctx.scale(1,-1);
         const src = mesh.geometry.userData.sourceRect;

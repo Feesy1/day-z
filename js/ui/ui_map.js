@@ -153,9 +153,14 @@
         const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
         const tInfo = m.threatId ? dossiers[m.threatId] : null;
         if (tInfo) {
-          const hasPortrait = /^(scientist|raider|firefighter|screamer|hazmat|bucket|exploder|spitter|riot|tank)$/.test(m.threatId);
+          const hasPortrait = /^(scientist|raider|firefighter|screamer|hazmat|bucket|exploder|riot|tank)$/.test(m.threatId);
           const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.png' : tInfo.img;
-          this._setImgNoFlash(document.getElementById('brief-threat-img'), portrait + '?v=v66');
+          const image = document.getElementById('brief-threat-img');
+          const spitter = m.threatId === 'spitter';
+          // The top square of the in-game sprite frames the face and the tank.
+          image.style.objectFit = spitter ? 'cover' : '';
+          image.style.objectPosition = spitter ? 'center top' : '';
+          this._setImgNoFlash(image, portrait + (spitter ? '?v=v80' : '?v=v66'));
           const tBdg = document.getElementById('brief-threat-badge');
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');

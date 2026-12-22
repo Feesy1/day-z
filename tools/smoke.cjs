@@ -51,6 +51,17 @@ async function check(browser, url, canvas) {
   assert.equal(await page.locator('#pause-volume-master').inputValue(), '24');
   await page.click('#btn-play-campaign');
   await page.waitForFunction(() => window.GameEngine?.shore?.phase === 'walk');
+  await page.evaluate(async () => {
+    const hero = SaveManager.getSelectedSurvivor();
+    const hud = document.getElementById('hud-avatar');
+    const card = document.createElement('div');
+    GameUI._renderSurvivorsTab(card);
+    const body = card.querySelector('.spotlight-body'), face = card.querySelector('.spotlight-bust');
+    await Promise.all([hud.decode(), body.decode(), face.decode()]);
+    if (hero.id !== 'alex' || !hero.imgPath.includes('ref_alex/') ||
+        body.getAttribute('src') !== hero.imgPath || hud.src !== face.src ||
+        face.getAttribute('src') !== hero.portraitPath) throw Error('Alex portraits inconsistent');
+  });
   assert.equal(await page.isVisible('#btn-use-dash'), false);
   await page.evaluate(() => GameUI.openPause());
   const pauseVolume = page.locator('#pause-volume-master');
@@ -102,28 +113,76 @@ async function check(browser, url, canvas) {
     const ids = ['walker','runner','scientist','leaper','bucket','exploder'];
     await Walker2D.prefetch(ids);
     for (const id of ids) {
-      const test = { root:new THREE.Mesh() };
-      const fake = {_worker:ZDPuppet._worker, _acquire:()=>test};
+      let test;
+      const fake = {_worker:ZDPuppet._worker, _acquire:(name,make)=>test||(test=make())};
       const pose = opts => {
         if (!Walker2D.queue(fake,SpineWebGL,{x:20,y:90,hasArmor:true,zOrder:1,...opts},146,id))
-          throw Error('Missing cel page '+id);
+          throw Error('Missing page '+id);
         const {geometry:g,material:m,position:p,scale:s} = test.root;
-        if (!g?.userData.sourceRect || !m?.map?.image || !Number.isFinite(p.x+p.y) ||
-            Math.abs(s.x)!==1 || s.y!==1 || g.attributes.position.count!==4)
-          throw Error('Invalid pose '+id+' '+JSON.stringify(opts));
-        return g.name;
+        const {paint,pieces}=g.userData;
+        if(!paint?.length || paint.length*6!==g.drawRange.count || !m?.map?.image ||
+          !Number.isFinite(p.x+p.y) || s.x!==(opts.flipX||1) || s.y!==1)
+          throw Error('Invalid pose '+id);
+        // Every drawing must keep its exact width, height and UV assignment,
+        // including during hits and at the loop boundary.
+        for(const [i,[name,x,y,a]] of paint.entries()){
+          const n=i*4, pos=g.attributes.position, b=pieces[name];
+          const span=k=>Math.hypot(pos.getX(n+k)-pos.getX(n),pos.getY(n+k)-pos.getY(n));
+          if(!Number.isFinite(x+y+a+span(1)+span(2))||
+            Math.abs(span(1)-(b.x1-b.x0))>.0001||Math.abs(span(2)-(b.y1-b.y0))>.0001||
+            Math.abs(g.attributes.uv.getX(n)-b.uv[0])>1e-6||Math.abs(g.attributes.uv.getY(n)-b.uv[1])>1e-6)
+            throw Error('Paint drift '+id+' '+name);
+        }
+        return paint;
       };
-      const steps = new Set();
-      for (let i=0;i<180;i++) {
-        steps.add(pose({moving:true,walkDistance:i,flipX:i%2?1:-1}));
+      const length={walker:135.68,runner:146,scientist:122,leaper:154,bucket:115,exploder:139}[id];
+      const signature=nodes=>nodes.map(q=>q.slice(1).map(v=>v.toFixed(5)).join('/')).join('|');
+      const phases=new Set(),eyeHeights=[];
+      const originalBob={walker:1.75,runner:2.35,leaper:2.1,scientist:1.7,bucket:1.45,exploder:1.35};
+      const names=pose({}).map(q=>q[0]).join();
+      let previous;
+      for(let i=0;i<240;i++){
+        const d=length*i/240;
+        const p=pose({moving:true,walkDistance:d,flipX:i%2?1:-1});
+        if (names!==p.map(q=>q[0]).join())throw Error('Pose swap '+id);
+        phases.add(signature(p));
+        eyeHeights.push(p.find(q=>q[0]==='head')[2]);
+        if(previous)for(const [k,q] of p.entries()){
+          if(Math.abs(q[3]-previous[k][3])>.19)throw Error('Joint discontinuity '+id+' '+q[0]);
+        }
+        for(const [j,l] of p.legs.entries()){
+          const a=l.ankle,b=previous?.legs[j].ankle;
+          if(b?.planted&&a.planted&&b.r===0&&a.r===0&&Math.abs(a.x-b.x-length/240)>1e-5)
+            throw Error('Sliding sole '+id);
+        }
+        previous=p;
       }
-      if (steps.size!==(id==='walker'?14:12)) throw Error('Gait '+id);
-      if (pose({attackLunge:.42})!=='grab' || pose({attackLunge:.8})!=='wind' ||
-          pose({flinch:1})!=='recoil' || pose({fall:1})!=='rest') throw Error('Action '+id);
-      if (id==='bucket' && pose({hasArmor:false})!=='bidle') throw Error('Helmet intact after break');
-      if (id==='leaper' && pose({jumpZ:45})!=='grab') throw Error('Leap pose');
-      pose({fall:.5,headless:true});
-      pose({moving:true,hasArmor:false,legCrippled:true,armLost:true});
+      const bob=(Math.max(...eyeHeights)-Math.min(...eyeHeights))*.5;
+      if(Math.abs(bob-originalBob[id])>.035)throw Error('Excessive head movement '+id);
+      if(phases.size!==240||signature(pose({moving:true,walkDistance:0}))!==signature(pose({moving:true,walkDistance:length})))
+        throw Error('Broken cycle '+id);
+      for(const path of [t=>({attackLunge:1-t}),t=>({flinch:t}),t=>({fall:t}),t=>({fall:t,fallDir:-1})]){
+        const poses=new Set();
+        for(let i=0;i<60;i++)poses.add(signature(pose(path(i/60))));
+        if(poses.size!==60)throw Error('Repeated action frames '+id);
+      }
+      const actor={};
+      const before=pose({moving:true,walkDistance:41.5,actor});
+      const death=pose({fall:0,previous:actor._paintedPose});
+      if(signature(before)!==signature(death))throw Error('Death transition '+id);
+      for(const dir of [1,-1]){
+        const rest=pose({fall:1,fallDir:dir,previous:before});
+        for(const [name,x,y,a] of rest){
+          const h=y+InkBinding.support(test.root.geometry.userData.pieces[name].edge,a);
+          if(h>.001||((name==='head'||name.startsWith('shoe'))&&h<-.8))throw Error('Rest contact '+id+' '+name);
+        }
+      }
+      if(id==='bucket'&&!pose({hasArmor:false}).some(q=>q[0]==='bare'))throw Error('Helmet intact after break');
+      if(id==='leaper'&&signature(pose({jumpZ:62}))===signature(pose({})))throw Error('Leap pose');
+      if(pose({fall:.5,headless:true}).some(q=>q[0]==='head'))throw Error('Duplicated head');
+      const wounded=pose({moving:true,legCrippled:true,armLost:true});
+      if(wounded.filter(q=>['shoe1','shin1','sleeve1'].includes(q[0])).length!==(id==='walker'?0:3))
+        throw Error('Wound state '+id);
     }
   });
   const result = await page.evaluate(() => {
@@ -213,9 +272,54 @@ async function check(browser, url, canvas) {
     const walker = EnemySystem.zombies.at(-1), before = p.hp;
     GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
     const worker = ZDPuppet._pools.worker?.find(r => r.root.visible);
-    if (!worker?.root.geometry.userData.sourceRect ||
-        worker.root.geometry.attributes.position.count !== 4)
+    if (!worker?.root.geometry.userData.paint?.length ||
+        worker.root.geometry.drawRange.count!==worker.root.geometry.userData.paint.length*6)
       throw Error('Walker art unavailable');
+    const actor = ZDPuppet._pools.zdp_hero_ref_alex?.find(r => r.root.visible);
+    if (!actor?.pose || actor.root.material.map !== actor.active.texture ||
+        Math.abs(actor.root.scale.y * 857 - 137) > .01) throw Error('Alex A2 unavailable');
+    // Keep the planted tread at a fixed world point even on a reversed
+    // cycle. The two gun grips must follow the actual forearms.
+    for (const sign of [-1, 1]) {
+      for (const [mode, q] of [['walk', 0], ['run', 1]]) {
+        const gait = AlexMotion.gait[mode];
+        const anchor = [null, null];
+        for (let i=0; i<=80; i++) {
+          const cycle = sign*i/80;
+          const o = {moveBlend:1, animDir:sign, player:{_alexMotion:{cycle,pace:q,dash:0}}};
+          const pose = AlexMotion.posture(o);
+          AlexMotion.equip(pose,o,'uzi',1,GameData.getWeaponStats('uzi',5));
+          if (!pose.dual || !Number.isFinite(pose.muzzle[0]+pose.muzzle[1])) throw Error('Dual Uzi');
+          for (const [j,leg] of pose.legs.entries()) {
+            const foot = leg.sole;
+            if (leg.ratio > 1 || foot.h < -1) throw Error('Alex leg '+mode);
+            if (!foot.ground) { anchor[j]=null; continue; }
+            const x = cycle*gait.dist + foot.point[0] - foot.roll;
+            anchor[j] ??= x;
+            if (Math.abs(x-anchor[j]) > .01) throw Error('Alex foot slip '+mode);
+          }
+          for (const arm of pose.arms) {
+            const E=AlexMotion.pr(arm.elbow), W=AlexMotion.pr(arm.wrist);
+            const neutral=Math.atan2(W[1]-E[1],W[0]-E[0]) + (arm.near ? .085 : .091);
+            if (Math.abs(arm.pitch-neutral) > .0001) throw Error('Alex wrist '+mode);
+          }
+        }
+      }
+    }
+    const testOptions = {moveBlend:1, time:2, player:{shotIdleTimer:1,shotKickAnim:.72}};
+    for (const w of GameData.WEAPONS) {
+      for (const level of [1,5]) {
+        const pose = AlexMotion.posture(testOptions);
+        const stats = GameData.getWeaponStats(w.id,level);
+        AlexMotion.equip(pose,testOptions,w.id,2,stats);
+        if (!Number.isFinite(pose.muzzle[0]+pose.muzzle[1]) || pose.dual!==!!stats.dualWield)
+          throw Error('Alex weapon '+w.id+' '+level);
+      }
+    }
+    const shot = ZDPuppet.shotSocket(e), rendered = SpineWebGL.lastHeroMuzzle;
+    if (Math.hypot(shot.worldX-rendered.worldX,shot.worldY-rendered.worldY)>.01)
+      throw Error('Muzzle not registered to hero');
+
     // Inspect the same pool record the game uses. The walk must stay on the
     // ground in either direction and must never fall back to the old limbs.
     const film = new Set(), art = ZDPuppet._worker;
@@ -224,20 +328,13 @@ async function check(browser, url, canvas) {
       const root = worker.root;
       const probe = { _worker:art, _acquire:() => worker };
       Walker2D.queue(probe,SpineWebGL,o,146);
-      film.add(root.geometry.name);
+      const pose=root.geometry.userData.paint;
+      film.add(pose.phase);
       if (root.scale.x !== o.flipX || root.position.y !== SpineWebGL.viewH-walker.y ||
-          root.geometry.attributes.position.count !== 4)
+          !pose.some(q=>q[0]==='coat') || root.material!==art.mat)
         throw Error('Walker foot pivot or facing');
     }
-    if (film.size!==14 || !film.has('walk13')) throw Error('Walker gait incomplete');
-    for (const [options,frame] of [
-      [{attackLunge:.8},'wind'], [{attackLunge:.42},'grab'], [{attackLunge:.08},'down'],
-      [{armLost:true},'arm2'], [{legCrippled:true},'limp1'],
-      [{fall:1,headless:true},'restNeck'], [{fall:1},'rest']
-    ]) {
-      Walker2D.queue({_worker:art,_acquire:()=>worker},SpineWebGL,{x:0,y:0,...options},146);
-      if (worker.root.geometry.name!==frame) throw Error('Missing walker pose '+frame);
-    }
+    if(film.size!==106)throw Error('Walker gait incomplete');
     walker.attackTimer = 0;
     EnemySystem._updateZombies(1/60,e);
     if (!walker.guardStrikePending || p.hp!==before) throw Error('Early contact');

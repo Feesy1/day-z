@@ -423,8 +423,8 @@
     {
       id: 'alex',
       sprite: 'hero_alex_body',
-      imgPath: './assets/hero_alex.png?v=v25',
-      portraitPath: './assets/portrait_alex.jpg?v=v25',
+      imgPath: './assets/art_ref/ref_alex/card78.webp',
+      portraitPath: './assets/art_ref/ref_alex/portrait78.webp',
       nameKey: 'survAlexName',
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',
@@ -763,12 +763,12 @@
     leaper: {
       img: './assets/threats/threat_leaper.png', kind: 'zombie',
       name: { ru: 'ТУННЕЛЬНЫЙ ПРЫГУН', en: 'TUNNEL LEAPER' },
-      role: { ru: 'Фиолетовый штамм глубокого метро: резко сокращает дистанцию хищным рывком из темноты!', en: 'Deep-metro purple strain closing distance with ferocious sprint bursts!' }
+      role: { ru: 'Приседает и прыгает за спину. После отрыва от земли уже не меняет цель.', en: 'Crouches and jumps behind you. Once airborne, it cannot change its target.' }
     },
     spitter: {
-      img: './assets/threats/threat_spitter.png', kind: 'zombie',
+      img: './assets/art_ref/ink/spitter.webp', kind: 'zombie',
       name: { ru: 'КИСЛОТНЫЙ ПЛЕВАЛЬЩИК', en: 'ACID SPITTER' },
-      role: { ru: 'Держится за спинами толпы и плюётся навесными сгустками кислоты, прожигающими асфальт!', en: 'Hangs behind the frontline lobbing arcing globs of corrosive bile!' }
+      role: { ru: 'Плюёт поверх толпы. Когда баллон засветится, отойди. Кислота ранит и замедлит зомби в луже.', en: 'Spits over the horde. Step away when the tank glows. The acid hurts and slows zombies in the puddle.' }
     },
     riot: {
       img: './assets/threats/threat_riot.png', kind: 'zombie',

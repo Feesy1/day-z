@@ -1,16 +1,7 @@
 (function (global) {
   'use strict';
 
-  // ============================================================================
-  // TRUE FLASH / SPINE-STYLE MODULAR KEYFRAME PUPPET ENGINE (ZOMBIE DIARY 2 STD)
-  // Drives ALL 3 Heroes (Alex, Vika, Viktor) + ALL 7 Zombie Types (Walker,
-  // Runner, Leaper, Tank, Spitter/Toxic, SWAT Riot w/ detachable Shield, Exploder)
-  // using 100% separately hand-painted modular PNG limbs (assets/parts/*) with:
-  //   - ZERO procedural Canvas sausage arms!
-  //   - ZERO scissor cutouts or rubber-band mesh stretching!
-  //   - Chunky stocky Zombie Diary 2 chibi proportions & overlapping knee cuffs!
-  //   - Authored multi-keyframe animation tracks + exact sole-to-ground clamping!
-  // ============================================================================
+  // Shared scene and pose pool for the classic cast, painted enemies and Alex.
 
   // Shared studio weapon grip/length calibration (in world px at standard 228px hero height)
   // Realistic 2D side-scroller stance: rifle stocks tucked firmly into shoulder/chest with natural bent elbows!
@@ -323,16 +314,7 @@
     },
 
     // --- REFERENCE-EXACT CHUNKY CARTOON-ARCADE RIGS (~2.15-2.30 HEADS TALL — ISOLATED TO ART_TEST!) ---
-    ref_alex: {
-      role: 'hero', isRefRig: true, assetDir: './assets/art_ref/ref_alex/', nativeDir: 1,
-      partsList: ['head', 'head_idle', 'head_blink', 'head_shout', 'head_hurt', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 39.0, piv: [0.54, 0.85] },
-      torso:    { h: 31.8, piv: [0.50, 0.88], neck: [2.0, 27.2], shF: [-6.6, 22.0], shB: [7.4, 21.6], hipF: [3.2, 4.4], hipB: [-3.8, 4.4] },
-      thigh:    { w: 13.8, h: 20.6, piv: [0.50, 0.16], boneLen: 13.2 },
-      shin:     { w: 18.2, h: 20.6, piv: [0.36, 0.16], soleDrop: 16.0 },
-      arm_full: { h: 10.9, shU: 0.148, wrU: 0.74, gripU: 0.88, L1: 12.7, L2: 13.2 },
-      blood: '#b91c1c'
-    },
+    ref_alex: global.Alex2D.rig,
     ref_walker: {
       role: 'zombie', isRefRig: true, refScale: 0.78, assetDir: './assets/art_ref/ref_walker/', nativeDir: -1,
       partsList: ['head', 'head_attack', 'head_pain', 'head_dead', 'torso', 'arm_upper', 'arm_fore', 'thigh', 'shin'],
@@ -1120,8 +1102,7 @@
         const tex = makeTex(img, rig.isBossRig ? 360 : rig.isRefRig ? 288 : 216);
         const spec = rig[p] || (p.indexOf('head_') === 0 ? rig.head : null);
         const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-        // Narrow the jacket, retaining the old height and the painted shoulder coordinates.
-        const gInfo = buildPartGeo(cid === 'ref_alex' && p === 'torso' ? w*.927 : w, h, spec);
+        const gInfo = buildPartGeo(w, h, spec);
         parts[p] = {
           geo: gInfo.geo,
           w: gInfo.w,
@@ -1134,7 +1115,7 @@
       // UV centres of the painted sleeve openings on each torso, measured
       // before rotation. Keep the socket in torso space for every pose.
       const socket = {
-        ref_alex: [.143,.314], ref_walker: [.847,.33], ref_runner: [.785,.35],
+        ref_walker: [.847,.33], ref_runner: [.785,.35],
         ref_scientist: [.85,.32], ref_bucket: [.828,.36], ref_exploder: [.85,.283],
         ref_spitter: [.853,.336], ref_riot: [.838,.424], ref_tank: [.845,.356],
         ref_hazmat: [.845,.36], ref_screamer: [.798,.254], ref_firefighter: [.839,.365],
@@ -1169,6 +1150,13 @@
       if (this._rigLoading[baseCid]) return this._rigLoading[baseCid];
       const imgs = {};
       const rigDef = CHAR_RIGS[baseCid];
+      if (rigDef===global.Alex2D.rig) {
+        const load = global.Alex2D.load().then(template => {
+          if (template) this._templates[baseCid] = template;
+        }).finally(() => { delete this._rigLoading[baseCid]; });
+        this._rigLoading[baseCid] = load;
+        return load;
+      }
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
       const vTag = rigDef.isRefRig ? '?v=v61' : '?v=v51';
@@ -1583,6 +1571,13 @@
     // ========================================================================
     // 1. ALL 3 MODULAR KEYFRAME HEROES (Alex, Vika, Viktor — 0 Sausage Arms!)
     // ========================================================================
+    shotSocket(eng) {
+      if (!eng.player.inMech && this._resolveHeroKey(global.SaveManager?.state?.selectedSurvivor) === 'ref_alex') {
+        return global.Alex2D.shotSocket(eng, makeTex);
+      }
+      return global.SpineWebGL.lastHeroMuzzle;
+    },
+
     queueHero(heroId, opts) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
@@ -1593,6 +1588,10 @@
         tpl = this._templates.alex;
       }
       if (!tpl) return;
+
+      if (tpl.rig === global.Alex2D.rig) {
+        return global.Alex2D.queue(this, sp, opts, makeTex);
+      }
 
       const rec = this._acquire('zdp_hero_' + (tpl.id || id), () => this._createPuppetInst(tpl));
       if (!rec) return;
@@ -1655,34 +1654,7 @@
       setOrd(rec.foreFM,    baseOrd + 22);
 
       this._setFlash(rec, !!opts.hurt);
-      // Live Multi-Expression Facial Animation for Hero Alex (Idle / Blink / Gritting Shoot / Battle-Cry Shout / Hurt Pain!)
-      if (rig.isRefRig && rec.tpl.parts) {
-        const P = rec.tpl.parts;
-        const hurtNow = !!(player?.downPose || opts.hurt || (global.GameEngine && global.GameEngine.hurtFlash > 0.04));
-        const meleeNow = !!(ws.meleeSwing && meleeSwing > 0);
-        const shoutNow = meleeNow || (isHeavyGun && shotActive && (player.shotKickAnim || 0) > .42);
-        const blinkNow = !hurtNow && !firing && !shotActive && !meleeNow && (((time + 0.8) % 3.4) < 0.12);
-        let hPart = P.head;
-        let hSx = 1.0, hSy = 1.0;
-        if (hurtNow && P.head_hurt) {
-          hPart = P.head_hurt;
-          hSx = 1; hSy = 1;
-        } else if (shoutNow && P.head_shout) {
-          hPart = P.head_shout;
-          hSx = 1; hSy = 1;
-        } else if ((firing || shotActive) && P.head) {
-          hPart = P.head;
-        } else if (blinkNow && P.head_blink) {
-          hPart = P.head_blink;
-        } else if (P.head_idle) {
-          hPart = P.head_idle;
-        }
-        if (rec.headM.geometry !== hPart.geo) rec.headM.geometry = hPart.geo;
-        rec.headM.material = opts.hurt ? hPart.whiteMat : hPart.frontMat;
-        rec.headG.scale.set(hSx, hSy, 1);
-      } else {
-        rec.headG.scale.set(1, 1, 1);
-      }
+      rec.headG.scale.set(1, 1, 1);
       // Keep lead gun arm crisp & lit whenever shooting 1-handed with far arm!
       if (!opts.hurt && rec.tpl.parts.arm_full) {
         rec.armBM.material = ((ws.oneHand || pistolGripMode === 'far') && player) ? rec.tpl.parts.arm_full.frontMat : rec.tpl.parts.arm_full.backMat;
@@ -2790,6 +2762,7 @@
         headless:!!decapitated, armLost:!!splitHalf, hasArmor:!!body.hasArmor,
         legCrippled:!!body.legCrippled,
         walkDistance:body.walkDistance, phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,
+        previous:body.lastPaintedPose,
         moveBlend:(body.moveBlend || 0)*Math.max(0,1-t*3),
         useWhite:deathStyle === 'zap' && prog < .12,
         collapseRot:ease * 1.55, fall:ease, fallDir:body.fallDir || flipX,

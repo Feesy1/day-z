@@ -316,6 +316,7 @@
           ctx.globalAlpha = Math.min(1, fa.life);
           this._drawShadow(ctx, fa.x, fa.groundY + 2, 13);
           ctx.restore();
+          if (global.Walker2D.queueLimb(fa,'arm')) continue;
           global.ZDPuppet.queueSeveredArm(fa.rigKey || fa.type || 'walker', fa.x, fa.y, fa.height, fa.flipX, fa.rot);
         }
       }
@@ -327,6 +328,7 @@
           ctx.globalAlpha = Math.min(1, fl.life);
           this._drawShadow(ctx, fl.x, fl.groundY + 2, 14);
           ctx.restore();
+          if (global.Walker2D.queueLimb(fl,'leg')) continue;
           global.ZDPuppet.queueSeveredLeg(fl.rigKey || fl.type || 'walker', fl.x, fl.y, fl.height, fl.flipX, fl.rot);
         }
       }
@@ -353,6 +355,10 @@
 
       // Draw crisp 2D combat overlays ABOVE the 3D WebGL character pass
       this._drawEntityOverlays(oc, eng, camL, camR);
+      // Only a landed shot can put liquid in front of the actors' boots.
+      for (const pool of eng.acidPools || []) {
+        if (pool.spit && pool.x+108>=camL && pool.x-108<=camR) global.SpitFX.splash(oc,pool);
+      }
       global.Shore.draw(oc, eng);
 
       if (eng.bloodBursts && eng.bloodBursts.length) {

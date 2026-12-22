@@ -1,0 +1,560 @@
+(function (global) {
+  'use strict';
+
+  // The approved A2 drawing is 857 pixels tall. Positive Z points toward the viewer.
+  const PI = Math.PI;
+  const tau = Math.PI * 2,
+    { cos, sin, abs, sqrt, hypot, min, max } = Math;
+  const clip = (x, l = 0, h = 1) => max(l, min(h, x));
+  const frac = x => x - Math.floor(x);
+  const mix = (a, b, k) => a + (b - a) * k;
+  const add = (a, b) => a.map((x, i) => x + b[i]);
+  const sub = (a, b) => a.map((x, i) => x - b[i]);
+  const mul = (a, n) => a.map(x => n * x);
+  const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+  const unit = a => mul(a, 1 / hypot(...a));
+  const rot = (x, y, a, z = 0) => [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), z];
+  function spline(t, n) {
+    let i = 0;
+    while (i < n.length - 2 && t > n[i + 1][0]) i++;
+    const a = n[i],
+      b = n[i + 1],
+      h = b[0] - a[0],
+      x = clip((t - a[0]) / h);
+    function slope(j) {
+      if (n[j][2] != null) return n[j][2];
+      let prev = n[j - 1],
+        m = n[j],
+        next = n[j + 1];
+      if (!prev || !next) return 0;
+      let l = (m[1] - prev[1]) / (m[0] - prev[0]),
+        r = (next[1] - m[1]) / (next[0] - m[0]);
+      return l * r > 0 ? (2 * l * r) / (l + r) : 0;
+    }
+    return mix(a[1], b[1], x * x * (3 - 2 * x)) + h * x * (1 - x) * ((1 - x) * slope(i) - x * slope(i + 1));
+  }
+  // The tread is a convex envelope in the local coordinates of the boot.
+  // The support function gives the ankle height. Integrating the same
+  // support function gives a pure roll without slipping at foot contact.
+  const bootScale = 0.337,
+    bootPin = [1169, 781];
+  // Boot contact points, clockwise from the heel.
+  // prettier-ignore
+  const hull=[[1041,949],[1046,954],[1066,958],[1085,960],[1136,960],[1286,965],[1355,965],[1375,964],[1416,959],[1455,948],[1471,942],[1476,936],[1477,920],[1474,895],[1465,886],[1463,867],[1451,842],[1436,829]].map(([x,y])=>[(x-bootPin[0])*bootScale,(y-bootPin[1])*bootScale])
+  function contact(a) {
+    const c = cos(a),
+      s = sin(a);
+    let y = -Infinity;
+    for (const [u, v] of hull) y = max(y, u * s + v * c);
+    // Several rubber tread blocks bear the load together in a foot roll.
+    let z = 0,
+      m = 0,
+      q = 0,
+      j = 0;
+    for (const [u, v] of hull) {
+      const d = u * s + v * c - y,
+        t = u * c - v * s,
+        w = Math.exp(d / 1.35);
+      z += w;
+      m += d * w;
+      q += t * w;
+      j += d * t * w;
+    }
+    return [y + m / z, q / z + (j / z - (m * q) / (z * z)) / 1.35];
+  }
+  const angles = 2000,
+    idx = angles * 2,
+    integral = new Float64Array(4 * angles + 1);
+  for (let sign of [1, -1])
+    for (let i = 1; i <= idx; i++) {
+      const j = idx + sign * i;
+      integral[j] = integral[j - sign] + (sign * contact((sign * (i - 0.5)) / angles)[0]) / angles;
+    }
+  function roll(a) {
+    let d = idx + a * angles,
+      i = Math.floor(d);
+    return mix(integral[i], integral[i + 1], d - i);
+  }
+  // One cycle spans two steps. The three Hermite curves encode sole rotation,
+  // horizontal travel in swing and ankle height above the ground.
+  const gait = {
+    walk: {
+      period: 1,
+      dist: 586,
+      flat: 139,
+      release: 0.613,
+      touch: -0.252,
+      lift: 0.946,
+      // prettier-ignore
+      pitch:[[0,-.252,0],[.041,-.115],[.096,0,0],[.374,0,0],[.46,.125],[.526,.425],[.613,.946,4.35],[.654,1.04],[.727,.691],[.794,.23],[.85,-.03],[.948,-.30],[1,-.252,0]],
+      // prettier-ignore
+      sweep:[[.664,-123,600],[.744,-35,1370],[.827,65,913],[.903,116,462],[.958,133,78],[.976,133.7,-101]],
+      // prettier-ignore
+      altitude:[[.65,128,340],[.702,136,0],[.754,126,-332],[.827,98,-315],[.884,89,-72],[.941,84,-164],[.973,76,-344]],
+    },
+    run: {
+      period: 40 / 60,
+      dist: (((245.44 * 857) / 137) * 40) / 60,
+      flat: 124,
+      release: 0.359,
+      touch: -0.095,
+      lift: 0.918,
+      // prettier-ignore
+      pitch:[[0,-.095,0],[.054,0,0],[.084,0,0],[.16,.138],[.218,.28],[.29,.505],[.359,.918,6.8],[.459,1.42],[.554,1.55],[.61,1.475],[.68,1.186],[.768,.824],[.853,.432],[.941,-.052],[.976,-.115],[1,-.095,0]],
+      // prettier-ignore
+      sweep:[[.427,-180,0],[.502,-166,305],[.57,-139,560],[.651,-80,823],[.733,-14,837],[.821,62,850],[.903,118,493],[.94,137,266],[.956,139,0],[.982,131,-671]],
+      // prettier-ignore
+      altitude:[[.413,146,1010],[.484,197,412],[.54,207,0],[.641,203,-69],[.731,196,-100],[.81,183,-289],[.854,165,-611],[.909,121,-856],[.95,91,-731],[.975,73,-659]],
+    },
+  };
+  for (const g of Object.values(gait)) {
+    let a0 = g.flat - g.dist * g.release + roll(g.lift),
+      a1 = g.flat + roll(g.touch);
+    g.swing = [
+      [g.release, a0, -g.dist + contact(g.lift)[0] * g.pitch.find(v => v[0] === g.release)[2]],
+      ...g.sweep,
+      [1, a1, -g.dist],
+    ];
+    g.flight = [
+      [g.release, contact(g.lift)[0], contact(g.lift)[1] * g.pitch.find(v => v[0] === g.release)[2]],
+      ...g.altitude,
+      [1, contact(g.touch)[0], 0],
+    ];
+  }
+  function foot(g, p, sign) {
+    const a = spline(p, g.pitch),
+      ground = p <= g.release;
+    const x = (ground ? g.flat - g.dist * p + roll(a) : spline(p, g.swing)) - sign * (g === gait.walk ? 14 : 3);
+    const h = ground ? 0 : spline(p, g.flight) - contact(a)[0];
+    const z = sign * (47 + (ground ? 0 : 9 * sin((Math.PI * (p - g.release)) / (1 - g.release)) ** 2));
+    const [rise, tx] = contact(a);
+    return { a, point: [x, -rise - h, z], h, ground, tx, roll: roll(a), p };
+  }
+  function ik(a, b, L1, L2, pole) {
+    let v = sub(b, a),
+      d = hypot(...v),
+      dir = unit(v);
+    const poleN = unit(sub(pole, mul(dir, dot(pole, dir))));
+    const along = (d * d + L1 ** 2 - L2 ** 2) / (2 * d),
+      height = sqrt(max(0, L1 * L1 - along ** 2));
+    return { joint: add(add(a, mul(dir, along)), mul(poleN, height)), ratio: d / (L1 + L2) };
+  }
+  const pr = ([x, y, z = 0]) => [x - 0.275 * z, y + 0.078 * (z - 47)];
+  const at = (a, b, r) => a.map((v, i) => mix(v, b[i], r));
+  function solve(cycle, state) {
+    const { q, move, breath, down, attack, air, dash, back: reverse, hit, feet } = state;
+    const p = frac(cycle),
+      t = p * tau;
+    const k = (a, b) => mix(a, b, q),
+      fast = cos((p - k(0.113, 0.182)) * 2 * tau);
+    const hipH =
+      mix(348 + 2 * breath, k(347, 331) - k(11.6, 17) * fast, move) - 146 * down - 15 * attack - 10 * air - 33 * dash;
+    const depth = move * k(11, 6) * cos(t - k(1.55, 1));
+    const center = [-34 * down + 19 * attack, -hipH, depth];
+    const lean =
+      mix(
+        0.046 + 0.007 * breath,
+        k(0.049, 0.207) + k(0.026, 0.038) * sin(2 * t - 1.42) + k(0.009, 0.018) * sin(t + 0.17),
+        move
+      ) +
+      0.29 * down +
+      0.14 * attack +
+      0.135 * dash -
+      0.105 * reverse -
+      0.014 * hit;
+    const bank = move * k(0.032, 0.048) * sin(t - 0.46);
+    const waist = add(center, rot(0, -29, lean, 0));
+    const hipRot = move * k(12, 15) * cos(t + 0.15);
+    const yaw = move * k(10, 13) * cos(t - 0.38);
+    const sway = move * k(-10, -6) * sin(t - 0.17);
+    const back = (x, y, z = 0) => add(waist, rot(x, y, lean, z + sway));
+    const neck = back(-13, -268);
+    const head = add(neck, [k(4, 9), 6 + move * k(1.15, 1.8) * sin(t * 2 - 0.5), -2]);
+    const tilt =
+      mix(-0.037 - 0.01 * breath, k(-0.029, 0.01) + k(0.021, 0.033) * sin(t * 2 - 0.36) + 0.012 * sin(t + 0.6), move) +
+      0.46 * down +
+      0.019 * attack -
+      0.028 * hit;
+
+    let legs = [],
+      arms = [];
+    for (let side of [-1, 1]) {
+      const near = side === 1,
+        phase = frac(p + (near ? 0 : 0.5));
+      const hip = add(center, [side * (hipRot - k(14, 3)), side * move * (2.5 * sin(t - 0.88)), side * 41]);
+      const sole = feet(phase, side);
+      const { joint: knee, ratio } = ik(hip, sole.point, 151, 157, [1, 0, 0.065 * side]);
+      legs.push({ near, hip, knee, ankle: sole.point, ratio, sole });
+      const drive = -side * move * (cos(t - 0.4) * 0.864 + cos(t - 0.96) * 0.163);
+      const shoulder = back(
+        (near ? -49 : k(23, 14)) - side * yaw,
+        (near ? -179 : k(-174, -178)) + side * move * (4 * sin(t - 0.35)) - k(2, 7),
+        side * 78
+      );
+      const u =
+        (near ? k(0.475, 0.645) : k(-1.06, -1.03)) -
+        k(near ? 0.148 : 0.077, near ? 0.143 : 0.127) * drive +
+        move * (0.028 + 0.017 * q) * sin(t * 2 - 0.81);
+      const L = near ? 117 : k(86, 78);
+      const elbow = add(shoulder, [-L * sin(u), L * cos(u), near ? 9 : sqrt(89 ** 2 + 62 ** 2 - L ** 2)]);
+      const lower =
+        (near ? k(0.237, 0.361) : k(-0.183, -0.17)) -
+        k(0.056, near ? 0.122 : 0.108) * drive +
+        move * k(0.021, 0.039) * sin(t * 2 - 0.74);
+      const fore = near ? 86 : k(84, 74);
+      const wrist = add(elbow, [
+        fore * cos(lower),
+        fore * sin(lower),
+        near ? -13 : sqrt(88 ** 2 + 12 ** 2 - fore ** 2),
+      ]);
+      // The wrist band and fist now share the projected axis of the forearm.
+      // Neutral grip angle measured between the band and the middle knuckle.
+      const E = pr(elbow),
+        W = pr(wrist);
+      const pitch = Math.atan2(W[1] - E[1], W[0] - E[0]) + (near ? 0.085 : 0.091);
+      arms.push({ near, shoulder, elbow, wrist, pitch, drive });
+    }
+    return {
+      run: q > 0.53,
+      q,
+      p,
+      t,
+      cycle,
+      center,
+      waist,
+      neck,
+      head,
+      tilt,
+      lean,
+      bank,
+      legs,
+      arms,
+      hipRot,
+      yaw,
+      sway,
+      depth,
+    };
+  }
+
+  // Momentum is measured in world units. The same signed phase drives tread
+  // contact, the sound of each footfall and the footprints in the rain.
+  const scale = 137 / 857;
+  const smooth = x => {
+    x = clip(x);
+    return x * x * (3 - 2 * x);
+  };
+  function advance(p, dx, dt) {
+    const moving = abs(p.vx) > 15 && !p.jumpZ;
+    const direction = p.animDir || 1;
+    const state = p._alexMotion || (p._alexMotion = { cycle: 0.5, pace: 0, speed: 0, dash: 0 });
+    const from = state.cycle;
+    const dash = (p.dashTimer > 0 || abs(p.vx) > 950) && moving;
+    state.dash += (Number(dash) - state.dash) * min(1, dt * 22);
+    state.speed = clip(state.speed + (moving ? dt * 6 : -dt * 8));
+    if (!moving) return 0;
+    // Walk when retreating or slowed. Accelerate over the first stride.
+    const pace = direction < 0 ? 0 : smooth((abs(p.vx) - 125) / 60) * smooth(state.speed);
+    state.pace += clip(pace - state.pace, -dt * 7.5, dt * 7.5);
+    const distance = mix(gait.walk.dist, gait.run.dist, state.pace) * scale;
+    state.cycle += (direction * (dash ? min(abs(dx), dt * 305) : min(70, abs(dx)))) / distance;
+    const mark = direction > 0 ? 0 : mix(gait.walk.release, gait.run.release, state.pace);
+    const next = Math.floor((state.cycle - mark) * 2);
+    if (dash || next === Math.floor((from - mark) * 2)) return 0;
+    return next % 2 === 0 ? 1 : -1;
+  }
+
+  function stride(p, side, q) {
+    const W = gait.walk,
+      R = gait.run;
+    if (q === 0 || q === 1) return foot(q === 0 ? W : R, p, side);
+    // Retiming at release keeps one clean contact interval rather than
+    // interpolating a planted foot with one that has already lifted.
+    const release = mix(W.release, R.release, q),
+      ground = p <= release;
+    const u = ground ? p / release : (p - release) / (1 - release);
+    const get = g => foot(g, ground ? u * g.release : g.release + u * (1 - g.release), side);
+    const l = get(W),
+      r = get(R),
+      a = mix(l.a, r.a, q),
+      [rise, tx] = contact(a);
+    const pos = at(l.point, r.point, q),
+      h = ground ? 0 : max(0, -pos[1] - rise);
+    if (ground) pos[0] = mix(W.flat - 14 * side, R.flat - 3 * side, q) - p * mix(W.dist, R.dist, q) + roll(a);
+    pos[1] = -rise - h;
+    return { point: pos, p, ground, h, tx, a, roll: roll(a) };
+  }
+
+  // Compose auxiliary poses in joint space before solving either leg. Neither
+  // facing, hurt flash nor landing modifies the size of the drawing.
+  function posture(o) {
+    const p = o.player || {},
+      state = p._alexMotion;
+    const cycle = state?.cycle ?? (o.stridePhase || 0) / tau;
+    const time = o.time || 0,
+      down = clip(p.downPose || 0);
+    const air = clip(o.airBlend ?? ((o.jumpZ || 0) > 5 ? 1 : 0));
+    const motion = clip(o.moveBlend ?? (o.moving ? 1 : 0));
+    const move = (motion > 0.995 ? 1 : motion < 0.005 ? 0 : motion) * (1 - down);
+    const pace = state?.pace ?? ((o.animDir || 1) < 0 ? 0 : 1);
+    const q = move * pace;
+    const dash = state?.dash || 0;
+    const breath = sin(time * 2.7) * (1 - move) * (1 - down);
+    const attack = p.meleeSwing ? sin(PI * clip(p.meleeSwing)) : 0;
+    const hit = o.hurt ? 1 : 0;
+    const back = clip(-(o.leanBlend ?? o.animDir ?? 1)) * move;
+    const feet = (phase, side) => {
+      const raw = stride(phase, side, pace);
+      if (move === 1 && !air && !down && !dash) return raw;
+      const forward = side < 0;
+      const plant = forward ? 97 : -106;
+      let x = mix(plant, raw.point[0], move);
+      let a = raw.a * move,
+        h = raw.h * move;
+      if (air > 0 || dash > 0) {
+        const k = max(air, dash);
+        x = mix(x, forward ? 134 : -174, k);
+        a = mix(a, forward ? -0.1 : 1.04, k);
+        h = mix(h, forward ? air * 74 : air * 101 + dash * 28, k);
+      }
+      if (down > 0) {
+        x = mix(x, forward ? 118 : -178, down);
+        a = mix(a, forward ? 0 : 1.3, down);
+        h *= 1 - down;
+      }
+      const [rise, tx] = contact(a);
+      return {
+        a,
+        h,
+        ground: h < 0.01,
+        point: [x, -rise - h, mix(side * 47, raw.point[2], move)],
+        p: phase,
+        tx,
+        roll: roll(a),
+      };
+    };
+    const M = solve(cycle, { q, move, breath, down, attack, air, dash, back, hit, feet });
+    M.motion = move;
+    M.drift = time * 2.1;
+    M.blink = down > 0.65 || o.hurt || (!move && (time + 0.8) % 3.4 < 0.09);
+    return M;
+  }
+
+  // Per-drawing measurements. Width in drawing pixels and three normalized
+  // points, respectively trigger, support hand and muzzle. The Uzi and its
+  // gripping hand share a single original painted surface.
+  // prettier-ignore
+  const mounts={
+   pistol:         [158,.23,.55,.25,.68,.982,.205],
+   deagle:         [184,.222,.54,.24,.68,.995,.20],
+   mp5:            [334,.313,.625,.628,.42,.992,.332],
+   ak47:           [422,.326,.534,.633,.363,.988,.196],
+   doublebarrel:   [365,.233,.585,.633,.444,.987,.217],
+   shotgun:        [433,.262,.567,.678,.485,.974,.298],
+   spas12:         [392,.167,.698,.651,.538,.971,.438],
+   m4laser:        [390,.302,.666,.619,.461,.984,.42],
+   crossbow:       [397,.343,.691,.639,.611,.992,.43],
+   flamer:         [414,.202,.596,.492,.77,.984,.216],
+   scar:           [421,.299,.711,.603,.48,.992,.368],
+   cryo:           [421,.218,.647,.527,.69,.985,.45],
+   sniper:         [466,.262,.718,.584,.572,.997,.465],
+   grenadelauncher:[412,.303,.66,.654,.656,.991,.317],
+   tesla:          [412,.162,.641,.48,.56,.991,.37],
+   m249:           [436,.309,.635,.613,.536,.986,.34],
+   minigun:        [480,.098,.362,.413,.18,.982,.462],
+   rpg:            [470,.553,.763,.332,.57,.99,.42],
+   plasma:         [381,.146,.659,.67,.835,.963,.408],
+   railgun:        [458,.238,.705,.566,.72,.993,.439],
+   chainsaw:       [449,.148,.69,.414,.26,.996,.61],
+   katana:         [595,.186,.48,.11,.5,.984,.111],
+   lightsaber:     [610,.213,.503,.115,.5,.994,.51]
+  }
+  function place([x, y], dx, dy, a) {
+    return [x + dx * cos(a) - dy * sin(a), y + dx * sin(a) + dy * cos(a)];
+  }
+  function depthPoint([x, y], z) {
+    return [x + 0.275 * z, y - 0.078 * (z - 47), z];
+  }
+  function forward(a, u, b, upper, lower, k) {
+    const s = pr(a.shoulder),
+      e = place(s, upper, 0, u);
+    const w = place(e, lower, 0, b);
+    a.elbow = at(a.elbow, depthPoint(e, a.elbow[2]), k);
+    a.wrist = at(a.wrist, depthPoint(w, a.wrist[2]), k);
+    const E = pr(a.elbow),
+      W = pr(a.wrist);
+    a.pitch = Math.atan2(W[1] - E[1], W[0] - E[0]) + (a.near ? 0.085 : 0.091);
+  }
+  function support(a, point, pitch) {
+    const s = pr(a.shoulder);
+    // Rotate around the contact patch. A change of palm angle must not lift
+    // the fingers away from the support or move them through the receiver.
+    let angle = pitch,
+      e,
+      w;
+    for (let i = 0; i < 3; i++) {
+      const wrist = place(point, -65, 22, angle);
+      const dx = wrist[0] - s[0],
+        dy = wrist[1] - s[1];
+      const d = hypot(dx, dy) || 1;
+      const r = clip(d, 36, 193);
+      const u = Math.atan2(dy, dx) + Math.acos(clip((r * r + 107 ** 2 - 88 ** 2) / (214 * r), -1, 1));
+      e = place(s, 107, 0, u);
+      w = place(s, r, 0, Math.atan2(dy, dx));
+      if (i < 2) angle = pitch + clip(Math.atan2(w[1] - e[1], w[0] - e[0]) - pitch, -0.43, 0.34);
+    }
+    a.elbow = depthPoint(e, a.elbow[2]);
+    a.wrist = depthPoint(w, a.wrist[2]);
+    a.pitch = angle;
+    a.hand = 'support';
+  }
+  function muzzle(a) {
+    const w = pr(a.wrist);
+    return a.near ? place(w, 169, -61, a.pitch) : place(w, 164, -63, a.pitch);
+  }
+
+  // The blade is horizontal at the same instants as the first and second
+  // damage events in PlayerSystem. The other hand balances the swing.
+  // prettier-ignore
+  const cuts=[
+   [[0,-.8],[.076,-1.28],[.16,-.16],[.35,.67],[.65,.24],[1,-.8]],
+   [[0,-.8],[.078,.60],[.16,.037],[.35,-1.21],[.59,-1.39],[1,-.8]],
+   [[0,-.8],[.075,-.29],[.16,-.045],[.39,-.06],[.63,-.31],[1,-.8]],
+   [[0,-.8],[.078,-1.12],[.16,-.13],[.35,.55],[.44,.68],[.56,-.1],[.73,-1.23],[1,-.8]]
+  ]
+  function equip(M, o, id, aspect, stats) {
+    const p = o.player || {},
+      t = o.time || 0;
+    const [far, near] = M.arms;
+    const down = clip(p.downPose || 0),
+      carry = M.motion,
+      run = M.q;
+    const idle = sin(t * 2.7) * (1 - carry);
+    const beat = sin(2 * M.t - 0.74) * carry;
+    const reload = p.reloading ? clip(1 - p.reloadTimer / max(0.01, p.reloadTotal)) : 0;
+    const lift = smooth(reload / 0.27) * smooth((1 - reload) / 0.24);
+    const rack = sin(PI * clip((reload - 0.67) / 0.19));
+    const aim = (p.muzzleFlash > 0 ? 1 : smooth((p.shotIdleTimer || 0) / 0.2)) * (1 - lift) * (1 - down);
+    const recoil = clip(p.shotKickAnim || 0);
+    const kick = sin(PI * (1 - recoil ** 3)) * recoil;
+    const blade = id === 'katana' || id === 'lightsaber';
+    const dual = (id === 'uzi' || id === 'mp5') && stats.dualWield;
+    const side = (p.kickPhase || 0) % 2 === 1 ? 0 : 1;
+    const big = /^(sniper|spas12|shotgun|doublebarrel|rpg|grenadelauncher|railgun|deagle)$/.test(id);
+    const pump = sin(PI * clip(((p.pumpCycleAnim || 0) - 0.12) / 0.7));
+    const bolt = sin(PI * clip(((p.boltCycleAnim || 0) - 0.1) / 0.7));
+    M.dual = !!dual;
+    M.muzzle = null;
+    if (!o.player) {
+      for (const a of M.arms) {
+        const f = a.near ? 1 : -1;
+        forward(a, 1.58 + f * 0.42 * sin(M.t) * carry, 1.14 + f * 0.45 * sin(M.t) * carry, 114, 83, 1);
+        a.hand = 'fist';
+      }
+      return;
+    }
+    let gun;
+    if (dual) {
+      // Free movement uses the exact two hand poses of the A2 preview. During
+      // a burst only the firing arm absorbs the main part of the recoil.
+      for (const a of M.arms) {
+        const n = a.near;
+        const pulse = kick * ((n ? 1 : 0) === side ? 1 : 0.13);
+        const k = clip(aim + lift + down);
+        if (k > 0) {
+          // Let the shoulders rotate in depth as the guns rise. The upper
+          // magazine and the lower muzzle stay separated throughout the burst.
+          const farReach = mix(72, 55, run);
+          a.shoulder[1] -= n ? 0 : 32 * k * (1 - down);
+          a.shoulder[0] -= n ? 9 * k : 0;
+          forward(
+            a,
+            (n ? 1.905 : 0.13) + 0.019 * beat + 0.065 * pulse + lift * (n ? 0.34 : 0.24) + down * (n ? 0.09 : 0.85),
+            (n ? -0.074 : -0.09) - 0.04 * pulse + lift * (n ? 0.34 : -0.21) + down * (id === 'uzi' ? 0.67 : 0.43),
+            n ? 116 : farReach,
+            n ? 87 : farReach - 8,
+            k
+          );
+        }
+        a.hand = id === 'uzi' ? 'uzi' : 'fist';
+      }
+    } else {
+      const sidearm = id === 'pistol' || id === 'deagle';
+      const high = id === 'm4laser' || id === 'sniper' || id === 'rpg' || id === 'scar' || id === 'm249';
+      const heavy = id === 'minigun' || id === 'chainsaw' || id === 'plasma';
+      const jolt = kick * (big ? 1.52 : 1);
+      let u = (sidearm ? 0.89 : id === 'uzi' ? 1.17 : heavy ? 1.46 : 1.31) + 0.115 * carry + 0.055 * near.drive;
+      let b = 0.048 + 0.073 * run + 0.022 * beat + 0.016 * idle;
+      u = mix(u, sidearm ? 0.57 : id === 'uzi' ? 0.92 : heavy ? 1.22 : 1.12, aim) + jolt * 0.067;
+      b = mix(b, -0.085 - 0.016 * beat, aim) - jolt * (sidearm ? 0.108 : 0.038);
+      if (high) u += 0.05;
+      if (id === 'rpg') u -= 0.33;
+      if (id === 'chainsaw') b = 0.024 + 0.046 * sin(t * 38) * aim;
+      u += 0.26 * lift + 0.06 * rack + 0.32 * down;
+      b = mix(b - 0.35 * lift + 0.034 * rack, sidearm || id === 'uzi' ? 0.66 : heavy ? 0.12 : 0.35, down);
+      if (blade) {
+        const progress = p.meleeSwing ? 1 - p.meleeSwing : 0;
+        const cross = (p.meleeStyleIdx || 0) === 3;
+        const extend = sin(PI * clip(progress / 0.32)) + (cross ? sin(PI * clip((progress - 0.4) / 0.32)) : 0);
+        u = 1.36 + 0.1 * near.drive - 0.77 * extend + down * 0.28;
+        b = -0.18 - 0.017 * beat - 0.06 * extend + down * 0.45;
+        forward(far, 1.54 + 0.52 * extend, 0.97 + 0.54 * extend, 106, 82, 1);
+        far.hand = 'fist';
+      }
+      forward(near, u, b, 117, 87, 1);
+      near.hand = id === 'uzi' ? 'uzi' : 'fist';
+    }
+    function mounted(a) {
+      const [width, x, y, sx, sy, mx, my] = mounts[id] || mounts.pistol;
+      const factor = blade ? stats.bladeVisualScale || 1 : 1;
+      const w = width * factor,
+        h = (width / max(0.65, aspect)) * (1 + (factor - 1) * 0.35);
+      const grip = place(pr(a.wrist), a.near ? 65 : 67, -9, a.pitch);
+      const angle = blade
+        ? spline(p.meleeSwing ? 1 - p.meleeSwing : 0, cuts[p.meleeStyleIdx || 0]) + 0.62 * down
+        : a.pitch;
+      const pos = (u, v) => place(grip, (u - x) * w, (v - y) * h, angle);
+      const start = pos(0, 0),
+        tip = pos(mx, my);
+      return { start, angle, w, h, tip, grip, support: pos(sx - 0.114 * pump, sy) };
+    }
+    if (id !== 'uzi') {
+      M.gun = gun = mounted(near);
+      if (dual) M.second = mounted(far);
+    }
+    const front = gun ? gun.tip : muzzle(near);
+    M.muzzle = dual && side === 0 ? (M.second ? M.second.tip : muzzle(far)) : front;
+    if (dual || blade) return;
+
+    const base = pr(near.wrist);
+    const handle = gun ? gun.grip : place(base, 65, -9, near.pitch);
+    const angle = gun ? gun.angle : near.pitch;
+    let palm = gun ? gun.support : place(base, 116, -32, angle);
+    const pistol = id === 'pistol' || id === 'deagle';
+    if (pistol) palm = place(handle, 12, 23, angle);
+    if (reload > 0 || bolt > 0) {
+      const mag = place(handle, pistol ? 0 : 48, pistol ? 30 : 37, angle);
+      const belt = place(pr(M.waist), 41, 5, M.lean);
+      const latch = place(handle, 55 - 28 * rack, -27, angle);
+      const stages = [
+        [0, palm],
+        [0.13, mag],
+        [0.31, belt],
+        [0.56, mag],
+        [0.66, mag],
+        [0.76, latch],
+        [0.85, latch],
+        [1, palm],
+      ];
+      if (reload > 0) {
+        const i = stages.findIndex(row => row[0] >= reload);
+        const [t0, l] = stages[i - 1],
+          [t1, r] = stages[i];
+        palm = at(l, r, smooth((reload - t0) / (t1 - t0)));
+      } else if (id === 'sniper') palm = at(palm, place(handle, 35 - 27 * bolt, -22, angle), bolt);
+    }
+    support(far, palm, angle);
+    far.wrap = !pistol && reload === 0;
+  }
+
+  global.AlexMotion = { advance, posture, equip, pr, scale, mix, clip, bootPin, bootScale, gait };
+})(window);

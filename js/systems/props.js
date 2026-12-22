@@ -274,6 +274,7 @@
     addAcidPool(x, y, radius) {
       this.acidPools.push({ x: x, y: y, r: radius || 42, life: 6.0, maxLife: 6.0, dmgCd: 0 });
       if (this.acidPools.length > 10) this.acidPools.shift();
+      return this.acidPools[this.acidPools.length-1];
     },
 
     spawnBuffDrop(x, y, forcedKind) {
@@ -958,7 +959,8 @@
         const pool = this.acidPools[i];
         pool.life -= dt;
         if (pool.dmgCd > 0) pool.dmgCd -= dt;
-        if (Math.abs(p.x - pool.x) < pool.r && pool.dmgCd <= 0 && !p.inMech) {
+        if (pool.spit && pool.life>0) global.Spitter.corrode(pool,eng,false);
+        if (Math.abs(p.x - pool.x) < pool.r && pool.dmgCd <= 0 && !p.inMech && !(pool.spit && p.dashTimer>0)) {
           pool.dmgCd = 0.65;
           global.PlayerSystem.damagePlayer(10, eng);
         }

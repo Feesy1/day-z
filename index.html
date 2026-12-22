@@ -335,7 +335,7 @@
         <div class="zd-hud-tl">
           <div class="zd-hero-row">
             <div class="zd-portrait-hex">
-              <img id="hud-avatar" src="./assets/portrait_alex.jpg?v=v24" alt="Hero" />
+              <img id="hud-avatar" src="./assets/art_ref/ref_alex/portrait78.webp" alt="Hero" />
               <span class="zd-rivet"></span>
               <span class="zd-blue-tab"></span>
             </div>
@@ -594,7 +594,7 @@
           <div class="zd-rank-box">
             <div class="zd-rank-rays"></div>
             <canvas id="vic-hero-canvas" class="vic-hero-canvas" width="240" height="250"></canvas>
-            <img id="vic-hero-portrait" class="hidden" src="./assets/hero_alex.png" alt="Hero" />
+            <img id="vic-hero-portrait" class="hidden" src="./assets/art_ref/ref_alex/card78.webp" alt="Hero" />
             <div class="zd-rank-crest winged-medal-crest">
               <svg class="rank-medal-svg" viewBox="0 0 160 96" aria-hidden="true">
                 <defs>
@@ -874,19 +874,20 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v75"></script>
+  <script src="./js/i18n.js?v=v80"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
   <script src="./js/yandex.js?v=v66"></script>
-  <script src="./js/data.js?v=v75"></script>
+  <script src="./js/data.js?v=v80"></script>
   <script src="./js/save.js?v=v66"></script>
-  <script src="./js/audio.js?v=v74"></script>
-  <script src="./js/systems/vfx.js?v=v75"></script>
-  <script src="./js/systems/props.js?v=v75"></script>
-  <script src="./js/systems/combat.js?v=v75"></script>
-  <script src="./js/systems/weapons.js?v=v73"></script>
-  <script src="./js/systems/enemies.js?v=v75"></script>
-  <script src="./js/systems/player.js?v=v75"></script>
+  <script src="./js/audio.js?v=v81"></script>
+  <script src="./js/systems/vfx.js?v=v81"></script>
+  <script src="./js/systems/props.js?v=v80"></script>
+  <script src="./js/systems/combat.js?v=v80"></script>
+  <script src="./js/systems/weapons.js?v=v81"></script>
+  <script src="./js/systems/spitter.js?v=v81"></script>
+  <script src="./js/systems/enemies.js?v=v82"></script>
+  <script src="./js/systems/player.js?v=v80"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v66"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
@@ -895,29 +896,37 @@
   <script src="./js/art/art_lighting_shader.js?v=v66"></script>
   <script src="./js/art/art_remaster.js?v=v72"></script>
   <script src="./js/art/art_test_location.js?v=v73"></script>
-  <script src="./js/render/canvas_stage.js?v=v69"></script>
+  <script src="./js/render/canvas_stage.js?v=v82"></script>
   <script src="./js/render/spine_webgl.js?v=v72"></script>
-  <script src="./js/render/ink_frames.js?v=v75"></script>
-  <script src="./js/render/walker_2d.js?v=v75"></script>
-  <script src="./js/render/zd_puppet.js?v=v75"></script>
+  <script src="./js/render/ink_frames.js?v=v82"></script>
+  <script src="./js/render/firefighter_2d.js?v=v82"></script>
+  <script src="./js/render/helmet_bash.js?v=v82"></script>
+  <script src="./js/render/ink_skeleton.js?v=v80"></script>
+  <script src="./js/render/ink_binding.js?v=v82"></script>
+  <script src="./js/render/ink_motion.js?v=v82"></script>
+  <script src="./js/render/walker_2d.js?v=v82"></script>
+  <script src="./js/render/alex_motion.js?v=v78"></script>
+  <script src="./js/render/alex_2d.js?v=v78"></script>
+  <script src="./js/render/zd_puppet.js?v=v79"></script>
   <script src="./js/render/weapon_gallery.js?v=v72"></script>
   <script src="./js/render/weapons_art.js?v=v72"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v66"></script>
-  <script src="./js/render/assets_loader.js?v=v66"></script>
+  <script src="./js/render/assets_loader.js?v=v78"></script>
   <script src="./js/render/stage_bg.js?v=v72"></script>
   <script src="./js/render/combat_signals.js?v=v70"></script>
-  <script src="./js/render/entities_pass.js?v=v75"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v73"></script>
-  <script src="./js/renderer.js?v=v75"></script>
+  <script src="./js/render/spit_fx.js?v=v80"></script>
+  <script src="./js/render/entities_pass.js?v=v82"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v80"></script>
+  <script src="./js/renderer.js?v=v80"></script>
   <script src="./js/systems/transmissions.js?v=v66"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
   <script src="./js/engine.js?v=v75"></script>
   <script src="./js/ui.js?v=v74"></script>
   <script src="./js/ui/ui_hud.js?v=v70"></script>
-  <script src="./js/ui/ui_map.js?v=v66"></script>
+  <script src="./js/ui/ui_map.js?v=v80"></script>
   <script src="./js/ui/ui_armory.js?v=v66"></script>
-  <script src="./js/ui/ui_modals.js?v=v75"></script>
+  <script src="./js/ui/ui_modals.js?v=v78"></script>
   <script src="./js/main.js?v=v74"></script>
 </body>
 </html>

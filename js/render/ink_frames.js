@@ -1,5 +1,7 @@
 // Whole painted poses. [atlas x,y,w,h, ground-relative left,top,w,h].
 window.InkFrames = {
+  firefighter: { parts: [0,0,1504,1488] },
+  spitter: { w0: [0,0,564,850,-50.8,-149,100.95,152.15] },
   runner: {
     grab: [893,954,332,284,-90.46,-133.63,158.15,135.27],
     idle: [5,5,208,314,-50.7,-147.7,98.89,149.4],

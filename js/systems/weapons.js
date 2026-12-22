@@ -137,7 +137,7 @@
           });
         }
       }
-      global.EventBus.emit('weapon:reloaded', { weaponId: wid });
+      global.EventBus.emit('weapon:reloaded', { weaponId: wid, duration: p.reloadTotal });
 
       // Contextual One-Time Active Reload Sweet-Spot Tutorial on player's very first reload!
       if (global.SaveManager && global.SaveManager.state) {
@@ -169,6 +169,7 @@
       const targetMag = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, wasPerfect ? Math.max(ws.magSize, totalAvail) : totalAvail);
       const addedRounds = Math.max(0, targetMag - prevMag);
       p.mags[wid] = targetMag;
+      global.EventBus.emit('weapon:ready',{weaponId:wid,perfect:!!wasPerfect && targetMag>0});
 
       if (wasPerfect && targetMag > 0) {
         // Active Reload Sweet-Spot: instant 0s reload + SAVES AMMO (refunds loaded rounds to reserve, NO damage inflation!)
@@ -188,7 +189,7 @@
           '#38bdf8',
           true
         );
-        global.EventBus.emit('weapon:switched', { slotIndex: p.slotIndex, weaponId: wid });
+        global.EventBus.emit('weapon:switched', { slotIndex: p.slotIndex, weaponId: wid, perfect:true });
       }
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
@@ -336,8 +337,8 @@
       }
 
       const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -114 };
-      const rawM3d = (!ws.isMelee && global.SpineWebGL && global.SpineWebGL.ready && global.SpineWebGL.lastHeroMuzzle)
-        ? global.SpineWebGL.lastHeroMuzzle
+      const rawM3d = (!ws.isMelee && global.SpineWebGL?.ready)
+        ? global.ZDPuppet?.shotSocket(eng)
         : null;
       const m3d = (rawM3d && rawM3d.facing === p.facing && Math.abs((rawM3d.heroX || 0) - p.x) < 90) ? rawM3d : null;
       const muzzleX = m3d ? m3d.worldX : (p.x + p.facing * sock.muzzleX);
@@ -643,6 +644,7 @@
       for (let i = 0; i < meleeSnap.length; i++) {
         const z = meleeSnap[i];
         if (!z || z._dead || z.hp <= 0) continue;
+        if (z.backLeapAir>0 && z.y-z.jumpZ<strikeY-32) continue;
         const centerDx = hitBehind ? Math.abs(z.x - p.x) : ((z.x - p.x) * p.facing);
         const frontEdgeDx = centerDx - z.width * 0.24;
         // Strict point-accurate blade contact: ONLY enemies directly in front within physical blade reach!
@@ -703,6 +705,7 @@
         const z = zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
         if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
+        if (z.backLeapAir>0 && z.y-z.jumpZ<startY-8) continue;
         const signedFromBody = (z.x - bodyX) * dir;
         if (signedFromBody >= -48 && signedFromBody <= maxRange + 90 + z.width * 0.45) {
           // Strict closest-enemy priority in front of hero (wide Boss behind a walker NEVER steals the hit!)

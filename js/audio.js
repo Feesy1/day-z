@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  // SFX are mixed offline. See SOUND_CREDITS.md for the source recordings.
+  // SFX are mixed offline for v81. See SOUND_CREDITS.md for the source recordings.
   const variations = ['gun_ak47','gun_ak47_b','gun_ak47_c'];
   const actionFiles = [
     'gun_pistol','gun_deagle','gun_uzi','gun_mp5',...variations,'gun_m4a1',
@@ -17,10 +17,79 @@
     return Math.max(-.55,Math.min(.55,((z.x-(e.cameraX||0))/e.viewWidth-.5)*.88));
   }
 
+  const spitMix={ready:.43,pressure:.45,bolt:.56,lob:.58,splat:.48,splash:.59,acid:.195,vent:.47};
+  const spitFiles=Object.keys(spitMix).map(key=>'sp_'+key);
+
+  function bindSpitter(audio,bus) {
+    // The intake belongs to its shooter. Release and impact are independent
+    // sounds so killing the shooter after firing won't silence a flying shot.
+    const active=new Set();
+    function stop(v) {
+      if (!active.delete(v)) return;
+      const t=audio.ctx.currentTime;
+      v.gain.gain.cancelScheduledValues(t);
+      v.gain.gain.setTargetAtTime(.0001,t,.005);
+      v.src.stop(t+.024);
+    }
+    function cancelWind(z) {
+      for (const v of active) if (v.wind && v.pos===z) stop(v);
+    }
+    function play(key,pos,rate=1,wind=null) {
+      if (!audio._canPlay() || !audio.getLevel('effects')) return;
+      if (!audio._throttle('sp_'+key,40)) return;
+      const v=audio._playBuf('sp_'+key,spitMix[key],rate,null,0,panFor(pos));
+      if (!v) return;
+      Object.assign(v,{key,pos,wind});
+      active.add(v);
+      v.src.addEventListener('ended',()=>active.delete(v),{once:true});
+    }
+    bus.on('spit:wind',({z,a,rate})=>{
+      cancelWind(z);
+      play(a.lob?'pressure':'ready',z,rate,a);
+    });
+    bus.on('enemy:attack',e=>{
+      if (e.type!=='spitter' || !e.shooter) return audio.playEnemyAttack(e.type);
+      cancelWind(e.shooter);
+      const key=e.lob?'lob':'bolt';
+      if (audio.buffers['sp_'+key]) play(key,e.shooter);
+      else audio.playEnemyAttack(e.type);
+    });
+    bus.on('spit:vent',({z})=>{cancelWind(z);play('vent',z);});
+    bus.on('enemy:killed',e=>cancelWind(e.zombie));
+    bus.on('spit:contact',ep=>play('splat',ep));
+    bus.on('spit:pool',pool=>{play('splash',pool);play('acid',pool);});
+    const clear=()=>active.forEach(stop);
+    bus.on('music:mode',e=>{if (e.mode==='menu'||e.mode==='none') clear();});
+    bus.on('mission:ended',clear);
+    return function syncSpitter() {
+      if (!active.size) return;
+      if (audio.muted || audio.externalPaused || !audio.getLevel('effects')) return clear();
+      const t=audio.ctx.currentTime;
+      let pools=0;
+      for (const v of active) {
+        if (v.wind && (v.pos.spit!==v.wind || v.pos.hp<=0 || v.pos.trainLaunched)) stop(v);
+        if (v.key==='acid') {
+          if (v.pos.life<=0 || !global.PropsSystem.acidPools.includes(v.pos)) stop(v);
+          else pools++;
+        }
+      }
+      for (const v of active) if (v.key==='acid') {
+        const pan=panFor(v.pos);
+        v.panner?.pan.setTargetAtTime(pan,t,.05);
+        v.gain.gain.setTargetAtTime(spitMix.acid/Math.sqrt(pools),t,.045);
+      }
+    };
+  }
+
   const SFX_FILES = [
     'ui_tap', 'ui_close', 'ui_accept', 'ui_buy', 'ui_equip',
-    'gun_reload', 'reload_pistol', 'reload_smg', 'reload_rifle', 'reload_shotgun', 'reload_break', 'reload_heavy', 'katana_slash',
-    ...actionFiles, 'gun_grenade',
+    'gun_dry', 'gun_swap', 'gun_lock', 'gun_perfect',
+    'reload_pistol', 'reload_smg', 'reload_rifle', 'reload_shotgun', 'reload_break', 'reload_heavy', 'reload_bow', 'reload_cell',
+    'gun_bow', 'gun_rocket', 'blade', 'saber_swing', 'gun_tesla', 'gun_plasma', 'gun_rail',
+    'saw_loop', 'cryo_start', 'case_0', 'case_1', 'case_shell', 'case_mag',
+    'step_dry_0', 'step_dry_1', 'step_wet_0', 'step_wet_1', 'dash_air', 'leap_land', 'hero_hit',
+    'pick_coin', 'pick_gem', 'pick_health', 'pick_ammo', 'jet_pass', 'mech_land', 'radio_in',
+    ...actionFiles, ...spitFiles, 'gun_grenade',
     'flame_start', 'flame_loop', 'cryo_loop', 'cryo_crump',
     'zombie_slice_0', 'zombie_slice_1', 'cocoon_burst',
     'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
@@ -29,6 +98,28 @@
     'music_menu', 'music_combat', 'music_boss'
   ];
 
+  // One-shot sounds live on the weapons channel. The three held weapons
+  // have one loop per source and do not stack samples at the combat tick rate.
+  const shots = Object.freeze({
+    pistol:['gun_pistol',.81], deagle:['gun_deagle',.86], uzi:['gun_uzi',.63],
+    mp5:['gun_mp5',.66], m4laser:['gun_m4a1',.71], scar:['gun_scar',.76],
+    m249:['gun_m249',.62], minigun:['gun_minigun',.52], shotgun:['gun_shotgun',.77],
+    doublebarrel:['gun_doublebarrel',.83], spas12:['gun_spas12',.77], sniper:['gun_sniper',.85],
+    grenadelauncher:['gun_grenade',.83], rpg:['gun_rocket',.84], crossbow:['gun_bow',.85],
+    katana:['blade',.78], lightsaber:['saber_swing',.71],
+    tesla:['gun_tesla',.77], plasma:['gun_plasma',.74], railgun:['gun_rail',.8],
+    turret:['gun_uzi',.36,1.15], mech:['gun_scar',.62,.82]
+  });
+  const heldWeapons = Object.freeze({
+    flamer:['flame_loop','flame_start',.6], cryo:['cryo_loop','cryo_start',.58],
+    chainsaw:['saw_loop',null,.61]
+  });
+  const reloadFamily = Object.freeze({
+    pistol:'pistol', deagle:'pistol', uzi:'smg', mp5:'smg', crossbow:'bow',
+    doublebarrel:'break', grenadelauncher:'break', shotgun:'shotgun', spas12:'shotgun',
+    m249:'heavy', minigun:'heavy', rpg:'heavy', chainsaw:'heavy',
+    tesla:'cell', plasma:'cell', railgun:'cell', cryo:'cell', flamer:'cell'
+  });
   const defaultLevels = Object.freeze({ master:25, weapons:100, effects:100, music:100 });
   function percent(value, fallback) {
     return Number.isFinite(value) ? Math.min(100,Math.max(0,Math.round(value))) : fallback;
@@ -58,6 +149,7 @@
     _hitSeq: 0,
     _killSeq: 0,
     _expSeq: 0,
+    _caseIndex: 0,
     _streams: {},
     _streamWatchTimer: null,
     _preloadStarted: false,
@@ -75,13 +167,13 @@
     _prefetchMp3Bytes() {
       if (this._preloadStarted) return;
       this._preloadStarted = true;
-      // Staggered batch prefetch (prevents 43 simultaneous HTTP/decode spikes on mobile CPUs!)
+      // Load menu feedback first. Limit requests during mobile startup.
       const queue = SFX_FILES.slice();
       let cursor = 0;
       const pump = () => {
         if (cursor >= queue.length) return;
         const name = queue[cursor++];
-        fetch('./assets/sfx/' + name + '.mp3?v=' + (actionFiles.includes(name) ? 'v73' : 'v28'))
+        fetch('./assets/sfx/' + name + '.mp3?v=v81')
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .then((ab) => {
             if (ab) {
@@ -105,6 +197,7 @@
       try {
         this.ctx.decodeAudioData(ab, (decoded) => {
           this.buffers[name] = decoded;
+          if (this._pendingUi?.name===name) this._flushUi();
           delete this.rawMp3Bytes[name]; // Free compressed MP3 ArrayBuffer once decoded!
           if (name.indexOf('music_') === 0 && this.musicMode !== 'none') {
             this._startMenuLoopIfReady();
@@ -132,30 +225,45 @@
       if (!bus || this._eventsBound) return;
       this._eventsBound = true;
       bus.on('weapon:fired', (e) => this.playShot(e.weaponId, e));
-      bus.on('weapon:reloaded', (e) => this.playReload(e && e.weaponId));
+      bus.on('weapon:reloaded', (e) => this.playReload(e.weaponId,e.duration));
+      bus.on('weapon:ready', (e) => this.finishReloadSound(e));
+      bus.on('weapon:case', (e) => this.playCase(e));
       bus.on('weapon:dry', () => this.playDryFire());
-      bus.on('weapon:switched', () => this.playUiSound('equip'));
+      bus.on('weapon:switched', (e) => {
+        if (e?.perfect) return;
+        this._endReload();
+        if (this._canPlay() && this._throttle('swap',90)) this._playBuf('gun_swap',.64,1,this.gunGain);
+      });
       bus.on('combat:hit', (e) => this.playHit(e));
       bus.on('combat:pot_clang', () => this.playPotClang());
       bus.on('map:radar', () => this.playRadarSweep());
-      bus.on('combat:explosion', () => this.playExplosion());
+      bus.on('combat:explosion', e => this.playExplosion(e));
       bus.on('combat:cocoon_burst', () => this.playCocoonBurst());
-      bus.on('enemy:attack', (e) => this.playEnemyAttack(e.type));
+      this._syncSpitter=bindSpitter(this,bus);
       bus.on('enemy:groan', (e) => this.playZombieAmbient(e && e.type));
       bus.on('enemy:killed', (e) => this.playZombieDie(e));
       bus.on('combat:land', (body) => this.playLanding(body));
       bus.on('enemy:boss_spawned', () => this.playBossRoar());
       bus.on('player:hurt', () => this.playPlayerHurt());
       bus.on('player:healed', () => this.playHeal());
-      bus.on('player:dash', () => this.playUiSound('tap'));
+      bus.on('player:dash', e => this.playDash(e));
+      bus.on('enemy:leap_land', z => {
+        if (this._canPlay() && this._throttle('leap_land',90)) this._playBuf('leap_land',.48,1,null,0,panFor(z));
+      });
+      bus.on('mission:radio', () => {
+        if (this._canPlay() && this._throttle('radio',1100)) this._playBuf('radio_in',.38,1);
+      });
       bus.on('train:brake_warn', () => this.playTrainBrakeWarn());
       bus.on('train:brake_slam', () => this.playTrainBrakeSlam());
       bus.on('player:mech_drop', (e) => {
         if (e && e.isAirstrike) this.playAirstrike();
-        else this.playExplosion();
+        else this.playMechDrop();
       });
       bus.on('pickup:collected', (e) => this.playPickup(e.type));
-      bus.on('music:mode', (e) => this.setMusicMode(e.mode));
+      bus.on('music:mode', (e) => {
+        if (e.mode==='menu'||e.mode==='none') this.stopAllStreams();
+        this.setMusicMode(e.mode);
+      });
       bus.on('mission:ended', (e) => {
         this.stopAllStreams();
         if (e.victory) this.playVictory();
@@ -203,6 +311,7 @@
       if (this.ctx && this.ctx.state === 'suspended' && !this.externalPaused) {
         this.ctx.resume().then(() => {
           this._decodeAllPending();
+          this._flushUi();
           if (this.musicMode !== 'none') this._startMenuLoopIfReady();
         }).catch(function () {});
       }
@@ -291,15 +400,15 @@
       const buf = this.buffers[name];
       if (!buf || !this.ctx) return;
       const isMusic = (dest === this.musicGain);
-      const priority=dest===this.gunGain || name==='kill_crit' || name.startsWith('zombie_kill_');
+      const priority=dest===this.gunGain || name==='kill_crit' || name.startsWith('zombie_kill_') || name.startsWith('sp_');
       if (!isMusic && this._activeSfxCount >= (priority ? 18 : 14)) return;
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = (rate || 1) * (0.96 + Math.random() * 0.08);
+      src.playbackRate.value = (rate || 1) * (name.startsWith('sp_') ? 1 : 0.96 + Math.random() * 0.08);
       const g = this.ctx.createGain();
       g.gain.value = vol !== undefined ? vol : 0.7;
       src.connect(g);
-      const panner = Math.abs(pan)>.05 && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      const panner = (Math.abs(pan)>.05 || name==='sp_acid') && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
       if (panner) { panner.pan.value=pan; g.connect(panner); }
       (panner || g).connect(dest || this.sfxGain);
       if (!isMusic) this._activeSfxCount++;
@@ -308,6 +417,7 @@
         try { src.disconnect(); g.disconnect(); panner?.disconnect(); } catch (_) {}
       };
       src.start(when || this.ctx.currentTime);
+      if (name.startsWith('sp_') || name.startsWith('reload_')) return {src,gain:g,panner};
     },
 
     // Smooth continuous looping stream for Flamethrower & Cryo Gun (ZERO machinegun stutter!)
@@ -339,6 +449,7 @@
 
     _checkStreams() {
       if (!this.ctx) return;
+      this._syncSpitter?.();
       const now = performance.now();
       Object.keys(this._streams).forEach((k) => {
         const st = this._streams[k];
@@ -359,10 +470,11 @@
     },
 
     stopAllStreams() {
+      this._endReload();
       Object.keys(this._streams).forEach((k) => {
         const st = this._streams[k];
         if (st && st.active) {
-          st.lastPing = 0;
+          st.lastPing = -Infinity;
         }
       });
       this._checkStreams();
@@ -385,7 +497,11 @@
         this._applyGains();
       }
     },
-    setMuted(m) { this.muted = !!m; this._applyGains(); },
+    setMuted(m) {
+      this.muted=!!m;
+      if (this.muted) { this._pendingUi=null; this.stopAllStreams(); }
+      this._applyGains();
+    },
     isMuted() { return this.muted; },
     setMusicOff(off) {
       const wasOff = this.musicOff;
@@ -397,6 +513,7 @@
 
     setExternalPause(paused) {
       this.externalPaused = !!paused;
+      if (this.externalPaused) { this._pendingUi=null; this.stopAllStreams(); }
       this._applyGains();
       if (this.ctx) {
         if (this.externalPaused && this.ctx.state === 'running') {
@@ -416,13 +533,13 @@
         else node.gain.setTargetAtTime(value, t, 0.012);
       };
       set(this.masterGain, this.externalPaused ? 0 : this.getLevel('master') / 100);
-      set(this.gunGain, .75 * .62 * this.levels.weapons / 100);
+      set(this.gunGain, .75 * .69 * this.levels.weapons / 100);
       set(this.sfxGain, .75 * this.levels.effects / 100);
       set(this.musicGain, .34 * this.getLevel('music') / 100);
     },
 
     _canPlay() {
-      if (!this.ctx || this.muted || this.externalPaused) return false;
+      if (!this.ctx || this.muted || this.externalPaused || global.document?.hidden) return false;
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(function () {});
         return false;
@@ -560,105 +677,66 @@
     // ========================================================================
     // DISTINCT UI FOLEY: tap, close (X/Back), accept (Start), buy, equip!
     // ========================================================================
-    playStep(wet, left) {
-      if (!this._canPlay() || !this._throttle('step', 125)) return;
-      const t = this.ctx.currentTime;
-      this._schedTone(left ? 135 : 124, 54, .09, 'sine', .125, t, this.sfxGain, 400);
-      if (wet) {
-        this._schedTone(left ? 580 : 500, 930, .036, 'triangle', .025, t+.014, this.sfxGain, 980);
-        this._schedTone(870, 1360, .034, 'sine', .018, t+.046, this.sfxGain, 1600);
-      }
+    playStep(wet,left) {
+      if (!this._canPlay() || !this._throttle('step',110)) return;
+      const name=(wet?'step_wet_':'step_dry_')+(left?1:0);
+      this._playBuf(name,.235,1,null,0,left?-.08:.08);
+    },
+
+    // A cold browser can decode the first button after the opening gesture.
+    // Keep only that recent click. Never replay a queue after unmuting.
+    _flushUi() {
+      const q=this._pendingUi;
+      if (!q) return;
+      if (performance.now()-q.t>140 || this.muted || this.externalPaused) {this._pendingUi=null;return;}
+      if (!this.buffers[q.name] || !this._canPlay()) return;
+      this._pendingUi=null;
+      this._playBuf(q.name,q.vol,1);
     },
 
     playUiSound(kind) {
-      if (!this._canPlay() || !this._throttle('ui_' + (kind || 'tap'), 35)) return;
-      if (kind === 'close') this._playBuf('ui_close', 0.78, 1.0);
-      else if (kind === 'accept') this._playBuf('ui_accept', 0.82, 1.0);
-      else if (kind === 'buy') this._playBuf('ui_buy', 0.85, 1.0);
-      else if (kind === 'equip') this._playBuf('ui_equip', 0.76, 1.0);
-      else this._playBuf('ui_tap', 0.74, 1.0);
+      if (this.muted || this.externalPaused || !this.ctx || !this.getLevel('effects') || !this._throttle('ui',32)) return;
+      const k=['close','accept','buy','equip'].includes(kind)?kind:'tap';
+      this._pendingUi={name:'ui_'+k,vol:k==='tap' ? .61 : .66,t:performance.now()};
+      this._flushUi();
     },
 
     playUiClick() {
       this.playUiSound('tap');
     },
 
-    // ========================================================================
-    // DISTINCT WEAPON ACOUSTICS + CONTINUOUS FLAME / CRYO LOOPS!
-    // ========================================================================
-    playShot(weaponId, opts) {
-      if (!this._canPlay()) return;
-
-      // Continuous gas/nitrogen streams — NEVER machinegun clicks!
-      if (weaponId === 'flamer') {
-        this._keepStream('flamer', 'flame_loop', 'flame_start', 0.50);
+    playShot(weaponId,opts) {
+      if (!this._canPlay() || !this.getLevel('weapons')) return;
+      const loop=heldWeapons[weaponId];
+      if (loop) {
+        this._keepStream(weaponId,...loop);
         return;
       }
-      if (weaponId === 'cryo') {
-        this._keepStream('cryo', 'cryo_loop', null, 0.48);
+      if (!this._throttle('shot_'+weaponId,32)) return;
+      if (weaponId==='ak47') {
+        const name=variations[this._akTake];
+        this._akTake=(this._akTake+1+(Math.random()<.42?1:0))%3;
+        this._playBuf(this.buffers[name]?name:'gun_ak47',.76,1,this.gunGain);
         return;
       }
-
-      const minGap = (weaponId === 'minigun' || weaponId === 'uzi' || weaponId === 'mp5' || weaponId === 'm249' || weaponId === 'chainsaw') ? 46 : 32;
-      if (!this._throttle('shot_' + weaponId, minGap)) return;
-      const t = this.ctx.currentTime;
-      const gBus = this.gunGain || this.sfxGain;
-      const customPitch = (opts && typeof opts.pitch === 'number') ? opts.pitch : 1.0;
-      const customVol = (opts && typeof opts.vol === 'number') ? opts.vol : null;
-
-      switch (weaponId) {
-        case 'pistol':       this._playBuf('gun_pistol', 0.82, 1.0, gBus); break;
-        case 'deagle':       this._playBuf('gun_deagle', 0.86, 1.0, gBus); break;
-        case 'uzi':          this._playBuf('gun_uzi', 0.63, 1.0, gBus); break;
-        case 'mp5':          this._playBuf('gun_mp5', 0.67, 1.0, gBus); break;
-        case 'm4laser':      this._playBuf('gun_m4a1', 0.73, 1.0, gBus); break;
-        case 'ak47': {
-          const key=variations[this._akTake];
-          this._akTake=(this._akTake+1+(Math.random()<.42 ? 1 : 0))%variations.length;
-          this._playBuf(this.buffers[key] ? key : 'gun_ak47',.77,1,gBus);
-          break;
-        }
-        case 'scar':         this._playBuf('gun_scar', 0.68, 1.0, gBus); break;
-        case 'm249':         this._playBuf('gun_m249', 0.59, 1, gBus); break;
-        case 'minigun':      this._playBuf('gun_minigun', 0.51, 1, gBus); break;
-        case 'mech':         this._playBuf('gun_scar', 0.54, 0.88, gBus); break;
-        case 'turret':       this._playBuf('gun_uzi', 0.34, 1.12, gBus); break;
-        case 'shotgun':      this._playBuf('gun_shotgun', 0.74, 1.0, gBus); break;
-        case 'doublebarrel': this._playBuf('gun_doublebarrel', 0.88, 1, gBus); break;
-        case 'spas12':       this._playBuf('gun_spas12', 0.80, 1, gBus); break;
-        case 'sniper':       this._playBuf('gun_sniper', 0.82, 1.0, gBus); break;
-        case 'grenadelauncher':
-          this._playBuf('gun_grenade', 0.76, 1.0, gBus);
-          break;
-        case 'rpg':
-          this._playBuf('gun_grenade', 0.80, 0.78, gBus);
-          break;
-        case 'crossbow':
-          this._playBuf('katana_slash', 0.50, 1.28, gBus);
-          this._playBuf('ui_equip', 0.40, 1.12, gBus);
-          break;
-        case 'katana':       this._playBuf('katana_slash', customVol || 0.76, customPitch, gBus); break;
-        case 'lightsaber':   this._playBuf('lightsaber', customVol || 0.72, customPitch, gBus); break;
-        case 'chainsaw':     this._playBuf('chainsaw', 0.56, 1.0, gBus); break;
-        case 'tesla':
-          this._schedTone(580, 160, 0.11, 'triangle', 0.22, t, gBus, 1800);
-          break;
-        case 'plasma':
-          this._playBuf('gun_grenade', 0.58, 1.35, gBus);
-          this._schedTone(520, 150, 0.14, 'triangle', 0.20, t, gBus, 1600);
-          break;
-        case 'railgun':
-          this._playBuf('gun_sniper', 0.76, 0.85, gBus);
-          this._schedTone(680, 120, 0.18, 'triangle', 0.22, t, gBus, 1900);
-          break;
-        default:             this._playBuf('gun_pistol', 0.58, 1.0, gBus);
-      }
+      const [name,vol,pitch]=shots[weaponId] || shots.pistol;
+      const blade=weaponId==='katana' || weaponId==='lightsaber';
+      this._playBuf(name,blade?(opts?.vol??vol):vol,blade?(opts?.pitch??1):(pitch||1),this.gunGain);
     },
 
-    playExplosion() {
-      if (!this._canPlay() || !this._throttle('explosion', 85)) return;
-      this._expSeq = (this._expSeq + 1) % 2;
-      this._playBuf('explosion_' + this._expSeq, 0.80, 0.96 + Math.random() * 0.08);
+    playCase(s) {
+      if (!this._canPlay() || !this.getLevel('weapons')) return;
+      const e=global.GameEngine;
+      if (e && (s.x<e.cameraX-65 || s.x>e.cameraX+e.viewWidth+65)) return;
+      if (!this._throttle(s.isMag?'mag_drop':'shell_drop',s.isMag?90:158)) return;
+      const name=s.isMag?'case_mag':s.color==='#dc2626'?'case_shell':'case_'+(this._caseIndex^=1);
+      this._playBuf(name,s.isMag ? .33 : .19,1,this.gunGain,0,panFor(s));
+    },
+
+    playExplosion(e) {
+      if (!this._canPlay() || !this._throttle('explosion',95)) return;
+      this._expSeq=(this._expSeq+1)%2;
+      this._playBuf('explosion_'+this._expSeq,.69,.98,null,0,panFor(e));
     },
 
     playCocoonBurst() {
@@ -671,42 +749,44 @@
     },
 
     playAirstrike() {
-      if (!this._canPlay() || !this._throttle('airstrike', 350)) return;
-      this._playBuf('airstrike_jet', 0.92, 1.0);
+      if (this._canPlay() && this._throttle('airstrike',500)) this._playBuf('jet_pass',.61,1);
     },
 
     playMechDrop() {
-      this.playExplosion();
+      if (this._canPlay() && this._throttle('mech_drop',250)) this._playBuf('mech_land',.67,1);
     },
 
-    playReload(weaponId) {
-      if (!this._canPlay() || !this._throttle('reload', 120)) return;
-      if (weaponId === 'turret') {
-        this.playUiSound('equip');
-        return;
-      }
-      if ((weaponId === 'doublebarrel' || weaponId === 'grenadelauncher' || weaponId === 'crossbow') && this.buffers.reload_break) {
-        this._playBuf('reload_break', 0.90, weaponId === 'crossbow' ? 1.12 : (weaponId === 'grenadelauncher' ? 0.94 : 1.0));
-      } else if ((weaponId === 'shotgun' || weaponId === 'spas12') && this.buffers.reload_shotgun) {
-        this._playBuf('reload_shotgun', 0.90, weaponId === 'spas12' ? 1.07 : 1.0);
-      } else if ((weaponId === 'uzi' || weaponId === 'mp5') && this.buffers.reload_smg) {
-        this._playBuf('reload_smg', 0.88, weaponId === 'uzi' ? 1.06 : 0.98);
-      } else if ((weaponId === 'pistol' || weaponId === 'deagle') && this.buffers.reload_pistol) {
-        this._playBuf('reload_pistol', 0.88, weaponId === 'deagle' ? 0.92 : 1.02);
-      } else if ((weaponId === 'm249' || weaponId === 'minigun' || weaponId === 'rpg' || weaponId === 'flamer' || weaponId === 'cryo' || weaponId === 'tesla' || weaponId === 'plasma' || weaponId === 'railgun' || weaponId === 'chainsaw') && this.buffers.reload_heavy) {
-        this._playBuf('reload_heavy', 0.90, (weaponId === 'rpg' || weaponId === 'minigun') ? 0.92 : 1.04);
-      } else if (this.buffers.reload_rifle) {
-        this._playBuf('reload_rifle', 0.88, weaponId === 'sniper' ? 0.88 : (weaponId === 'm4laser' ? 1.05 : 1.0));
-      } else if (this.buffers.gun_reload) {
-        this._playBuf('gun_reload', 0.86, 1.0);
-      } else {
-        this.playUiSound('equip');
-      }
+    _endReload() {
+      const v=this._reloadVoice;
+      if (!v || !this.ctx) return;
+      this._reloadVoice=null;
+      const t=this.ctx.currentTime;
+      v.gain.gain.setTargetAtTime(.0001,t,.005);
+      v.src.stop(t+.024);
+    },
+
+    playReload(id,duration) {
+      this._endReload();
+      if (!this._canPlay() || !this.getLevel('weapons') || !this._throttle('reload',90)) return;
+      const name='reload_'+(reloadFamily[id]||'rifle');
+      const buf=this.buffers[name];
+      if (!buf) return;
+      const rate=Math.max(.78,Math.min(1.32,buf.duration/Math.max(.25,(duration||1.1)*.52)));
+      const v=this._playBuf(name,.72,rate,this.gunGain);
+      if (!v) return;
+      this._reloadVoice=v;
+      v.src.addEventListener('ended',()=>{if (this._reloadVoice===v) this._reloadVoice=null;},{once:true});
+    },
+
+    finishReloadSound(e) {
+      this._endReload();
+      if (!this._canPlay() || !this.getLevel('weapons')) return;
+      const heavy=['rpg','minigun','m249','doublebarrel'].includes(e.weaponId);
+      this._playBuf(e.perfect?'gun_perfect':'gun_lock',e.perfect ? .76 : .59,heavy ? .84 : 1,this.gunGain);
     },
 
     playDryFire() {
-      if (!this._canPlay() || !this._throttle('dry', 140)) return;
-      this._playBuf('ui_tap', 0.45, 0.75);
+      if (this._canPlay() && this._throttle('dry',225)) this._playBuf('gun_dry',.58,1,this.gunGain);
     },
 
     playPotClang() {
@@ -808,8 +888,7 @@
 
     playPlayerHurt() {
       if (!this._canPlay() || !this._throttle('phurt', 150)) return;
-      this._playBuf('hit_flesh_0', 0.75, 0.72);
-      this._playBuf('kick', 0.55, 0.8);
+      this._playBuf('hero_hit',.62,1);
     },
 
     playRelay(locked) {
@@ -820,14 +899,11 @@
     },
 
     playHeal() {
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-      this._schedTone(440, 660, 0.14, 'sine', 0.18, t, this.sfxGain);
-      this._schedTone(660, 880, 0.18, 'sine', 0.20, t + 0.09, this.sfxGain);
+      if (this._canPlay() && this._throttle('medkit',180)) this._playBuf('pick_health',.64,1);
     },
 
-    playDash() {
-      this.playUiSound('tap');
+    playDash(e) {
+      if (this._canPlay() && this._throttle('dash',160)) this._playBuf('dash_air',.53,1,null,0,(e?.dir||0)*.24);
     },
 
     playTrainBrakeWarn() {
@@ -861,7 +937,7 @@
     playPickup(type) {
       if (!this._canPlay() || !this._throttle('pick_' + type, 55)) return;
       if (type === 'medkit') this.playHeal();
-      else this._playBuf('ui_buy', 0.56, type === 'gem' ? 1.18 : 1.04);
+      else this._playBuf(type==='gem'?'pick_gem':type==='ammo'?'pick_ammo':'pick_coin',type==='coin' ? .36 : .52,1);
     },
 
     playVictory() {
