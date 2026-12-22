@@ -515,16 +515,18 @@
       const critPct = Math.round((0.08 + (cur.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
       const critNxt = Math.round((0.08 + (nxt.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
       const lvWord = global.I18n.t('lvlShort');
-      const perkTxt = lang === 'ru' ? (cur.perkLabelRu || '') : (cur.perkLabelEn || '');
+      const mod = global.WeaponsArt.getModLabels(wid,lang)[lv-1];
+      const evolution = (lang === 'ru' ? nxt.perkLabelRu : nxt.perkLabelEn).replace(/^[^:]*:\s*/, '');
+      const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? evolution : mod);
 
       document.getElementById('upg-modal-title').textContent = (w.name[lang] || w.name.ru).toUpperCase() + '  ' + lvWord + lv + ' ➜ ' + lvWord + (lv + 1);
-      document.getElementById('upg-art-before').innerHTML = this._weaponArt(wid);
-      document.getElementById('upg-art-after').innerHTML = this._weaponArt(wid);
+      document.getElementById('upg-art-before').innerHTML = this._weaponArt(wid, lv, true);
+      document.getElementById('upg-art-after').innerHTML = this._weaponArt(wid, lv + 1, true);
       document.getElementById('upg-modal-bars').innerHTML =
         '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, 15, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + '→' + nxt.fireRate + '</b></div>' +
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, 15, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + (cur.fireRate !== nxt.fireRate ? '→' + nxt.fireRate : '') + '</b></div>' +
         '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, critNxt) + '<b class="zd-seg-val">' + critPct + (critNxt > critPct ? ('→' + critNxt) : '') + '%</b></div>' +
-        (perkTxt ? ('<div class="zd-upg-perk-line">★ ' + perkTxt + '</div>') : '');
+        (perkTxt ? ('<div class="zd-upg-perk-line">' + perkTxt + '</div>') : '');
       document.getElementById('upg-modal-cost').textContent = '$' + cur.upgradeCost;
       const btn = document.getElementById('btn-confirm-upgrade');
       btn.disabled = s.coins < cur.upgradeCost;

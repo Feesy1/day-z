@@ -211,6 +211,7 @@ async function check(browser, url, canvas) {
   assert.equal(result.signals,9);
   if (canvas) assert.equal(result.renderer,'Canvas');
   await page.evaluate(verifyEndlessCombat);
+  await page.evaluate(verifyWeaponUpgrades);
   assert.deepEqual(errors,[]);
   await page.close();
 }
@@ -302,6 +303,37 @@ function verifyEndlessCombat() {
   if (e.runLoot || el('hud-run-loot').offsetWidth || !el('hud-day-label').offsetWidth)
     throw Error('Run HUD leaked into campaign');
   e.stopMission();
+}
+
+// The armory must preview the next level even on a cold start, when the
+// in-hand sprites may not have loaded yet. Never modify the save to preview.
+async function verifyWeaponUpgrades() {
+  const ui=GameUI, save=SaveManager.state, test=document.createElement('div');
+  ui.hideAllModals();
+  const wallet=save.coins;
+  const before=JSON.stringify(save.ownedWeapons);
+  test.hidden=true;
+  document.body.appendChild(test);
+  for (const w of GameData.WEAPONS) {
+    for (let lv=1;lv<=5;lv++) test.insertAdjacentHTML('beforeend',ui._weaponArt(w.id,lv,true));
+  }
+  async function ready(node) {
+    for (let i=0;i<180 && node.querySelector('[data-weapon-kit]');i++)
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+    const images=[...node.querySelectorAll('img')];
+    await Promise.all(images.map(img=>img.decode()));
+    if (node.querySelector('[data-weapon-kit]') || images.some(img=>!img.naturalWidth))
+      throw Error('A module failed to render');
+    return images.map(img=>img.src);
+  }
+  const icons=await ready(test);
+  if (new Set(icons).size!==GameData.WEAPONS.length*5) throw Error('Duplicate weapon level previews');
+  test.remove();
+  ui.openUpgradeModal('pistol');
+  const dialog=await ready(document.querySelector('.zd-upg-compare'));
+  if (dialog.length!==2 || dialog[0]===dialog[1]) throw Error('Identical before and after');
+  if (before!==JSON.stringify(save.ownedWeapons) || save.coins!==wallet) throw Error('Paid for a preview');
+  ui.hideAllModals();
 }
 
 async function main() {

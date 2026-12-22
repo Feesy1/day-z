@@ -2212,31 +2212,21 @@
         return;
       }
 
-      // Bind Studio Weapon PNG — WITH Live Modular Attachments (Lv 2 -> Lv 5) rendered directly in the hero's hands!
-      const wLv = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons && global.SaveManager.state.ownedWeapons[wid]) || 1;
-      let wTex = sp._weaponTex[wid];
-      let wAsp = sp._weaponAspect[wid] || 2.1;
-      let padInfo = null;
-      if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive && global.ArtCharMaterials.getHdWeaponTex) {
-        const hdW = global.ArtCharMaterials.getHdWeaponTex(wid);
-        if (hdW && hdW.tex) {
-          wTex = hdW.tex;
-          wAsp = hdW.aspect;
-        }
-      } else if (wLv > 1 && global.WeaponsArt && global.WeaponsArt.getUpgradedSpriteInfo) {
-        const upg = global.WeaponsArt.getUpgradedSpriteInfo(wid, wLv);
-        if (upg && upg.canvas) {
-          const modKey = wid + '_lv' + wLv;
-          if (!sp._weaponTex[modKey]) {
-            sp._weaponTex[modKey] = makeTex(upg.canvas);
-            sp._weaponAspect[modKey] = upg.canvas.width / Math.max(1, upg.canvas.height);
-          }
-          wTex = sp._weaponTex[modKey];
-          wAsp = sp._weaponAspect[modKey];
-          padInfo = upg;
-        }
+      // Resolve the actual artwork first, then fit modules on that same silhouette.
+      const wLv = global.SaveManager?.state?.ownedWeapons?.[wid] || 1;
+      const hd = global.ArtCharMaterials?.hdActive && global.ArtCharMaterials.getHdWeaponTex(wid);
+      let wTex = hd?.tex || sp._weaponTex[wid];
+      let wAsp = hd?.aspect || sp._weaponAspect[wid] || 2.1;
+      const source = hd?.tex?.image || global.WeaponsArt?._studioSprites[wid];
+      const padInfo = global.WeaponModules.texture(wid,wLv,source,!!hd,makeTex);
+      if (padInfo) {
+        wTex = padInfo.texture;
+        wAsp = padInfo.aspect;
       }
       if (!wTex && global.WeaponsArt && global.WeaponsArt.getCanvasTexture) {
+        // The background loader pauses during combat. Request a newly bought
+        // weapon now, before installing a temporary procedural fallback.
+        sp._loadWeaponSprite(wid);
         const wc = global.WeaponsArt.getCanvasTexture(wid);
         if (wc) {
           const tex = makeTex(wc);
@@ -2276,12 +2266,15 @@
       const padScaleY = padInfo ? (1 + padInfo.pT + padInfo.pB) : 1;
       const wDrawW = baseDrawW * padScaleX;
       const wDrawH = (wDrawW / bladeScale) / Math.max(0.65, wAsp) * (1 + (bladeScale - 1) * 0.35);
-      const gripU = isRefCarbine ? 0.18 : (padInfo ? ((padInfo.pL + ws.grip[0]) / padScaleX) : ws.grip[0]);
-      const gripV = isRefCarbine ? 0.72 : (padInfo ? ((padInfo.pT + ws.grip[1]) / padScaleY) : ws.grip[1]);
-      const foreU = isRefCarbine ? 0.64 : (padInfo ? ((padInfo.pL + ws.fore[0]) / padScaleX) : ws.fore[0]);
-      const foreV = isRefCarbine ? 0.50 : (padInfo ? ((padInfo.pT + ws.fore[1]) / padScaleY) : ws.fore[1]);
-      const muzU  = isRefCarbine ? 0.97 : (padInfo ? ((padInfo.pL + ws.muz[0] + (wLv >= 4 && !ws.meleeSwing ? 0.16 : 0)) / padScaleX) : ws.muz[0]);
-      const muzV  = isRefCarbine ? 0.36 : (padInfo ? ((padInfo.pT + ws.muz[1]) / padScaleY) : ws.muz[1]);
+      // The grips and muzzle are defined on the unpadded weapon. A sight or
+      // guard must not move either hand or change where shots originate.
+      const padL = padInfo?.pL || 0, padT = padInfo?.pT || 0;
+      const gripU = (padL + (isRefCarbine ? .18 : ws.grip[0])) / padScaleX;
+      const gripV = (padT + (isRefCarbine ? .72 : ws.grip[1])) / padScaleY;
+      const foreU = (padL + (isRefCarbine ? .64 : ws.fore[0])) / padScaleX;
+      const foreV = (padT + (isRefCarbine ? .50 : ws.fore[1])) / padScaleY;
+      const muzU  = (padL + (isRefCarbine ? .97 : ws.muz[0])) / padScaleX;
+      const muzV  = (padT + (isRefCarbine ? .36 : ws.muz[1])) / padScaleY;
 
       const kickX = ws.meleeSwing ? 0 : (-Math.min(6.4, recoil * 0.55) - (isPistol ? (shotSnap * (wid === 'deagle' ? 5.2 : 3.8)) : (shotSnap * (isHeavyGun ? 5.6 : 2.2))));
       const kickY = ws.meleeSwing ? 0 : (Math.min(3.4, recoil * 0.25) + (isPistol ? (shotSnap * (wid === 'deagle' ? 4.2 : 3.0)) : (shotSnap * (isHeavyGun ? 2.8 : 1.0))));

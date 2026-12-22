@@ -50,16 +50,10 @@
     _comicContinueCb: null,
     _hudTick: 0,
 
-    _weaponArt(wid, level) {
-      const remIcon = (global.ArtRemaster && global.ArtRemaster.getWeaponIconUrl) ? global.ArtRemaster.getWeaponIconUrl(wid) : null;
-      if (remIcon) {
-        return '<img class="w-art-img" src="' + remIcon + '" alt="' + wid + '" draggable="false" />';
-      }
-      if (global.WeaponsArt && global.WeaponsArt.getIconHtml) {
-        const lv = (level !== undefined && level !== null)
-          ? level
-          : ((global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons && global.SaveManager.state.ownedWeapons[wid]) || 1);
-        return global.WeaponsArt.getIconHtml(wid, 'w-art-img', lv);
+    _weaponArt(wid, level, compare = false) {
+      if (global.WeaponsArt) {
+        const lv = level ?? global.SaveManager?.state?.ownedWeapons?.[wid] ?? 1;
+        return global.WeaponsArt.getIconHtml(wid,'w-art-img',lv,compare);
       }
       return global.GameData.WEAPON_SVGS[wid] || '';
     },
