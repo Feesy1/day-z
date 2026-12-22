@@ -1194,7 +1194,9 @@
             }
           } else if (!z._inMeleeRange) {
             // Relentless Horde Rush: zombies NEVER wait politely in single file — every zombie charges straight in to stack & maul!
-            z.x += dir * z.speed * slowFactor * dt;
+            const travel = z.speed * slowFactor * dt;
+            z.x += dir * travel;
+            if (z.type === 'walker') z.walkDistance = (z.walkDistance || 0) + travel;
             z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
             z._isMoving = true;
           } else {

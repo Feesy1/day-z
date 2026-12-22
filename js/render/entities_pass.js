@@ -1086,6 +1086,7 @@
           moveBlend: z._moveBlend,
           airBlend: z._airBlend,
           stridePhase: stridePhase,
+          walkDistance: z.walkDistance ?? 0,
           phaseSeed: z.phaseOffset || 0,
           jumpZ: jumpOff,
           flinch: z.flinchTimer > 0 ? Math.sin(Math.PI * Math.pow(1-Math.min(1,z.flinchTimer/.17), .58)) * (z.flinchWeight ?? .5) : 0,

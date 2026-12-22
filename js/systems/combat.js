@@ -1049,7 +1049,7 @@
           hasArmor: z.armor > 0 && !z.potLost,
           scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
           phaseSeed: z.phaseOffset || 0,
-          stridePhase: z._visualStride || 0,
+          walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
           moveBlend: z._moveBlend || 0,
           fallDir: dir || -z.facing || 1,
           fallTime: z.isBoss ? .79 : z.isCrawler ? .29 : .51,

@@ -146,6 +146,10 @@ async function check(browser, url, canvas) {
     const p = e.player;
     EnemySystem.spawnZombieAt(p.x+58,'walker',1,e);
     const walker = EnemySystem.zombies.at(-1), before = p.hp;
+    GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
+    const worker = ZDPuppet._pools.worker67?.find(r => r.root.visible);
+    if (!worker || !worker.head.visible || !worker.frontLeg.shoe.visible)
+      throw Error('Walker art unavailable');
     walker.attackTimer = 0;
     EnemySystem._updateZombies(1/60,e);
     if (!walker.guardStrikePending || p.hp!==before) throw Error('Early contact');
