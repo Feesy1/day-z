@@ -60,8 +60,11 @@
       ctx.globalAlpha = mat.opacity;
       if (pos.count === 4) {
         ctx.scale(1,-1);
-        ctx.drawImage(img, pos.getX(0), -pos.getY(0),
-          pos.getX(1)-pos.getX(0), pos.getY(0)-pos.getY(2));
+        const src = mesh.geometry.userData.sourceRect;
+        const x = pos.getX(0), y = -pos.getY(0);
+        const w = pos.getX(1)-x, h = pos.getY(0)-pos.getY(2);
+        if (src) ctx.drawImage(img,src[0],src[1],src[2],src[3],x,y,w,h);
+        else ctx.drawImage(img,x,y,w,h);
         return;
       }
       // Map both triangles, including the fourth corner of each bent strip.

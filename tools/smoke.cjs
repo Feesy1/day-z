@@ -157,9 +157,32 @@ async function check(browser, url, canvas) {
     EnemySystem.spawnZombieAt(p.x+58,'walker',1,e);
     const walker = EnemySystem.zombies.at(-1), before = p.hp;
     GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
-    const worker = ZDPuppet._pools.worker67?.find(r => r.root.visible);
-    if (!worker || !worker.head.visible || !worker.frontLeg.shoe.visible)
+    const worker = ZDPuppet._pools.worker?.find(r => r.root.visible);
+    if (!worker?.root.geometry.userData.sourceRect ||
+        worker.root.geometry.attributes.position.count !== 4)
       throw Error('Walker art unavailable');
+    // Inspect the same pool record the game uses. The walk must stay on the
+    // ground in either direction and must never fall back to the old limbs.
+    const film = new Set(), art = ZDPuppet._worker;
+    for (let i=0; i<106; i++) {
+      const o = {x:walker.x, y:walker.y, moving:true, walkDistance:i*1.28, flipX:i%2 ? -1 : 1};
+      const root = worker.root;
+      const probe = { _worker:art, _acquire:() => worker };
+      Walker2D.queue(probe,SpineWebGL,o,146);
+      film.add(root.geometry.name);
+      if (root.scale.x !== o.flipX || root.position.y !== SpineWebGL.viewH-walker.y ||
+          root.geometry.attributes.position.count !== 4)
+        throw Error('Walker foot pivot or facing');
+    }
+    if (film.size!==14 || !film.has('walk13')) throw Error('Walker gait incomplete');
+    for (const [options,frame] of [
+      [{attackLunge:.8},'wind'], [{attackLunge:.42},'grab'], [{attackLunge:.08},'down'],
+      [{armLost:true},'arm2'], [{legCrippled:true},'limp1'],
+      [{isCrawler:true},'crawlIn'], [{fall:1,headless:true},'restNeck'], [{fall:1},'rest']
+    ]) {
+      Walker2D.queue({_worker:art,_acquire:()=>worker},SpineWebGL,{x:0,y:0,...options},146);
+      if (worker.root.geometry.name!==frame) throw Error('Missing walker pose '+frame);
+    }
     walker.attackTimer = 0;
     EnemySystem._updateZombies(1/60,e);
     if (!walker.guardStrikePending || p.hp!==before) throw Error('Early contact');

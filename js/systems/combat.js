@@ -1047,7 +1047,6 @@
           splitHalf: !vfx.reduced && armLost,
           legCrippled: !vfx.reduced && legLost,
           hasArmor: z.armor > 0 && !z.potLost,
-          scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
           phaseSeed: z.phaseOffset || 0,
           walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
           moveBlend: z._moveBlend || 0,

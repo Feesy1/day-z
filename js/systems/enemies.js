@@ -392,7 +392,7 @@
         hasShield: false,
         hasPotHelmet: false,
         potLost: true,
-        x: srcZ.x, y: srcZ.y, depthJitter: srcZ.depthJitter || 0,
+        x: srcZ.x, y: srcZ.y,
         vx: -srcZ.facing * 95, jumpZ: 0, jumpVz: 0,
         facing: srcZ.facing,
         hp: cHp, maxHp: cHp,
@@ -402,7 +402,6 @@
         attackRange: 78, attackCd: 0.86,
         attackTimer: 0.35, attackAnim: 0, attackDur: 0.36,
         width: Math.max(142, srcZ.width || 142), height: srcZ.height || 218,
-        scaleVar: srcZ.scaleVar || 1.0,
         gaitSpeed: 1.15, phaseOffset: srcZ.phaseOffset || 0,
         reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
         ranged: false, leaps: false, leapCd: 99, explodes: false, explodeRadius: 0,
@@ -416,11 +415,7 @@
     spawnZombie(typeId, hpScale, eng, forcedSide, extraOffscreenPad) {
       const def = global.GameData.ZOMBIES[typeId] || global.GameData.ZOMBIES.walker;
       const sx = this._pickOffscreenX(eng, forcedSide, extraOffscreenPad);
-      const slotIdx = this.zombies.length;
-      const depthBands = [-12, 5, -4, 12, -8, 9];
-      const depthJitter = depthBands[slotIdx % depthBands.length] + (Math.random() - 0.5) * 3;
-      const rankBias = (slotIdx % 4) * 13;
-      const sy = (eng.groundY || eng.laneBottom) + depthJitter;
+      const sy = eng.groundY || eng.laneBottom;
       const maxHp = Math.round(def.hp * hpScale);
       const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
       const baseSpeed = def.speed * (0.92 + Math.random() * 0.16);
@@ -443,7 +438,7 @@
         enragesOnHit: !!def.enragesOnHit,
         enrageMult: def.enrageMult || 1.88,
         enraged: false,
-        x: sx, y: sy, depthJitter: depthJitter, rankBias: rankBias,
+        x: sx, y: sy,
         vx: 0,
         jumpZ: 0,
         jumpVz: 0,
@@ -457,7 +452,6 @@
         attackCd: def.attackCd,
         attackTimer: 0.4, attackAnim: 0, attackDur: 0.36,
         width: def.width, height: def.height,
-        scaleVar: 0.94 + Math.random() * 0.12,
         gaitSpeed: 0.88 + Math.random() * 0.24,
         phaseOffset: Math.random() * 14,
         reward: def.reward,
@@ -522,7 +516,7 @@
         isMiniBoss: true,
         isHuntTarget: !!isHuntTarget,
         hasShield: false,
-        x: sx, y: sy, depthJitter: 0, vx: 0, jumpZ: 0, jumpVz: 0,
+        x: sx, y: sy, vx: 0, jumpZ: 0, jumpVz: 0,
         facing: sx > eng.player.x ? -1 : 1,
         hp: maxHp, maxHp: maxHp,
         armor: maxArmor, maxArmor: maxArmor,
@@ -531,7 +525,7 @@
         attackRange: 118, attackCd: 1.32,
         attackTimer: 0.45, attackAnim: 0, attackDur: 0.74, strikePending: false,
         width: v.w, height: v.h,
-        scaleVar: 1.0, gaitSpeed: 0.92, phaseOffset: 0,
+        gaitSpeed: 0.92, phaseOffset: 0,
         reward: Math.round(150 + dayNum * 10),
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
@@ -1217,7 +1211,7 @@
           }
         }
 
-        z.y = (eng.groundY || eng.laneBottom) + (z.depthJitter || 0);
+        z.y = eng.groundY || eng.laneBottom;
         const wantMove = z._isMoving ? 1 : 0;
         const wantAir = (z.jumpZ || 0) > 6 ? 1 : 0;
         z._moveBlend = (z._moveBlend === undefined ? wantMove : z._moveBlend + (wantMove - z._moveBlend) * Math.min(1, dt * 11.5));

@@ -582,7 +582,7 @@
         const z = eng.zombies[i];
         if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
         const jumpOff = z.jumpZ || 0;
-        const drawH = z.isCrawler ? 89 : (z.height * 1.08);
+        const drawH = global.ZDPuppet.visualHeight(z);
         if (z.burnTimer > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
@@ -596,7 +596,7 @@
         }
         if (z.freezeTimer > 0) {
           ctx.save();
-          const bx = z.x + (z.isCrawler ? z.facing * 28 : 0), by = z.y, bw = z.isCrawler ? 54 : z.width * .52, bh = z.isCrawler ? drawH * .84 : z.height * .96;
+          const bx = z.x + (z.isCrawler ? z.facing * 28 : 0), by = z.y, bw = z.isCrawler ? 54 : z.width * .52, bh = z.isCrawler ? drawH * .84 : drawH * .89;
           const ig = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by);
           ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
           ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
@@ -1051,7 +1051,7 @@
 
       // Contact shadow (for crawlers, center shadow beneath horizontal chest/stomach!)
       const shX = z.isCrawler ? (z.x + z.facing * 7) : z.x;
-      const shRx = z.isCrawler ? 69 : (z.width * 0.52);
+      const shRx = z.isCrawler ? 69 : z.type === 'walker' ? 43 : (z.width * 0.52);
       this._drawShadow(ctx, shX, z.y + 4, shRx);
 
       // Subtle fiery torso aura during Boss windup/charge via cached sprite!
@@ -1091,7 +1091,6 @@
           jumpZ: jumpOff,
           flinch: z.flinchTimer > 0 ? Math.sin(Math.PI * Math.pow(1-Math.min(1,z.flinchTimer/.17), .58)) * (z.flinchWeight ?? .5) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
-          scaleVar: z.isBoss ? 1 : (z.scaleVar || 1),
           armLost: !global.VfxSystem.reduced && !!z.armLost,
           legCrippled: !global.VfxSystem.reduced && !!z.legCrippled,
           woundStage: z.woundStage || 0,

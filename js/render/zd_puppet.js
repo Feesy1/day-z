@@ -962,150 +962,48 @@
     if (obj) obj.renderOrder = ord;
   }
 
-  // Worker v67. Shared painted pieces, individual ankle and elbow pivots.
-  // Rectangles are texture coordinates; heights and joint lengths are in rig units.
-  const workerAtlas = {
-    face:  [4,10,439,493,42,.62,.818],
-    vest:  [444,30,412,477,38,.51,.86],
-    upper: [914,38,235,463,21.5,.51,.25],
-    hand:  [1240,34,237,480,21,.69,.15],
-    belt:  [10,620,450,295,15,.5,.5],
-    thigh: [480,542,298,426,21.5,.57,.21],
-    cuff:  [817,556,254,369,17,.57,.2],
-    shoe:  [1106,659,416,305,14,.67,.34]
+  // Shared ground-to-crown height for the standing cast. These are measured
+  // silhouette heights per 100 rig units, including hair or headgear. Use
+  // one fixed uniform scale per rig throughout its walk, strikes and fall.
+  const STATURE = 146;
+  const paintedHeight = {
+    ref_walker:88.1, ref_runner:85.3, ref_leaper:85.3, ref_scientist:89.0,
+    ref_bucket:92.5, ref_exploder:87.9, ref_spitter:89.4, ref_riot:90.6,
+    ref_tank:95.2, ref_hazmat:89.3, ref_screamer:90.1, ref_firefighter:92.0, ref_raider:91.1,
+    walker:91.0, runner:87.9, leaper:87.9, scientist:92.4, bucket:93.6, exploder:89.2,
+    spitter:89.5, riot:90.5, tank:90.2, hazmat:89.5, screamer:83.7, firefighter:87.3, raider:88.6
   };
 
-  function loadWorker() {
-    return new Promise(resolve => {
-      const img = new Image();
-      img.onerror = () => resolve(null);
-      img.onload = () => {
-        const parts = {};
-        for (const [name,[x,y,w,h,height,u,v]] of Object.entries(workerAtlas)) {
-          const image = document.createElement('canvas');
-          image.width = w; image.height = h;
-          image.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);
-          const tex = makeTex(image,288);
-          const { geo } = buildPartGeo(w,h,{h:height,piv:[u,v]});
-          parts[name] = {geo, front:makeMat(tex), back:makeMat(tex,0x939bb3), flash:makeWhiteFlashMat(tex)};
-        }
-        resolve(parts);
-      };
-      img.src = './assets/art_ref/ref_walker/worker.png?v=v67';
-    });
-  }
-
-  function buildWorker(parts) {
-    const T = global.THREE, root = new T.Group(), hip = new T.Group();
-    root.add(hip);
-    const layers = [];
-    function piece(parent,name,far=false) {
-      const p = parts[name], mat = far ? p.back : p.front;
-      const mesh = new T.Mesh(p.geo,mat);
-      mesh.frustumCulled = false;
-      parent.add(mesh);
-      layers.push({mesh,mat,flash:p.flash});
-      return mesh;
+  // Measure the opaque lower outline once, so the support point follows
+  // the painted heel/toe when the knee rotates. No readbacks during play.
+  function soleContour(img, spec) {
+    const canvas = document.createElement('canvas');
+    const size = 72;
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d',{willReadFrequently:true});
+    g.drawImage(img,0,0,size,size);
+    const pixels = g.getImageData(0,0,size,size).data;
+    const edge = [];
+    for (let x=0; x<size; x+=3) {
+      for (let y=size-1; y>=0; y--) {
+        const i = 4*(y*size+x);
+        if (Math.max(pixels[i+3],pixels[i+7],pixels[i+11]) < 115) continue;
+        edge.push(((x+1.5)/size-spec.piv[0])*spec.w,(spec.piv[1]-(y+1)/size)*spec.h);
+        break;
+      }
     }
-    function leg(far) {
-      const thigh = piece(hip,'thigh',far);
-      const cuff = piece(thigh,'cuff',far);
-      const shoe = piece(cuff,'shoe',far);
-      // The folded cuff covers the boot shaft.
-      const bootLayer = layers.pop();
-      layers.splice(layers.length-1,0,bootLayer);
-      cuff.position.set(0,-13,0);
-      shoe.position.set(0,-11,0);
-      return {thigh,cuff,shoe};
-    }
-    const trunk = new T.Group();
-    hip.add(trunk);
-    function arm(far) {
-      const upper = piece(trunk,'upper',far);
-      upper.position.set(far ? -10 : 7.4,far ? 20 : 21,0);
-      const hand = piece(upper,'hand',far);
-      hand.position.set(-.65,-12.4,0);
-      return {upper,hand};
-    }
-    const backLeg=leg(true), backArm=arm(true);
-    piece(hip,'belt').position.y=1.5;
-    const frontLeg=leg(false);
-    piece(trunk,'vest');
-    const head=piece(trunk,'face');
-    const frontArm=arm(false);
-    head.position.set(-5.4,27.3,0);
-    return {root,hip,trunk,head,frontLeg,backLeg,frontArm,backArm,layers};
+    return edge;
   }
-
-  const smoothStep = (a,b,x) => {
-    const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
-    return t*t*(3-2*t);
-  };
-
-  // During stance the foot moves exactly against the distance travelled.
-  // During swing the heel lifts and the knee leads. Solve the two rigid bones
-  // separately so flexing the ankle never stretches the trouser texture.
-  function plantLeg(leg, phase, side, move, lift, wind, reach, fall, limp) {
-    const swing = phase >= .5;
-    const u = swing ? (phase-.5)*2 : phase*2;
-    const arc = swing ? Math.sin(Math.PI*u) : 0;
-    const stride = swing ? 11*Math.cos(Math.PI*u) : 22*u-11;
-    const planted = side*(8+wind*3+reach*5);
-    const heel = arc*move;
-    const footX = planted*(1-move) + (stride+side*2)*move;
-    const dx = footX-side*3 + reach*5-wind*2;
-    const dy = lift-8.5-heel*5.3-fall*3;
-    const d = Math.min(23.99,Math.max(3,Math.hypot(dx,dy)));
-    const theta = Math.atan2(dx,dy);
-    const thigh = theta-Math.acos((d*d+48)/(26*d));
-    const shin = theta+Math.acos((d*d-48)/(22*d));
-    leg.thigh.position.set(side*3,0,0);
-    leg.thigh.rotation.z = thigh - fall*.62;
-    leg.cuff.visible = !limp;
-    leg.cuff.rotation.z = shin-thigh;
-    leg.shoe.rotation.z = -shin+heel*(.35+.32*Math.cos(Math.PI*u))-.06;
-  }
-
-  function queueWorker(puppet,sp,o) {
-    const rec = puppet._acquire('worker67', () => buildWorker(puppet._worker));
-    const scale = (o.height || 235)*.00885*(o.scaleVar || 1);
-    const dir=o.flipX || 1, time=o.time || 0, seed=o.phaseSeed || 0;
-    const fall=o.fall || 0, hit=o.flinch || 0;
-    const attack=o.attackLunge ? 1-o.attackLunge : 0;
-    const wind=smoothStep(0,.39,attack)*(1-smoothStep(.39,.58,attack));
-    const reach=smoothStep(.39,.58,attack)*(1-smoothStep(.63,1,attack));
-    const move=(o.moveBlend ?? (o.moving?1:0))*(1-fall)*(1-wind)*(1-reach);
-    const cycle = o.walkDistance == null ? (o.stridePhase || 0)/(2*Math.PI)
-      : o.walkDistance/(44*scale)+seed/(Math.PI*2);
-    const phase=cycle-Math.floor(cycle), a=phase*2*Math.PI;
-    const sway=Math.cos(a)*move, breath=Math.sin(time*2.7+seed)*(1-move);
-    const lift=29.2+move*(-.6-1.6*Math.cos(2*a))-.9*wind-3.1*reach-1.6*hit-9*fall;
-    const order=(o.zOrder!==undefined?100+o.zOrder:120+(++sp._drawSeq))*30;
-    for(let i=0;i<rec.layers.length;i++) {
-      const l=rec.layers[i];
-      l.mesh.renderOrder=order+i;
-      l.mesh.material=o.useWhite?l.flash:l.mat;
-    }
-    const angle=-(o.fallDir || dir)*(o.collapseRot || 0);
-    rec.root.position.set(o.x-(sp._cameraX||0),sp.viewH-o.y-(o.riseFrac||0)*scale*70+fall*17*scale,0);
-    rec.root.rotation.z=angle-(o.launchRot||0);
-    rec.root.scale.set(dir*scale,scale,1);
-    rec.hip.position.set(2*wind-5*reach+hit*2,lift,0);
-    plantLeg(rec.frontLeg,phase,1,move,lift,wind,reach,fall,false);
-    plantLeg(rec.backLeg,(phase+.5)%1,-1,move,lift,wind,reach,fall,!!o.legCrippled);
-    rec.trunk.rotation.z=.16+.033*Math.sin(a*2)*move+.024*breath-.33*wind+.355*reach-.47*hit-.2*fall;
-    rec.head.visible=!o.headless;
-    rec.head.rotation.z=-.12+.043*Math.sin(a*2-.82)*move-.029*breath+.12*wind-.25*reach-.23*hit;
-    rec.frontArm.upper.visible=!o.armLost;
-    rec.frontArm.upper.rotation.z=.09+.39*sway+.045*breath+1.48*wind-1.47*reach+.43*hit-.78*fall;
-    rec.frontArm.hand.rotation.z=-.45-.12*Math.sin(a)*move-1.95*wind-.15*reach;
-    rec.backArm.upper.rotation.z=-.52-.27*sway-.053*breath-.29*wind-1.59*reach-.68*hit+.42*fall;
-    rec.backArm.hand.rotation.z=-.54+.12*Math.sin(a)*move+.19*reach;
-  }
-
 
   const ZDPuppet = {
     ready: false,
+    // Only the presentation height changes. Combat ranges and enemy data
+    // retain their original world units.
+    visualHeight(z) {
+      if (z.isCrawler) return 89;
+      if (!z.isBoss && !z.isMiniBoss && paintedHeight[z.type]) return STATURE;
+      return z.height * 1.08;
+    },
     _templates: {},
     _pools: {},
     _poolCursor: {},
@@ -1252,6 +1150,9 @@
         const shF = [(socket[0]-u) * parts.torso.w, (v-socket[1]) * parts.torso.h];
         boundRig = { ...rig, torso: { ...rig.torso, shF } };
       }
+      if (paintedHeight[cid] && parts.shin && location.protocol !== 'file:') {
+        boundRig = { ...boundRig, sole:soleContour(imgs.shin,rig.shin) };
+      }
       this._templates[cid] = { id: cid, rig: boundRig, parts: parts, stumpMat: this._boneStumpMats[bCol] };
       this._buildDerivedVariants();
       if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
@@ -1330,7 +1231,7 @@
         if (onProgress && total > 0) onProgress(done / total);
       };
 
-      const worker = loadWorker().then(parts => { this._worker = parts; });
+      const worker = global.Walker2D.load(makeTex, makeWhiteFlashMat).then(parts => { this._worker = parts; });
       return Promise.all([worker, ...critIds.map((cid) => this._loadCharRig(cid, tick))]).then(() => {
         this._buildDerivedVariants();
         this.ready = Object.keys(this._templates).length > 0;
@@ -1630,6 +1531,12 @@
         const a1 = dir * th;
         const a2 = a1 + dir * sh;
         const ky = hipY - L1 * Math.cos(a1);
+        if (rig.sole?.length) {
+          const s = Math.sin(a2), c = Math.cos(a2);
+          let low = 0;
+          for (let i=0; i<rig.sole.length; i+=2) low = Math.min(low, rig.sole[i]*s + rig.sole[i+1]*c);
+          return ky + low;
+        }
         // Heel and toe bound the contact, not just the ankle centre.
         const end = Math.sin(a2) * rig.shin.w;
         const toe = end < 0 ? rig.shin.piv[0] : 1 - rig.shin.piv[0];
@@ -2573,8 +2480,8 @@
         tpl = this._templates.walker;
       }
       if (!tpl) return;
-      if (this._worker && !opts.isCrawler && (k === 'ref_walker' || (k === 'walker' && this._isArtRemasterOn()))) {
-        queueWorker(this,sp,opts);
+      if (this._worker && (k === 'ref_walker' || (k === 'walker' && this._isArtRemasterOn()))) {
+        global.Walker2D.queue(this,sp,opts,STATURE);
         return;
       }
       if (tpl.rig.role === 'hound_z') {
@@ -2586,7 +2493,8 @@
       if (!rec) return;
       const rig = tpl.rig;
       const dir = rig.nativeDir;
-      const drawH = (opts.height || 225) * (opts.scaleVar || 1) * (rig.refScale || 1.0);
+      const units = paintedHeight[tpl.id];
+      const drawH = units ? 100*STATURE/units : (opts.height || 225) * (rig.refScale || 1.0);
       const sc = drawH / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
@@ -2833,7 +2741,7 @@
         : this._calcMinSoleY(rig, pose.thF, pose.shF, effThB, effShB, dir);
       const weightShift = rig.isBossRig ? Math.min(1,Math.abs(atkTorso)*3.1) : 0;
       const specPelvisDrop = -weightShift*2.85 + (opts.crouchPose ? -8.5 : 0) + (opts.sawStuck ? -5.0 : 0) + (opts.exhausted ? (-4.5 + Math.sin(time * 9.5) * 1.8) : 0);
-      const pelvisY = isAir ? 23.0 : (-minSole + Math.max(0, pose.bob * 0.35) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
+      const pelvisY = isAir ? 23.0 : (-minSole + (units ? 0 : Math.max(0, pose.bob * 0.35)) + specPelvisDrop - (legCrippled ? Math.abs(Math.sin(stride)) * 2.4 : 0));
 
       rec.pelvis.position.set(lungeShiftX, pelvisY, 0);
       rec.pelvis.rotation.z = opts.launchRot ? (-dir * opts.launchRot) : (opts.backflipRot ? (dir * opts.backflipRot) : 0);
@@ -2911,7 +2819,7 @@
         return { root: root, mesh: m };
       });
       if (!rec) return;
-      const sc = ((height || 220) * 0.85) / 100.0;
+      const sc = paintedHeight[k] ? STATURE/paintedHeight[k] : ((height || 220) * 0.85) / 100.0;
       setOrd(rec.mesh, (500 + (++sp._drawSeq)) * 30);
       rec.root.position.set(x - (sp._cameraX || 0), sp.viewH - y, 0);
       rec.root.scale.set((flipX || 1) * sc, sc, 1);
@@ -2935,7 +2843,7 @@
         return { root: root, mesh: m };
       });
       if (!rec) return;
-      const sc = ((height || 220) * 0.95) / 100.0;
+      const sc = paintedHeight[k] ? STATURE/paintedHeight[k] : ((height || 220) * 0.95) / 100.0;
       setOrd(rec.mesh, (500 + (++sp._drawSeq)) * 30);
       rec.root.position.set(x - (sp._cameraX || 0), sp.viewH - y, 0);
       rec.root.scale.set((flipX || 1) * sc, sc, 1);
@@ -2957,7 +2865,7 @@
         return { root: root, mesh: m };
       });
       if (!rec) return;
-      const sc = ((height || 220) * 0.95) / 100.0;
+      const sc = paintedHeight[k] ? STATURE/paintedHeight[k] : ((height || 220) * 0.95) / 100.0;
       setOrd(rec.mesh, (500 + (++sp._drawSeq)) * 30);
       rec.root.position.set(x - (sp._cameraX || 0), sp.viewH - y, 0);
       rec.root.scale.set((flipX || 1) * sc, sc, 1);
@@ -2984,7 +2892,7 @@
       this.queueZombie(typeKey, {
         x, y, height, flipX, moving:false, isCrawler:!!isCrawler,
         headless:!!decapitated, armLost:!!splitHalf, hasArmor:!!body.hasArmor,
-        legCrippled:!!body.legCrippled, scaleVar:body.scaleVar || 1,
+        legCrippled:!!body.legCrippled,
         walkDistance:body.walkDistance, phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,
         moveBlend:(body.moveBlend || 0)*Math.max(0,1-t*3),
         useWhite:deathStyle === 'zap' && prog < .12,
@@ -3017,7 +2925,7 @@
         return { root: root, pelvis: pelvis, legHB: legHB, legFB: legFB, torsoM: torsoM, legHF: legHF, legFF: legFF };
       });
       if (!rec) return;
-      const sc = ((opts.height || 132) * (opts.scaleVar || 1)) / 100.0;
+      const sc = (opts.height || 132) / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
       const stride = opts.stridePhase || 0;

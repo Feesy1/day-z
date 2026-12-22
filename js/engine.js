@@ -124,7 +124,7 @@
       }
       const zs = global.EnemySystem.zombies;
       for (let i = 0; i < zs.length; i++) {
-        zs[i].y = this.groundY + (zs[i].depthJitter || 0);
+        zs[i].y = this.groundY;
         if (zs[i].isBoss) global.EnemySystem.fitBoss(zs[i], this);
       }
       if (this.active && global.PropsSystem) {
