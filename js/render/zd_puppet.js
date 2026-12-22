@@ -714,10 +714,10 @@
   function poseFace(rec, opts, flinch) {
     const p = rec.tpl.parts;
     const bare = p.head_bare && opts.hasArmor === false;
-    const isWalker = rec.tpl.id === 'ref_walker';
+    const expressive = rec.tpl.id === 'ref_walker' || rec.tpl.id === 'ref_riot';
     const part = bare ? p.head_bare :
-      isWalker && opts.fall > .48 ? p.head_dead :
-      isWalker && flinch > .28 ? p.head_pain : p.head;
+      expressive && opts.fall > .48 && p.head_dead ? p.head_dead :
+      expressive && Math.abs(flinch) > .28 && p.head_pain ? p.head_pain : p.head;
     rec.headM.geometry = bare ? p.head_bare.geo : p.head.geo;
     rec.headM.material = opts.useWhite ? part.whiteMat : part.frontMat;
     rec.headG.scale.set(1,1,1);
@@ -2264,8 +2264,8 @@
       const kickX = ws.meleeSwing ? 0 : (-Math.min(6.4, recoil * 0.55) - (isPistol ? (shotSnap * (wid === 'deagle' ? 5.2 : 3.8)) : (shotSnap * (isHeavyGun ? 5.6 : 2.2))));
       const kickY = ws.meleeSwing ? 0 : (Math.min(3.4, recoil * 0.25) + (isPistol ? (shotSnap * (wid === 'deagle' ? 4.2 : 3.0)) : (shotSnap * (isHeavyGun ? 2.8 : 1.0))));
       const kickRot = ws.meleeSwing ? 0 : (Math.min(0.18, recoil * 0.014) + (isPistol ? ((shotSnap * (wid === 'deagle' ? 0.36 : 0.25)) + shotSettle * 0.32) : (shotSnap * (isHeavyGun ? 0.20 : 0.07) + shotSettle * 0.14)));
-      const vibY = (ws.vibrate && firing) ? (Math.sin(time * 95) * 1.8) : 0;
-      const vibRot = (ws.vibrate && firing) ? (Math.cos(time * 82) * 0.045) : 0;
+      const vibY = (ws.vibrate && firing && wid !== 'ak47') ? (Math.sin(time * 95) * 1.3) : 0;
+      const vibRot = (ws.vibrate && firing && wid !== 'ak47') ? (Math.cos(time * 82) * 0.023) : 0;
       const carryBobY = (!firing && player && !player.reloading)
         ? (mb * Math.sin(stride * 2) * 0.95 + (1 - mb) * Math.sin(time * 2.8) * 0.52)
         : 0;
@@ -2479,7 +2479,7 @@
       const stride = opts.stridePhase || 0;
       const isAir = (opts.jumpZ || 0) > 6;
       const time = opts.time || 0;
-      const flinch = Math.min(.82, opts.flinch || 0);
+      const flinch = Math.min(.82, opts.flinch || 0) * (opts.hitDir && opts.hitDir !== flipX ? -.78 : 1);
       const lunge = opts.attackLunge || 0;
       const armLost = !!opts.armLost && !rig.hasShield && !rig.isBossRig;
       const legCrippled = !!opts.legCrippled && !rig.isBossRig;
@@ -2781,23 +2781,33 @@
       poseFace(rec, opts, flinch);
     },
 
-    queueSeveredHead(typeKey, x, y, height, flipX, rot) {
+    queueSeveredHead(typeKey, x, y, height, flipX, rot, floorY) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
       const tpl = this._templates[k];
       if (!tpl) return;
-      const headPart = tpl.parts.head || tpl.parts.torso;
+      // A detached helmet already has its own trajectory.
+      const headPart = tpl.parts.head_bare || tpl.parts.head || tpl.parts.torso;
       const rec = this._acquire('zdp_head_' + k, () => {
         const T = global.THREE;
         const root = new T.Group();
         const m = new T.Mesh(headPart.geo, headPart.frontMat);
+        // The standing head pivots at the neck. In free flight it must
+        // rotate about its own mass and stop above the floor.
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const box=m.geometry.boundingBox;
+        box.getCenter(m.position).negate();
         m.frustumCulled = false;
         root.add(m);
-        return { root: root, mesh: m };
+        return { root, mesh:m, rx:(box.max.x-box.min.x)*.435, ry:(box.max.y-box.min.y)*.45 };
       });
       if (!rec) return;
       const sc = paintedHeight[k] ? STATURE/paintedHeight[k] : ((height || 220) * 0.85) / 100.0;
+      if (Number.isFinite(floorY)) {
+        const radius=sc*Math.hypot(rec.rx*Math.sin(rot||0),rec.ry*Math.cos(rot||0));
+        y=Math.min(y,floorY-radius);
+      }
       setOrd(rec.mesh, (500 + (++sp._drawSeq)) * 30);
       rec.root.position.set(x - (sp._cameraX || 0), sp.viewH - y, 0);
       rec.root.scale.set((flipX || 1) * sc, sc, 1);
@@ -2852,6 +2862,8 @@
 
     queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, isCrawler, body = {}) {
       const t = Math.min(1, Math.max(0,prog));
+      const air = Math.max(0,1-t/.82);
+      y -= (body.jumpZ || 0)*air*air + (body.lift || 0)*4*air*(1-air);
       const settle = Math.max(0,(t-.82)/.18);
       const fall = Math.min(1,t/.82);
       const ease = fall * (.2 + .8*fall) - Math.sin(settle*Math.PI)*.024;

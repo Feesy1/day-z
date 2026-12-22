@@ -1231,9 +1231,10 @@
           const d = this._dust[i];
           const dx = bay * TILE_W + d.x;
           if (dx < camX - 20 || dx > camX + w + 20) continue;
-          const tw = 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(time * 2.8 + d.phase));
+          const tw = 0.12 + 0.33 * (0.5 + 0.5 * Math.sin(time * 2.8 + d.phase));
           ctx.fillStyle = 'rgba(255, 212, 138, ' + tw.toFixed(2) + ')';
-          ctx.beginPath(); ctx.arc(dx, d.y, d.sz, 0, Math.PI * 2); ctx.fill();
+          const r = Math.min(1.28,d.sz*.43);
+          ctx.beginPath();ctx.ellipse(dx,d.y,r*.61,r*1.31,.45,0,Math.PI*2);ctx.fill();
         }
       }
       ctx.restore();

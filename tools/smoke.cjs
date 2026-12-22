@@ -212,6 +212,7 @@ async function check(browser, url, canvas) {
   if (canvas) assert.equal(result.renderer,'Canvas');
   await page.evaluate(verifyEndlessCombat);
   await page.evaluate(verifyWeaponUpgrades);
+  await page.evaluate(verifyCombatFeedback);
   assert.deepEqual(errors,[]);
   await page.close();
 }
@@ -303,6 +304,73 @@ function verifyEndlessCombat() {
   if (e.runLoot || el('hud-run-loot').offsetWidth || !el('hud-day-label').offsetWidth)
     throw Error('Run HUD leaked into campaign');
   e.stopMission();
+}
+
+// The same shot should drive audio, impact, pose and landing, including
+// on the low-effects preset. One volley can still damage several targets.
+function verifyCombatFeedback() {
+  const e=GameEngine, cs=CombatSystem, es=EnemySystem, v=VfxSystem, a=AudioEngine;
+  GameUI.hideAllModals();
+  GameUI.launchMission({mode:'endless'});
+  es.reset();
+  e.firstRun=false;
+  const spawn=type=>{
+    es.spawnZombieAt(e.player.x+295,type,1,e);
+    const z=es.zombies.at(-1);
+    z.facing=-1;
+    return z;
+  };
+  const cues=[];
+  const old=[a._playBuf,a._canPlay,a.ctx,a._lastPlayed,a._clusterStart,a._clusterSize,a._akTake];
+  const off=EventBus.on('combat:land',c=>cues.push('land'));
+  try {
+    a._canPlay=()=>true;
+    a._playBuf=(name)=>cues.push(name);
+    a._lastPlayed={};
+    if (!a.ctx) a.ctx={currentTime:20};
+    const z=spawn('walker');
+    z.hp=z.maxHp=10000;
+    e.player.stats.critChance=0;
+    for(let i=0;i<6;i++) cs.damageZombie(z,4,0,1,false,{id:'spas12',pellets:6,_hitY:z.y-66},e);
+    if(v.impactDecals.length!==1 || z.hp>9980 || z.hitDir!==1) throw Error('Pellet contact count');
+    const before=cues.length;
+    const helmet=spawn('bucket');
+    cs.damageZombie(helmet,8,2,1,false,{id:'pistol',_hitY:helmet.y-56},e);
+    const point=v.impactDecals.at(-1);
+    if(!point.isPot || Math.abs(point.y-helmet.y+ZDPuppet.visualHeight(helmet)*.87)>.01 ||
+      cues.slice(before).join()!=='pot_clang') throw Error('Helmet double hit or wrong position '+cues);
+    const shield=spawn('riot');
+    shield.armor=8;
+    shield.shieldBashRush=.2;
+    cs.damageZombie(shield,61,60,1,false,{id:'ak47'},e);
+    if(!shield.shieldLost || shield.shieldBashRush || cues.at(-1)!=='armor_break') throw Error('Shield cue');
+    e.combo=4; e.blackoutTimer=4; e.lootCash=0;
+    const money=()=>v.texts.filter(t=>t.kind==='comboCash').length;
+    a._lastPlayed={};cues.length=0;
+    cs.damageZombie(z,66666,60,1,false,{id:'ak47'},e);
+    if(e.combo!==6 || e.furyTimer!==5.5 || !money() || e.lootCash<35) throw Error('4 to 6 missed bonus');
+    if(cues.some(k=>k.startsWith('hit_flesh')) || !cues.some(k=>k.startsWith('zombie_kill'))) throw Error('Double hit '+cues);
+    const c=v.corpses.at(-1);
+    if(c){
+      v.update(c.fallTime*.72,e.laneBottom);
+      if(c.landed) throw Error('Early landing');
+      v.update(c.fallTime*.13,e.laneBottom);
+      v.update(c.fallTime*.26,e.laneBottom);
+      if (!c.landed || cues.filter(k=>k==='land').length!==1) throw Error('Landing timing');
+    }
+    const last=spawn('walker');
+    e.combo=44;e.furyTimer=0;
+    const base=e.lootCash;
+    cs.killZombie(last,1,e,true,{id:'ak47'});
+    if (e.combo!==46 || e.furyTimer!==5.5 || e.lootCash<base+200) throw Error('44 to 46 missed bonus');
+    e.combo=5;e.furyTimer=0;
+    cs.killZombie(spawn('walker'),1,e,true,{id:'ak47'});
+    if (e.furyTimer!==0) throw Error('Double paid crossed threshold');
+  } finally {
+    off();
+    [a._playBuf,a._canPlay,a.ctx,a._lastPlayed,a._clusterStart,a._clusterSize,a._akTake]=old;
+    e.stopMission();
+  }
 }
 
 // The armory must preview the next level even on a cold start, when the

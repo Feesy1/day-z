@@ -7,6 +7,30 @@
     _curbGradCanvas: null,
     _curbGradH: 0,
 
+    _edgeLight(ctx,w,h,alpha,hurt) {
+      // Feather the cue away from the screen edge. Keep the centre clear.
+      const key=hurt?'_hurtStrip':'_furyStrip';
+      if (!this[key]) {
+        const c=document.createElement('canvas');
+        c.width=128; c.height=1;
+        const g=c.getContext('2d');
+        const fade=g.createLinearGradient(0,0,c.width,0);
+        const rgb=hurt ? '237,48,25' : '250,102,22';
+        for(const [x,a] of [[0,1],[.12,.68],[.45,.21],[1,0]])
+          fade.addColorStop(x,'rgba('+rgb+','+a+')');
+        g.fillStyle=fade;
+        g.fillRect(0,0,c.width,1);
+        this[key]=c;
+      }
+      const width=Math.min(w*.135,125);
+      ctx.save();
+      ctx.globalAlpha=Math.min(.58,alpha);
+      ctx.drawImage(this[key],0,0,width,h);
+      ctx.translate(w,0);ctx.scale(-1,1);
+      ctx.drawImage(this[key],0,0,width,h);
+      ctx.restore();
+    },
+
     _drawWetSteps(ctx, eng) {
       const steps = eng.player?._footprints;
       if (!steps?.length) return;
@@ -281,7 +305,7 @@
           ctx.globalAlpha = Math.min(1, fh.life);
           this._drawShadow(ctx, fh.x, fh.groundY + 2, 18);
           ctx.restore();
-          global.ZDPuppet.queueSeveredHead(fh.rigKey || fh.type || 'walker', fh.x, fh.y, fh.height, fh.flipX, fh.rot);
+          global.ZDPuppet.queueSeveredHead(fh.rigKey || fh.type || 'walker', fh.x, fh.y, fh.height, fh.flipX, fh.rot, fh.groundY);
         }
       }
       if (eng.flyingArms && eng.flyingArms.length && global.ZDPuppet) {
@@ -373,6 +397,7 @@
           if (!decal.fromPlayer || !poseFlash) this._drawMuzzleDecal(oc, decal);
         }
       }
+      if (eng.snaps?.length) this._drawTracers(oc,eng.snaps);
       if (eng.impactDecals && eng.impactDecals.length) {
         for (let i = 0; i < eng.impactDecals.length; i++) this._drawImpactDecal(oc, eng.impactDecals[i]);
       }
@@ -459,11 +484,7 @@
         oc.fillRect(0, 0, w, h);
       }
       if (eng.furyTimer > 0) {
-        oc.save();
-        oc.strokeStyle = 'rgba(255, 95, 30, 0.34)';
-        oc.lineWidth = 18;
-        oc.strokeRect(0, 0, w, h);
-        oc.restore();
+        this._edgeLight(oc,w,h,Math.min(1,eng.furyTimer*2)*.22,false);
       }
       // Overlord Phase 3 Crimson Arena Pulse (30% HP Last Stand!)
       if (eng.bossPhase3Red) {
@@ -482,12 +503,7 @@
       const lowHpBlood = (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0;
       const bloodIntensity = Math.max(eng.hurtFlash * 0.85, lowHpBlood, (eng.screenSplatter || 0) * 0.65);
       if (bloodIntensity > .04 && global.VfxSystem.reduced) {
-        oc.save();
-        oc.globalAlpha = Math.min(.82,bloodIntensity);
-        oc.strokeStyle = '#ff5635';
-        oc.lineWidth = 12;
-        oc.strokeRect(0,0,w,h);
-        oc.restore();
+        this._edgeLight(oc,w,h,bloodIntensity*.81,true);
       } else if (bloodIntensity > 0.04) {
         this._drawScreenBloodSplatter(oc, w, h, Math.min(1, bloodIntensity));
       }

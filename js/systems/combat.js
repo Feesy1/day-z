@@ -593,6 +593,10 @@
     damageZombie(z, rawDamage, knockback, dir, isSecondary, source, eng) {
       if (!z || z._dead || z.hp <= 0) return;
       const vfx = global.VfxSystem;
+      const hh = global.ZDPuppet?.visualHeight(z) ?? z.height;
+      const feet = z.y - (z.jumpZ || 0);
+      const oldArmor = z.armor || 0;
+      const oldShield = z.reactorShieldTimer > 0;
       const stats = eng.player.stats;
       const furyMult = eng.furyTimer > 0 ? 1.25 : 1.0;
       const boostMult = (global.PropsSystem && global.PropsSystem.dmgBoostTimer > 0) ? 1.85 : 1.0;
@@ -609,7 +613,7 @@
       if (!isSecondary && source && source.evoBurnChance && Math.random() < source.evoBurnChance && !z.immuneFlame) {
         z.burnTimer = Math.max(z.burnTimer || 0, 2.2);
         z.burnDps = Math.max(z.burnDps || 0, Math.round(rawDamage * 0.45));
-        vfx.spawnBurst(z.x, z.y - z.height * 0.55, '#fb923c', 5, true);
+        vfx.spawnBurst(z.x, feet - hh * 0.55, '#fb923c', 5, true);
       }
       if (!isSecondary && source && source.evoExplosiveBolt) {
         this.triggerExplosion(z.x, z.y - z.height * 0.5, 92, Math.round(rawDamage * 0.55), false, '#fb923c', { isExplosive: true }, eng);
@@ -623,8 +627,8 @@
       const counterHit = !isSecondary && (z.exposedTimer > 0 || (z._counterGrace && eng.time < z._counterGrace));
       if (counterHit) {
         if (z.exposedTimer > 0) {
-          vfx.addText(z.x, z.y - z.height - 20, langZ === 'ru' ? 'КОНТР-УДАР!' : 'COUNTER HIT!', '#38bdf8', true);
-          vfx.spawnBurst(z.x, z.y - z.height * 0.56, '#38bdf8', 12, true);
+          vfx.addText(z.x, feet - hh - 20, langZ === 'ru' ? 'КОНТР-УДАР!' : 'COUNTER HIT!', '#38bdf8', true);
+          vfx.spawnBurst(z.x, feet - hh * 0.56, '#38bdf8', 12, true);
         }
         z.exposedTimer = 0;
         z._counterGrace = eng.time + 0.05;
@@ -637,7 +641,7 @@
         dmg = Math.round(dmg * 2.0);
         if (!z._lastStuckPop || (eng.time - z._lastStuckPop) > 0.38) {
           z._lastStuckPop = eng.time;
-          vfx.addText(z.x, z.y - z.height - 28, langZ === 'ru' ? '🔥 КЛИН! ×2 УРОН!' : '🔥 STUCK! ×2 DMG!', '#fde047', true);
+          vfx.addText(z.x, feet - hh - 28, langZ === 'ru' ? '🔥 КЛИН! ×2 УРОН!' : '🔥 STUCK! ×2 DMG!', '#fde047', true);
         }
       }
       // Scientist Mutagen Buff (-25% incoming damage on buffed zombies!)
@@ -648,24 +652,24 @@
       if (z.voltShieldTimer > 0 && hittingFront && !counterHit && !isSecondary) {
         dmg = Math.max(2, Math.round(dmg * 0.15));
         hitArmor = true;
-        vfx.spawnBurst(z.x + z.facing * 42, z.y - z.height * 0.52, '#38bdf8', 10, true);
+        vfx.spawnBurst(z.x + z.facing * 42, feet - hh * 0.52, '#38bdf8', 10, true);
         if (!z._lastVoltPop || (eng.time - z._lastVoltPop) > 0.48) {
           z._lastVoltPop = eng.time;
-          vfx.addText(z.x, z.y - z.height - 16, langZ === 'ru' ? '⚡ ЭЛЕКТРО-ЩИТ!' : '⚡ VOLT SHIELD!', '#38bdf8', true);
-          if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+          vfx.addText(z.x, feet - hh - 16, langZ === 'ru' ? '⚡ ЭЛЕКТРО-ЩИТ!' : '⚡ VOLT SHIELD!', '#38bdf8', true);
         }
       }
       // Boss Colossus Reactor Armor Shield (-50% regular damage; Crits or Heavy guns shatter it!)
       if (z.reactorShieldTimer > 0) {
         const isHeavyBreak = !!(isCrit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isExplosive || rawDamage >= 110)));
+        hitArmor = true;
         if (isHeavyBreak) {
           z.reactorShieldHp = (z.reactorShieldHp || 650) - dmg;
-          vfx.spawnBurst(z.x, z.y - z.height * 0.55, '#fbbf24', 8, true);
+          vfx.spawnBurst(z.x, feet - hh * 0.55, '#fbbf24', 8, true);
           if (z.reactorShieldHp <= 0) {
             z.reactorShieldTimer = 0;
             z.exposedTimer = Math.max(z.exposedTimer || 0, 1.75);
-            vfx.spawnRing(z.x, z.y - z.height * 0.52, 165, '#f59e0b');
-            vfx.addText(z.x, z.y - z.height - 26, langZ === 'ru' ? '💥 ПАНЦИРЬ ПРОБИТ!' : '💥 ARMOR SHATTERED!', '#fde047', true);
+            vfx.spawnRing(z.x, feet - hh * 0.52, 165, '#f59e0b');
+            vfx.addText(z.x, feet - hh - 26, langZ === 'ru' ? '💥 ПАНЦИРЬ ПРОБИТ!' : '💥 ARMOR SHATTERED!', '#fde047', true);
             eng.addShake(9.5, 0.22);
           }
         } else {
@@ -679,17 +683,17 @@
         const tankBonus = Math.round(z.maxHp * 0.11);
         dmg += tankBonus;
         z.exposedTimer = Math.max(z.exposedTimer || 0, 1.75);
-        vfx.spawnRing(z.x - z.facing * 45, z.y - z.height * 0.55, 160, '#f97316');
-        vfx.spawnBurst(z.x - z.facing * 45, z.y - z.height * 0.55, '#fef08a', 18, true);
-        vfx.addText(z.x, z.y - z.height - 26, langZ === 'ru' ? '💥 БАЛЛОН ВЗОРВАН!' : '💥 TANK DETONATED!', '#fde047', true);
+        vfx.spawnRing(z.x - z.facing * 45, feet - hh * 0.55, 160, '#f97316');
+        vfx.spawnBurst(z.x - z.facing * 45, feet - hh * 0.55, '#fef08a', 18, true);
+        vfx.addText(z.x, feet - hh - 26, langZ === 'ru' ? '💥 БАЛЛОН ВЗОРВАН!' : '💥 TANK DETONATED!', '#fde047', true);
         eng.addShake(11, 0.26);
-        global.EventBus.emit('combat:explosion', { x: z.x, y: z.y - z.height * 0.5 });
+        global.EventBus.emit('combat:explosion', { x: z.x, y: feet - hh * 0.5 });
       }
       // Regular Firefighter Explosive Air-Tank Breach (on Crit OR rear hit -> hisses 1.5s then EXPLODES!)
       if (z.type === 'firefighter' && !z.tankBreached && !isSecondary && z.hp > 0 && (isCrit || !hittingFront)) {
         z.tankBreached = 1.5;
-        vfx.spawnBurst(z.x - z.facing * 26, z.y - z.height * 0.62, '#fb923c', 10, true);
-        vfx.addText(z.x, z.y - z.height - 18, langZ === 'ru' ? '🔥 БАЛЛОН ПРОБИТ!' : '🔥 TANK BREACHED!', '#fb923c', true);
+        vfx.spawnBurst(z.x - z.facing * 26, feet - hh * 0.62, '#fb923c', 10, true);
+        vfx.addText(z.x, feet - hh - 18, langZ === 'ru' ? '🔥 БАЛЛОН ПРОБИТ!' : '🔥 TANK BREACHED!', '#fb923c', true);
       }
 
       const bypassPot = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
@@ -706,21 +710,20 @@
           const chipped = Math.max(4, Math.round(dmg * 0.34));
           z.armor = Math.max(0, z.armor - chipped);
           dmg = 2;
-          vfx.spawnBurst(z.x, z.y - z.height * 0.86, '#fef08a', 9, true);
+          vfx.spawnBurst(z.x, feet - hh * 0.86, '#fef08a', 9, true);
           if (!z._lastDingAt || (eng.time - z._lastDingAt) > 0.42) {
             z._lastDingAt = eng.time;
-            vfx.addText(z.x, z.y - z.height - 14, langZ === 'ru' ? 'ДИНЬ!' : 'RICOCHET!', '#fde047', false);
-            if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+            vfx.addText(z.x, feet - hh - 14, langZ === 'ru' ? 'ДИНЬ!' : 'RICOCHET!', '#fde047', false);
           }
         } else {
           const absorbed = Math.min(z.armor, Math.round(dmg * 0.78));
           z.armor -= absorbed;
           dmg = Math.max(4, dmg - absorbed);
-          vfx.spawnBurst(z.x, z.y - z.height * 0.84, '#fef08a', 6, true);
+          vfx.spawnBurst(z.x, feet - hh * 0.84, '#fef08a', 6, true);
         }
         if (z.armor <= 0 && !z.potLost) {
           z.potLost = true;
-          vfx.spawnFlyingPot(z.x, z.y - z.height * 0.86, eng.groundY || eng.laneBottom, dir);
+          vfx.spawnFlyingPot(z.x, feet - hh * 0.86, eng.groundY || eng.laneBottom, dir);
         }
       } else if (z.hasShield && z.armor > 0 && hittingFront && !bypassRiotShield) {
         hitArmor = true;
@@ -730,11 +733,11 @@
         if (z.armor <= 0 && !z.shieldLost) {
           z.shieldLost = true;
           z.hasShield = false;
-          vfx.spawnFlyingShield(z.x + z.facing * 24, z.y - z.height * 0.56, eng.groundY || eng.laneBottom, dir);
-          vfx.spawnBurst(z.x + z.facing * 24, z.y - z.height * 0.56, '#7dd3fc', 16, true);
-          vfx.spawnRing(z.x + z.facing * 24, z.y - z.height * 0.56, 68, '#38bdf8');
-          vfx.addText(z.x, z.y - z.height - 16, global.I18n.getLang() === 'ru' ? 'ЩИТ РАЗБИТ!' : 'SHIELD BROKEN!', '#38bdf8', true);
-          if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+          z.shieldBashWindup = z.shieldBashRush = 0;
+          vfx.spawnFlyingShield(z.x + z.facing * 24, feet - hh * 0.56, eng.groundY || eng.laneBottom, dir);
+          vfx.spawnBurst(z.x + z.facing * 24, feet - hh * 0.56, '#7dd3fc', 16, true);
+          vfx.spawnRing(z.x + z.facing * 24, feet - hh * 0.56, 68, '#38bdf8');
+          vfx.addText(z.x, feet - hh - 16, global.I18n.getLang() === 'ru' ? 'ЩИТ РАЗБИТ!' : 'SHIELD BROKEN!', '#38bdf8', true);
           z.stagger = 0.25;
           z.vx = dir * 180;
         }
@@ -777,37 +780,43 @@
           z._armorWarnCd = 14;
           vfx.addText(
             z.x,
-            z.y - z.height - 14,
+            feet - hh - 14,
             global.I18n.getLang() === 'ru' ? 'БРОНЯ Z-0 НЕУЯЗВИМА!' : 'Z-0 ARMOR IMPENETRABLE!',
             '#fb923c',
             true
           );
         }
-        vfx.spawnBurst(z.x - dir * 48, z.y - z.height * 0.55, '#fbbf24', 5, true);
+        vfx.spawnBurst(z.x - dir * 48, feet - hh * 0.55, '#fbbf24', 5, true);
         if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
         return;
       }
 
       z.hp -= dmg;
       // Keep impact weight continuous. Small hits should not redraw the silhouette.
-      z.hitFlash = z.isBoss ? 0.045 : 0.06;
+      const broken = (oldArmor > 0 && z.armor <= 0) || (oldShield && z.reactorShieldTimer <= 0);
+      const power = broken || isCrit || knockback >= 140 || source?.isSniper;
+      z.hitFlash = hitArmor && !broken ? 0 : power ? .054 : .033;
+      z.hitDir = dir || -z.facing || 1;
       z.flinchWeight = Math.min(1, (z.isBoss ? 0.08 : 0.19) + Math.min(.38, dmg / z.maxHp) * 1.65 + (isCrit ? .13 : 0));
+      if (broken) z.flinchWeight = Math.max(.69, z.flinchWeight);
+      else if (hitArmor) z.flinchWeight *= .55;
       z.flinchTimer = 0.17;
       z._hpBarTimer = 2.0;
 
-      const hitX = z.x - dir * (z.width * 0.18) + (Math.random() - 0.5) * 16;
-      const hh = z.isCrawler ? 80 : z.height;
-      const hitY = z.isCrawler ? z.y - 42 - Math.random() * 12 :
-        (source && source._hitY)
-          ? Math.max(z.y - hh * .92, Math.min(z.y - 18, source._hitY + (Math.random() - .5) * 14))
-          : z.y - hh * (hitPot ? .82 : .42 + Math.random() * .28);
+      const hitX = z.x - z.hitDir * (hitArmor && !hitPot ? Math.min(42,z.width*.34) : z.width*.15)
+        + (Math.random()-.5)*9;
+      const hitY = z.isCrawler ? feet - 42 - Math.random()*12 :
+        hitPot ? feet - hh*.87 :
+        (source && Number.isFinite(source._hitY))
+          ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY + (Math.random()-.5)*10))
+          : feet - hh*(.42 + Math.random()*.28);
 
       // 2. Mad Scientist ("Очкарик-мутант") ENRAGES & Sprints on First Wound!
       if (!z.isBoss && z.hp > 0 && z.enragesOnHit && !z.enraged) {
         z.enraged = true;
         z.speed = (z.baseSpeed || z.speed) * (z.enrageMult || 1.72);
-        vfx.spawnBurst(z.x, z.y - z.height * 0.82, '#ff3b4a', 10, true);
-        vfx.addText(z.x, z.y - z.height - 18, global.I18n.getLang() === 'ru' ? 'ЯРОСТЬ!' : 'ENRAGE!', '#ff3b4a', true);
+        vfx.spawnBurst(z.x, feet - hh * 0.82, '#ff3b4a', 10, true);
+        vfx.addText(z.x, feet - hh - 18, global.I18n.getLang() === 'ru' ? 'ЯРОСТЬ!' : 'ENRAGE!', '#ff3b4a', true);
       }
 
       // Multi-Stage Progressive Live Dismemberment when Zombie survives hits!
@@ -822,21 +831,21 @@
           z.woundStage = Math.max(z.woundStage || 0, 1);
           if (!z.enraged) z.speed = Math.max(46, z.speed * 0.84);
           vfx.spawnFlyingArm({
-            rigKey: z.type, type: z.type, x: z.x + z.facing * 20, y: z.y - z.height * 0.46,
+            rigKey: z.type, type: z.type, x: z.x + z.facing * 20, y: feet - hh * 0.46,
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
             height: z.height, flipX: -z.facing, blood: z.blood
           });
-          vfx.addBloodBurst(z.x + z.facing * 16, z.y - z.height * 0.46, dir, 42, z.blood);
+          vfx.addBloodBurst(z.x + z.facing * 16, feet - hh * 0.46, dir, 42, z.blood);
         }
         if (!z.legCrippled && z.hp <= z.maxHp * 0.44) {
           z.legCrippled = true;
           z.woundStage = Math.max(z.woundStage || 0, 2);
           vfx.spawnFlyingLeg({
-            rigKey: z.type, type: z.type, x: z.x - z.facing * 8, y: z.y - z.height * 0.22,
+            rigKey: z.type, type: z.type, x: z.x - z.facing * 8, y: feet - hh * 0.22,
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
             height: z.height * 0.92, flipX: -z.facing, blood: z.blood
           });
-          vfx.addBloodBurst(z.x - z.facing * 6, z.y - z.height * 0.20, dir, 40, z.blood);
+          vfx.addBloodBurst(z.x - z.facing * 6, feet - hh * 0.20, dir, 40, z.blood);
         }
       }
 
@@ -850,21 +859,36 @@
         z.recoilV = dir * Math.min(126, knockback * 1.1);
       }
 
+      const pellet = source?.pellets > 1;
+      const repeat = pellet && z._pelletTime===eng.time && z._pelletArmor===hitArmor;
       if (!isSecondary) {
         const wid = source ? (source.id || source.weaponId) : null;
-        global.EventBus.emit('combat:hit', { zombie: z, damage: dmg, isCrit: isCrit, hitArmor: hitArmor, isPot: hitPot, weaponId: wid });
-        vfx.addImpactDecal(hitX, hitY, dir, z.blood, isCrit, hitArmor, hitPot);
+        global.EventBus.emit('combat:hit', { zombie: z, damage: dmg, isCrit: isCrit, hitArmor: hitArmor, isPot: hitPot, broken, weaponId: wid });
+        // One readable contact per target and surface in a volley. All
+        // pellets still apply independent damage, armour loss and knockback.
+        if (repeat && z._pelletMark) {
+          z._pelletMark.finisher ||= broken || z.hp<=0;
+          z._pelletMark.isCrit ||= isCrit;
+        } else {
+          const mark = vfx.addImpactDecal(hitX,hitY,z.hitDir,z.blood,isCrit,hitArmor,hitPot,broken || z.hp<=0);
+          if (pellet) {
+            z._pelletTime=eng.time;
+            z._pelletArmor=hitArmor;
+            z._pelletMark=mark;
+          }
+        }
       }
 
       if (hitPot || hitArmor) {
         const sparkCol = hitPot ? '#fde047' : '#60a5fa';
-        for (let s = 0; s < 8; s++) {
+        const chips = broken ? 9 : repeat ? 0 : 4;
+        for (let s = 0; s < chips; s++) {
           vfx.particles.push({
             x: hitX, y: hitY,
             vx: -dir * (80 + Math.random() * 190) + (Math.random() - 0.5) * 160,
             vy: -95 - Math.random() * 185,
-            size: 2.8 + Math.random() * 2.8,
-            color: sparkCol,
+            size: 1.5 + Math.random() * 1.5,
+            color: sparkCol, shard:true,
             additive: true,
             life: 0.22 + Math.random() * 0.16,
             maxLife: 0.38
@@ -875,11 +899,11 @@
         const widRapid = source ? (source.id || source.weaponId || '') : '';
         const isRapid = widRapid === 'mech' || widRapid === 'minigun' || widRapid === 'm249' || widRapid === 'flamer' || widRapid === 'chainsaw' || widRapid === 'uzi';
         const dropCnt = isRapid ? (isCrit ? 7 : 4) : (isCrit ? 14 : 9);
-        vfx.spawnBloodSpray(hitX + dir * 18, hitY, dir, z.blood, dropCnt, isCrit ? 1.28 : 1.08);
-        if (Math.random() < (isCrit ? 0.65 : 0.28)) {
+        if (!repeat && z.hp>0) vfx.spawnBloodSpray(hitX + dir*18,hitY,dir,z.blood,dropCnt,isCrit ? 1.19 : .94);
+        if (!repeat && Math.random() < (isCrit ? 0.65 : 0.28)) {
           vfx.addDecal(z.x + dir * (16 + Math.random() * 28), z.y + 4, 18 + Math.random() * 18, 'splat', z.blood);
         }
-        if (eng.player && Math.abs(z.x - eng.player.x) < 235) {
+        if ((!repeat || z.hp <= 0) && eng.player && Math.abs(z.x - eng.player.x) < 235) {
           // Point-blank slaughter splashes crisp comic blood droplets onto the camera screen edges!
           eng.screenSplatter = Math.min(0.75, (eng.screenSplatter || 0) + (z.hp <= 0 ? 0.22 : 0.05));
         }
@@ -891,7 +915,7 @@
         const critLbl = global.I18n.t('critPopup');
         vfx.addText(
           z.x + (Math.random() - 0.5) * 14,
-          z.y - z.height - 12,
+          feet - hh - 12,
           critLbl,
           '#fde047',
           true,
@@ -905,6 +929,8 @@
     killZombie(z, dir, eng, wasCrit, source) {
       if (!z || z._dead) return;
       z._dead = true;
+      const hh = global.ZDPuppet?.visualHeight(z) ?? z.height;
+      const feet = z.y - (z.jumpZ || 0);
       const zombies = global.EnemySystem.zombies;
       const vfx = global.VfxSystem;
       const idx = zombies.indexOf(z);
@@ -932,7 +958,8 @@
         this.triggerExplosion(z.x, z.y - 62, 165, 160, false, '#f97316', { isExplosive: true }, eng);
       }
       if (z.type === 'overlord') eng.bossPhase3Red = false;
-      eng.combo += (eng.blackoutTimer > 0 ? 2 : 1);
+      const comboStep = eng.blackoutTimer > 0 ? 2 : 1;
+      eng.combo += comboStep;
       eng.comboTimer = 4.0;
 
       // Killstreak Combo Cash Bonuses (rewarded in BOTH Campaign & Endless!)
@@ -943,19 +970,21 @@
         30: { key: 'streakUnstop',  cash: 140 },
         45: { key: 'streakGodlike', cash: 200 }
       };
-      if (!eng.firstRun && streakMap[eng.combo]) {
-        const st = streakMap[eng.combo];
+      // During a blackout a +2 kill can cross a bonus without landing on it.
+      const rewardAt = streakMap[eng.combo] ? eng.combo : comboStep===2 ? eng.combo-1 : 0;
+      if (!eng.firstRun && streakMap[rewardAt]) {
+        const st = streakMap[rewardAt];
         eng.furyTimer = 5.5;
         eng.lootCash += st.cash;
         const callout = global.I18n.t(st.key);
         global.EventBus.emit('mission:banner', { text: callout + ' ' + global.I18n.t('cashGain', { n: st.cash }) });
         vfx.addText(
-          z.x, z.y - z.height - 34,
+          z.x, feet - hh - 34,
           global.I18n.t('comboCashPopup', { n: st.cash }),
           '#facc15', true,
           { kind: 'comboCash', amount: st.cash, format: (v) => global.I18n.t('comboCashPopup', { n: v }) }
         );
-        vfx.addFlyingCoin(z.x - eng.cameraX, z.y - z.height * 0.5, false);
+        vfx.addFlyingCoin(z.x - eng.cameraX, feet - hh * 0.5, false);
       }
 
       if (eng.mode === 'endless') {
@@ -977,7 +1006,7 @@
       // If Bucket-Head still had his pot when blown up, knock it flying off now!
       if (z.hasPotHelmet && !z.potLost) {
         z.potLost = true;
-        vfx.spawnFlyingPot(z.x, z.y - z.height * 0.85, eng.groundY || eng.laneBottom, dir || 1);
+        vfx.spawnFlyingPot(z.x, feet - hh * 0.85, eng.groundY || eng.laneBottom, dir || 1);
       }
 
       const rigKey = z.crawlerRig || z.type;
@@ -987,12 +1016,12 @@
       const isZapKill = !z.isBoss && source && (source.isTesla || source.isPlasma || source.isRailgun);
       const deathStyle = isCryoShatter ? 'cryo' : (isZapKill ? 'zap' : (isChainsaw ? 'shred' : 'normal'));
       const killedByWid = source ? (source.id || source.weaponId || null) : null;
-      global.EventBus.emit('enemy:killed', { zombie: z, dir: dir, combo: eng.combo, deathStyle: deathStyle, weaponId: killedByWid });
+      global.EventBus.emit('enemy:killed', { zombie: z, dir: dir, combo: eng.combo, deathStyle: deathStyle, weaponId: killedByWid, isCrit: !!wasCrit });
 
       if (isCryoShatter) {
-        vfx.spawnBurst(z.x, z.y - z.height * 0.5, '#7dd3fc', 24, true);
-        vfx.spawnBurst(z.x, z.y - z.height * 0.5, '#e0f2fe', 14, true);
-        vfx.spawnRing(z.x, z.y - z.height * 0.45, 76, '#38bdf8');
+        vfx.spawnBurst(z.x, feet - hh * 0.5, '#7dd3fc', 24, true);
+        vfx.spawnBurst(z.x, feet - hh * 0.5, '#e0f2fe', 14, true);
+        vfx.spawnRing(z.x, feet - hh * 0.45, 76, '#38bdf8');
       } else {
         const wid = source ? (source.id || source.weaponId) : '';
         const shotgunOrBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12'));
@@ -1011,10 +1040,10 @@
             if (zombies[ci].isCrawler) activeCrawlers++;
           }
           if (activeCrawlers < 3 && Math.random() < 0.28) {
-            vfx.addBloodBurst(z.x, z.y - z.height * 0.28, dir || 1, 56, z.blood);
+            vfx.addBloodBurst(z.x, feet - hh * 0.28, dir || 1, 56, z.blood);
             vfx.spawnFlyingLeg({
               rigKey: rigKey, type: rigKey,
-              x: z.x - z.facing * 8, y: z.y - z.height * 0.24,
+              x: z.x - z.facing * 8, y: feet - hh * 0.24,
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });
@@ -1024,14 +1053,14 @@
         }
 
         // Huge Zombie Diary crimson arterial burst right on neck/torso!
-        vfx.addBloodBurst(z.x, z.y - z.height * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
+        vfx.addBloodBurst(z.x, feet - hh * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
 
         if (decap) {
           vfx.spawnFlyingHead({
             rigKey: rigKey,
             type: rigKey,
             x: z.x,
-            y: z.y - z.height * 0.72,
+            y: feet - hh * 0.785,
             groundY: floorG,
             dir: dir || 1,
             height: z.height * 1.06,
@@ -1045,7 +1074,7 @@
             armLost = true;
             vfx.spawnFlyingArm({
               rigKey: rigKey, type: rigKey,
-              x: z.x + z.facing * 14, y: z.y - z.height * 0.48,
+              x: z.x + z.facing * 14, y: feet - hh * 0.48,
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });
@@ -1054,7 +1083,7 @@
             legLost = true;
             vfx.spawnFlyingLeg({
               rigKey: rigKey, type: rigKey,
-              x: z.x - z.facing * 10, y: z.y - z.height * 0.24,
+              x: z.x - z.facing * 10, y: feet - hh * 0.24,
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });
@@ -1065,7 +1094,11 @@
         const distFromHero = eng.player ? Math.abs(z.x - eng.player.x) : 999;
         const dominoEligible = !z.isBoss && !z.isCrawler && distFromHero < 285
           && (shotgunOrBlast || isBladeSplit || (source && source.isCrossbow));
+        const punch = shotgunOrBlast || source?.isSniper || isBladeSplit ? 1 : wasCrit ? .82 : heavyBlast ? .58 : .25;
         vfx.addCorpse({
+          heavy: punch >= .82,
+          lift: z.isBoss || z.isMiniBoss || z.isCrawler ? 0 : Math.max(0,punch-.4)*25,
+          jumpZ: z.jumpZ || 0,
           spriteKey: z.spriteKey,
           rigKey: rigKey,
           type: rigKey,
@@ -1080,13 +1113,13 @@
           walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
           moveBlend: z._moveBlend || 0,
           fallDir: dir || -z.facing || 1,
-          fallTime: z.isBoss ? .79 : z.isCrawler ? .29 : .51,
+          fallTime: z.isBoss ? .79 : z.isCrawler ? .29 : .54 - .095*punch,
           age: 0,
           deathStyle: deathStyle,
           x: z.x, y: z.y,
           width: z.width, height: z.height,
           facing: z.facing,
-          vx: (dir || 1) * (z.isBoss ? 49 : z.isCrawler ? 48 : (dominoEligible ? 310 : 108)),
+          vx: (dir || 1) * (z.isBoss ? 49 : z.isCrawler ? 48 : (dominoEligible ? 310 : 82+punch*108)),
           dominoActive: dominoEligible,
           dominoDir: dir || 1,
           dominoDmg: Math.max(26, Math.round(z.maxHp * 0.44)),
@@ -1097,8 +1130,8 @@
         });
       }
       if (isChainsaw) {
-        vfx.spawnBloodSpray(z.x, z.y - z.height * 0.5, '#dc1424', 12, 1.1);
-        vfx.spawnGibs(z.x, z.y - z.height * 0.55, '#dc2626', 7, dir, eng.laneTop, eng.laneBottom);
+        vfx.spawnBloodSpray(z.x, feet - hh * 0.5, dir || 1, '#dc1424', 12, 1.1);
+        vfx.spawnGibs(z.x, feet - hh * 0.55, '#dc2626', 7, dir, eng.laneTop, eng.laneBottom);
       }
 
       // Only Bosses / Mini-Bosses drop bonus buff orbs (regular zombies NEVER spam endless buffs!)
@@ -1108,8 +1141,8 @@
       }
 
       // Visceral blood spray + organic floor blood pool ONLY on ground plane (NEVER mid-air wallSplat circles!)
-      vfx.spawnBloodSpray(z.x, z.y - z.height * 0.56, dir || 1, z.blood, z.isBoss ? 16 : 9, 1.08);
-      vfx.spawnGibs(z.x, z.y - z.height * 0.58, z.blood, z.isBoss ? 5 : 2, dir, eng.laneTop, eng.laneBottom);
+      vfx.spawnBloodSpray(z.x, feet - hh * 0.56, dir || 1, z.blood, z.isBoss ? 16 : wasCrit ? 14 : 9, wasCrit ? 1.35 : 1.08);
+      vfx.spawnGibs(z.x, feet - hh * 0.58, z.blood, z.isBoss ? 5 : 2, dir, eng.laneTop, eng.laneBottom);
       const poolCol = (z.type === 'spitter') ? 'rgba(132, 204, 22, 0.85)' : 'rgba(195, 10, 22, 0.94)';
       vfx.addDecal(z.x + (dir || 1) * 18, z.y + 6, z.isBoss ? 115 : 72, 'splat', poolCol);
 

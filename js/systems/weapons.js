@@ -467,7 +467,7 @@
           }
           for (let k = 0; k < pellets; k++) {
             const yJitter = (Math.random() - 0.5) * (pellets > 1 ? 46 : Math.max(8, (ws.spread || 0.04) * 240));
-            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, effRange, shotDmg, effPierce, shotKb, shotSource, eng);
+            this._resolveInstantRay(p.x, muzzleX, muzzleY + yJitter, p.facing, effRange, shotDmg, effPierce, shotKb, shotSource, eng, k===0 ? muzzleY : null);
           }
         } else {
           // Special Physical Streams & Warheads: Flamethrower Napalm, Cryo Nitrogen Jet, Crossbow Bolt, RPG Rocket!
@@ -659,7 +659,7 @@
     },
 
     // True Point-Blank-Safe Hitscan Raycast (starts behind shooter's torso & NEVER gets blocked by supply crates!)
-    _resolveInstantRay(bodyX, muzzleX, startY, dir, maxRange, damage, pierce, knockback, source, eng) {
+    _resolveInstantRay(bodyX, muzzleX, startY, dir, maxRange, damage, pierce, knockback, source, eng, traceY = null) {
       const combat = global.CombatSystem;
       const zombies = global.EnemySystem.zombies;
       const targets = [];
@@ -713,6 +713,15 @@
 
       targets.sort((a, b) => (a.dist - b.dist) || ((a.centerDist || a.dist) - (b.centerDist || b.dist)));
 
+      if (traceY != null) {
+        const stopX = targets.length ? targets[0].ref.x-dir*12 :
+          (dir>0 ? eng.cameraX+eng.viewWidth : eng.cameraX);
+        const length = Math.min(maxRange,(stopX-muzzleX)*dir);
+        if (length>85) {
+          global.VfxSystem.addBulletSnap(muzzleX,traceY,muzzleX+dir*length,startY,
+            source?.id==='m4laser' ? '#9feaff' : '#ffb452',source?.pellets>1 ? 2.4 : 1.8);
+        }
+      }
       let remPierce = Math.max(1, pierce || 1);
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];

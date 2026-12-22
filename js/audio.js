@@ -1,27 +1,30 @@
 (function (global) {
   'use strict';
 
-  // ============================================================================
-  // STUDIO STEREO MP3 ACOUSTIC AUDIO ENGINE (v8)
-  // - Decodes 33 custom-mastered stereo 44.1 kHz MP3 assets (./assets/sfx/*.mp3)
-  // - Distinct UI sounds: tap, close (X/Back), accept (Start), buy (Coin), equip (Slide rack)
-  // - Distinct Weapon acoustics: 9mm, .50 Deagle, UZI, MP5, AK-47, M4A1, SCAR, 12G Shotgun,
-  //   CheyTac Sniper, M79 Thoomp, plus CONTINUOUS GAS/NITROGEN LOOPS for Flamethrower & Cryo!
-  // - Soft meaty bullet-hit thuds vs unmistakable juicy Pop+Splat+Formant-Groan Zombie Kills!
-  // - Deep stereo explosions, Doppler jet flyby, and warm acoustic minor guitar Menu Music!
-  // ============================================================================
+  // SFX are mixed offline. See SOUND_CREDITS.md for the source recordings.
+  const variations = ['gun_ak47','gun_ak47_b','gun_ak47_c'];
+  const actionFiles = [
+    'gun_pistol','gun_deagle','gun_uzi','gun_mp5',...variations,'gun_m4a1',
+    'gun_scar','gun_shotgun','gun_sniper','gun_m249','gun_minigun',
+    'gun_doublebarrel','gun_spas12','hit_flesh_0','hit_flesh_1','hit_flesh_2','hit_flesh_3',
+    'zombie_kill_0','zombie_kill_1','zombie_kill_2','zombie_kill_3','zombie_kill_4',
+    'kill_crit','pot_clang','armor_hit','armor_break','body_land'
+  ];
+
+  function panFor(z) {
+    const e=global.GameEngine;
+    if (!z || !e?.viewWidth || !Number.isFinite(z.x)) return 0;
+    return Math.max(-.55,Math.min(.55,((z.x-(e.cameraX||0))/e.viewWidth-.5)*.88));
+  }
 
   const SFX_FILES = [
     'ui_tap', 'ui_close', 'ui_accept', 'ui_buy', 'ui_equip',
     'gun_reload', 'reload_pistol', 'reload_smg', 'reload_rifle', 'reload_shotgun', 'reload_break', 'reload_heavy', 'katana_slash',
-    'gun_pistol', 'gun_deagle', 'gun_uzi', 'gun_mp5', 'gun_ak47',
-    'gun_m4a1', 'gun_scar', 'gun_shotgun', 'gun_sniper', 'gun_grenade',
+    ...actionFiles, 'gun_grenade',
     'flame_start', 'flame_loop', 'cryo_loop', 'cryo_crump',
-    'hit_flesh_0', 'hit_flesh_1', 'hit_flesh_2', 'hit_flesh_3',
-    'zombie_kill_0', 'zombie_kill_1', 'zombie_kill_2', 'zombie_kill_3', 'zombie_kill_4',
     'zombie_slice_0', 'zombie_slice_1', 'cocoon_burst',
     'zombie_groan_0', 'zombie_groan_1', 'zombie_groan_2', 'zombie_snarl_0', 'zombie_hound_bark', 'boss_roar',
-    'pot_clang', 'explosion_0', 'explosion_1',
+    'explosion_0', 'explosion_1',
     'music_menu_grim', 'music_combat_grim', 'music_boss_grim',
     'music_menu', 'music_combat', 'music_boss'
   ];
@@ -45,6 +48,7 @@
     _stepIndex: 0,
     _lastPlayed: {},
     _eventsBound: false,
+    _akTake: 0,
     _hitSeq: 0,
     _killSeq: 0,
     _expSeq: 0,
@@ -68,7 +72,7 @@
       const pump = () => {
         if (cursor >= queue.length) return;
         const name = queue[cursor++];
-        fetch('./assets/sfx/' + name + '.mp3?v=v28')
+        fetch('./assets/sfx/' + name + '.mp3?v=' + (actionFiles.includes(name) ? 'v73' : 'v28'))
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .then((ab) => {
             if (ab) {
@@ -122,14 +126,15 @@
       bus.on('weapon:reloaded', (e) => this.playReload(e && e.weaponId));
       bus.on('weapon:dry', () => this.playDryFire());
       bus.on('weapon:switched', () => this.playUiSound('equip'));
-      bus.on('combat:hit', (e) => this.playHit(e.isCrit, e.hitArmor, e.weaponId, e.isPot));
+      bus.on('combat:hit', (e) => this.playHit(e));
       bus.on('combat:pot_clang', () => this.playPotClang());
       bus.on('map:radar', () => this.playRadarSweep());
       bus.on('combat:explosion', () => this.playExplosion());
       bus.on('combat:cocoon_burst', () => this.playCocoonBurst());
       bus.on('enemy:attack', (e) => this.playEnemyAttack(e.type));
       bus.on('enemy:groan', (e) => this.playZombieAmbient(e && e.type));
-      bus.on('enemy:killed', (e) => this.playZombieDie(e && e.zombie ? e.zombie.type : 'walker', e && e.deathStyle, e && e.weaponId));
+      bus.on('enemy:killed', (e) => this.playZombieDie(e));
+      bus.on('combat:land', (body) => this.playLanding(body));
       bus.on('enemy:boss_spawned', () => this.playBossRoar());
       bus.on('player:hurt', () => this.playPlayerHurt());
       bus.on('player:healed', () => this.playHeal());
@@ -157,18 +162,18 @@
         try {
           this.ctx = new AudioCtx();
           this.compressor = this.ctx.createDynamicsCompressor();
-          this.compressor.threshold.value = -8;
+          this.compressor.threshold.value = -10;
           this.compressor.knee.value = 18;
-          this.compressor.ratio.value = 2.6;
-          this.compressor.attack.value = 0.004;
-          this.compressor.release.value = 0.16;
+          this.compressor.ratio.value = 3.6;
+          this.compressor.attack.value = 0.002;
+          this.compressor.release.value = 0.115;
 
           this.masterGain = this.ctx.createGain();
           this.sfxGain = this.ctx.createGain();
           this.gunGain = this.ctx.createGain();
           this.musicGain = this.ctx.createGain();
-          this.sfxGain.gain.value = 0.80;
-          this.gunGain.gain.value = 0.46; // Gunshots comfortably restrained so juicy zombie kills shine!
+          this.sfxGain.gain.value = 0.75;
+          this.gunGain.gain.value = 0.62;
           this.musicGain.gain.value = this.musicOff ? 0 : 0.32;
           this.masterGain.gain.value = (this.muted || this.externalPaused) ? 0 : 1.0;
 
@@ -275,22 +280,25 @@
       });
     },
 
-    _playBuf(name, vol, rate, dest, when) {
+    _playBuf(name, vol, rate, dest, when, pan) {
       const buf = this.buffers[name];
       if (!buf || !this.ctx) return;
       const isMusic = (dest === this.musicGain);
-      if (!isMusic && this._activeSfxCount >= 18) return;
+      const priority=dest===this.gunGain || name==='kill_crit' || name.startsWith('zombie_kill_');
+      if (!isMusic && this._activeSfxCount >= (priority ? 18 : 14)) return;
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = (rate || 1) * (0.96 + Math.random() * 0.08);
       const g = this.ctx.createGain();
       g.gain.value = vol !== undefined ? vol : 0.7;
       src.connect(g);
-      g.connect(dest || this.sfxGain);
+      const panner = Math.abs(pan)>.05 && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      if (panner) { panner.pan.value=pan; g.connect(panner); }
+      (panner || g).connect(dest || this.sfxGain);
       if (!isMusic) this._activeSfxCount++;
       src.onended = () => {
         if (!isMusic) this._activeSfxCount = Math.max(0, this._activeSfxCount - 1);
-        try { src.disconnect(); g.disconnect(); } catch (_) {}
+        try { src.disconnect(); g.disconnect(); panner?.disconnect(); } catch (_) {}
       };
       src.start(when || this.ctx.currentTime);
     },
@@ -392,7 +400,7 @@
 
     _throttle(tag, minMs) {
       const now = performance.now();
-      const prev = this._lastPlayed[tag] || 0;
+      const prev = this._lastPlayed[tag] ?? -Infinity;
       if (now - prev < minMs) return false;
       this._lastPlayed[tag] = now;
       return true;
@@ -567,20 +575,25 @@
       const customVol = (opts && typeof opts.vol === 'number') ? opts.vol : null;
 
       switch (weaponId) {
-        case 'pistol':       this._playBuf('gun_pistol', 0.62, 1.0, gBus); break;
-        case 'deagle':       this._playBuf('gun_deagle', 0.98, 1.0, gBus); break;
-        case 'uzi':          this._playBuf('gun_uzi', 0.50, 1.0, gBus); break;
-        case 'mp5':          this._playBuf('gun_mp5', 0.52, 1.0, gBus); break;
-        case 'm4laser':      this._playBuf('gun_m4a1', 0.58, 1.0, gBus); break;
-        case 'ak47':         this._playBuf('gun_ak47', 0.64, 1.0, gBus); break;
+        case 'pistol':       this._playBuf('gun_pistol', 0.82, 1.0, gBus); break;
+        case 'deagle':       this._playBuf('gun_deagle', 0.86, 1.0, gBus); break;
+        case 'uzi':          this._playBuf('gun_uzi', 0.63, 1.0, gBus); break;
+        case 'mp5':          this._playBuf('gun_mp5', 0.67, 1.0, gBus); break;
+        case 'm4laser':      this._playBuf('gun_m4a1', 0.73, 1.0, gBus); break;
+        case 'ak47': {
+          const key=variations[this._akTake];
+          this._akTake=(this._akTake+1+(Math.random()<.42 ? 1 : 0))%variations.length;
+          this._playBuf(this.buffers[key] ? key : 'gun_ak47',.77,1,gBus);
+          break;
+        }
         case 'scar':         this._playBuf('gun_scar', 0.68, 1.0, gBus); break;
-        case 'm249':         this._playBuf('gun_ak47', 0.54, 0.94, gBus); break;
-        case 'minigun':      this._playBuf('gun_mp5', 0.46, 0.88, gBus); break;
+        case 'm249':         this._playBuf('gun_m249', 0.59, 1, gBus); break;
+        case 'minigun':      this._playBuf('gun_minigun', 0.51, 1, gBus); break;
         case 'mech':         this._playBuf('gun_scar', 0.54, 0.88, gBus); break;
         case 'turret':       this._playBuf('gun_uzi', 0.34, 1.12, gBus); break;
         case 'shotgun':      this._playBuf('gun_shotgun', 0.74, 1.0, gBus); break;
-        case 'doublebarrel': this._playBuf('gun_shotgun', 0.80, 0.88, gBus); break;
-        case 'spas12':       this._playBuf('gun_shotgun', 0.72, 1.08, gBus); break;
+        case 'doublebarrel': this._playBuf('gun_doublebarrel', 0.88, 1, gBus); break;
+        case 'spas12':       this._playBuf('gun_spas12', 0.80, 1, gBus); break;
         case 'sniper':       this._playBuf('gun_sniper', 0.82, 1.0, gBus); break;
         case 'grenadelauncher':
           this._playBuf('gun_grenade', 0.76, 1.0, gBus);
@@ -674,18 +687,29 @@
       this._playBuf('radar_sweep', 0.48, 1.0);
     },
 
-    // Soft meaty bullet thud (non-fatiguing; skipped for continuous flame/cryo streams!)
-    playHit(isCrit, armored, weaponId, isPot) {
-      if (!this._canPlay()) return;
-      if (weaponId === 'flamer' || weaponId === 'cryo') return; // Continuous streams use their own torch/jet loop!
-      if (!this._throttle('hit', 46)) return;
-      this._hitSeq = (this._hitSeq + 1) % 4;
-
-      if (isPot || armored) {
-        this._playBuf('pot_clang', isPot ? 0.72 : 0.48, isPot ? 1.0 : 1.28);
-      } else {
-        this._playBuf('hit_flesh_' + this._hitSeq, isCrit ? 0.68 : 0.50, isCrit ? 0.90 : (0.95 + Math.random() * 0.10));
+    playHit(e) {
+      if (!this._canPlay() || e.weaponId === 'flamer' || e.weaponId === 'cryo') return;
+      const pan = panFor(e.zombie);
+      if (e.isPot || e.hitArmor) {
+        if (e.broken) {
+          if (this._throttle('break',60)) this._playBuf('armor_break',.66,1,null,0,pan);
+        } else if (this._throttle('pot',55)) {
+          this._playBuf(e.isPot ? 'pot_clang' : 'armor_hit',.53,1,null,0,pan);
+        }
+        return;
       }
+      // A fatal bullet already has its own transient. Do not layer a second
+      // identical attack under it, even for multiple pellets in one frame.
+      if (e.zombie?.hp <= 0 || !this._throttle('hit',46)) return;
+      this._hitSeq = (this._hitSeq + 1) % 4;
+      this._playBuf('hit_flesh_' + this._hitSeq,e.isCrit ? .49 : .385,e.isCrit ? .9 : 1,null,0,pan);
+    },
+
+    playLanding(body) {
+      if (!this._canPlay() || !this._throttle('land',115)) return;
+      const e = global.GameEngine;
+      if (e && (body.x < e.cameraX-80 || body.x > e.cameraX+e.viewWidth+80)) return;
+      this._playBuf('body_land',body.bossId ? .39 : body.heavy ? .25 : .165,body.bossId ? .72 : 1,null,0,panFor(body));
     },
 
     playZombieAmbient(type) {
@@ -720,36 +744,34 @@
     },
 
     // 100% ORGANIC FOLEY ZOMBIE KILL SOUND (Dry Bone Crackle + Wet Flesh/Blood Splatter — ZERO Laser/Sine Sweeps!)
-    playZombieDie(type, deathStyle, weaponId) {
-      if (!this._canPlay() || !this._throttle('zdie', 36)) return;
-      if (this.gunGain && this.ctx) {
-        try {
-          const now = this.ctx.currentTime;
-          this.gunGain.gain.cancelScheduledValues(now);
-          this.gunGain.gain.setValueAtTime(0.24, now);
-          this.gunGain.gain.linearRampToValueAtTime(0.46, now + 0.14);
-        } catch (_) {}
+    playZombieDie({zombie,deathStyle,weaponId,isCrit}) {
+      if (!this._canPlay()) return;
+      const now=this.ctx.currentTime;
+      // Preserve the onset of the shot. Spread up to three casualties from
+      // one blast across 62 ms without changing simulation or input times.
+      if (this._clusterStart==null || now-this._clusterStart>.082) {
+        this._clusterStart=now;
+        this._clusterSize=0;
       }
-      if (deathStyle === 'cryo') {
-        this._playBuf('cryo_crump', 0.92, 0.95 + Math.random() * 0.10);
-        return;
+      if (this._clusterSize>=3) return;
+      const order=this._clusterSize++;
+      const at=Math.max(now+.006,this._clusterStart+.010+order*.031);
+      const volume=order===0 ? .56 : order===1 ? .34 : .24;
+      const pan=panFor(zombie);
+      const type=zombie?.type;
+      this._killSeq=(this._killSeq+1)%5;
+      if (deathStyle==='cryo') {
+        this._playBuf('cryo_crump',volume*1.35,1,null,at,pan);
+      } else if (weaponId==='katana' || weaponId==='lightsaber' || weaponId==='chainsaw') {
+        this._playBuf('zombie_slice_'+(this._killSeq%2),volume*1.4,1,null,at,pan);
+      } else {
+        const heavy=zombie?.isBoss || zombie?.isMiniBoss || type==='tank';
+        const swift=type==='runner' || type==='scientist';
+        const rate=(heavy ? .82 : swift ? 1.07 : 1)*(1+order*.05);
+        const special=isCrit && !order && this.buffers.kill_crit;
+        const id=special ? 'kill_crit' : 'zombie_kill_'+this._killSeq;
+        this._playBuf(id,volume*(special ? 1.14 : this._killSeq===2 ? 1.24 : 1),rate,null,at,pan);
       }
-      this._killSeq = (this._killSeq + 1) % 5;
-      if ((weaponId === 'katana' || weaponId === 'lightsaber' || weaponId === 'chainsaw') && this.buffers.zombie_slice_0) {
-        const sIdx = this._killSeq % 2;
-        this._playBuf('zombie_slice_' + sIdx, 0.90, 0.94 + Math.random() * 0.12);
-        return;
-      }
-      let idx = this._killSeq;
-      let rate = 1.0;
-      if (type === 'tank' || type === 'butcher' || type === 'warden' || type === 'overlord') {
-        idx = 1;
-        rate = 0.84;
-      } else if (type === 'scientist' || type === 'runner') {
-        idx = (this._killSeq % 2 === 0) ? 2 : 4;
-        rate = 1.04;
-      }
-      this._playBuf('zombie_kill_' + idx, 0.92, rate);
     },
 
     playPlayerHurt() {

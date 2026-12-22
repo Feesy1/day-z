@@ -122,17 +122,17 @@
     },
 
     // Instant Zombie Bullet-Entry Wound Decal + Directional Arterial Splash!
-    addImpactDecal(x, y, dir, bloodColor, isCrit, hitArmor, hitPot) {
+    addImpactDecal(x, y, dir, bloodColor, isCrit, hitArmor, hitPot, finisher = false) {
       const spikes = [];
-      const n = isCrit ? 9 : 7;
+      const n = hitArmor || hitPot ? (finisher ? 8 : 5) : 0;
       for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
-        // Bias spikes backward in shot direction so exit splash fans out naturally!
-        const dirBias = 1 + Math.max(0, Math.cos(ang) * (dir || 1)) * 0.55;
+        // Most fragments bounce towards the shooter. The last carries through.
+        const ang = (i + Math.random()*.6)/n*2.35 - 1.02;
+        const sign = (dir || 1)*(i===n-1 ? 1 : -1);
         spikes.push({
-          ang: ang,
-          len: (isCrit ? 30 : 21) * (0.65 + Math.random() * 0.65) * dirBias,
-          rad: (isCrit ? 8.5 : 6.0) * (0.7 + Math.random() * 0.5)
+          ux: Math.cos(ang)*sign, uy: -Math.sin(ang),
+          len: (finisher ? 58 : 38)*(.55+Math.random()*.69),
+          rad: (finisher ? 2.2 : 1.45)*(.65+Math.random()*.42)
         });
       }
       this.impactDecals.push({
@@ -143,35 +143,24 @@
         isPot: !!hitPot,
         isCrit: !!isCrit,
         color: hitPot ? '#fef08a' : (hitArmor ? '#60a5fa' : (bloodColor || '#dc1424')),
-        spikes: spikes,
-        life: isCrit ? 0.15 : 0.12,
-        maxLife: isCrit ? 0.15 : 0.12
+        spikes, finisher,
+        life: finisher ? .158 : .108,
+        maxLife: finisher ? .158 : .108
       });
       if (this.impactDecals.length > MAX_IMPACTS) this.impactDecals.shift();
+      return this.impactDecals[this.impactDecals.length - 1];
     },
 
     // Compact arterial burst that keeps zombies & bosses clearly readable (never lingers as floating red circles!)
     addBloodBurst(x, y, dir, radius, color) {
       if (this.reduced) return;
       const effR = Math.min(44, (radius || 38) * 0.58);
-      const puffs = [];
-      const count = 5;
-      for (let i = 0; i < count; i++) {
-        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-        const dist = (0.18 + Math.random() * 0.48) * effR;
-        puffs.push({
-          ox: Math.cos(ang) * dist + (dir || 1) * (4 + Math.random() * 8),
-          oy: Math.sin(ang) * dist * 0.72 - Math.random() * 5,
-          r: effR * (0.18 + Math.random() * 0.16)
-        });
-      }
       this.bloodBursts.push({
         x: x,
         y: y,
         dir: dir || 1,
         radius: effR,
         color: color || '#d91424',
-        puffs: puffs,
         life: 0.12,
         maxLife: 0.12
       });
@@ -211,15 +200,14 @@
       }
     },
 
-    // Reserved strictly for special piercing trails if ever called
+    // A single short tracer for the centre of each volley.
     addBulletSnap(x1, y1, x2, y2, color, width) {
       this.snaps.push({
         x1: x1, y1: y1, x2: x2, y2: y2,
         color: color || '#e0f2fe',
         width: width || 2.4,
-        dashSeed: Math.random() * 24,
-        life: 0.08,
-        maxLife: 0.08
+        life: 0.073,
+        maxLife: 0.073
       });
       if (this.snaps.length > MAX_SNAPS) this.snaps.shift();
     },
@@ -228,9 +216,9 @@
       this.gibs.push({
         x: x, y: y, groundY: (groundY || 600) + 6,
         vx: (dir || 1) * (145 + Math.random() * 195),
-        vy: -395 - Math.random() * 160,
+        vy: -299 - Math.random() * 107,
         rot: 0,
-        vrot: (dir || 1) * (12 + Math.random() * 9),
+        vrot: (dir || 1) * (6 + Math.random() * 4),
         size: 19,
         kind: 'pot',
         color: '#cbd5e1',
@@ -244,9 +232,9 @@
       this.gibs.push({
         x: x, y: y, groundY: (groundY || 600) + 6,
         vx: (dir || 1) * (175 + Math.random() * 165),
-        vy: -355 - Math.random() * 135,
+        vy: -205 - Math.random() * 125,
         rot: (dir || 1) * 0.18,
-        vrot: (dir || 1) * (9.5 + Math.random() * 7.5),
+        vrot: (dir || 1) * (5.5 + Math.random() * 3),
         size: 26,
         kind: 'shield',
         color: '#334155',
@@ -444,11 +432,11 @@
           vy: -210 - Math.random() * 260,
           rot: Math.random() * 6.28,
           vrot: (Math.random() - 0.5) * 12,
-          size: 7.5 + Math.random() * 5.0,
+          size: 5.5 + Math.random() * 3.75,
           kind: 'meat',
           color: color,
           bounced: false,
-          life: 6.5 + Math.random() * 2.5
+          life: 1.65 + Math.random() * .65
         });
       }
       if (this.gibs.length > MAX_GIBS) {
@@ -505,7 +493,6 @@
         x: x, y: y, radius: r,
         color: color || '#f97316',
         isPlasma: isPlasma,
-        puffs: puffs,
         seed: Math.random() * 6.28,
         life: 0.54, maxLife: 0.54
       });
@@ -669,6 +656,11 @@
           gb.vrot *= 0.40;
           if (Math.abs(gb.vy) < 28) { gb.vy = 0; gb.vrot = 0; gb.vx *= 0.7; }
         }
+        if (gb.bounced && !gb.vrot && (gb.kind==='shield' || gb.kind==='pot')) {
+          const rest=gb.kind==='shield' ? 1.57 : -.32;
+          const tilt=rest-gb.rot;
+          gb.rot+=Math.atan2(Math.sin(tilt),Math.cos(tilt))*Math.min(1,dt*16);
+        }
         if (gb.life <= 0) fastRemove(this.gibs, i);
       }
 
@@ -678,6 +670,12 @@
       for (let i = 0; i < this.corpses.length; i++) {
         const c = this.corpses[i];
         c.age = (c.age || 0) + dt;
+        // Match the fall curve in queueCorpse. A long frame can cross the
+        // contact point, so fire once even when the exact frame is skipped.
+        if (!c.landed && c.age >= (c.fallTime || .47)*.82) {
+          c.landed = true;
+          if (!c.isCrawler) global.EventBus?.emit('combat:land',c);
+        }
         c.life -= dt;
         if (c.life > 0) {
           c.x += c.vx * dt;

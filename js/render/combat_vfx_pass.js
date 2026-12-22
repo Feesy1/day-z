@@ -12,8 +12,9 @@
       return !!(global.ArtRemaster && global.ArtRemaster.isActive(e));
     },
 
-    _getArtBloodSplashSprites() {
-      if (this._artBloodSplashes) return this._artBloodSplashes;
+    _getArtBloodSplashSprites(acid) {
+      const cache = acid ? '_acidSplashes' : '_artBloodSplashes';
+      if (this[cache]) return this[cache];
       // 4 pre-baked organic hand-inked crimson blood splatter clouds (1 drawImage per bullet instead of 88 Canvas2D calls + RadialGradient GC!)
       const list = [];
       for (let v = 0; v < 4; v++) {
@@ -22,8 +23,8 @@
         const g = c.getContext('2d');
         const cx = 96, cy = 96;
         const mg = g.createRadialGradient(cx + 8, cy - 4, 4, cx + 8, cy - 4, 52);
-        mg.addColorStop(0, 'rgba(155, 8, 18, 0.80)');
-        mg.addColorStop(0.52, 'rgba(92, 5, 12, 0.48)');
+        mg.addColorStop(0, acid ? 'rgba(114,157,12,.76)' : 'rgba(155,8,18,.72)');
+        mg.addColorStop(0.52, acid ? 'rgba(61,96,10,.37)' : 'rgba(92,5,12,.34)');
         mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
         g.fillStyle = mg;
         g.beginPath(); g.arc(cx + 8, cy - 4, 52, 0, Math.PI * 2); g.fill();
@@ -32,13 +33,13 @@
           const rnd = r1 - Math.floor(r1);
           const r2 = Math.sin((v * 53 + k * 41.7) * 269.5) * 43758.5453;
           const rnd2 = r2 - Math.floor(r2);
-          const ang = (k / 19 - 0.5) * 3.8 + (rnd - 0.5) * 0.32;
-          const len = 14 + rnd * 46;
+          const ang = (k/19-.5)*2.22+(rnd-.5)*.51-.25;
+          const len = 20+rnd*53;
           const mx = cx + Math.cos(ang) * len * 0.52;
           const my = cy + Math.sin(ang) * len * 0.52 - 4 + (rnd2 - 0.3) * 10;
           const ex = cx + Math.cos(ang) * len;
           const ey = cy + Math.sin(ang) * len - 3 + rnd2 * 8;
-          g.strokeStyle = k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
+          g.strokeStyle = acid ? (k%3 ? '#84cc16' : '#3f6212') : k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
           g.lineWidth = 1.2 + rnd2 * 2.2;
           g.lineCap = 'round';
           g.beginPath(); g.moveTo(cx, cy - 3); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
@@ -46,7 +47,7 @@
             const bAng = ang + (b - 1) * 0.16 + (rnd2 - 0.5) * 0.22;
             const bDist = len * (0.50 + b * 0.34) + 4 + rnd * 18;
             const bRad = 1.0 + ((k + b) % 3) * 1.0 + rnd2 * 1.1;
-            g.fillStyle = (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
+            g.fillStyle = acid ? (k%2 ? '#a3e635' : '#4d7c0f') : (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
             g.beginPath();
             g.ellipse(cx + Math.cos(bAng) * bDist, cy + Math.sin(bAng) * bDist - 3 + b * 3, bRad * 1.45, bRad * 0.85, bAng, 0, Math.PI * 2);
             g.fill();
@@ -54,7 +55,7 @@
         }
         list.push(c);
       }
-      this._artBloodSplashes = list;
+      this[cache] = list;
       return list;
     },
 
@@ -280,6 +281,15 @@
             ctx.fill();
             ctx.restore();
           }
+        } else if (p.shard) {
+          const r = p.size*.52*alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(p.x-r,p.y-r);
+          ctx.lineTo(p.x-p.vx*.039,p.y-p.vy*.039);
+          ctx.lineTo(p.x+r,p.y+r);
+          ctx.lineTo(p.x+p.vx*.008,p.y+p.vy*.008);
+          ctx.fill();
         } else if (p.muzzleSmoke) {
           const r = Math.max(2.5, p.size * (1.25 - alpha * 0.5));
           ctx.globalAlpha = alpha * 0.20;
@@ -347,7 +357,7 @@
         const dispTxt = isNumHit ? String(ft.text).slice(1) : ft.text;
         const dispCol = isNumHit ? '#fbbf24' : ft.color;
         const stamp = this._getTextStamp(dispTxt, dispCol, !!(ft.big || isNumHit));
-        const scale = ft.big ? (1.1 + Math.max(0, (ft.life - ft.maxLife * 0.75) * 1.5)) : 1;
+        const scale = ft.big ? .92 + Math.max(0,ft.life/ft.maxLife-.74)*.85 : .93;
         const dw = stamp.width * scale;
         const dh = stamp.height * scale;
         ctx.globalAlpha = a;
@@ -541,151 +551,88 @@
       ctx.restore();
     },
 
-    _drawImpactDecal(ctx, imp) {
-      const a = Math.max(0, imp.life / imp.maxLife);
-      const prog = 1 - a;
+    _drawTracers(ctx, list) {
       ctx.save();
-      ctx.translate(imp.x, imp.y);
-      ctx.globalAlpha = Math.min(1, a * 1.18);
-
-      if (imp.isArmor) {
-        // Crisp metallic ricochet star + additive flash flare on saucepan / riot shield / boss armor!
-        const isArtArm = this._isArtVfx();
-        if (isArtArm) {
-          const gSpr = this._getGlowSprite ? this._getGlowSprite(imp.isPot ? '255, 210, 90' : '125, 211, 252') : null;
-          if (gSpr) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.72 * a;
-            ctx.drawImage(gSpr, -32, -32, 64, 64);
-            ctx.restore();
-          }
-        }
-        ctx.strokeStyle = imp.isPot ? '#fef08a' : '#7dd3fc';
-        ctx.lineWidth = isArtArm ? 3.2 : 2.6;
-        for (let i = 0; i < imp.spikes.length; i++) {
-          const sp = imp.spikes[i];
-          const r1 = sp.len * (0.35 + prog * (isArtArm ? 1.05 : 0.75));
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(sp.ang) * r1, Math.sin(sp.ang) * r1);
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(0, 0, (isArtArm ? 7.5 : 5.5) * a, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        return;
-      }
-
-      // Visceral Zombie Diary Flesh Entry Wound Splash Decal (Dense hand-inked comic blood fan in Art_Test & Remastered Campaign!)
-      const isArtBlood = this._isArtVfx();
-      const isAcid = imp.color && imp.color.indexOf('84cc16') !== -1;
-      const expand = (isArtBlood ? 0.96 : 0.65) + prog * (isArtBlood ? 1.05 : 0.62);
-      if (isArtBlood && !isAcid) {
-        // Ultra-fast cached painterly blood splatter sprite (0 per-frame Gradient GC, 1 drawImage vs 88 path calls!)
-        const splashes = this._getArtBloodSplashSprites();
-        const spr = splashes[Math.abs(Math.floor(imp.x * 13 + imp.y * 7)) % splashes.length];
-        const sz = (imp.isCrit ? 128 : 98) * expand;
-        ctx.save();
-        if (imp.dir > 0) ctx.scale(-1, 1);
-        ctx.drawImage(spr, -sz * 0.5, -sz * 0.5 - 4, sz, sz);
-        if (a > 0.45) {
-          ctx.fillStyle = 'rgba(255, 224, 210, ' + (0.72 * a).toFixed(2) + ')';
-          ctx.beginPath();
-          ctx.arc(0, -3, (imp.isCrit ? 5.2 : 3.8) * a, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-        ctx.restore();
-        return;
-      }
-      ctx.fillStyle = isAcid ? '#365314' : '#3f040b';
-      ctx.beginPath();
-      ctx.arc(0, 0, (imp.isCrit ? 13 : 9.5) * expand, 0, Math.PI * 2);
-      for (let i = 0; i < imp.spikes.length; i++) {
-        const sp = imp.spikes[i];
-        const sx = Math.cos(sp.ang) * sp.len * expand;
-        const sy = Math.sin(sp.ang) * sp.len * expand;
-        ctx.moveTo(sx + sp.rad + 1.4, sy);
-        ctx.arc(sx, sy, sp.rad + 1.4, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      ctx.fillStyle = isAcid ? '#84cc16' : '#dc1424';
-      ctx.beginPath();
-      ctx.arc(0, 0, (imp.isCrit ? 10.5 : 7.5) * expand, 0, Math.PI * 2);
-      for (let i = 0; i < imp.spikes.length; i++) {
-        const sp = imp.spikes[i];
-        const sx = Math.cos(sp.ang) * sp.len * expand;
-        const sy = Math.sin(sp.ang) * sp.len * expand;
-        ctx.moveTo(sx + sp.rad * 0.82, sy);
-        ctx.arc(sx, sy, sp.rad * 0.82, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // Entry puncture flash core on first 45% of impact!
-      if (a > 0.52) {
-        ctx.fillStyle = '#ffe4e6';
+      ctx.globalCompositeOperation='lighter';
+      for (const mark of list) {
+        const a=mark.life/mark.maxLife;
+        const t=1-a*a*.84;
+        const dx=mark.x2-mark.x1,dy=mark.y2-mark.y1;
+        const x=mark.x1+dx*t, y=mark.y1+dy*t;
+        const length=Math.sign(dx)*Math.min(83,Math.abs(dx)*t*.72);
+        ctx.globalAlpha=Math.min(.91,a*1.35);
+        ctx.fillStyle=mark.color;
         ctx.beginPath();
-        ctx.arc(-imp.dir * 2, 0, (imp.isCrit ? 6.5 : 4.5) * a, 0, Math.PI * 2);
+        ctx.moveTo(x-length,y);
+        ctx.lineTo(x-length*.18,y-mark.width*.58);
+        ctx.lineTo(x+2,y);
+        ctx.lineTo(x-length*.18,y+mark.width*.58);
+        ctx.fill();
+        ctx.fillStyle='#ffeaad';
+        ctx.fillRect(x-length*.16,y-.64,length*.16,1.28);
+      }
+      ctx.restore();
+    },
+
+    _drawImpactDecal(ctx, imp) {
+      const a = Math.min(1,Math.max(0,imp.life/imp.maxLife));
+      const t = 1-a;
+      ctx.save();
+      ctx.translate(imp.x,imp.y);
+      if (imp.isArmor) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a;
+        const glow = this._getGlowSprite?.(imp.isPot ? '255, 164, 65' : '142, 209, 250');
+        const size = (imp.finisher ? 53 : 33)*a;
+        if (glow) ctx.drawImage(glow,-size,-size,2*size,2*size);
+        ctx.fillStyle = imp.isPot ? '#ffe19f' : '#c5eaff';
+        ctx.beginPath();
+        for (const sp of imp.spikes) {
+          const tip = sp.len*(1-.82*a*a);
+          const base = Math.max(0,tip-sp.len*a*.69);
+          const r = sp.rad*a;
+          ctx.moveTo(sp.ux*base,sp.uy*base);
+          ctx.lineTo(sp.ux*tip*.83+sp.uy*r,sp.uy*tip*.83-sp.ux*r);
+          ctx.lineTo(sp.ux*tip,sp.uy*tip);
+          ctx.lineTo(sp.ux*tip*.83-sp.uy*r,sp.uy*tip*.83+sp.ux*r);
+          ctx.closePath();
+        }
+        ctx.fill();
+      } else {
+        const acid = imp.color?.includes('84cc16');
+        const big = imp.finisher || imp.isCrit;
+        const size = (big ? 121 : 82)*(.75+Math.sqrt(t)*.86);
+        const sprays = this._getArtBloodSplashSprites(acid);
+        const sprite = sprays[Math.abs(Math.floor(imp.x*13+imp.y*7))%sprays.length];
+        ctx.scale(imp.dir,1);
+        ctx.globalAlpha = Math.min(1,a*1.35);
+        ctx.drawImage(sprite,-size*.5+t*(big?27:13),-size*.45-t*9,size,size*.90);
+      }
+      // A tiny tapered contact glint lasts only through the actual strike.
+      if (a>.54) {
+        ctx.globalAlpha = (a-.54)*2;
+        ctx.fillStyle = imp.isArmor ? '#fffbe3' : '#ffdbc0';
+        const k = (imp.finisher || imp.isCrit ? 1.42 : 1)*a;
+        ctx.scale(k,k);
+        ctx.beginPath();
+        ctx.moveTo(-14,-.7); ctx.lineTo(-2,-2); ctx.lineTo(1,-6);
+        ctx.lineTo(2,-1); ctx.lineTo(9,.3); ctx.lineTo(1,1.8);
+        ctx.lineTo(-1.5,5); ctx.lineTo(-2.2,1.2); ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
     },
 
     _drawBloodBurst(ctx, bb) {
-      const a = Math.max(0, bb.life / bb.maxLife);
-      const grow = 0.48 + (1 - a) * 0.50;
-      const isAcid = bb.color && bb.color.indexOf('84cc16') !== -1;
-      const isArtBB = this._isArtVfx();
+      const a = Math.max(0,bb.life/bb.maxLife);
+      const sprays = this._getArtBloodSplashSprites(bb.color?.includes('84cc16'));
+      const sprite = sprays[Math.abs(Math.floor(bb.x+bb.y))%sprays.length];
+      const size = Math.max(38,bb.radius*(2.1+(1-a)*1.57));
       ctx.save();
-      ctx.translate(bb.x, bb.y);
-      if (isArtBB && !isAcid) {
-        // Cached painterly crimson splatter cloud (0 per-frame RadialGradient GC!)
-        const splashes = this._getArtBloodSplashSprites();
-        const spr = splashes[Math.abs(Math.floor(bb.x + bb.y)) % splashes.length];
-        const sz = Math.max(46, bb.radius * (1.45 + (1 - a) * 1.05));
-        ctx.globalAlpha = Math.min(1, a * 0.92);
-        if (bb.dir > 0) ctx.scale(-1, 1);
-        ctx.drawImage(spr, -sz * 0.5, -sz * 0.5, sz, sz);
-        ctx.restore();
-        return;
-      }
-      ctx.scale(grow, grow);
-      ctx.globalAlpha = Math.min(0.66, a * 0.85);
-
-      // Dark coagulated comic silhouette
-      ctx.fillStyle = isAcid ? '#365314' : '#45040b';
-      ctx.beginPath();
-      ctx.arc(0, 0, bb.radius * 0.44, 0, Math.PI * 2);
-      for (let i = 0; i < bb.puffs.length; i++) {
-        const pf = bb.puffs[i];
-        ctx.moveTo(pf.ox + pf.r + 2.5, pf.oy);
-        ctx.arc(pf.ox, pf.oy, pf.r + 2.5, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // Deep arterial crimson splash cloud
-      ctx.fillStyle = isAcid ? '#65a30d' : '#a80b1a';
-      ctx.beginPath();
-      ctx.arc(0, 0, bb.radius * 0.40, 0, Math.PI * 2);
-      for (let i = 0; i < bb.puffs.length; i++) {
-        const pf = bb.puffs[i];
-        ctx.moveTo(pf.ox + pf.r, pf.oy);
-        ctx.arc(pf.ox, pf.oy, pf.r, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // Bright scarlet inner splash + wet highlights
-      ctx.fillStyle = isAcid ? '#bef264' : '#ef1828';
-      ctx.beginPath();
-      ctx.arc(-bb.dir * 3, -3, bb.radius * 0.26, 0, Math.PI * 2);
-      for (let i = 0; i < bb.puffs.length; i += 2) {
-        const pf = bb.puffs[i];
-        ctx.moveTo(pf.ox * 0.78 + pf.r * 0.58, pf.oy * 0.78 - 2);
-        ctx.arc(pf.ox * 0.78, pf.oy * 0.78 - 2, pf.r * 0.58, 0, Math.PI * 2);
-      }
-      ctx.fill();
+      ctx.translate(bb.x+bb.dir*(1-a)*12,bb.y-5);
+      ctx.scale(bb.dir,1);
+      ctx.globalAlpha = Math.min(.86,a*1.24);
+      ctx.drawImage(sprite,-size*.5,-size*.5,size,size);
       ctx.restore();
     },
 
@@ -698,43 +645,57 @@
       ctx.lineWidth = 2.8;
       const sz = gb.size || 13;
 
+      if (gb.kind === 'pot' || gb.kind === 'shield') {
+        ctx.imageSmoothingEnabled=true;
+        ctx.imageSmoothingQuality='high';
+      }
       if (gb.kind === 'pot') {
-        const potImg = this.images.prop_pot;
-        if (potImg && potImg.width) {
-          const ph = 48;
-          const pw = ph * (potImg.width / potImg.height);
-          ctx.drawImage(potImg, -pw * 0.5, -ph * 0.5, pw, ph);
+        // The construction worker wears a hard hat in the remaster.
+        // Re-use the exact upper region of the live head texture for flight.
+        const hardhat = global.ZDPuppet?._isArtRemasterOn() &&
+          global.ZDPuppet._templates.ref_bucket?.parts.head.frontMat.map?.image;
+        if (hardhat?.width) {
+          ctx.scale(.18,.18);
+          ctx.translate(-172,-116);
+          ctx.beginPath();
+          ctx.moveTo(0,0);ctx.lineTo(345,0);ctx.lineTo(345,240);
+          ctx.lineTo(306,233);
+          ctx.bezierCurveTo(233,184,147,152,34,136);
+          ctx.lineTo(0,121);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(hardhat,0,0,345,387);
+        } else if (this.images.prop_pot?.width) {
+          const image=this.images.prop_pot;
+          const pw=38*image.width/image.height;
+          ctx.drawImage(image,-pw*.5,-19,pw,38);
         } else {
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(-16, -12, 32, 24);
-          ctx.strokeRect(-16, -12, 32, 24);
+          ctx.fillStyle='#56545b';
+          ctx.beginPath();
+          ctx.ellipse(0,0,19,14,0,Math.PI,0);
+          ctx.lineTo(22,4);ctx.lineTo(-22,4);
+          ctx.closePath();
+          ctx.fill();ctx.stroke();
         }
         ctx.restore();
         return;
       }
 
       if (gb.kind === 'shield') {
-        // Knocked-off Tactical SWAT Ballistic Riot Shield with cracked visor!
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#07090d';
-        ctx.lineWidth = 3.2;
-        this._roundRectPath(ctx, -16, -28, 32, 56, 7);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#334155';
-        this._roundRectPath(ctx, -12, -24, 24, 48, 5);
-        ctx.fill();
-        // Polycarbonate ballistic visor slit + diagonal crack
-        ctx.fillStyle = '#7dd3fc';
-        ctx.fillRect(-10, -17, 20, 10);
-        ctx.strokeRect(-10, -17, 20, 10);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-6, -16); ctx.lineTo(2, -11); ctx.lineTo(6, -8);
-        ctx.stroke();
-        // Yellow tactical warning stripe
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-11, 4, 22, 5);
+        const puppet=global.ZDPuppet;
+        const key=puppet?._resolveZombieKey('riot');
+        const image=puppet?._templates[key]?.parts.shield?.frontMat.map?.image;
+        if (image?.width) {
+          ctx.drawImage(image,-22,-38,44,76);
+        } else {
+          ctx.fillStyle='#1e293b';
+          this._roundRectPath(ctx,-17,-28,34,56,6);
+          ctx.fill();ctx.stroke();
+          ctx.fillStyle='#7d92ac';
+          ctx.fillRect(-10,-19,20,9);
+          ctx.fillStyle='#c39834';
+          ctx.fillRect(-15,4,30,4);
+        }
         ctx.restore();
         return;
       }
@@ -798,20 +759,21 @@
           ctx.fill(); ctx.stroke();
         }
       } else {
-        // Chunky 2-tone volumetric comic torn flesh & crimson viscera chunk (ZERO white cartoon dog-bones!)
-        ctx.fillStyle = '#68050f';
+        // Taper loose fragments along their spin. Flatten when they land.
+        const acid = gb.color==='#84cc16';
+        if (gb.bounced) ctx.scale(1.05,.48);
+        ctx.fillStyle=acid ? '#42691a' : '#660919';
         ctx.beginPath();
-        ctx.ellipse(0, 0, sz * 0.94, sz * 0.68, 0, 0, Math.PI * 2);
-        ctx.arc(sz * 0.55, sz * 0.18, sz * 0.38, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#dc1424';
+        ctx.moveTo(-sz,sz*.2);ctx.lineTo(-sz*.49,-sz*.36);
+        ctx.lineTo(sz*.13,-sz*.32);ctx.lineTo(sz*.64,-sz*.61);
+        ctx.quadraticCurveTo(sz*1.14,sz*.34,sz*.3,sz*.45);
+        ctx.lineTo(-sz*.22,sz*.29);ctx.closePath();
+        ctx.lineWidth=1.1;
+        ctx.fill();ctx.stroke();
+        ctx.fillStyle=acid ? '#aaca3e' : '#c11928';
         ctx.beginPath();
-        ctx.ellipse(-sz * 0.10, -sz * 0.08, sz * 0.64, sz * 0.42, -0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath();
-        ctx.ellipse(-sz * 0.26, -sz * 0.18, sz * 0.26, sz * 0.13, -0.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-sz*.63,0);ctx.lineTo(sz*.54,-sz*.4);
+        ctx.lineTo(sz*.34,sz*.06);ctx.fill();
       }
       ctx.restore();
     },

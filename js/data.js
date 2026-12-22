@@ -764,8 +764,8 @@
     },
     bucket: {
       img: './assets/threats/threat_bucket.png', kind: 'zombie',
-      name: { ru: 'ЗОМБИ С КАСТРЮЛЕЙ', en: 'BUCKET-HEAD BRUTE' },
-      role: { ru: 'Крепкий мертвец со стальной кастрюлей на голове: броня гасит пули, пока шлем со звоном не слетит!', en: 'Steel saucepan helmet absorbs frontal bullets until knocked flying!' }
+      name: { ru: 'ЗОМБИ В КАСКЕ', en: 'HARD HAT' },
+      role: { ru: 'Каска принимает первые попадания. Когда она слетит, пули нанесут полный урон.', en: 'The helmet absorbs the first hits. Knock it off to deal full damage.' }
     },
     exploder: {
       img: './assets/threats/threat_exploder.png', kind: 'zombie',

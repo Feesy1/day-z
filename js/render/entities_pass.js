@@ -693,7 +693,7 @@
           ctx.restore();
         }
         // Telegraphs for Riot Shield Bash, Raider Pitchfork Lunge, Leaper Flank Jump!
-        if (z.shieldBashWindup > 0 || z.shieldBashRush > 0) {
+        if (z.hasShield && !z.shieldLost && (z.shieldBashWindup > 0 || z.shieldBashRush > 0)) {
           signals.shield(ctx,z.x+z.facing*41,z.y-drawH*.47,drawH*.54,time);
         }
         if (z.lungeWindup > 0) {
@@ -912,7 +912,8 @@
           walkDistance: z.walkDistance ?? 0,
           phaseSeed: z.phaseOffset || 0,
           jumpZ: jumpOff,
-          flinch: z.flinchTimer > 0 ? Math.sin(Math.PI * Math.pow(1-Math.min(1,z.flinchTimer/.17), .58)) * (z.flinchWeight ?? .5) : 0,
+          hitDir: z.hitDir,
+          flinch: z.flinchTimer > 0 ? Math.min(1,z.flinchTimer/.138)**1.55 * (z.flinchWeight ?? .5) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
           armLost: !global.VfxSystem.reduced && !!z.armLost,
           legCrippled: !global.VfxSystem.reduced && !!z.legCrippled,

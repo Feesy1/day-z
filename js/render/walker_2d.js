@@ -197,8 +197,9 @@
       if (moving) frame = walk(o,scale);
       else angle = dir * .012 * Math.sin((o.time || 0)*2.6+seed);
       if (hit > .48) frame = o.legCrippled ? 'limp5' : o.armLost ? 'arm2' : 'recoil';
-      angle -= dir * hit * .065;
-      dx += dir * hit * 4;
+      const push = o.hitDir || dir;
+      angle -= push * hit * .095;
+      dx += push * hit * 5;
     }
     root.geometry = art.frames[frame];
     root.material = o.useWhite ? art.flash : art.mat;
