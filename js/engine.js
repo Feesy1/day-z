@@ -645,14 +645,6 @@
       let desiredCam = this.cameraX;
       if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
-      // 100% Infinite Left-Right Camera Follow (NEVER clamps at 0 or worldWidth)!
-      // Deliveries change direction repeatedly. Ease through centre on a turn
-      // and leave more space on the side the player is moving towards.
-      if (this.dayConfig?.type === 'bio_retrieval') {
-        const vx = this.player.vx;
-        const lead = Math.abs(vx) < 15 ? .5 : vx > 0 ? .36 : .64;
-        desiredCam = this.player.x - this.viewWidth * lead;
-      }
       this.cameraX += (desiredCam - this.cameraX) * (1 - Math.exp(-step * 10));
 
       if (this.onHudUpdate) this.onHudUpdate(false);

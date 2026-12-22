@@ -87,6 +87,16 @@ async function check(browser, url, canvas) {
         types.add(mission.type);
         GameUI.launchMission({mode:'campaign',mission});
         if (mission.type==='reach' && Math.abs(e.evacX-315-mission.meters*72)>1) throw Error('Distance '+id);
+        // Stopping or reversing inside the normal camera margins must not reframe a delivery.
+        if (mission.type === 'bio_retrieval') {
+          const start = e.cameraX;
+          for (const dir of [1,0,-1,0]) {
+            e.keys.KeyD = dir === 1;
+            e.keys.KeyA = dir === -1;
+            e.update(1/60);
+            if (e.cameraX !== start) throw Error('Delivery camera drift '+id);
+          }
+        }
         if (e.relay) {
           const gems = save.gems;
           e.player.x = e.relay.x;
