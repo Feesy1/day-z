@@ -240,8 +240,8 @@
           const dayNum = (eng.dayConfig && eng.dayConfig.day) ? eng.dayConfig.day : 2;
           const hpSc = (eng.dayConfig && eng.dayConfig.hpScale) ? (eng.dayConfig.hpScale * 0.82) : 0.85;
           const broodTypes = dayNum >= 5
-            ? ['crawler', 'runner', 'spitter', 'walker']
-            : ['crawler', 'runner', 'walker'];
+            ? ['walker', 'runner', 'spitter', 'walker']
+            : ['walker', 'runner', 'walker'];
           const hatchCnt = dayNum >= 6 ? 4 : 3;
           for (let hi = 0; hi < hatchCnt; hi++) {
             const side = (hi % 2 === 0) ? -1 : 1;

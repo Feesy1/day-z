@@ -1000,7 +1000,6 @@
     // Only the presentation height changes. Combat ranges and enemy data
     // retain their original world units.
     visualHeight(z) {
-      if (z.isCrawler) return 89;
       if (!z.isBoss && !z.isMiniBoss && paintedHeight[z.type]) return STATURE;
       return z.height * 1.08;
     },
@@ -1067,9 +1066,6 @@
         });
         const fcRig = Object.assign({}, fTpl.rig, { isBossRig: true, track: 'boss_cleave' });
         this._templates.fire_chief = { id: 'fire_chief', rig: fcRig, parts: fcParts, stumpMat: fTpl.stumpMat };
-      }
-      if (!this._templates.crawler && this._templates.walker) {
-        this._templates.crawler = this._templates.walker;
       }
       // Derived Remaster Variants so leaper & fire_chief NEVER fall back to old chibi sprites!
       if (this._templates.ref_runner && !this._templates.ref_leaper) {
@@ -1231,7 +1227,7 @@
         if (onProgress && total > 0) onProgress(done / total);
       };
 
-      const worker = global.Walker2D.load(makeTex, makeWhiteFlashMat).then(parts => { this._worker = parts; });
+      const worker = global.Walker2D.load(makeTex, makeWhiteFlashMat, critSet).then(parts => { this._worker = parts; });
       return Promise.all([worker, ...critIds.map((cid) => this._loadCharRig(cid, tick))]).then(() => {
         this._buildDerivedVariants();
         this.ready = Object.keys(this._templates).length > 0;
@@ -1277,7 +1273,6 @@
     _resolveZombieKey(typeKey) {
       let k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
       if (k === 'toxic') k = 'spitter';
-      if (k === 'crawler') k = 'walker';
       if (this._isArtRemasterOn() && this._templates['ref_' + k]) {
         return 'ref_' + k;
       }
@@ -1293,7 +1288,7 @@
     hasZombie(typeKey) {
       if (!this.ready) return false;
       const k = this._resolveZombieKey(typeKey);
-      return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z' || this._templates[k].rig.role === 'crawler'));
+      return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z'));
     },
 
     hasMech() {
@@ -2450,7 +2445,6 @@
     queueZombie(typeKey, opts) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
-      // Full-scale 1:1 Crawler uses the ACTUAL zombie's own rig ('walker'/'runner'/etc.) in belly-crawl pose (NEVER tiny mismatched crawler template!)
       const k = this._resolveZombieKey(typeKey);
       let tpl = this._templates[k];
       if (!tpl) {
@@ -2458,8 +2452,8 @@
         tpl = this._templates.walker;
       }
       if (!tpl) return;
-      if (this._worker && (k === 'ref_walker' || (k === 'walker' && this._isArtRemasterOn()))) {
-        global.Walker2D.queue(this,sp,opts,STATURE);
+      if (this._worker && (k.startsWith('ref_') || this._isArtRemasterOn()) &&
+          global.Walker2D.queue(this, sp, opts, STATURE, k)) {
         return;
       }
       if (tpl.rig.role === 'hound_z') {
@@ -2613,98 +2607,9 @@
       const torsoLean = pose.torso + limpHunch + atkTorso + specTorso - flinch * 0.26;
       const lungeShiftX = dir * lungeStep - dir * flinch * 4.8 + (opts.sawStuck ? Math.sin(time * 48) * 1.6 : 0);
 
-      const isCrawler = !!opts.isCrawler && !rig.isBossRig;
       rec.torsoM.scale.set(1,1,1);
       rec.shinFM.visible = true;
       rec.headM.scale.set(1,1,1);
-      if (isCrawler) {
-        const lower = 1 - Math.min(1, (opts.fallToCrawl || 0) / .42);
-        const u = lower*lower*(3-2*lower), rest = opts.fall || 0;
-        const live = 1 - rest;
-        // Keep the head and shoulder dimensions from the donor. Cap only the
-        // exceptional runners/tanks, preserving the first frame of the fall.
-        const crawlH = Math.min(182, drawH);
-        const cs = (drawH + (crawlH - drawH) * u) / 100;
-        rec.root.position.set(sx, sp.viewH - opts.y, 0);
-        rec.root.rotation.z = 0;
-        rec.root.scale.set(flipX * cs, cs, 1);
-        setOrd(rec.headM, baseOrd + 18);
-        const cp = opts.crawlPhase ?? stride;
-        const effort = zMb * live;
-        const pull = Math.sin(cp*2) * effort;
-        const hip = (1-u)*25 + u * (9.5 + live*(1.1 + pull*1.08 + Math.sin(time*3.1)*.29));
-        const lean = .21 + u*(1.028 + rest*.287 + pull*.056 + atkTorso*.19);
-        const tr = -dir*lean;
-        rec.pelvis.position.set(lungeShiftX + dir*pull*1.6, hip, 0);
-        rec.pelvis.rotation.z = 0;
-        rec.torsoG.position.set(0, 0, 0);
-        rec.torsoG.rotation.z = tr;
-        // The far leg is the one shed by combat. The near thigh and boot
-        // remain attached, dragging with a small phase lag behind the hip.
-        rec.thighFG.visible = true;
-        rec.thighBG.visible = u < .31;
-        rec.thighFG.position.set(rig.torso.hipF[0]+u*4, rig.torso.hipF[1]-u*1.6,0);
-        rec.thighBG.position.set(...rig.torso.hipB,0);
-        const drag = Math.sin(cp*2-.91)*effort;
-        rec.thighFG.rotation.z = -dir*(u*(1.25+.038*drag) - (1-u)*pose.thF);
-        rec.thighBG.rotation.z = -dir*u*1.51;
-        rec.shinFG.rotation.z = -dir*(u*(.39-.064*drag) - (1-u)*pose.shF);
-        rec.shinBG.rotation.z = -dir*u*.28;
-        rec.shinBM.visible = !legCrippled;
-        rec.torsoM.scale.x = 1 - .16*u;
-        rec.headG.position.set(rig.torso.neck[0],rig.torso.neck[1] + 1.8*u,0);
-        rec.headG.visible = !headless;
-        rec.headG.rotation.z = -tr*.89 + dir*(.055*live - 1.14*rest + flinch*.085 + pull*.04);
-        rec.headG.scale.set(1,1,1);
-        // Alternate a planted palm with a reaching arm. Solve in torso space
-        // so the shoulder does not slip as the upper body rises and falls.
-        const support = (front,phase) => {
-          const pivot = front ? rig.torso.shF : rig.torso.shB;
-          const arm = front ? rec.armFG : rec.armBG;
-          const fore = front ? rec.foreFG : rec.foreBG;
-          arm.visible = !front || !armLost;
-          const localX = pivot[0]*(1-.16*u);
-          arm.position.set(localX,pivot[1],0);
-          const shoulderY = hip + localX*Math.sin(tr) + pivot[1]*Math.cos(tr);
-          const cycle = ((phase/(Math.PI*2))%1+1)%1;
-          const swing = Math.max(0, (cycle-.57)/.43);
-          const advance = swing*swing*(3-2*swing);
-          const lift = Math.sin(swing*Math.PI)*4.65*effort;
-          const drop = Math.max(.2,shoulderY - 3.75 - lift);
-          // Counter the distance travelled during support. The free hand then
-          // reaches forward while its partner remains on the road.
-          const strideLen = 56 / Math.max(1.32,cs);
-          const reach = (front ? 13 : 15) + (.285-cycle+advance)*strideLen*effort - pull*1.6 + rest*4;
-          if (!fore || !rig.arm_upper) {
-            // One-piece artwork already includes a bent elbow. Subtract
-            // that angle before aiming the hand at the pavement.
-            const part = front ? rig.arm_weapon_1p : rig.arm_back_1p;
-            const authored = part ? Math.atan2(part.h * (.83-part.piv[1]),
-              part.w * (part.piv[0] - .12)) : .42;
-            const reachAngle = Math.asin(Math.min(.95,drop/Math.max(20,(part?.w || 32)*.86)));
-            arm.rotation.z = -tr - dir * (reachAngle - authored + .08 * effort * Math.cos(phase));
-            return;
-          }
-          const upper = rig.arm_upper.boneLen, lowerArm = rig.arm_fore.gripLen || 14;
-          const dx = Math.min(reach,Math.sqrt(Math.max(2,Math.pow(upper+lowerArm-.15,2)-drop*drop)));
-          // Bend toward the chest when the elbow would sink below the road.
-          const elbow = solve2BoneUp(0,0,dx,-drop,upper,lowerArm,-1);
-          if (elbow[1] < -shoulderY+2.7) solve2BoneUp(0,0,dx,-drop,upper,lowerArm,1);
-          const a = Math.atan2(elbow[1],elbow[0]);
-          const b = Math.atan2(-drop-elbow[1],dx-elbow[0]);
-          arm.rotation.z = dir*a - tr;
-          fore.rotation.z = dir*(b-a);
-        };
-        support(false,cp+Math.PI);
-        support(true,cp);
-        rec.stumpM.position.set(...rig.torso.shF,0);
-        rec.stumpM.visible = armLost;
-        if (rec.shieldM) rec.shieldM.visible = false;
-        this._setFlash(rec,!!opts.useWhite);
-        poseFace(rec, opts, flinch);
-        return;
-      }
-
       rec.thighFG.visible = true;
       rec.thighBG.visible = true;
       rec.headG.position.set(rig.torso.neck[0], rig.torso.neck[1], 0);
@@ -2787,6 +2692,7 @@
       const k = this._resolveZombieKey(typeKey);
       const tpl = this._templates[k];
       if (!tpl) return;
+      if (this._isArtRemasterOn() && global.Walker2D.queueHead(this,sp,k,x,y,flipX,rot,floorY)) return;
       // A detached helmet already has its own trajectory.
       const headPart = tpl.parts.head_bare || tpl.parts.head || tpl.parts.torso;
       const rec = this._acquire('zdp_head_' + k, () => {
@@ -2860,7 +2766,7 @@
       rec.root.rotation.z = -(rot || 0);
     },
 
-    queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, isCrawler, body = {}) {
+    queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, body = {}) {
       const t = Math.min(1, Math.max(0,prog));
       const air = Math.max(0,1-t/.82);
       y -= (body.jumpZ || 0)*air*air + (body.lift || 0)*4*air*(1-air);
@@ -2880,7 +2786,7 @@
         x -= dir * (body.foldOffset || 0) * ease;
       }
       this.queueZombie(typeKey, {
-        x, y, height, flipX, moving:false, isCrawler:!!isCrawler,
+        x, y, height, flipX, moving:false,
         headless:!!decapitated, armLost:!!splitHalf, hasArmor:!!body.hasArmor,
         legCrippled:!!body.legCrippled,
         walkDistance:body.walkDistance, phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,

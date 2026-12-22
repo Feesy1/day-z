@@ -206,7 +206,7 @@
           const reach = Math.max(180,c.height * 1.3);
           if (c.x + reach < camL || c.x - reach > camR) continue;
           const prog = Math.min(1, (c.age || 0) / (c.fallTime || .47));
-          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, !!c.isCrawler, c);
+          global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, c);
         }
       }
 

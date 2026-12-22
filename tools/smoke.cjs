@@ -93,6 +93,39 @@ async function check(browser, url, canvas) {
   await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
   assert.equal(await page.evaluate(()=>SaveManager.state.unlockedDay),2);
 
+  await page.evaluate(async () => {
+    if ('crawler' in GameData.ZOMBIES || 'spawnCrawlerFromZombie' in EnemySystem)
+      throw Error('Retired enemy still available');
+    for (let day=1;day<=30;day++) for (const m of GameData.getDayMissions(day)) {
+      if (m.threat === 'crawler' || m.pool?.includes('crawler')) throw Error('Retired encounter');
+    }
+    const ids = ['walker','runner','scientist','leaper','bucket','exploder'];
+    await Walker2D.prefetch(ids);
+    for (const id of ids) {
+      const test = { root:new THREE.Mesh() };
+      const fake = {_worker:ZDPuppet._worker, _acquire:()=>test};
+      const pose = opts => {
+        if (!Walker2D.queue(fake,SpineWebGL,{x:20,y:90,hasArmor:true,zOrder:1,...opts},146,id))
+          throw Error('Missing cel page '+id);
+        const {geometry:g,material:m,position:p,scale:s} = test.root;
+        if (!g?.userData.sourceRect || !m?.map?.image || !Number.isFinite(p.x+p.y) ||
+            Math.abs(s.x)!==1 || s.y!==1 || g.attributes.position.count!==4)
+          throw Error('Invalid pose '+id+' '+JSON.stringify(opts));
+        return g.name;
+      };
+      const steps = new Set();
+      for (let i=0;i<180;i++) {
+        steps.add(pose({moving:true,walkDistance:i,flipX:i%2?1:-1}));
+      }
+      if (steps.size!==(id==='walker'?14:12)) throw Error('Gait '+id);
+      if (pose({attackLunge:.42})!=='grab' || pose({attackLunge:.8})!=='wind' ||
+          pose({flinch:1})!=='recoil' || pose({fall:1})!=='rest') throw Error('Action '+id);
+      if (id==='bucket' && pose({hasArmor:false})!=='bidle') throw Error('Helmet intact after break');
+      if (id==='leaper' && pose({jumpZ:45})!=='grab') throw Error('Leap pose');
+      pose({fall:.5,headless:true});
+      pose({moving:true,hasArmor:false,legCrippled:true,armLost:true});
+    }
+  });
   const result = await page.evaluate(() => {
     const e = GameEngine, save = SaveManager.state;
     const ctx = document.getElementById('game-canvas').getContext('2d');
@@ -200,7 +233,7 @@ async function check(browser, url, canvas) {
     for (const [options,frame] of [
       [{attackLunge:.8},'wind'], [{attackLunge:.42},'grab'], [{attackLunge:.08},'down'],
       [{armLost:true},'arm2'], [{legCrippled:true},'limp1'],
-      [{isCrawler:true},'crawlIn'], [{fall:1,headless:true},'restNeck'], [{fall:1},'rest']
+      [{fall:1,headless:true},'restNeck'], [{fall:1},'rest']
     ]) {
       Walker2D.queue({_worker:art,_acquire:()=>worker},SpineWebGL,{x:0,y:0,...options},146);
       if (worker.root.geometry.name!==frame) throw Error('Missing walker pose '+frame);

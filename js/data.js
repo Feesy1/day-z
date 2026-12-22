@@ -551,13 +551,6 @@
       hp: 124, speed: 176, damage: 19, attackRange: 96, attackCd: 0.76,
       width: 120, height: 218, reward: 26, leaps: true, blood: '#dc2626',
       spawnWeight: 3.5, maxSimultaneous: 5, minGap: 2.0
-    },
-    crawler: {
-      id: 'crawler', sprite: 'z_walker', labelKey: 'zCrawler',
-      hp: 68, speed: 98, damage: 15, attackRange: 78, attackCd: 0.82,
-      width: 146, height: 218, reward: 15, blood: '#dc2626',
-      isCrawler: true,
-      spawnWeight: 1.8, maxSimultaneous: 4, minGap: 3.8
     }
   };
 
@@ -727,11 +720,6 @@
 
   // Illustrated Mutant, Elite Mini-Boss & Sector Boss Dossiers for Pre-Mission Comic Briefings!
   const THREAT_DOSSIERS = {
-    crawler: {
-      img: './assets/threats/threat_crawler.png', kind: 'zombie',
-      name: { ru: 'ПОЛЗУН СТАРОГО ГОРОДА', en: 'LEGLESS CRAWLER' },
-      role: { ru: 'Искалеченный взрывом моста заражённый: незаметно ползёт у самой земли под прицелом и хватает за ноги.', en: 'Maimed bridge survivor crawling low along the pavement beneath high gunfire.' }
-    },
     scientist: {
       img: './assets/threats/threat_scientist.png', kind: 'zombie',
       name: { ru: 'ОЧКАРИК-ЛАБОРАНТ', en: 'ENRAGED LAB SCIENTIST' },
@@ -894,13 +882,13 @@
         title: { ru: 'ВЫХОД НА БЕРЕГ У МОСТА', en: 'WASHED ASHORE AT THE PIER' },
         ru: 'ЭТАП 1: после обрушения моста Бегемотом Z-0 течение вынесло тебя к речной пристани Старого города лишь с пистолетом. Отбей первую атаку заражённых!\nЗАДАНИЕ: УНИЧТОЖИТЬ 7 ЗОМБИ.',
         en: 'STAGE 1: Washed ashore in Old Town with only your pistol after Behemoth Z-0 collapsed the bridge. Fend off the first infected!\nMISSION: KILL 7 ZOMBIES.' },
-      { biome: 'suburbs', type: 'reach', meters: 38, comic: 'day1_street', threat: 'crawler', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker', 'crawler'],
+      { biome: 'suburbs', type: 'reach', meters: 38, comic: 'day1_street', threat: 'walker', debut: false, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker'],
         title: { ru: 'ПРОРЫВ К РАЦИИ ПАТРУЛЯ', en: 'PUSH TO THE POLICE RELAY' },
-        ru: 'ЭТАП 2: впереди у горящей патрульной машины работает полицейский ретранслятор! Пробейся 38 метров сквозь ходячих и безногих ползунов, чтобы выйти на связь!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 38 МЕТРОВ.',
-        en: 'STAGE 2: Push 38 meters past walkers and legless crawlers to the burning police cruiser\'s radio relay!\nMISSION: REACH EXTRACTION (38M).' }
+        ru: 'ЭТАП 2: впереди у горящей патрульной машины работает полицейский ретранслятор! Пробейся 38 метров сквозь толпу заражённых, чтобы выйти на связь!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 38 МЕТРОВ.',
+        en: 'STAGE 2: Push 38 meters past the infected to the burning police cruiser\'s radio relay!\nMISSION: REACH EXTRACTION (38M).' }
     ],
     2: [
-      { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist', 'crawler'],
+      { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist'],
         title: { ru: 'СИГНАЛ ВИКТОРИИ • «ГЕНОМ-Z»', en: 'VICTORIA\'S SIGNAL • BIO-LAB Z' },
         ru: 'По рации отозвалась биолог Виктория: чтобы стабилизировать антидот, вынеси по одному 2 контейнера реагентов из крыла лаборатории!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 2 БИО-КЕЙСА.',
         en: 'Biologist Victoria answered on the radio: extract 2 reagent cases one by one from the overrun lab wing!\nMISSION: RELAY 2 BIO-CASES.' },
@@ -924,7 +912,7 @@
         en: 'FIRST BOSS: The EOD-armored Riot Juggernaut blocks the prison security archive!\nMISSION: 42 ZOMBIES + RIOT JUGGERNAUT.' }
     ],
     4: [
-      { biome: 'downtown', type: 'blackout_hold', target: 45, comic: 'hospital', threat: 'screamer', debut: true, trialWeapon: 'ak47', spawnMiniBoss: false, pool: ['walker', 'runner', 'screamer', 'crawler'],
+      { biome: 'downtown', type: 'blackout_hold', target: 45, comic: 'hospital', threat: 'screamer', debut: true, trialWeapon: 'ak47', spawnMiniBoss: false, pool: ['walker', 'runner', 'screamer'],
         title: { ru: 'ЗАТМЕНИЕ У КАРАНТИННОГО КРЫЛА', en: 'QUARANTINE BLACKOUT' },
         ru: 'Коды тюрьмы открыли путь к Виктории, но орда перегрызла кабели! Держи периметр во тьме при свете фонаря АК-47!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
         en: 'The power grid died outside Victoria\'s wing! Hold the dark perimeter with your AK-47 flashlight for 45s!\nMISSION: SURVIVE BLACKOUT 45S.' },
@@ -942,7 +930,7 @@
         title: { ru: 'КРИО-РЕАГЕНТЫ ДЛЯ ХЛАДОКОМБИНАТА', en: 'CRYO-SERUM RELAY' },
         ru: 'Виктория вычислила координаты бункера майора Виктора под скотобойней. Собери по одному 3 крио-кейса на подступах!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
         en: 'Major Viktor holds out beneath the cold slaughterhouse. Relay 3 cryo-cases one by one from the supply street!\nMISSION: RELAY 3 BIO-CASES.' },
-      { biome: 'slaughter', type: 'defend', target: 45, comic: 'butcher', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'bucket', 'exploder', 'crawler'],
+      { biome: 'slaughter', type: 'defend', target: 45, comic: 'butcher', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'bucket', 'exploder'],
         title: { ru: 'ГЕНЕРАТОР РАЗМОРОЗКИ ШЛЮЗА', en: 'THAWING THE MEAT-LOCKER GATE' },
         ru: 'Мы внутри ледяной скотобойни! Защищай генератор прогрева гермоворот 45 секунд от подрывников с динамитом!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
         en: 'Inside the freezing slaughterhouse! Defend the blast-door generator from TNT Exploders for 45 seconds!\nMISSION: DEFEND GENERATOR 45S.' },

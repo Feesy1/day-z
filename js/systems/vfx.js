@@ -674,7 +674,7 @@
         // contact point, so fire once even when the exact frame is skipped.
         if (!c.landed && c.age >= (c.fallTime || .47)*.82) {
           c.landed = true;
-          if (!c.isCrawler) global.EventBus?.emit('combat:land',c);
+          global.EventBus?.emit('combat:land',c);
         }
         c.life -= dt;
         if (c.life > 0) {

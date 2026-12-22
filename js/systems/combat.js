@@ -805,8 +805,7 @@
 
       const hitX = z.x - z.hitDir * (hitArmor && !hitPot ? Math.min(42,z.width*.34) : z.width*.15)
         + (Math.random()-.5)*9;
-      const hitY = z.isCrawler ? feet - 42 - Math.random()*12 :
-        hitPot ? feet - hh*.87 :
+      const hitY = hitPot ? feet - hh*.87 :
         (source && Number.isFinite(source._hitY))
           ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY + (Math.random()-.5)*10))
           : feet - hh*(.42 + Math.random()*.28);
@@ -822,7 +821,7 @@
       // Multi-Stage Progressive Live Dismemberment when Zombie survives hits!
       // Stage 1 (<= 82% HP on heavy/blade weapons or <= 68% HP on any weapon): Sever Front Arm -> 1-Armed Shambler!
       // Stage 2 (<= 44% HP): Shatter/Sever Lower Leg -> Hobbling Limping Cripple!
-      if (!z.isBoss && !z.isMiniBoss && !z.isCrawler && z.type !== 'hound_z' && z.hp > 0) {
+      if (!z.isBoss && !z.isMiniBoss && z.type !== 'hound_z' && z.hp > 0) {
         const wid0 = source ? (source.id || source.weaponId || '') : '';
         const heavyLimber = !!(isCrit || (source && (source.isMelee || source.isExplosive || source.isSniper || wid0 === 'deagle' || wid0 === 'shotgun' || wid0 === 'doublebarrel' || wid0 === 'spas12' || wid0 === 'ak47' || wid0 === 'm4laser' || wid0 === 'scar')));
         const armThresh = heavyLimber ? 0.86 : 0.68;
@@ -1009,7 +1008,7 @@
         vfx.spawnFlyingPot(z.x, feet - hh * 0.85, eng.groundY || eng.laneBottom, dir || 1);
       }
 
-      const rigKey = z.crawlerRig || z.type;
+      const rigKey = z.type;
       const isBladeSplit = !z.isBoss && source && (source.meleeStyle === 'katana' || source.meleeStyle === 'lightsaber');
       const isChainsaw = !z.isBoss && source && source.meleeStyle === 'chainsaw';
       const isCryoShatter = !z.isBoss && (z.freezeTimer > 0.3 || (source && source.isCryo));
@@ -1026,31 +1025,9 @@
         const wid = source ? (source.id || source.weaponId) : '';
         const shotgunOrBlast = !!(source && (source.isExplosive || source.isRocket || wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12'));
         const heavyBlast = !!(shotgunOrBlast || wid === 'deagle' || wid === 'ak47' || wid === 'scar');
-        const decap = !vfx.reduced && !z.isBoss && !z.isCrawler && z.type !== 'hound_z' && !isZapKill &&
+        const decap = !vfx.reduced && !z.isBoss && z.type !== 'hound_z' && !isZapKill &&
           (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
         const floorG = (eng.groundY || eng.laneBottom) + 8;
-
-        // Tenacious Crawling Zombie Mechanic: non-crit body kill can blow a zombie's legs off and leave it crawling!
-        const canBecomeCrawler = !eng.firstRun && !z.isBoss && !z.isMiniBoss && !z.isCrawler && !wasCrit && !decap
-          && !isBladeSplit && !isChainsaw && !(source && (source.isExplosive || source.isRocket || source.isSniper))
-          && !z.explodes && z.type !== 'hound_z' && eng.mode !== 'prologue';
-        if (canBecomeCrawler && global.EnemySystem && global.EnemySystem.spawnCrawlerFromZombie) {
-          let activeCrawlers = 0;
-          for (let ci = 0; ci < zombies.length; ci++) {
-            if (zombies[ci].isCrawler) activeCrawlers++;
-          }
-          if (activeCrawlers < 3 && Math.random() < 0.28) {
-            vfx.addBloodBurst(z.x, feet - hh * 0.28, dir || 1, 56, z.blood);
-            vfx.spawnFlyingLeg({
-              rigKey: rigKey, type: rigKey,
-              x: z.x - z.facing * 8, y: feet - hh * 0.24,
-              groundY: floorG, dir: dir || 1,
-              height: z.height, flipX: -z.facing, blood: z.blood
-            });
-            global.EnemySystem.spawnCrawlerFromZombie(z, eng);
-            return;
-          }
-        }
 
         // Huge Zombie Diary crimson arterial burst right on neck/torso!
         vfx.addBloodBurst(z.x, feet - hh * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
@@ -1069,7 +1046,7 @@
           });
         }
         let armLost = !!z.armLost, legLost = !!z.legCrippled;
-        if (!vfx.reduced && !z.isBoss && !z.isCrawler && z.type !== 'hound_z' && (heavyBlast || wasCrit || Math.random() < .55)) {
+        if (!vfx.reduced && !z.isBoss && z.type !== 'hound_z' && (heavyBlast || wasCrit || Math.random() < .55)) {
           if (!z.armLost) {
             armLost = true;
             vfx.spawnFlyingArm({
@@ -1092,17 +1069,16 @@
 
         // Persistent mangled corpse + Physical Domino Bowling ONLY on actual point-blank shotguns, explosives, or blade cleave (NEVER single-shot pistols/rifles like Deagle!)
         const distFromHero = eng.player ? Math.abs(z.x - eng.player.x) : 999;
-        const dominoEligible = !z.isBoss && !z.isCrawler && distFromHero < 285
+        const dominoEligible = !z.isBoss && distFromHero < 285
           && (shotgunOrBlast || isBladeSplit || (source && source.isCrossbow));
         const punch = shotgunOrBlast || source?.isSniper || isBladeSplit ? 1 : wasCrit ? .82 : heavyBlast ? .58 : .25;
         vfx.addCorpse({
           heavy: punch >= .82,
-          lift: z.isBoss || z.isMiniBoss || z.isCrawler ? 0 : Math.max(0,punch-.4)*25,
+          lift: z.isBoss || z.isMiniBoss ? 0 : Math.max(0,punch-.4)*25,
           jumpZ: z.jumpZ || 0,
           spriteKey: z.spriteKey,
           rigKey: rigKey,
           type: rigKey,
-          isCrawler: !!z.isCrawler,
           bossId: z.bossId || (z.isBoss ? z.type : null),
           blood: z.blood || '#dc2626',
           decapitated: decap,
@@ -1113,13 +1089,13 @@
           walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
           moveBlend: z._moveBlend || 0,
           fallDir: dir || -z.facing || 1,
-          fallTime: z.isBoss ? .79 : z.isCrawler ? .29 : .54 - .095*punch,
+          fallTime: z.isBoss ? .79 : .54 - .095*punch,
           age: 0,
           deathStyle: deathStyle,
           x: z.x, y: z.y,
           width: z.width, height: z.height,
           facing: z.facing,
-          vx: (dir || 1) * (z.isBoss ? 49 : z.isCrawler ? 48 : (dominoEligible ? 310 : 82+punch*108)),
+          vx: (dir || 1) * (z.isBoss ? 49 : (dominoEligible ? 310 : 82+punch*108)),
           dominoActive: dominoEligible,
           dominoDir: dir || 1,
           dominoDmg: Math.max(26, Math.round(z.maxHp * 0.44)),

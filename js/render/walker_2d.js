@@ -10,9 +10,6 @@
     arm3: [6, 1223, 232, 328, -55.5, -147.5, 105, 148.5],
     arm4: [848, 1264, 207, 324, -54.78, -145.5, 93.75, 146.5],
     arm5: [737, 878, 157, 334, -47.93, -150.25, 71, 151.25],
-    crawlGrab: [1642, 1597, 392, 170, -88.48, -75.04, 175.84, 76.16],
-    crawlIn: [1272, 1594, 358, 174, -75.6, -77, 160.72, 78.12],
-    crawlOut: [723, 1772, 386, 150, -80.36, -66.08, 173.04, 67.2],
     down: [250, 1233, 283, 327, -70.63, -126.71, 110.39, 127.9],
     grab: [290, 880, 377, 341, -92.59, -132.05, 147.19, 133.24],
     idle: [1707, 876, 239, 380, -56.98, -147.19, 93.18, 148.37],
@@ -23,10 +20,10 @@
     limp4: [173, 1572, 186, 305, -52.5, -144.25, 88.5, 145.25],
     limp5: [1707, 1268, 179, 317, -37.25, -149.75, 85.25, 150.75],
     recoil: [975, 877, 302, 375, -47.48, -145.11, 118.11, 146.3],
-    rest: [723, 1600, 466, 160, -90.8, -61.13, 182.2, 62.32],
-    restArm: [1642, 1779, 387, 141, -86.52, -62.16, 173.6, 63.28],
-    restNeck: [1121, 1780, 283, 83, -59.77, -36.55, 126.85, 37.41],
-    restTorn: [1121, 1875, 280, 70, -57.51, -30.46, 125.46, 31.31],
+    rest: [1067, 1596, 466, 160, -90.8, -61.13, 182.2, 62.32],
+    restArm: [1545, 1597, 387, 141, -86.52, -62.16, 173.6, 63.28],
+    restNeck: [723, 1600, 283, 83, -59.77, -36.55, 126.85, 37.41],
+    restTorn: [723, 1695, 280, 70, -57.51, -30.46, 125.46, 31.31],
     walk0: [1477, 441, 288, 423, -55, -147, 100.75, 148],
     walk1: [452, 447, 273, 421, -55, -146.25, 95.5, 147.25],
     walk2: [1786, 6, 254, 423, -53.25, -146.75, 88.75, 147.75],
@@ -94,12 +91,12 @@
 
   // A single, shared, immutable quad per drawing. The CPU fallback uses
   // its source rectangle, while the GPU reads the corresponding UVs.
-  function buildAtlas(img, makeTex, makeWhiteFlashMat) {
-    const map = makeTex(img,1536);
+  function buildAtlas(img, makeTex, makeWhiteFlashMat, sheet=cells, cap=1536) {
+    const map = makeTex(img,cap);
     const w = img.naturalWidth, h = img.naturalHeight;
     const rx = map.image.width / w, ry = map.image.height / h;
     const frames = {};
-    for (const [name,[x,y,cw,ch,left,top,width,height]] of Object.entries(cells)) {
+    for (const [name,[x,y,cw,ch,left,top,width,height]] of Object.entries(sheet)) {
       const geo = new T.PlaneGeometry(width,height);
       geo.translate(left + width/2, -top - height/2, 0);
       const uv = geo.attributes.uv;
@@ -109,6 +106,16 @@
       uv.setXY(3, (x+cw)/w, 1-(y+ch)/h);
       geo.userData.sourceRect = [x*rx,y*ry,cw*rx,ch*ry];
       geo.name = name;
+      // Register each pose once in atlas space. Every instance then has
+      // identical scale and an invariant world-space sole pivot.
+      if (sheet === cells && name.startsWith('walk')) {
+        const j = walkFrames.indexOf(name);
+        const phase = (exposureEndMs[j] - 36) * tau / 1060;
+        const eyeH = 112.8 - 1.65*Math.cos(2*phase-1.42);
+        const s = Math.min(1.026,Math.max(.976,eyeH*4/workerY[j]));
+        geo.scale(s,s,1);
+        geo.translate(-workerX[j]*s*.25,0,0);
+      }
       frames[name] = geo;
     }
     const flash = makeWhiteFlashMat(map);
@@ -116,17 +123,90 @@
     return { frames, mat:paintedMaterial(map), flash };
   }
 
-  function load(makeTex, makeWhiteFlashMat) {
-    return new Promise(resolve => {
+  // Load the current cast before play. Other pages are fetched on demand,
+  // with the existing skeleton available if a texture is unavailable.
+  const atlases = Object.create(null);
+  const pending = Object.create(null);
+  let textureFactory, impactFactory;
+  // Neck contours in the idle drawing, normalised to its texture rectangle.
+  // This small independent physics sprite must match the painted face even
+  // if the fallback puppet has a different hair colour or wears a helmet.
+  const necks = {
+    runner: [[0,.49],[.28,.45],[.42,.414],[.49,.348],[.545,.31],[.59,.29],[.72,.23],[1,.23]],
+    leaper: [[0,.47],[.31,.437],[.47,.375],[.529,.317],[.605,.30],[.67,.24],[1,.24]],
+    scientist: [[0,.47],[.29,.452],[.47,.415],[.61,.365],[.64,.315],[.72,.284],[.8,.24],[1,.24]],
+    bucket: [[0,.45],[.27,.425],[.42,.39],[.49,.35],[.536,.302],[.62,.29],[.70,.242],[1,.24]],
+    exploder: [[0,.48],[.28,.476],[.405,.44],[.495,.345],[.58,.325],[.64,.275],[1,.267]]
+  };
+  function makeHead(key, img, layout) {
+    const contour = necks[key];
+    if (!contour) return null;
+    const [x,y,w,h,,,dw,dh] = key === 'bucket' ? layout.bidle : layout.idle;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = Math.ceil(h*contour[0][1]);
+    const g = c.getContext('2d');
+    g.beginPath();
+    g.moveTo(0,0);
+    for (const [u,v] of contour) g.lineTo(u*w,v*h);
+    g.lineTo(w,0);
+    g.clip();
+    g.drawImage(img,x,y,w,c.height,0,0,w,c.height);
+    const geo = new T.PlaneGeometry(dw,dh*c.height/h);
+    // Rotate about the skull instead of the centre of any transparent margin.
+    const cx = key === 'scientist' ? .4 : key === 'bucket' ? .33 : .31;
+    geo.translate((.5-cx)*dw,0,0);
+    return {geo, mat:paintedMaterial(textureFactory(c,160)),rx:27,ry:29};
+  }
+  function queueHead(puppet,sp,rig,x,y,flip,rot,floorY) {
+    const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
+    const head = atlases[key]?.head;
+    if (!head) return false;
+    const rec = puppet._acquire('ink_head_'+key, () => {
+      const root = new T.Mesh(head.geo,head.mat);
+      root.frustumCulled = false;
+      return {root};
+    });
+    if (!rec) return false;
+    const root = rec.root, a = rot || 0;
+    if (Number.isFinite(floorY)) y = Math.min(y,floorY-Math.hypot(head.rx*Math.sin(a),head.ry*Math.cos(a)));
+    root.renderOrder = (500+(++sp._drawSeq))*30;
+    root.position.set(x-(sp._cameraX||0),sp.viewH-y,0);
+    root.scale.set(flip||1,1,1);
+    root.rotation.z = -a;
+    return true;
+  }
+  function page(key) {
+    if (pending[key]) return pending[key];
+    const main = key === 'worker';
+    const layout = main ? cells : global.InkFrames[key];
+    if (!layout) return null;
+    return pending[key] = new Promise(resolve => {
       const img = new Image();
-      // Leave the standard rig available on browsers without WebP.
       img.onerror = () => resolve(null);
       img.onload = () => {
-        if (img.naturalWidth !== 2048 || img.naturalHeight !== 1952) return resolve(null);
-        resolve(buildAtlas(img, makeTex, makeWhiteFlashMat));
+        if (Object.values(layout).some(([x,y,w,h]) =>
+          x + w > img.naturalWidth || y + h > img.naturalHeight)) return resolve(null);
+        const limit = main ? 1536 : key === 'runner' ? 1024 : 896;
+        atlases[key] = buildAtlas(img, textureFactory, impactFactory, layout, limit);
+        atlases[key].head = makeHead(key,img,layout);
+        resolve(atlases[key]);
       };
-      img.src = './assets/art_ref/ref_walker/worker.webp?v=v69';
+      img.src = main ? './assets/art_ref/ref_walker/worker.webp?v=v75'
+        : './assets/art_ref/ink/' + key + '.webp?v=v75';
     });
+  }
+
+  function prefetch(types) {
+    const pages = [];
+    for (const key of types) if (global.InkFrames[key]) pages.push(page(key));
+    return Promise.all(pages);
+  }
+  async function load(makeTex, makeWhiteFlashMat, critical={}) {
+    textureFactory = makeTex;
+    impactFactory = makeWhiteFlashMat;
+    await Promise.all([page('worker'),page('runner'),prefetch(Object.keys(critical))]);
+    return atlases.worker;
   }
 
   function walk(o, scale) {
@@ -141,74 +221,101 @@
     return walkFrames[i];
   }
 
-  function queue(puppet, sp, o, height) {
-    const art = puppet._worker;
-    const rec = puppet._acquire('worker', () => {
-      const root = new T.Mesh(art.frames.idle,art.mat);
+  // Primary eye relative to the sole pivot in each of the 14 hand-drawn cels.
+  // Register the drawings to a smooth, narrow two-step arc. The shoe and the
+  // silhouette remain a single illustration. Never dissolve two outlines.
+  const workerX = [-78,-80,-81,-76,-68,-66,-81,-80,-82,-84,-79,-69,-67,-74];
+  const workerY = [447,444,436,447,464,469,445,449,443,437,447,461,469,457];
+  const cycleLength = {runner:146, leaper:154, scientist:122, bucket:115, exploder:139};
+  const bareStride = [0,5,1,2,6,3,4,1,2,6,7,3];
+  function queue(puppet, sp, o, height, rig='walker') {
+    const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
+    const worker = key === 'walker';
+    if (!worker && !global.InkFrames[key]) return false;
+    const art = worker ? puppet._worker : atlases[key];
+    if (!art) { page(key); return false; }
+    const rec = puppet._acquire(worker ? 'worker' : 'ink_' + key, () => {
+      const root = new T.Mesh(art.frames.idle, art.mat);
       root.frustumCulled = false;
       return { root };
     });
-    if (!rec) return;
-    const root = rec.root, scale = height/146;
+    if (!rec) return false;
+    const root = rec.root, scale = height / 146;
     const moving = (o.moveBlend ?? (o.moving ? 1 : 0)) > .2;
     const hit = Math.min(1, o.flinch || 0);
     const seed = o.phaseSeed || 0;
-    const idle = o.legCrippled ? 'limp1' : o.armLost ? 'arm2' : 'idle';
+    const bare = key === 'bucket' && o.hasArmor === false;
+    const idle = worker && o.legCrippled ? 'limp1' : worker && o.armLost ? 'arm2' : 'idle';
     let dir = o.flipX || 1, frame = idle, dx = 0, dy = 0, angle = 0;
 
     if (o.fall != null) {
-      // The hit can come from either side. Use the same support point as
-      // the body rotates onto the ground, including the last bounce.
-      const f = Math.max(0,Math.min(1,o.fall)), push = o.fallDir || dir;
-      if (!o.isCrawler && !o.headless && f < .17) {
-        frame = o.legCrippled ? 'limp5' : o.armLost ? 'arm0' : 'recoil';
+      const f = Math.max(0, Math.min(1, o.fall)), push = o.fallDir || dir;
+      if (!o.headless && f < .17) {
+        frame = worker && o.legCrippled ? 'limp5' : worker && o.armLost ? 'arm2' : bare ? 'brecoil' : 'recoil';
         angle = -push * f * 2.45;
         dy = Math.abs(Math.sin(angle)) * 30;
       } else {
-        frame = o.headless ? (o.armLost ? 'restTorn' : 'restNeck') :
-          (o.armLost || o.isCrawler ? 'restArm' : 'rest');
-        const turn = o.isCrawler ? 0 : (1-f) * 1.3;
+        frame = worker ? (o.headless ? (o.armLost ? 'restTorn' : 'restNeck') :
+          (o.armLost ? 'restArm' : 'rest')) : o.headless ? 'neck' : 'rest';
+        const turn = (1-f) * 1.3;
         const radius = o.headless ? 51 : 71;
-        dir = o.isCrawler ? dir : -push;
+        dir = -push;
         angle = push * turn;
         dy = radius * Math.sin(turn);
-        dx = o.isCrawler ? 0 : push * (radius * Math.cos(turn) - 25*f);
+        dx = push * (radius * Math.cos(turn) - 25*f);
       }
-    } else if (o.isCrawler) {
-      const reach = Math.cos(o.crawlPhase || 0);
-      frame = o.attackLunge > 0 && o.attackLunge < .7 ? 'crawlGrab' :
-        moving && reach > 0 ? 'crawlOut' : 'crawlIn';
-      dx = dir * (moving ? -3*reach : 0);
-      const landing = (o.fallToCrawl || 0)/.42;
-      dy = 16*landing;
-      angle = -dir * .22*landing;
-    } else if (o.attackLunge > 0) {
-      // Combat resolves the hit at 58% of the swing. Hold the full reach
-      // across that point for both the ordinary and slowed animation.
-      const t = 1-o.attackLunge;
-      const wind = t < .45, grab = t >= .45 && t < .75;
-      if (o.legCrippled) frame = wind ? 'limp1' : grab ? 'limp3' : 'limp4';
-      else if (o.armLost) frame = wind ? 'arm2' : grab ? 'arm3' : 'arm4';
-      else frame = wind ? 'wind' : grab ? 'grab' : 'down';
+    } else if (o.jumpZ > 6 && key === 'leaper') {
+      frame = 'grab';
+      angle = dir * .07;
+    } else if (o.attackLunge > 0 || o.crouchPose) {
+      const t = o.attackLunge > 0 ? 1-o.attackLunge : 0;
+      const wind = t < .41, grab = t >= .41 && t < .76;
+      if (worker && o.legCrippled) frame = wind ? 'limp1' : grab ? 'limp3' : 'limp4';
+      else if (worker && o.armLost) frame = wind ? 'arm0' : grab ? 'arm3' : 'arm4';
+      else frame = wind ? 'wind' : grab ? 'grab' : worker ? 'down' : 'idle';
+      if (bare) frame = 'b'+frame;
       const reach = Math.max(0,1-Math.abs(t-.58)/.28);
       dx = dir * (wind ? 3 : -reach*(o.armLost ? 17 : 5));
       angle = dir * (wind ? -.05*Math.sin(t*6.98) : .04*reach);
     } else {
-      if (moving) frame = walk(o,scale);
-      else angle = dir * .012 * Math.sin((o.time || 0)*2.6+seed);
-      if (hit > .48) frame = o.legCrippled ? 'limp5' : o.armLost ? 'arm2' : 'recoil';
+      if (moving) {
+        if (worker) {
+          frame = walk(o, scale);
+          if (!o.armLost && !o.legCrippled) {
+            const phase = o.walkDistance == null ? o.stridePhase || 0 :
+              o.walkDistance/(stride*scale)*tau + seed;
+            dx = dir*(-19.4 - 1.05*Math.cos(phase*2-1.4));
+          }
+        } else {
+          const phase = (o.walkDistance || 0)/(scale*cycleLength[key])+seed/tau;
+          const i = Math.floor((phase-Math.floor(phase))*12);
+          frame = bare ? 'b'+bareStride[i] : 'w'+i;
+          if (o.legCrippled) angle += dir*.042*Math.sin(phase*tau);
+        }
+      } else {
+        angle = dir*.009*Math.sin((o.time || 0)*2.6+seed);
+        if (bare) frame = 'bidle';
+      }
+      // A light round pushes the current stride. Reserve the full pose for
+      // heavy stagger, with a damped recovery instead of an instant reset.
       const push = o.hitDir || dir;
-      angle -= push * hit * .095;
-      dx += push * hit * 5;
+      if (hit > .76) {
+        frame = worker && o.legCrippled ? 'limp5' : worker && o.armLost ? 'arm2' : bare ? 'brecoil' : 'recoil';
+        dy = 0;
+        dx = 0;
+      }
+      const kick = hit*(2-hit);
+      angle -= push * kick * .094;
+      dx += push * kick * 5;
     }
     root.geometry = art.frames[frame];
     root.material = o.useWhite ? art.flash : art.mat;
     root.renderOrder = (o.zOrder !== undefined ? 100+o.zOrder : 120+(++sp._drawSeq))*30;
     root.position.set(o.x-(sp._cameraX||0)+dx*scale,
       sp.viewH-o.y+(dy-(o.riseFrac||0)*130)*scale,0);
-    root.rotation.z = angle-(o.launchRot||0);
+    root.rotation.z = angle-(o.launchRot||0)-(o.backflipRot||0);
     root.scale.set(dir*scale,scale,1);
+    return true;
   }
-
-  global.Walker2D = {load, queue};
+  global.Walker2D = {load, queue, queueHead, prefetch};
 })(window);

@@ -166,6 +166,10 @@
         this.dayConfig = null;
       }
 
+      // Prepare only the pages that can be used by the next crowd.
+      global.Walker2D?.prefetch(this.dayConfig?.pool ||
+        (this.mode === 'prologue' ? ['walker','runner'] : Object.keys(global.InkFrames || {})));
+
       if (this.mode === 'prologue') {
         this.biomeKey = 'overpass';
       } else if (this.mode === 'training') {

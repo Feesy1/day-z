@@ -324,18 +324,6 @@
               bg: '#991b1b', border: '#fca5a5', textCol: '#fee2e2'
             });
           }
-          if (p.snareTimer > 0) {
-            ctx.save();
-            signals.embers(ctx,p.x,p.y-4,signals.heat,time,26);
-            ctx.restore();
-            const langSn = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: global.__IS_MOBILE_DEVICE__
-                ? (langSn === 'ru' ? 'ХВАТКА · РЫВОК' : 'SNARED · DASH')
-                : (langSn === 'ru' ? 'ХВАТКА · SHIFT' : 'SNARED · SHIFT'),
-              bg: '#9a3412', border: '#fdba74', textCol: '#ffedd5'
-            });
-          }
           if (p.hookPullTimer > 0 && p.hookPullSource) {
             const hSrc = p.hookPullSource;
             ctx.save();
@@ -553,7 +541,7 @@
         }
         if (z.freezeTimer > 0) {
           ctx.save();
-          const bx = z.x + (z.isCrawler ? z.facing * 28 : 0), by = z.y, bw = z.isCrawler ? 54 : z.width * .52, bh = z.isCrawler ? drawH * .84 : drawH * .89;
+          const bx = z.x, by = z.y, bw = z.width * .52, bh = drawH * .89;
           const ig = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by);
           ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
           ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
@@ -865,17 +853,18 @@
     },
 
     _drawZombie(ctx, z, time) {
-      const crawling = !!z.isCrawler;
       const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
       const gaitFreq = z.type === 'hound_z' ? 11.2 : (isFast ? 9.2 : 7.4);
       const stridePhase = z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0);
       z._visualStride = stridePhase;
       const jumpOff = z.jumpZ || 0;
 
-      // Contact shadow (for crawlers, center shadow beneath horizontal chest/stomach!)
-      const shX = z.isCrawler ? (z.x + z.facing * 7) : z.x;
-      const shRx = z.isCrawler ? 69 : z.type === 'walker' ? 43 : (z.width * 0.52);
-      this._drawShadow(ctx, shX, z.y + 4, shRx);
+      // Painted humans share the same baseline. Keep occlusion tight under
+      // their soles and let the penumbra soften as the leaper leaves the road.
+      const painted = z.type === 'walker' || global.InkFrames?.[z.type];
+      const shRx = painted ? 45 : z.width * .52;
+      this._drawShadow(ctx, z.x, z.y + (painted ? 1 : 4),
+        shRx * Math.max(.55, 1-jumpOff*.0025));
 
       // Subtle fiery torso aura during Boss windup/charge via cached sprite!
       if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
@@ -893,7 +882,7 @@
       const flipX = -z.facing;
       const drawH = (z.height || 218) * 1.08;
       const useWhite = z.hitFlash > 0;
-      const typeKey = z.bossId || z.crawlerRig || (z.type === 'crawler' ? 'walker' : z.type) || 'walker';
+      const typeKey = z.bossId || z.type || 'walker';
 
       ctx.save();
       if (global.ZDPuppet) {
@@ -902,9 +891,6 @@
           y: z.y - jumpOff,
           height: drawH,
           flipX: flipX,
-          isCrawler: crawling,
-          crawlPhase: (z._crawlDistance || 0) * (Math.PI * 2 / 56) + (z.phaseOffset || 0),
-          fallToCrawl: z.fallToCrawl || 0,
           moving: (z._isMoving !== undefined) ? !!z._isMoving : (z.stagger <= 0),
           moveBlend: z._moveBlend,
           airBlend: z._airBlend,

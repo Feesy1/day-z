@@ -103,8 +103,8 @@
       }
       // The relay route has fixed encounters, with a quiet stretch for learning dash.
       if (eng.dayConfig?.missionId === 'd1_m1') {
-        const patrols = [[480,1140,'walker'],[830,1430,'walker'],[1120,1800,'crawler'],
-          [1440,2080,'walker'],[1770,2440,'walker'],[1970,2590,'crawler'],[2270,2910,'walker']];
+        const patrols = [[480,1140,'walker'],[830,1430,'walker'],[1120,1800,'walker'],
+          [1440,2080,'walker'],[1770,2440,'walker'],[1970,2590,'walker'],[2270,2910,'walker']];
         const next = patrols[this.day1Spawned];
         if (next && eng.player.x >= next[0]) {
           this.spawnZombieAt(next[1], next[2], .88, eng);
@@ -230,8 +230,7 @@
             this.day1Spawned += 1;
             const n = this.day1Spawned;
             const side = (n <= 2) ? 1 : (n % 2 === 0 ? 1 : -1);
-            const d1Type = (n === 6 || n === 11 || n === 15) ? 'crawler' : 'walker';
-            this.spawnZombie(d1Type, cfg.hpScale, eng, side, 130 + Math.random() * 60);
+            this.spawnZombie('walker', cfg.hpScale, eng, side, 130 + Math.random() * 60);
             this.spawnTimer = (n % 2 === 1) ? (1.05 + Math.random() * 0.30) : (1.95 + Math.random() * 0.40);
           } else {
             const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
@@ -377,42 +376,6 @@
       }
     },
 
-    spawnCrawlerFromZombie(srcZ, eng) {
-      const cHp = Math.max(24, Math.round(srcZ.maxHp * 0.42));
-      this.zombies.push({
-        uid: 'crawler_' + Math.random().toString(36).slice(2),
-        type: 'crawler',
-        fallToCrawl: .42, armLost: !!srcZ.armLost, _crawlDistance: 0,
-        crawlerRig: srcZ.crawlerRig || srcZ.type || 'walker',
-        spriteKey: srcZ.spriteKey || 'z_walker',
-        blood: srcZ.blood || '#dc2626',
-        isBoss: false,
-        isMiniBoss: false,
-        isHuntTarget: false,
-        isCrawler: true,
-        hasShield: false,
-        hasPotHelmet: false,
-        potLost: true,
-        x: srcZ.x, y: srcZ.y,
-        vx: -srcZ.facing * 95, jumpZ: 0, jumpVz: 0,
-        facing: srcZ.facing,
-        hp: cHp, maxHp: cHp,
-        armor: 0, maxArmor: 0,
-        baseSpeed: 94, speed: 94,
-        damage: Math.max(10, Math.round(srcZ.damage * 0.78)),
-        attackRange: 78, attackCd: 0.86,
-        attackTimer: 0.35, attackAnim: 0, attackDur: 0.36,
-        width: Math.max(142, srcZ.width || 142), height: srcZ.height || 218,
-        gaitSpeed: 1.15, phaseOffset: srcZ.phaseOffset || 0,
-        reward: Math.max(12, Math.round((srcZ.reward || 18) * 0.6)),
-        ranged: false, leaps: false, leapCd: 99, explodes: false, explodeRadius: 0,
-        animTime: Math.random() * 6,
-        hitFlash: 0.055, flinchTimer: 0.14, stagger: 0.42,
-        burnTimer: srcZ.burnTimer || 0, burnDps: srcZ.burnDps || 0, burnTick: 0,
-        freezeTimer: 0
-      });
-    },
-
     spawnZombie(typeId, hpScale, eng, forcedSide, extraOffscreenPad) {
       const def = global.GameData.ZOMBIES[typeId] || global.GameData.ZOMBIES.walker;
       const sx = this._pickOffscreenX(eng, forcedSide, extraOffscreenPad);
@@ -420,12 +383,9 @@
       const maxHp = Math.round(def.hp * hpScale);
       const maxArmor = def.armor ? Math.round(def.armor * hpScale) : 0;
       const baseSpeed = def.speed * (0.92 + Math.random() * 0.16);
-      const cRig = def.isCrawler ? (Math.random() < 0.5 ? 'walker' : 'runner') : null;
       this.zombies.push({
         uid: Math.random().toString(36).slice(2),
         type: def.id,
-        crawlerRig: cRig,
-        isCrawler: !!def.isCrawler,
         immuneFlame: !!def.immuneFlame,
         spriteKey: def.sprite,
         tint: def.tint || null,
@@ -623,13 +583,11 @@
       else if (t === p) {
         const pHp0 = p.hp;
         global.PlayerSystem.damagePlayer(z.damage, eng);
-        // Plague Hound Bite inflicts 1.5s Bleed; Crawler Bite inflicts 1.2s Leg Snare!
+        // Plague Hound Bite inflicts 1.5s Bleed.
         if (p.hp < pHp0 && p.hp > 0 && !p.inMech) {
           if (z.type === 'hound_z') {
             p.bleedTimer = 1.5;
             p.bleedTick = 0.45;
-          } else if (z.isCrawler || z.type === 'crawler') {
-            p.snareTimer = 1.2;
           }
         }
       }
@@ -645,12 +603,6 @@
         const z = this.zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
-        if (z.isCrawler) {
-          z.fallToCrawl = Math.max(0, (z.fallToCrawl || 0) - dt);
-          const step = Math.abs(z.x - (z._crawlX ?? z.x));
-          z._crawlDistance = (z._crawlDistance || 0) + Math.min(step, 12);
-          z._crawlX = z.x;
-        }
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z._hpBarTimer > 0) z._hpBarTimer = Math.max(0, z._hpBarTimer - dt);
         if (z.flinchTimer > 0) z.flinchTimer = Math.max(0, z.flinchTimer - dt);
@@ -856,7 +808,7 @@
           }
         }
         // Walker Pack Surge: 3+ Walkers clustered together get +15% pack surge speed!
-        if (z.type === 'walker' && !z.isCrawler) {
+        if (z.type === 'walker') {
           z._packCheckCd = (z._packCheckCd || 0) - dt;
           if (z._packCheckCd <= 0) {
             z._packCheckCd = 0.35;
@@ -1164,7 +1116,6 @@
             const next = this._pickOffscreenX(eng, side, 210);
             if (Math.abs(next-p.x) < absDx-320) {
               z.x = next;
-              z._crawlX = next;
               z._inMeleeRange = false;
               continue;
             }
@@ -1191,7 +1142,7 @@
             // Relentless Horde Rush: zombies NEVER wait politely in single file — every zombie charges straight in to stack & maul!
             const travel = z.speed * slowFactor * dt;
             z.x += dir * travel;
-            if (z.type === 'walker') z.walkDistance = (z.walkDistance || 0) + travel;
+            z.walkDistance = (z.walkDistance || 0) + travel;
             z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
             z._isMoving = true;
           } else {

@@ -386,7 +386,7 @@
         visitedTpls.add(tpl);
         // O(1) dirty check: never re-scan already upgraded templates every time another rig loads!
         if (tpl._artAppliedTag === wantTag) continue;
-        // Use canonical template id (prevents aliases like crawler -> walker from overwriting walker!)
+        // Use canonical template id to avoid overwriting aliases.
         const canonId = tpl.id || cid;
         // Skip classic templates that are superseded by ref_* in remaster mode (saves CPU & VRAM!)
         if (enable && !(tpl.rig && tpl.rig.isRefRig) && zp._templates['ref_' + canonId]) {

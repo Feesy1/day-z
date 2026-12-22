@@ -178,8 +178,6 @@
           }
         }
       }
-      // Crawler Leg Snare (-35% speed for 1.2s; instantly cleared by [SHIFT] Dash!)
-      if (p.snareTimer > 0) p.snareTimer = Math.max(0, p.snareTimer - dt);
       // Commando Z Flashbang Blind glare (soft edge flash 1.1s)
       if (p.flashblindTimer > 0) p.flashblindTimer = Math.max(0, p.flashblindTimer - dt);
 
@@ -296,11 +294,10 @@
         if (eng.shore) p.facing = 1;
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
-        const snareMult = (p.snareTimer > 0 && !p.inMech) ? 0.65 : 1.0;
         const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
         const wid = p.activeWeaponId;
         const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
-        const baseSpd = (p.moveSpeed * weightMult * carryWeight * snareMult * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
+        const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
         const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
 
         if (p.dashTimer > 0) {
@@ -425,12 +422,7 @@
       const vfx = global.VfxSystem;
       const langD = global.I18n ? global.I18n.getLang() : 'ru';
       const hOffDash = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 228;
-      // [SHIFT] Dash instantly breaks Crawler Leg Snare & snaps Butcher's Chain Hook (stunning Butcher)!
-      if (p.snareTimer > 0) {
-        p.snareTimer = 0;
-        vfx.spawnBurst(p.x, p.y - 24, '#fb923c', 8, true);
-        vfx.addText(p.x, p.y - hOffDash, langD === 'ru' ? '⚡ ВЫРВАЛСЯ!' : '⚡ BROKE FREE!', '#38bdf8', true);
-      }
+      // Dash still breaks the Butcher hook.
       if (p.hookPullTimer > 0) {
         const bSrc = p.hookPullSource;
         p.hookPullTimer = 0;
