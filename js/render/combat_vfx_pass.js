@@ -3,6 +3,7 @@
 
   // Renderer Module 4/5: Decals, Shells, Gore Bursts, Projectiles, Beams, Slashes, Particles & Combat Texts
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
+  const signals = global.CombatSignals;
   Object.assign(GameRenderer, {
     _isArtVfx(eng) {
       const e = eng || global.GameEngine;
@@ -245,20 +246,8 @@
           usedAdditive = wantAdd;
         }
         ctx.globalAlpha = alpha;
-        if (p.machRing) {
-          const ry = Math.max(4, p.size * (1.35 - alpha * 0.72));
-          const rx = Math.max(2, ry * 0.34);
-          ctx.strokeStyle = p.color || '#fef08a';
-          ctx.lineWidth = Math.max(1.6, alpha * 3.8);
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (p.ring) {
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = Math.max(2, alpha * 10);
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, Math.max(1, p.size * (1.25 - alpha * 0.9)), 0, Math.PI * 2);
-          ctx.stroke();
+        if (p.machRing || p.ring) {
+          signals.flash(ctx,p.x,p.y,p.size,p.machRing ? '#ddeaff' : p.color,alpha);
         } else if (p.cloud) {
           const r = Math.max(3.5, p.size * (1.02 - alpha * 0.35));
           ctx.globalAlpha = alpha * .135;
@@ -979,22 +968,7 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(bm.x1, bm.y1, fireR, 0, Math.PI * 2); ctx.fill();
 
-      // Railgun COLOSSAL persistent plasma beam: crackling forked arcs + 8 expanding sonic shockwave rings!
       if (bm.isRailgun) {
-        const rings = 8;
-        const expand = 1.65 - a * 0.85;
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = Math.max(2, 5.5 * a);
-        for (let i = 1; i <= rings; i++) {
-          const t = i / (rings + 0.5);
-          const rx = bm.x1 + (bm.x2 - bm.x1) * t;
-          const ry = bm.y1 + (bm.y2 - bm.y1) * t;
-          const radY = Math.max(6, (22 + i * 6) * expand);
-          const radX = Math.max(3, radY * 0.34);
-          ctx.beginPath();
-          ctx.ellipse(rx, ry, radX, radY, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
         // Crackling secondary electric plasma arcs wrapping along the entire railgun beam!
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = Math.max(1.8, 3.8 * a);
@@ -1144,19 +1118,9 @@
       ctx.save();
       ctx.globalAlpha = a * 0.92;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      ctx.setLineDash([22, 18]);
-      ctx.lineDashOffset = -sn.dashSeed;
-      ctx.strokeStyle = sn.color || '#fef08a';
-      ctx.lineWidth = (sn.width || 2.4) * (0.7 + a * 0.5);
-      ctx.beginPath();
-      ctx.moveTo(sn.x1, sn.y1);
-      ctx.lineTo(sn.x2, sn.y2);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1.2, (sn.width || 2.4) * 0.45 * a);
-      ctx.stroke();
+      const width = (sn.width || 2.4)*(.55+.35*a);
+      signals.streak(ctx,sn.x1,sn.y1,sn.x2,sn.y2,width,sn.color || '#fef08a');
+      signals.streak(ctx,sn.x1,sn.y1,sn.x2,sn.y2,width*.38,'#fff6da');
       ctx.restore();
     },
 
@@ -1352,12 +1316,7 @@
         const halfH = (isSteel ? 13 : 19) * (0.45 + a * 0.75);
         ctx.globalAlpha = Math.min(1, a * 1.2);
 
-        // Vertical pressure shock ellipse right at the blade guard
-        ctx.strokeStyle = isSteel ? 'rgba(203, 213, 225, 0.85)' : col;
-        ctx.lineWidth = Math.max(1.8, (isSteel ? 3.5 : 5.5) * a);
-        ctx.beginPath();
-        ctx.ellipse(-6 + prog * 16, 0, 8 + prog * 10, (isSteel ? 26 : 34) * (0.75 + prog * 0.45), 0, 0, Math.PI * 2);
-        ctx.stroke();
+        signals.glow(ctx,-6+prog*16,0,38,halfH*3,isSteel ? '#cbd5e1' : signals.frost,.56);
 
         // Outer steel-air / energy lance silhouette
         ctx.globalCompositeOperation = 'lighter';
@@ -1561,16 +1520,12 @@
         ctx.restore();
       }
 
-      // 1. Expanding Ground-Plane Shockwave Ring
-      if (t < 0.55) {
-        const st = t / 0.55;
+      // A low pair of hot pressure trails, below the smoke plume.
+      if (t < .55) {
+        const a = 1-t/.55;
         ctx.save();
-        ctx.globalAlpha = (1 - st) * 0.78;
-        ctx.strokeStyle = isP ? '#e879f9' : '#fef08a';
-        ctx.lineWidth = Math.max(2, (1 - st) * 7.5);
-        ctx.beginPath();
-        ctx.ellipse(0, 14, r * (0.28 + st * 0.96), r * (0.10 + st * 0.28), 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.globalAlpha = a*.73;
+        signals.flash(ctx,0,14,r*2,isP ? '#e879f9' : '#fef08a',a);
         ctx.restore();
       }
 
@@ -1703,14 +1658,7 @@
         if (ep.owner && !ep.owner._dead) {
           const ox = ep.owner.x + ep.owner.facing * 42;
           const oy = ep.owner.y - ep.owner.height * 0.45;
-          ctx.strokeStyle = '#090b10';
-          ctx.lineWidth = 7;
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ep.x, ep.y); ctx.stroke();
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 3.2;
-          ctx.setLineDash([8, 6]);
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ep.x, ep.y); ctx.stroke();
-          ctx.setLineDash([]);
+          signals.cable(ctx,ox,oy,ep.x,ep.y);
         }
         ctx.translate(ep.x, ep.y);
         const dirH = ep.vx >= 0 ? 1 : -1;
@@ -1797,18 +1745,18 @@
         return;
       }
       if (ep.isIncendiaryMortar) {
-        const r = ep.radius * 2.0;
-        const gSpr = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
-        if (gSpr) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(gSpr, ep.x - r, ep.y - r, r * 2, r * 2);
-        }
-        ctx.fillStyle = '#fef08a';
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(ep.x, ep.y, ep.radius * 0.72, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
+        ctx.translate(ep.x,ep.y);
+        ctx.rotate(Math.atan2(ep.vy,ep.vx));
+        const trail = Math.min(42,ep.flightAge*510);
+        signals.glow(ctx,-5,0,55,24,signals.heat,.82);
+        signals.streak(ctx,-trail,0,-6,0,3.8,signals.amber);
+        signals.streak(ctx,-trail*.77,0,-6,0,1.65,'#fff1c4');
+        ctx.fillStyle = '#211e26';
+        ctx.beginPath();ctx.moveTo(-10,-5);ctx.lineTo(3,-5);
+        ctx.quadraticCurveTo(16,0,3,5);ctx.lineTo(-10,5);ctx.fill();
+        ctx.fillStyle = '#a24017';ctx.fillRect(-8,-3.6,11,7);
+        ctx.fillStyle = '#ffc45e';ctx.fillRect(-4,-3.6,3,7);
+        ctx.fillStyle = '#ffe4a3';ctx.fillRect(-7,-3.5,11,1.4);
         ctx.restore();
         return;
       }
@@ -1908,13 +1856,7 @@
         ctx.fillStyle = i % 2 === 0 ? 'rgba(101, 163, 13, 0.52)' : 'rgba(163, 230, 53, 0.36)';
         ctx.beginPath(); ctx.arc(tc.x + ox, tc.y + oy, rad, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(190, 242, 100, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
-      ctx.beginPath();
-      ctx.ellipse(tc.x, tc.y + 72, tc.r, 18, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      signals.glow(ctx,tc.x,tc.y+72,tc.r*2.15,27,signals.toxin,.76);
       ctx.restore();
     },
 
@@ -1951,30 +1893,18 @@
 
     _drawSkyStrike(ctx, st, gy, time) {
       const prog = Math.max(0, Math.min(1, 1 - st.timer / Math.max(0.01, st.maxTimer)));
-      const col = st.kind === 'lightning' ? '#38bdf8' : (st.kind === 'acid_rain' ? '#a3e635' : '#ef4444');
-      const fillCol = st.kind === 'lightning' ? 'rgba(56, 189, 248, 0.24)' : (st.kind === 'acid_rain' ? 'rgba(132, 204, 22, 0.28)' : 'rgba(239, 68, 68, 0.28)');
+      const color = st.kind === 'lightning' ? signals.frost :
+        st.kind === 'acid_rain' ? signals.toxin : signals.heat;
+      const halfWidth = st.radius * (st.kind==='debris' ? global.CombatSystem.playerBlastScale : 1);
+      signals.ground(ctx,st.x,gy+3,halfWidth,prog,time,color);
+      const h = Math.min(gy,50+prog*122);
       ctx.save();
-      // Ground target ellipse + expanding inner fill countdown!
-      ctx.fillStyle = fillCol;
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.ellipse(st.x, gy + 2, st.radius, 20, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.ellipse(st.x, gy + 2, st.radius * prog, 20 * prog, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Vertical warning guide beam from sky!
-      ctx.globalAlpha = 0.28 + prog * 0.45;
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.5 + prog * 4;
-      ctx.setLineDash([12, 10]);
-      ctx.beginPath();
-      ctx.moveTo(st.x, 0); ctx.lineTo(st.x, gy);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.globalCompositeOperation = 'lighter';
+      signals.glow(ctx,st.x,gy-h*.4,20+22*prog,h,color,.25+.43*prog);
+      if (!global.VfxSystem.reduced) {
+        const tip = gy-h*(1-prog);
+        signals.streak(ctx,st.x,tip-h*.56,st.x,tip,1.9+prog,color);
+      }
       ctx.restore();
     },
 
@@ -1985,18 +1915,12 @@
       const bDir = bm.dir || -1;
       const endX = bm.x + bDir * bLen;
       if (bm.charge > 0) {
-        // Charging Purple-Magenta Telegraph Core + Thin Laser Guide!
         const ch = 1 - Math.min(1, bm.charge / 0.85);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(232, 121, 249, 0.72)';
-        ctx.beginPath(); ctx.arc(bm.x, bm.y, 16 + ch * 32, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(bm.x, bm.y, 8 + ch * 14, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(232, 121, 249, ' + (0.45 + ch * 0.5).toFixed(2) + ')';
-        ctx.lineWidth = 3 + ch * 5;
-        ctx.setLineDash([14, 8]);
-        ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(endX, bm.y); ctx.stroke();
-        ctx.setLineDash([]);
+        signals.glow(ctx,bm.x,bm.y,74+ch*57,70+ch*42,signals.violet,.94);
+        signals.glow(ctx,(bm.x+endX)*.5,bm.y,bLen*1.35,21+ch*50,signals.violet,.44+.24*ch);
+        signals.streak(ctx,bm.x,bm.y,endX,bm.y,1.4+ch*3.3,'#eb85ef');
+        signals.streak(ctx,endX,bm.y,bm.x,bm.y,1.1+ch*1.8,'#fff1ff');
       } else {
         // FULL APOCALYPTIC Z-0 REACTOR CORE BEAM!
         const pulse = 1 + Math.sin(time * 42) * 0.14;

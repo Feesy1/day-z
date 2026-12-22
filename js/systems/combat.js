@@ -10,6 +10,10 @@
     bioCocoons: [],
     skyStrikes: [],
     bossBeams: [],
+    mortarAimTime: .72,
+    mortarBlastRadius: 125,
+    playerBlastScale: .85,
+    get mortarHalfWidth() { return this.mortarBlastRadius * this.playerBlastScale; },
 
     reset() {
       this.bullets = [];
@@ -201,6 +205,14 @@
       }
     },
 
+    launchMortar(x, y, targetX, groundY, flightTime, damage, radius, aimed = false) {
+      this.enemyProjectiles.push({
+        isIncendiaryMortar:true, noGravity:true, aimed, targetX, groundY,
+        x, y, originX:x, originY:y, flightTime, flightAge:0,
+        vx:(targetX-x)/flightTime, vy:0, life:flightTime, damage, radius
+      });
+    },
+
     _updateEnemyProjectiles(dt, eng) {
       const p = eng.player;
       const vfx = global.VfxSystem;
@@ -225,9 +237,23 @@
             continue;
           }
         }
-        ep.x += ep.vx * dt;
-        ep.y += ep.vy * dt;
-        ep.life -= dt;
+        if (ep.isIncendiaryMortar) {
+          // A locked shell goes over the lane and lands at the indicated X,
+          // including on a long frame or after a viewport resize.
+          ep.flightAge = Math.min(ep.flightTime, ep.flightAge + dt);
+          const t = ep.flightAge / ep.flightTime;
+          ep.groundY = eng.groundY ?? ep.groundY;
+          const rise = 78 + Math.min(58, Math.abs(ep.targetX-ep.originX)*.12);
+          const dy = ep.groundY-ep.originY;
+          ep.x = ep.originX + (ep.targetX-ep.originX)*t;
+          ep.y = ep.originY + dy*t - 4*rise*t*(1-t);
+          ep.vy = (dy - 4*rise*(1-2*t))/ep.flightTime;
+          ep.life = ep.flightTime-ep.flightAge;
+        } else {
+          ep.x += ep.vx * dt;
+          ep.y += ep.vy * dt;
+          ep.life -= dt;
+        }
 
         // Butcher Chain Hook: if owner dies, cancel chain!
         if (ep.isButcherHook && ep.owner && (ep.owner._dead || ep.owner.hp <= 0)) {
@@ -236,7 +262,7 @@
         }
 
         const hitW = (p.inMech ? 68 : (ep.isEnergySlash || ep.isReactorWave ? 48 : 42));
-        const hitPlayer = !ep._hitPlayer && Math.abs(ep.x - p.x) < hitW && ep.y >= p.y - (p.inMech ? 240 : 195) && ep.y <= p.y + 18;
+        const hitPlayer = !ep.isIncendiaryMortar && !ep._hitPlayer && Math.abs(ep.x - p.x) < hitW && ep.y >= p.y - (p.inMech ? 240 : 195) && ep.y <= p.y + 18;
         if (hitPlayer) {
           if (p.dashTimer > 0 || p.invuln > 0) {
             // Player dashed through Butcher Hook -> snaps chain & exposes Butcher!
@@ -284,10 +310,13 @@
             }
           }
         }
-        if (ep.y >= ep.groundY || ep.life <= 0) {
-          const py = Math.min(ep.y, eng.laneBottom);
+        if (ep.life <= 0 || (!ep.isIncendiaryMortar && ep.y >= ep.groundY)) {
+          const py = ep.isIncendiaryMortar ? ep.groundY : Math.min(ep.y, eng.laneBottom);
           if (ep.isIncendiaryMortar) {
-            this.triggerExplosion(ep.x, py - 10, 125, ep.damage, true, '#f97316', { isExplosive: true }, eng);
+            // Use one damage event, retaining the old direct-hit amount at the centre.
+            const directHit = Math.abs(p.x-ep.targetX)<hitW && !(p.dashTimer>0);
+            this.triggerExplosion(ep.targetX, py-10, this.mortarBlastRadius, ep.damage, true,
+              '#f97316', {isExplosive:true, directHitDamage:directHit ? ep.damage : 0}, eng);
             if (global.PropsSystem && global.PropsSystem.fires) {
               global.PropsSystem.fires.push({
                 x: ep.x, y: py + 2, halfW: 118,
@@ -544,8 +573,8 @@
 
       if (hurtPlayer) {
         const pDist = Math.abs(eng.player.x - x);
-        if (pDist <= radius * 0.85) {
-          const blastDmg = Math.round(28 * (1 - pDist / radius));
+        if (pDist <= radius * this.playerBlastScale) {
+          const blastDmg = source?.directHitDamage || Math.round(28 * (1 - pDist / radius));
           if (blastDmg > 0) {
             const pBefore = eng.player.hp;
             global.PlayerSystem.damagePlayer(blastDmg, eng);
@@ -1156,6 +1185,7 @@
         // Gems are never dropped or collected during combat by design
         return;
       } else if (it.type === 'medkit') {
+        if (eng.runLoot) eng.runLoot.medkits++;
         const heal = Math.min(eng.player.maxHp - eng.player.hp, Math.round(eng.player.maxHp * 0.30 * (eng.player.stats?.healMult || 1)));
         eng.player.hp = Math.min(eng.player.maxHp, eng.player.hp + heal);
         vfx.addText(eng.player.x, eng.player.y - 240, global.I18n.t('hpGain', { n: heal }), '#4ade80', true, {

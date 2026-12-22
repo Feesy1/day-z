@@ -210,8 +210,98 @@ async function check(browser, url, canvas) {
   assert.equal(result.missions,63);
   assert.equal(result.signals,9);
   if (canvas) assert.equal(result.renderer,'Canvas');
+  await page.evaluate(verifyEndlessCombat);
   assert.deepEqual(errors,[]);
   await page.close();
+}
+
+// Executed inside each isolated browser, including the Canvas fallback.
+function verifyEndlessCombat() {
+  const e = GameEngine, cs = CombatSystem, es = EnemySystem, ps = PropsSystem;
+  const launch = () => {
+    GameUI.hideAllModals();
+    GameUI.launchMission({ mode:'endless' });
+    es.reset();
+  };
+  launch();
+  const p = e.player, startX = p.x;
+  es.spawnZombieAt(p.x+230,'screamer',1,e);
+  const singer = es.zombies.at(-1);
+  es.spawnZombieAt(singer.x+350,'walker',1,e);
+  const ally = es.zombies.at(-1);
+  singer._pullCd = 0;
+  es._updateZombies(.001,e);
+  if (p.screamerPullTimer>0 || !(ally.sonicBoost>0)) throw Error('Pull range or ally aura');
+  singer.x = p.x+229.5;
+  es._updateZombies(.001,e);
+  if (p.screamerPullTimer!==1.5 || singer._pullCd!==7.5) throw Error('Pull boundary');
+  p.screamerPullTimer = 0;
+  p.screamerPullSource = null;
+  es.reset();
+
+  // Lock the road, move away, then pass under the projectile in flight.
+  es.spawnMiniBoss(1,e,false,4);
+  const elite = es.zombies.at(-1);
+  elite.x = p.x+330;
+  elite.eliteCd = elite.attackAnim = 0;
+  es._updateEliteAI(elite,.01,-1,330,1,e);
+  if (elite.eliteState!=='aim' || elite.mortarTargetX!==startX) throw Error('Mortar aim');
+  const ctx = document.getElementById('game-canvas').getContext('2d');
+  const fx = document.getElementById('fx-canvas').getContext('2d');
+  const draw = () => GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
+  draw();
+  p.x += 139;
+  es._updateEliteAI(elite,cs.mortarAimTime,-1,191,1,e);
+  const shell = cs.enemyProjectiles.find(q=>q.isIncendiaryMortar);
+  if (!shell || shell.targetX!==startX) throw Error('Mortar followed the player');
+  es.reset();
+  const realDamage = PlayerSystem.damagePlayer, hits = [];
+  PlayerSystem.damagePlayer = n => hits.push(n);
+  try {
+    cs._updateEnemyProjectiles(shell.flightTime/2,e);
+    if (!cs.enemyProjectiles.includes(shell) || hits.length) throw Error('Early impact');
+    draw();
+    cs._updateEnemyProjectiles(.6,e);
+    if (hits.length || ps.fires.at(-1)?.x!==startX) throw Error('Outside the warning');
+    for (const [offset,expected] of [[0,31],[106.25,4],[-106.25,4],[106.26,0],[-106.26,0]]) {
+      p.x = startX+offset;
+      hits.length = 0;
+      cs.launchMortar(startX+330,p.y-122,startX,p.y,.68,31,12,true);
+      cs._updateEnemyProjectiles(.7,e);
+      if (hits.length!==(expected?1:0) || (hits[0]||0)!==expected) throw Error('Blast at '+offset);
+    }
+  } finally { PlayerSystem.damagePlayer = realDamage; }
+
+  p.x = startX;
+  p.hp = p.maxHp/2;
+  cs.pickups.push({x:p.x,y:p.y,type:'medkit',life:2},{x:p.x+900,y:p.y,type:'medkit',life:.001});
+  cs._updatePickups(.01,e);
+  const crate = {x:p.x,y:p.y,isTacticalSupply:true};
+  ps.crates.push(crate);
+  ps.openCrate(crate,e);
+  ps.openCrate(crate,e);
+  ps.spawnBuffDrop(p.x,p.y,'power');
+  ps.spawnBuffDrop(p.x,p.y,'heal');
+  ps.update(.01,e);
+  cs._collectPickup({type:'coin',value:42,x:p.x,y:p.y},e);
+  GameUI.updateHud(true);
+  const el = id => document.getElementById(id);
+  const values = ['run-cash','run-kits','run-crates','run-boosts'].map(k=>el(k).textContent);
+  if (values.join()!=='42,2,1,1' || !el('hud-run-loot').offsetWidth) throw Error('Run items '+values);
+  p.hp = 0;
+  e.endMission(false);
+  if (GameUI.lastResult.runLoot?.medkits!==2 || el('def-run-loot').classList.contains('hidden'))
+    throw Error('Run result');
+  if (!e.revivePlayer() || e.runLoot.crates!==1 || e.lootCash!==42) throw Error('Revive cleared run');
+  e.stopMission();
+  launch();
+  if (e.lootCash || Object.values(e.runLoot).some(Boolean)) throw Error('New run kept loot');
+  e.stopMission();
+  GameUI.launchMission({ mode:'campaign',mission:GameData.getDayMissions(3)[0] });
+  GameUI.updateHud(true);
+  if (e.runLoot || el('hud-run-loot').offsetWidth || !el('hud-day-label').offsetWidth)
+    throw Error('Run HUD leaked into campaign');
+  e.stopMission();
 }
 
 async function main() {

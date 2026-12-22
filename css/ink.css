@@ -110,6 +110,18 @@ body[data-screen=menu] #top-bar :is(#btn-top-achieve,#btn-top-leaderboard){displ
   border-radius:0;box-shadow:none;clip-path:polygon(0 0,100% 0,95% 100%,5% 100%);white-space:nowrap;
 }
 #hud .zd-obj-meta{align-items:center;gap:2px}
+#hud-run-loot:not(.hidden){display:flex;align-items:center;gap:10px;font:800 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:#f8f6ea}
+#hud-run-loot span{display:inline-flex;align-items:center;gap:3px}
+#hud-run-loot span:first-child{color:#ffda5a}
+#hud-run-loot svg{width:1.15em;height:1.15em}
+#def-run-loot{font:700 14px/1.35 var(--font-ui);margin-top:3px;text-align:center}
+@media (max-width:740px),(max-height:500px){
+  #hud-run-loot:not(.hidden){gap:6px;font-size:12px}
+  #hud-run-loot span{gap:2px}
+}
+@media (max-width:420px) {
+  #hud-run-loot:not(.hidden){gap:4px;font-size:11px}
+}
 #hud .zd-day-tag{font:800 11px/1.1 var(--font-ui);letter-spacing:.14em;color:var(--signal)}
 #hud .zd-obj-val{font:700 19px/1.25 var(--font-ui);text-shadow:none;color:var(--paper)}
 #hud #hud-onboard-bar {
@@ -653,4 +665,58 @@ body:not([data-screen="menu"]) #mobile-rotate-hint,body:has(.modal-backdrop:not(
     min-width:0;min-height:40px;height:45px;font-size:16px;padding:3px 9px;
   }
   body[data-screen=journal] #app #wmap-tasks-hint {top:65px;font-size:14px;max-width:76vw}
+}
+
+/* Keep the four pickups, wave, and kill count readable between the two HUD corners. */
+@media (orientation:landscape) and (max-width:760px) {
+  #hud .zd-hp-shell{width:clamp(92px,18vw,130px)}
+  #hud .zd-objective-row{padding-inline:10px}
+  #hud .zd-obj-val{font-size:clamp(11px,2.2vw,15px)}
+  #hud #hud-weapons {gap:4px}
+  #hud .zd-wslot {width:clamp(70px,14vw,96px);height:55px;padding:2px}
+  #hud .zd-wslot-art {width:100%;height:28px}
+  #hud .zd-wslot-art img{max-width:96%;max-height:28px}
+  #hud .zd-wslot-ammo{font-size:11px;padding:1px;gap:2px;min-height:17px}
+  #hud .wslot-ammo-cost{font-size:10px;padding-inline:2px}
+}
+@media (orientation:landscape) and (max-width:600px) {
+  #hud-run-loot:not(.hidden){font-size:11px;gap:4px}
+  #hud #hud-run-loot span{gap:1px}
+  #hud .zd-obj-val{font-size:11.5px}
+}
+@media (orientation:landscape) and (max-height:470px) {
+  #hud #hud-weapons {gap:4px}
+  #hud .zd-wslot {height:clamp(44px,12vh,55px);padding:1px 2px}
+  #hud .zd-wslot-art {width:100%;height:clamp(20px,6vh,28px)}
+  #hud .zd-wslot-art img{max-height:100%;max-width:95%}
+  #hud .zd-wslot-ammo{font-size:11px;padding:1px;gap:2px;min-height:17px}
+  #hud .wslot-ammo-cost{font-size:10px;padding-inline:2px}
+  #hud .zd-combo-stack{gap:5px;min-height:28px;padding:0}
+  #hud .zd-combo-text span{font-size:22px}
+  #hud .zd-combo-text small{font-size:10px}
+  #hud .zd-boost-pill{font-size:11px;padding:3px 4px;border-width:1px}
+}
+@media (orientation:portrait) and (max-width:420px) {
+  #hud .zd-hp-shell{width:clamp(86px,27vw,112px)}
+  #hud .zd-objective-row {padding-inline:9px;max-width:calc(73vw - 72px)}
+  #hud .zd-obj-val{font-size:clamp(10px,3.2vw,13px)}
+  #hud #hud-run-loot span{gap:1px}
+  #hud .zd-combo-stack{gap:4px;padding-left:0}
+  #hud #btn-use-dash,#hud #btn-use-reload{width:48px;height:48px}
+  #hud #btn-use-reload:before{font-size:28px}
+  #hud :is(#hud-dash-badge,#hud-ammo-badge){font-size:10px;padding:2px 3px}
+  #hud .zd-wslot-ammo{font-size:10px;padding:1px;gap:2px}
+  #hud .zd-wslot-ammo.buyable-strip svg{display:none}
+  #hud .wslot-ammo-cost{font-size:9px;padding-inline:2px}
+  #hud .zd-boost-pill{padding-inline:4px;font-size:12px}
+  #hud .zd-action-sub{gap:5px}
+  #hud .zd-bottom-left,#hud .zd-bottom-right{min-width:0}
+}
+@media (orientation:portrait) and (max-width:350px) {
+  #hud-run-loot:not(.hidden){font-size:10px;gap:3px}
+  #hud .zd-hp-shell{width:81px}
+  #hud .zd-combo-stack{gap:2px}
+  #hud .zd-combo-text small{font-size:10px}
+  #hud .zd-boost-pill{font-size:10px;border-width:1px}
+  #hud .zd-objective-row{max-width:calc(100vw - 153px)}
 }

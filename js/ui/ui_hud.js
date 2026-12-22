@@ -252,6 +252,14 @@
           pPct = Math.min(100, Math.round((kFrac * 0.6 + bFrac * 0.4) * 100));
         }
       }
+      this._setHudHidden('hud-day-label', !!eng.runLoot);
+      this._setHudHidden('hud-run-loot', !eng.runLoot);
+      if (eng.runLoot) {
+        this._setHudTxt('run-cash', eng.lootCash);
+        this._setHudTxt('run-kits', eng.runLoot.medkits);
+        this._setHudTxt('run-crates', eng.runLoot.crates);
+        this._setHudTxt('run-boosts', eng.runLoot.boosts);
+      }
       this._setHudTxt('hud-day-label', dTxt);
       this._setHudTxt('hud-objective-text', oTxt);
       this._setHudWidth('hud-progress-fill', pPct + '%');

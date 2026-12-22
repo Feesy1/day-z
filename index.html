@@ -28,7 +28,7 @@
   </script>
   <link rel="stylesheet" href="./css/style.css?v=v66" />
   <link rel="stylesheet" href="./css/v28_polish.css?v=v66" />
-  <link rel="stylesheet" href="./css/ink.css?v=v66" />
+  <link rel="stylesheet" href="./css/ink.css?v=v70" />
   <link rel="stylesheet" href="./css/district.css?v=v66" />
   <link rel="preload" as="image" href="./assets/cover.jpg"/>
 </head>
@@ -377,6 +377,12 @@
             </div>
             <div class="zd-obj-meta">
               <span id="hud-day-label" class="zd-day-tag">ДЕНЬ 1</span>
+              <div id="hud-run-loot" class="hidden">
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ec980e"/><circle cx="10" cy="9" r="7" fill="#ffdb58"/><path d="M10 3.5 13.5 9 10 14.5 6.5 9Z" fill="#bb6213"/></svg><b id="run-cash">0</b></span>
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6V3h8v3" stroke="#90d5b9" stroke-width="2"/><rect x="1" y="5" width="18" height="13" rx="3" fill="#37bd84"/><path d="M5 11.5h10M10 7v9" stroke="white" stroke-width="3"/></svg><b id="run-kits">0</b></span>
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#d19657" d="M1 3h18v15H1z"/><path fill="#7e4c2b" d="M3 5h14v11H3z"/><path d="M3 16 17 5M3 5l14 11M1 3h18" stroke="#ffd293" stroke-width="2"/></svg><b id="run-crates">0</b></span>
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#70deff" d="M10 1h7l-6 7h6L5 20l3-9H2Z"/></svg><b id="run-boosts">0</b></span>
+              </div>
               <strong id="hud-objective-text" class="zd-obj-val">0 / 10</strong>
             </div>
           </div>
@@ -725,6 +731,7 @@
             <div class="vic-stat-chip chip-time hidden" id="def-wave-row" style="grid-column: span 2">
               <span class="vic-chip-lbl" data-i18n="resWave">Пройдено волн</span>
               <strong id="def-wave">1</strong>
+              <div id="def-run-loot" class="hidden"></div>
             </div>
           </div>
         </div>
@@ -863,10 +870,10 @@
   <script src="./js/save.js?v=v66"></script>
   <script src="./js/audio.js?v=v66"></script>
   <script src="./js/systems/vfx.js?v=v66"></script>
-  <script src="./js/systems/props.js?v=v66"></script>
-  <script src="./js/systems/combat.js?v=v69"></script>
+  <script src="./js/systems/props.js?v=v70"></script>
+  <script src="./js/systems/combat.js?v=v70"></script>
   <script src="./js/systems/weapons.js?v=v66"></script>
-  <script src="./js/systems/enemies.js?v=v69"></script>
+  <script src="./js/systems/enemies.js?v=v70"></script>
   <script src="./js/systems/player.js?v=v66"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v66"></script>
@@ -885,17 +892,18 @@
   <script src="./js/render/world_map.js?v=v66"></script>
   <script src="./js/render/assets_loader.js?v=v66"></script>
   <script src="./js/render/stage_bg.js?v=v66"></script>
-  <script src="./js/render/entities_pass.js?v=v69"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v66"></script>
-  <script src="./js/renderer.js?v=v66"></script>
+  <script src="./js/render/combat_signals.js?v=v70"></script>
+  <script src="./js/render/entities_pass.js?v=v70"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v70"></script>
+  <script src="./js/renderer.js?v=v70"></script>
   <script src="./js/systems/transmissions.js?v=v66"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
-  <script src="./js/engine.js?v=v69"></script>
+  <script src="./js/engine.js?v=v70"></script>
   <script src="./js/ui.js?v=v66"></script>
-  <script src="./js/ui/ui_hud.js?v=v66"></script>
+  <script src="./js/ui/ui_hud.js?v=v70"></script>
   <script src="./js/ui/ui_map.js?v=v66"></script>
   <script src="./js/ui/ui_armory.js?v=v66"></script>
-  <script src="./js/ui/ui_modals.js?v=v66"></script>
+  <script src="./js/ui/ui_modals.js?v=v70"></script>
   <script src="./js/main.js?v=v66"></script>
 </body>
 </html>

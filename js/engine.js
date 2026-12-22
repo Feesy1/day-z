@@ -25,6 +25,7 @@
     kills: 0,
     lootCash: 0,
     lootGems: 0,
+    runLoot: null,
     elapsed: 0,
     bossSpawned: false,
     endlessWave: 1,
@@ -226,6 +227,8 @@
       this.elitesKilled = 0;
       this.lootCash = 0;
       this.lootGems = 0;
+      // Items picked up this run. Reviving keeps the counters. No inventory or save changes.
+      this.runLoot = this.mode === 'endless' ? { medkits: 0, crates: 0, boosts: 0 } : null;
       this.bossSpawned = false;
       this.bossPhase3Red = false;
       this.endlessWave = 1;
@@ -953,7 +956,7 @@
             victory: false, mode: this.mode,
             day: this.dayConfig ? this.dayConfig.day : 0,
             wave: this.endlessWave, kills: this.kills,
-            salvaged, failedObjective: this.failedObjective(),
+            salvaged, runLoot: this.runLoot && { ...this.runLoot }, failedObjective: this.failedObjective(),
             canRevive: !this.revivedOnce && this.player?.hp <= 0 && !this.failedObjective() && this.mode !== 'training'
           });
         }

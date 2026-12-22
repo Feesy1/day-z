@@ -755,6 +755,14 @@
         }
         document.getElementById('def-kills').textContent = String(res.kills);
         document.getElementById('def-loot').textContent = '$' + res.salvaged;
+        const items = document.getElementById('def-run-loot');
+        items.classList.toggle('hidden', !res.runLoot);
+        if (res.runLoot) {
+          const { medkits, crates, boosts } = res.runLoot;
+          items.textContent = lang === 'ru'
+            ? `Аптечки ${medkits}  ·  Ящики ${crates}  ·  Усиления ${boosts}`
+            : `Medkits ${medkits}  ·  Crates ${crates}  ·  Boosts ${boosts}`;
+        }
         const waveRow = document.getElementById('def-wave-row');
         if (res.mode === 'endless') {
           waveRow.classList.remove('hidden');

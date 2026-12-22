@@ -3,6 +3,7 @@
 
   const EnemySystem = {
     zombies: [],
+    screamerPullRange: 270 * .85,
     spawnTimer: 0.35,
     day1Spawned: 0,
     initialBurstDone: false,
@@ -840,16 +841,16 @@
           z._screechCd = (z._screechCd === undefined ? 1.1 : z._screechCd - dt);
           if (z._screechCd <= 0) {
             z._screechCd = 1.85;
-            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.72, 180, '#22d3ee');
+            global.VfxSystem.spawnRing(z.x, z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.7, 48, '#22d3ee');
           }
           // Screamer 1.5s Sonic Hypnosis Pull: when her sonic aura reaches the hero, slowly pulls hero in & silences attacks!
           z._pullCd = (z._pullCd === undefined ? 1.4 : Math.max(0, z._pullCd - dt));
-          if (p && !p.inMech && z._pullCd <= 0 && !(p.screamerPullTimer > 0) && !(p.dashTimer > 0) && Math.abs(p.x - z.x) <= 270 && Math.abs(p.x - z.x) > 62) {
+          if (p && !p.inMech && z._pullCd <= 0 && !(p.screamerPullTimer > 0) && !(p.dashTimer > 0) && Math.abs(p.x - z.x) <= this.screamerPullRange && Math.abs(p.x - z.x) > 62) {
             p.screamerPullTimer = 1.5;
             p.screamerPullSource = z;
             z._pullCd = 7.5;
-            global.VfxSystem.spawnRing(z.x, z.y - z.height * 0.70, 250, '#c084fc');
-            global.VfxSystem.spawnRing(p.x, p.y - 115, 92, '#22d3ee');
+            global.VfxSystem.spawnRing(z.x, z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.7, 88, '#c084fc');
+            global.VfxSystem.spawnRing(p.x, p.y - 98, 54, '#22d3ee');
             global.VfxSystem.addText(p.x, p.y - 235, langU === 'ru' ? '🌀 ПРИТЯНУТ КРИКОМ!' : '🌀 SONIC PULL!', '#c084fc', true);
             global.EventBus.emit('enemy:attack', { type: 'screamer' });
           }
@@ -1449,11 +1450,7 @@
           for (let m = 0; m < 2; m++) {
             const tx = p.x + (m === 0 ? -55 : 85) * dir;
             const sx = z.x + z.facing * 52, sy = z.y - 122, tF = 0.72 + m * 0.14;
-            combat.enemyProjectiles.push({
-              x: sx, y: sy, groundY: p.y,
-              vx: (tx - sx) / tF, vy: ((p.y - sy) - 0.5 * 280 * tF * tF) / tF,
-              damage: Math.round(z.damage * 1.05), radius: 12, life: 1.7, isIncendiaryMortar: true
-            });
+            combat.launchMortar(sx,sy,tx,p.y,tF,Math.round(z.damage*1.05),12);
           }
         }
         if (z.eliteState === 'backflip') {
@@ -1476,15 +1473,7 @@
             const startX = z.x + z.facing * 52;
             const startY = z.y - 122;
             const tx = z.mortarTargetX !== undefined ? z.mortarTargetX : p.x;
-            const tFlight = 0.68;
-            const vx = (tx - startX) / tFlight;
-            const vy = ((p.y - startY) - 0.5 * 280 * tFlight * tFlight) / tFlight;
-            combat.enemyProjectiles.push({
-              x: startX, y: startY, groundY: p.y,
-              vx: vx, vy: vy,
-              damage: Math.round(z.damage * 1.15), radius: 12, life: 1.6,
-              isIncendiaryMortar: true
-            });
+            combat.launchMortar(startX,startY,tx,p.y,.68,Math.round(z.damage*1.15),12,true);
             vfx.spawnBurst(startX, startY, '#fb923c', 10, true);
             global.EventBus.emit('combat:explosion', { x: startX, y: startY });
             z.eliteState = null;
@@ -1513,9 +1502,9 @@
         if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx > 155 && absDx < 620) {
           z.facing = dir;
           z.eliteState = 'aim';
-          z.eliteTimer = 0.72;
+          z.eliteTimer = combat.mortarAimTime;
           z.mortarTargetX = p.x;
-          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '🎯 ЗАХВАТ ЛАЗЕРОМ!' : '🎯 LASER LOCK!', '#f87171', true);
+          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? 'ГРАНАТА!' : 'GRENADE!', '#f87171', true);
           return;
         }
       }
@@ -1926,11 +1915,7 @@
               for (let m = 0; m < 2; m++) {
                 const tx = p.x + (m === 0 ? -45 : 85) * z.facing;
                 const sx = z.x + z.facing * 56, sy = z.y - 135, tF = 0.72 + m * 0.12;
-                combat.enemyProjectiles.push({
-                  x: sx, y: sy, groundY: p.y, vx: (tx - sx) / tF,
-                  vy: ((p.y - sy) - 0.5 * 280 * tF * tF) / tF,
-                  damage: Math.round(z.damage * 0.85), radius: 13, life: 1.7, isIncendiaryMortar: true
-                });
+                combat.launchMortar(sx,sy,tx,p.y,tF,Math.round(z.damage*.85),13);
               }
             }
           } else if (ab === 'general_blade') {

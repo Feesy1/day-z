@@ -3,6 +3,7 @@
 
   // Renderer Module 3/5: Heroes, Zombies, Companions, Destructible Props, Vehicles & 2D Combat Overlays
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
+  const signals = global.CombatSignals;
   Object.assign(GameRenderer, {
     _getSoftShadowSprite() {
       if (this._softShadowCanvas) return this._softShadowCanvas;
@@ -309,38 +310,7 @@
             });
           }
           if (p.screamerPullTimer > 0 && p.screamerPullSource) {
-            // Violet-Cyan Sonic Hypnosis Pull Waves tethering Screamer -> Hero + Overhead Stun Halo!
-            const src = p.screamerPullSource;
-            ctx.save();
-            const x1 = src.x, y1 = src.y - (src.height || 200) * 0.72;
-            const x2 = p.x, y2 = p.y - 122;
-            ctx.strokeStyle = 'rgba(192, 132, 252, 0.80)';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            for (let s = 0; s <= 14; s++) {
-              const t = s / 14;
-              const lx = x1 + (x2 - x1) * t;
-              const ly = y1 + (y2 - y1) * t + Math.sin(t * Math.PI * 4 - time * 24) * 10 * Math.sin(t * Math.PI);
-              if (s === 0) ctx.moveTo(lx, ly);
-              else ctx.lineTo(lx, ly);
-            }
-            ctx.stroke();
-            for (let r = 0; r < 3; r++) {
-              const ph = (1 - ((time * 2.1 + r * 0.33) % 1));
-              const rx = x1 + (x2 - x1) * ph;
-              const ry = y1 + (y2 - y1) * ph;
-              ctx.strokeStyle = r % 2 === 0 ? 'rgba(34, 211, 238, 0.88)' : 'rgba(192, 132, 252, 0.88)';
-              ctx.lineWidth = 2.6;
-              ctx.beginPath();
-              ctx.ellipse(rx, ry, 7, 22, 0, 0, Math.PI * 2);
-              ctx.stroke();
-            }
-            ctx.strokeStyle = '#c084fc';
-            ctx.lineWidth = 2.8;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y - spriteH - 6, 30, 8, Math.sin(time * 12) * 0.12, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+            signals.pull(ctx,p.screamerPullSource,p,time);
             const langSc = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
               txt: (langSc === 'ru' ? '🌀 КРИК ' : '🌀 SONIC ') + p.screamerPullTimer.toFixed(1) + (langSc === 'ru' ? 'с' : 's'),
@@ -356,8 +326,7 @@
           }
           if (p.snareTimer > 0) {
             ctx.save();
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.2;
-            ctx.beginPath(); ctx.ellipse(p.x, p.y - 12, 34, 10, 0, 0, Math.PI * 2); ctx.stroke();
+            signals.embers(ctx,p.x,p.y-4,signals.heat,time,26);
             ctx.restore();
             const langSn = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
@@ -372,12 +341,7 @@
             ctx.save();
             const hx1 = hSrc.x + hSrc.facing * 42, hy1 = hSrc.y - (hSrc.height || 300) * 0.45;
             const hx2 = p.x, hy2 = p.y - 102;
-            ctx.strokeStyle = '#090b10'; ctx.lineWidth = 7;
-            ctx.beginPath(); ctx.moveTo(hx1, hy1); ctx.lineTo(hx2, hy2); ctx.stroke();
-            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.2;
-            ctx.setLineDash([8, 6]);
-            ctx.beginPath(); ctx.moveTo(hx1, hy1); ctx.lineTo(hx2, hy2); ctx.stroke();
-            ctx.setLineDash([]);
+            signals.cable(ctx,hx1,hy1,hx2,hy2);
             ctx.restore();
             const langHk = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             activeBadges.push({
@@ -584,15 +548,8 @@
         const jumpOff = z.jumpZ || 0;
         const drawH = global.ZDPuppet.visualHeight(z);
         if (z.burnTimer > 0) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (let f = 0; f < 3; f++) {
-            const fx = z.x + Math.sin(time * 12 + f * 2.1) * (z.width * 0.28);
-            const fy = z.y - drawH * (0.3 + f * 0.25) - ((time * 40 + f * 17) % 18);
-            ctx.fillStyle = f % 2 === 0 ? 'rgba(255, 120, 20, 0.7)' : 'rgba(255, 220, 60, 0.7)';
-            ctx.beginPath(); ctx.arc(fx, fy, 11 + Math.sin(time * 15 + f) * 3, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
+          signals.embers(ctx,z.x,z.y-jumpOff-drawH*.23,signals.heat,time,drawH*.38);
+          signals.embers(ctx,z.x+14,z.y-jumpOff-drawH*.4,signals.amber,time+.21,drawH*.27);
         }
         if (z.freezeTimer > 0) {
           ctx.save();
@@ -601,7 +558,7 @@
           ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
           ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
           ig.addColorStop(1, 'rgba(3, 105, 161, 0.62)');
-          ctx.fillStyle = ig; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3;
+          ctx.fillStyle = ig;
           ctx.beginPath();
           ctx.moveTo(bx - bw * 0.9, by + 2);
           ctx.lineTo(bx - bw * 1.05, by - bh * 0.45);
@@ -611,8 +568,8 @@
           ctx.lineTo(bx + bw * 1.02, by - bh * 0.35);
           ctx.lineTo(bx + bw * 0.85, by + 2);
           ctx.closePath();
-          ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 2;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'; ctx.lineWidth = 1.7;
           ctx.beginPath();
           ctx.moveTo(bx - bw * 0.58, by - bh * 1.05); ctx.lineTo(bx - bw * 0.1, by - bh * 0.48); ctx.lineTo(bx + bw * 0.78, by - bh * 0.92);
           ctx.moveTo(bx - bw * 0.1, by - bh * 0.48); ctx.lineTo(bx + bw * 0.15, by + 2);
@@ -620,38 +577,14 @@
           ctx.restore();
         }
         if (z.type === 'screamer') {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const sPulse = (time * 1.85 + (z.phaseOffset || 0)) % 1;
-          // Subtle ground sonic speed-aura ring so road stays visually clean!
-          ctx.strokeStyle = 'rgba(34, 211, 238, 0.15)';
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([12, 12]);
-          ctx.beginPath();
-          ctx.ellipse(z.x, z.y + 4, 340, 24, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(56, 189, 248, ' + ((1 - sPulse) * 0.55).toFixed(3) + ')';
-          ctx.lineWidth = 3.0;
-          ctx.beginPath();
-          ctx.arc(z.x, z.y - drawH * 0.74, 22 + sPulse * 110, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        } else if (z.sonicBoost > 0 && !z.isBoss) {
-          // Subtle low ankle-level cyan wind-streaks on Screamer-boosted allies (NEVER covers neighboring zombies' faces!)
-          ctx.save();
-          const cx = z.x - z.facing * 24;
-          const cy = z.y - 18 + Math.sin(time * 18 + (z.phaseOffset || 0)) * 2;
-          ctx.translate(cx, cy);
-          ctx.scale(z.facing || -1, 1);
-          ctx.strokeStyle = 'rgba(34, 211, 238, 0.52)';
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(-16, -4); ctx.lineTo(-3, -4);
-          ctx.moveTo(-22, 2);  ctx.lineTo(-7, 2);
-          ctx.stroke();
-          ctx.restore();
+          // Localise the charge at the source, without marking the aura radius.
+          const charge = 1-Math.min(1,(z._pullCd ?? 1.4)/.8);
+          signals.glow(ctx,z.x+z.facing*16,z.y-drawH*.7,39,26,
+            charge>.65 ? signals.violet : signals.frost,.25+.54*charge);
+        }
+        if (!z.isBoss && (z.sonicBoost > 0 || z._generalBuffTimer > 0)) {
+          signals.motion(ctx,z.x-z.facing*12,z.y-jumpOff-19,z.facing,z.animTime||time,
+            z._generalBuffTimer>0 ? signals.amber : signals.frost);
         }
         if (z.enraged) {
           ctx.save();
@@ -723,27 +656,8 @@
         if (z.isMiniBoss && z.eliteState) {
           ctx.save();
           if (z.eliteState === 'aim' && z.mortarTargetX !== undefined) {
-            // Commando Z Red Targeting Laser Sight right from launcher barrel + Ground Danger Reticle!
-            const muzX = z.x + z.facing * 62;
-            const muzY = z.y - drawH * 0.36;
-            const tx = z.mortarTargetX;
-            const ty = z.y + 4;
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.88)';
-            ctx.lineWidth = 2.6;
-            ctx.setLineDash([10, 6]);
-            ctx.beginPath();
-            ctx.moveTo(muzX, muzY);
-            ctx.lineTo(tx, ty);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            const rPulse = 1 + Math.sin(time * 24) * 0.08;
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.ellipse(tx, ty, 108 * rPulse, 22 * rPulse, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            // The footprint is rendered below the actors, including during flight.
+            signals.embers(ctx,z.x+z.facing*52,z.y-122,signals.heat,time,22);
           } else if (z.eliteState === 'rev' || z.eliteState === 'rush') {
             // Chainsaw Executioner Revving Sparks!
             ctx.globalCompositeOperation = 'lighter';
@@ -759,53 +673,19 @@
               ctx.stroke();
             }
           } else if (z.eliteState === 'brew') {
-            // Plague Surgeon Toxic Bio-Pulse Charge Ring!
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = 'rgba(132, 204, 22, 0.78)';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            ctx.ellipse(z.x, z.y + 4, 250 * (0.5 + 0.5 * Math.sin(time * 14)), 28, 0, 0, Math.PI * 2);
-            ctx.stroke();
+            signals.embers(ctx,z.x+z.facing*32,z.y-drawH*.42,signals.toxin,time,46);
           }
           ctx.restore();
         }
-        if (z._bioBuffTimer > 0 && !z.isBoss) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.ellipse(z.x, z.y + 3, z.width * 0.42, 12, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        // Scientist Mutagen Armor Buff (+25% armor green shield aura)
-        if (z._mutagenBuffTimer > 0 && !z.isBoss) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.ellipse(z.x, z.y - drawH * 0.48, z.width * 0.46, drawH * 0.48, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        // General Z Assault Order Gold Speed Buff (+35% speed!)
-        if (z._generalBuffTimer > 0 && !z.isBoss) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(250, 204, 21, 0.86)';
-          ctx.lineWidth = 2.8;
-          ctx.beginPath();
-          ctx.ellipse(z.x, z.y + 4, z.width * 0.46, 13, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+        if (!z.isBoss && (z._bioBuffTimer>0 || z._mutagenBuffTimer>0)) {
+          signals.embers(ctx,z.x-z.facing*12,z.y-jumpOff-drawH*.4,
+            z._mutagenBuffTimer>0 ? signals.mint : signals.toxin,time+(z.phaseOffset||0),23);
         }
         // Breached Firefighter Explosive Air-Tank Hiss + Countdown!
         if (z.type === 'firefighter' && z.tankBreached > 0) {
           ctx.save();
           const tx = z.x - z.facing * 24, ty = z.y - drawH * 0.62;
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = Math.sin(time * 32) > 0 ? '#f97316' : '#fef08a';
-          ctx.beginPath(); ctx.arc(tx, ty, 16 + Math.sin(time * 28) * 5, 0, Math.PI * 2); ctx.fill();
-          ctx.globalCompositeOperation = 'source-over';
+          signals.embers(ctx,tx,ty,signals.amber,time,38);
           ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#090b10'; ctx.fillText('💥 ' + z.tankBreached.toFixed(1) + 's', z.x + 1, z.y - drawH - 13);
@@ -814,27 +694,13 @@
         }
         // Telegraphs for Riot Shield Bash, Raider Pitchfork Lunge, Leaper Flank Jump!
         if (z.shieldBashWindup > 0 || z.shieldBashRush > 0) {
-          ctx.save();
-          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
-          ctx.beginPath();
-          ctx.arc(z.x + z.facing * 36, z.y - drawH * 0.48, 42, z.facing > 0 ? -0.9 : Math.PI - 0.9, z.facing > 0 ? 0.9 : Math.PI + 0.9);
-          ctx.stroke();
-          ctx.restore();
+          signals.shield(ctx,z.x+z.facing*41,z.y-drawH*.47,drawH*.54,time);
         }
         if (z.lungeWindup > 0) {
-          ctx.save();
-          const gx = z.x + z.facing * 38, gy = z.y - drawH * 0.46;
-          ctx.fillStyle = '#f87171';
-          ctx.beginPath(); ctx.arc(gx, gy, 10 + Math.sin(time * 32) * 3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(gx, gy, 5, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          signals.embers(ctx,z.x+z.facing*45,z.y-drawH*.46,signals.heat,time,28);
         }
         if (z.backLeapWindup > 0) {
-          ctx.save();
-          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.0;
-          ctx.beginPath(); ctx.ellipse(z.x, z.y + 3, 52 + Math.sin(time * 26) * 8, 14, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.restore();
+          signals.embers(ctx,z.x,z.y-2,signals.violet,time,50);
         }
         // Executioner Overheated Saw & Saw Stuck in Asphalt (x2 DMG!)
         if (z.sawOverheat && !z.isBoss) {
@@ -862,8 +728,8 @@
         if (z.isMiniBoss && z.eliteState === 'raise') {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = 'rgba(132, 204, 22, 0.28)';
-          ctx.fillRect(z.x - 40, z.y - drawH - 40, 80, drawH + 40);
+          signals.glow(ctx,z.x,z.y-drawH*.46,110,drawH*1.35,signals.toxin,.36);
+          signals.embers(ctx,z.x,z.y-8,signals.toxin,time,62);
           ctx.restore();
         }
         // Boss Special Overlays: Juggernaut Siren, Butcher Bloodlust, Fire Chief Overheated Back-Tank, Warden Volt-Shield, Alpha Whirlwind, Colossus Reactor Shield!
@@ -896,51 +762,19 @@
               ctx.globalCompositeOperation = 'lighter';
               ctx.drawImage(fSprW, bxW - 58, byW - 58, 116, 116);
             }
-            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(bxW, byW, 24 + Math.sin(time * 24) * 5, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
+            signals.embers(ctx,bxW,byW,signals.amber,time,36);
           }
           if (z.voltShieldTimer > 0) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const sxV = z.x + z.facing * 68, syV = z.y - drawH * 0.48;
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
-            ctx.beginPath();
-            ctx.ellipse(sxV, syV, 26, 95, 0, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
-            for (let arc = 0; arc < 3; arc++) {
-              const ay = syV - 65 + arc * 65;
-              ctx.beginPath();
-              ctx.moveTo(sxV - 18, ay);
-              ctx.lineTo(sxV + Math.sin(time * 55 + arc) * 16, ay + 14);
-              ctx.lineTo(sxV + 18, ay - 8);
-              ctx.stroke();
-            }
-            ctx.restore();
+            signals.shield(ctx,z.x+z.facing*68,z.y-drawH*.48,drawH*.52,time);
           }
           if (z.state === 'whirlwind') {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)'; ctx.lineWidth = 6.5;
-            ctx.beginPath();
-            ctx.ellipse(z.x, z.y - drawH * 0.46, 138, 42, Math.sin(time * 26) * 0.12, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.8;
-            ctx.beginPath();
-            ctx.ellipse(z.x, z.y - drawH * 0.46, 116, 30, -Math.sin(time * 26) * 0.14, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+            signals.sweep(ctx,z.x,z.y-drawH*.46,time);
           }
           if (z.reactorShieldTimer > 0) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5.5;
-            ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-            ctx.beginPath();
-            ctx.ellipse(z.x, z.y - drawH * 0.48, z.width * 0.62, drawH * 0.54, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
+            const chest = z.y-drawH*.54;
+            signals.glow(ctx,z.x,chest,z.width*.64,drawH*.44,signals.amber,.54);
+            signals.embers(ctx,z.x+z.facing*18,chest,signals.amber,time,42);
           }
           if (z.exhaustedTimer > 0) {
             ctx.save();
@@ -955,39 +789,28 @@
         }
         if (z.isMiniBoss || z.isHuntTarget) {
           const bw = Math.max(118, z.width * 0.88);
-          const by = z.y - drawH - jumpOff - 16;
           ctx.save();
-          // High-contrast comic Mini-Boss Nameplate Pill ABOVE HP Bar!
-          const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-          const rawTitle = (typeof z.miniTitle === 'string')
-            ? z.miniTitle
-            : (z.miniTitle ? (z.miniTitle[lang] || z.miniTitle.ru) : (lang === 'ru' ? 'МИНИ-БОСС' : 'MINI-BOSS'));
-          const badgeTxt = (z.isHuntTarget ? '🎯 ' : '★ ') + rawTitle;
-          ctx.font = '800 13.5px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-          const tw = Math.max(bw + 16, ctx.measureText(badgeTxt).width + 26);
-          const plateY = by - 32 - (z.maxArmor > 0 && z.armor > 0 ? 6 : 0);
-          ctx.fillStyle = 'rgba(9, 12, 20, 0.94)';
-          ctx.strokeStyle = '#090b10';
-          ctx.lineWidth = 3.2;
-          this._roundRectPath(ctx, z.x - tw * 0.5, plateY, tw, 24, 7);
-          ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = z.isHuntTarget ? '#fb7185' : '#facc15';
-          ctx.lineWidth = 1.8;
-          this._roundRectPath(ctx, z.x - tw * 0.5 + 2, plateY + 2, tw - 4, 20, 5);
-          ctx.stroke();
-
-          ctx.textAlign = 'center';
+          // Keep the health bar anchored to the actor. On short screens,
+          // let the weapon slots take priority over a title behind them.
+          const underSlots = global.innerHeight <= 470 && eng.player.equipped.length > 2 &&
+            z.x - eng.cameraX + 105 > eng.viewWidth * (1 - 210/global.innerWidth);
+          const by = z.y - drawH - jumpOff - (underSlots ? 2 : 16);
+          if (!underSlots) {
+            const lang = global.I18n?.getLang() || 'ru';
+            const title = typeof z.miniTitle === 'string' ? z.miniTitle :
+              (z.miniTitle?.[lang] || z.miniTitle?.ru || (lang === 'ru' ? 'МИНИ-БОСС' : 'MINI-BOSS'));
+            const badge = (z.isHuntTarget ? '◆ ' : '') + title;
+            ctx.font = '800 13.5px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
+            const tw = Math.max(bw + 4, ctx.measureText(badge).width + 20);
+            const plateY = by - (z.armor > 0 ? 32 : 26);
+            ctx.fillStyle = 'rgba(9,12,20,.88)';
+            ctx.fillRect(z.x-tw*.5,plateY,tw,22);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = z.isHuntTarget ? '#fecdd3' : '#fff3ce';
+            ctx.fillText(badge,z.x,plateY+16);
+          }
           ctx.fillStyle = '#090b10';
-          ctx.fillText(badgeTxt, z.x, plateY + 18);
-          ctx.fillStyle = z.isHuntTarget ? '#fecdd3' : '#fef08a';
-          ctx.fillText(badgeTxt, z.x, plateY + 16.5);
-
-          // Chunky HP + Armor Bar
-          ctx.fillStyle = '#090b10';
-          ctx.fillRect(z.x - bw / 2 - 2, by - 1, bw + 4, 13);
-          ctx.strokeStyle = z.isHuntTarget ? '#f43f5e' : '#f59e0b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(z.x - bw / 2 - 1, by, bw + 2, 11);
+          ctx.fillRect(z.x - bw / 2 - 1, by, bw + 2, 11);
           ctx.fillStyle = z.isHuntTarget ? '#e11d48' : '#f97316';
           ctx.fillRect(z.x - bw / 2 + 1, by + 2, (bw - 2) * Math.max(0, z.hp / z.maxHp), 7);
           if (z.maxArmor > 0 && z.armor > 0) {
@@ -1719,29 +1542,8 @@
       ctx.translate(dropX, gy);
       const pulse = 0.55 + Math.sin(time * (ready ? 8.5 : 4.0)) * 0.25;
 
-      // Glowing Extraction Pad Ring on Pavement
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = ready ? ('rgba(74, 222, 128, ' + (pulse * 0.42).toFixed(3) + ')') : 'rgba(56, 189, 248, 0.18)';
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 96, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (ready) {
-        const beam = ctx.createLinearGradient(0, -240, 0, 0);
-        beam.addColorStop(0, 'rgba(74, 222, 128, 0)');
-        beam.addColorStop(1, 'rgba(74, 222, 128, 0.36)');
-        ctx.fillStyle = beam;
-        ctx.fillRect(-68, -240, 136, 244);
-      }
-      ctx.restore();
-
-      ctx.strokeStyle = ready ? '#4ade80' : '#38bdf8';
-      ctx.lineWidth = 3.5;
-      ctx.setLineDash([12, 8]);
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 92, 20, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      signals.ground(ctx,0,4,92,ready ? .74+.16*pulse : .2,time,ready?signals.mint:signals.frost);
+      if (ready) signals.embers(ctx,0,0,signals.mint,time,66);
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const txt = ready
@@ -1914,13 +1716,7 @@
       ctx.save();
       ctx.translate(sz.x, sz.y);
       ctx.globalAlpha = fade;
-      ctx.fillStyle = 'rgba(8, 47, 73, 0.82)';
-      ctx.strokeStyle = '#0ea5e9';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 4, hw, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      signals.ground(ctx,0,4,hw,.72,time,signals.frost);
 
       ctx.globalCompositeOperation = 'lighter';
       for (let a = 0; a < 4; a++) {

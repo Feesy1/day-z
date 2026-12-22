@@ -139,6 +139,7 @@
       }
       if (global.CombatSystem) {
         const cs = global.CombatSystem;
+        global.CombatSignals.mortars(ctx,eng,camL,camR,groundY);
         if (cs.skyStrikes && cs.skyStrikes.length && this._drawSkyStrike) {
           for (let i = 0; i < cs.skyStrikes.length; i++) {
             const st = cs.skyStrikes[i];

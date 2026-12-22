@@ -430,7 +430,9 @@
 
     openCrate(crate, eng) {
       const idx = this.crates.indexOf(crate);
-      if (idx !== -1) this.crates.splice(idx, 1);
+      if (idx === -1) return;
+      this.crates.splice(idx, 1);
+      if (eng.runLoot) eng.runLoot.crates++;
       const vfx = global.VfxSystem;
       global.EventBus.emit('pickup:collected', { type: 'gem' });
       const p = eng.player;
@@ -852,6 +854,7 @@
         bd.life -= dt;
         bd.y = gy;
         if (Math.abs(p.x - bd.x) < 62) {
+          if (eng.runLoot) eng.runLoot[bd.kind === 'heal' ? 'medkits' : 'boosts']++;
           global.EventBus.emit('pickup:collected', { type: bd.kind === 'heal' ? 'medkit' : 'gem' });
           const hOffD = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 152 : 218;
           if (bd.kind === 'power') {
