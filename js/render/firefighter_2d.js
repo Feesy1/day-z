@@ -20,8 +20,51 @@
     shoe1: [10,1247,276,198,196,1328, .837,.796],
     shoe0: [324,1247,276,198,510,1328,.837,.796],
   };
+  const headOutline='M0 0H532V322L479 340L452 322L403 351L346 389L319 443L268 480L226 487H0Z';
+  const pageWidth=2048, pageHeight=1488;
+  // Reuse the walking art. The hand can let go on impact without changing
+  // the live silhouette or rotating the whole axe through the helmet.
+  function looseAxe(c,canvas,save) {
+    const [, ,w,h,x,y,sx,sy]=layout.axe;
+    const hand=canvas(w,h),tool=canvas(w,h);
+    const g=hand.getContext('2d'),a=tool.getContext('2d');
+    g.save();
+    g.clip(new Path2D('M0 0H401V340L370 370L368 412Q366 434 353 464L347 488H164L203 421L206 421L221 371L192 319L0 315Z'));
+    g.drawImage(c,0,0);
+    g.restore();
+    // Complete the hidden side of the thumb with the painted leather.
+    g.save();
+    g.clip(new Path2D('M222 372Q204 387 205 429Q225 419 238 430L243 378Z'));
+    g.drawImage(c,250,403,28,47,202,372,43,61);
+    g.restore();
+    g.beginPath();g.moveTo(222,373);g.quadraticCurveTo(203,385,205,426);
+    g.lineWidth=5;g.strokeStyle='#120c09';g.stroke();
+    a.save();
+    a.clip(new Path2D('M0 336H193V426H0Z M372 402H471V248H731V645H372Z'));
+    a.drawImage(c,0,0);
+    a.restore();
+    // Continue the same grain across the short section hidden in the fist.
+    a.save();
+    a.translate(192,368);
+    a.transform(181/94,.29,0,.936,0,0);
+    a.drawImage(c,380,404,94,98,0,-13,94,98);
+    a.restore();
+    save('hand',hand,x-765,y,sx,sy,1510,637);
+    save('tool',tool,541,480,sx,sy,1380,1128);
+  }
   function bind(img, canvas, cut, pack, support) {
-    const pieces = {}, W=img.width, H=img.height;
+    // Keep the intact drawing for all normal poses. If the helmet is already
+    // in flight, the same collar outline leaves only the jacket and air tank.
+    const pieces = {}, W=pageWidth, H=pageHeight;
+    const page=canvas(W,H), paint=page.getContext('2d');
+    paint.drawImage(img,0,0);
+    function save(id,c,px,py,sx,sy,u,v) {
+      const q=pieces[id]=cut(id,c,px,py,sx*unit,sy*unit);
+      q.u=u;q.v=v;q.pageW=W;q.pageH=H;
+      paint.drawImage(c,q.l,q.t,q.w,q.h,u,v,q.w,q.h);
+      q.uv=[u/W,1-v/H,(u+q.w)/W,1-(v+q.h)/H];
+      delete q.source;
+    }
     for(const [id,[x,y,w,h,px,py,sx,sy]] of Object.entries(layout)) {
       const c=canvas(w,h),g=c.getContext('2d',{willReadFrequently:true});
       g.drawImage(img,x,y,w,h,0,0,w,h);
@@ -30,12 +73,28 @@
       p.pageW=W;p.pageH=H;
       p.uv=[p.u/W,1-p.v/H,(p.u+p.w)/W,1-(p.v+p.h)/H];
       delete p.source;
+      if (id==='coat') {
+        g.globalCompositeOperation='destination-out';
+        g.fill(new Path2D(headOutline));
+        save('jacket',c,px,py,sx,sy,1510,8);
+      }
+      if (id==='axe') looseAxe(c,canvas,save);
     }
+    // Sample the painted trouser boundaries once. Mesh margins are transparent
+    // and cannot be used as ground contact points for a folded knee.
+    const cloth=paint.getImageData(808,688,260,704).data;
+    const profile=Array.from({length:25},(_,i)=>{
+      const y=min(703,Math.round(704*i/24));
+      let left=260,right=-1;
+      for(let x=0;x<260;x++) if(cloth[(y*260+x)*4+3]>=115){
+        left=min(left,x);right=x;
+      }
+      return right>=left ? [left/260,(right+1)/260] : null;
+    });
     for (let i=0;i<2;i++) {
       const u=i?808:1096, v=688;
       pieces['leg'+i]={u,v,w:260,h:704,rows:clothRows(u,v)};
     }
-    const page=img;
     const sole = a => support(pieces.shoe1.edge,a)/unit;
     // The ankle rolls around the painted outsole. Its displacement cancels
     // the local speed of the contact point even on heel strike and toe-off.
@@ -53,7 +112,7 @@
     const sweep = [[r,groundX(r),(groundX(r)-groundX(r-delta))/delta],
       [.672,groundX(r)+5,-520],[.77,98,-2395],[.886,-135,-1220],[.952,-187,0],[1,groundX(0),stride]];
     return {key:'firefighter', page,pieces,support,sole,groundX,sweep,stride:stride*unit,
-      roll,capacity:6+2*(pieces.leg1.rows.length-1)};
+      roll,cut,profile,settled:new WeakMap(),capacity:6+2*(pieces.leg1.rows.length-1)};
   }
 
   // Positions and derivatives per cycle. The final pose and first derivative
@@ -144,9 +203,12 @@
       const f=foot(rig,p,sign,m,limp,air);
       const l=leg(x+sign*(12-19*cos(t-.03)*m),y+3*sign*m*sin(t-.43),f);
       legs.push(l);
-      put('shoe'+i,f.x,f.y,f.r);
+      const missing=i===1 && limp;
+      if(!missing)put('shoe'+i,f.x,f.y,f.r);
       const key='leg'+i;
-      nodes.push([key,l.kx*unit,l.ky*unit,l.a,skin(rig.pieces[key],l)]);
+      const cloth=skin(rig.pieces[key],l);
+      if(missing)cloth.length=26;
+      nodes.push([key,l.kx*unit,l.ky*unit,l.a,cloth]);
     }
     const [farX,farY]=back(-92,-198);
     const far=-.011+m*(.198*cos(t-.63)+.029*sin(2*t-1.11))+idle*.028*breath;
@@ -164,7 +226,7 @@
   // Canvas 2D follows the same vertices as the main renderer. A slight
   // overlap inside each triangle keeps its shared edges opaque.
   function drawCloth(ctx,img,v) {
-    const sx=img.width/1504,sy=img.height/1488;
+    const sx=img.width/pageWidth,sy=img.height/pageHeight;
     const m=ctx.getTransform(), pad=.71/max(.1,hypot(m.a,m.b));
     function triangle(i,j,k) {
       const [x,y,u,t]=v[i],b=v[j],c=v[k];
@@ -189,15 +251,152 @@
       triangle(i,i+1,i+2);triangle(i+3,i+2,i+1);
     }
   }
+  // Match the exact stance that received the hit, even during a helmet bash.
+  // Local right is behind this left-facing drawing. Flip once into that space.
+  function collapse(rig,o,scale) {
+    const t=sat(o.fall), side=(o.fallDir||o.flipX||1)*(o.flipX||1);
+    const from=o.previous?.hip ? o.previous : standing(rig,o,scale);
+    const coat=from.find(n=>n[0]==='coat'), reach=from.find(n=>n[0]==='reach');
+    const axe=from.find(n=>n[0]==='axe');
+    const back=side>0, torso=o.headless?'jacket':'coat';
+    const end=back ? 1.99 : (o.headless?-1.49:-1.218);
+    const low=(key,a)=>rig.support(rig.pieces[key].edge,a)/unit;
+    const k=t*(1.32-.32*t), drop=smooth(.008,.94,t);
+    const r=lerp(coat[3],end,k)+side*.098*pulse(0,.14,.46,t);
+    const x=from.hip[0]+side*(back?108:146)*smooth(.03,.94,t);
+    const h=low(torso,end);
+    // Rotate each thigh, shin and boot independently. Ground support changes
+    // from boot soles to bent knees, then to the air tank or helmet rim.
+    let support=low(torso,r);
+    const legs=[];
+    for(let i=0;i<2;i++){
+      const l=from.legs[i],f=l.f;
+      const swing=smooth(i?.09:.015,i?.973:.91,t);
+      const hipX=x+lerp(l.hx-from.hip[0],side*(i?-16:13),swing);
+      const hipY=lerp(l.hy-from.hip[1],i?-7:4,swing);
+      const rest=back?(i?1.39:.38):(i?-1.15:-.82);
+      const boot=lerp(f.r,rest,swing);
+      const dy=h+(i?7:-4)-rig.sole(rest);
+      const dx=back?(i?-207:-77):(i?311:266);
+      const target=leg(0,0,{x:dx,y:dy});
+      const fold=back ? .544*pulse(0,.485,.99,t) : (i?.36:.52)*pulse(0,i?.31:.45,.98,t);
+      const a=lerp(l.a,target.a,swing)+fold;
+      const b=lerp(l.b,target.b,swing)-fold;
+      const kx=hipX-L1*sin(a),ky=hipY+L1*cos(a);
+      const fx=kx-L2*sin(b),fy=ky+L2*cos(b);
+      const missing=i===1 && o.legCrippled;
+      const cloth=skin(rig.pieces['leg'+i],{kx,ky,a,b});
+      if(missing)cloth.length=26;
+      else support=max(support,fy+rig.sole(boot));
+      for(let j=0;j<cloth.length;j+=2){
+        const edge=rig.profile[j/2];
+        if(!edge)continue;
+        const left=cloth[j][1],right=cloth[j+1][1];
+        support=max(support,lerp(left,right,edge[Number(right>left)])/unit);
+      }
+      legs.push({kx,ky,a,fx,fy,boot,cloth,missing});
+    }
+    const y=lerp(min(from.hip[1],-support),-support,smooth(0,.15,t));
+    const nodes=[];
+    function put(id,x,y,a){nodes.push([id,x*unit,y*unit,a]);}
+    // Bring a sleeve to rest against the pavement using its painted contour.
+    function arm(part,id,a,lo,hi) {
+      const [dx,dy]=rotate((part[1]-coat[1])/unit,(part[2]-coat[2])/unit,r-coat[3]);
+      const u=x+dx,v=y+dy;
+      if(v+low(id,a)>0) {
+        for(let i=0;i<14;i++){
+          const mid=(lo+hi)/2;
+          if(v+low(id,mid)>0)hi=mid;
+          else lo=mid;
+        }
+        a=lo;
+      }
+      put(id,u,v,a);
+    }
+    arm(reach,'reach',lerp(reach[3],-.95,smooth(.05,.81,t)),.42,-1.23);
+    for(let i=0;i<2;i++){
+      const l=legs[i],id='leg'+i;
+      if(!l.missing)put('shoe'+i,l.fx,l.fy+y,l.boot);
+      for(const row of l.cloth)row[1]+=y*unit;
+      nodes.push([id,l.kx*unit,(l.ky+y)*unit,l.a,l.cloth]);
+    }
+    put(torso,x,y,r);
+    if(axe && !o.armLost){
+      // The heavy blade is already on the ground. The haft tips out of the
+      // fingers and lands on the end cap with one small rebound.
+      const [, ,,,px,py,sx,sy]=layout.axe;
+      const [dx]=rotate((765+541-px)*sx,(480-py)*sy,axe[3]);
+      const a=lerp(axe[3],-.475,smooth(.02,.59,t))+.076*pulse(.59,.704,.87,t);
+      // Let the blade skid clear of the tank before the body rolls onto it.
+      const start=axe[1]/unit+dx;
+      const tx=lerp(start,back?902:591,1-(1-smooth(0,.9,t))**2);
+      put('tool',tx,-low('tool',a),a);
+      arm(axe,'hand',lerp(axe[3],.1,drop)-.185*pulse(0,.21,.56,t),-1.42,.34);
+    }
+    return nodes;
+  }
   function sample(rig,o,scale=1) {
+    if(o.fall!=null){
+      if(o.fall===0 && o.previous?.hip && !o.headless && !o.armLost && !o.legCrippled)return o.previous;
+      if(o.fall<1 || !o.previous)return collapse(rig,o,scale);
+      // A settled body can stay on screen for several seconds.
+      const state=[o.fallDir,o.flipX,o.headless,o.armLost,o.legCrippled].join(',');
+      const old=rig.settled.get(o.previous);
+      if(old?.state===state)return old.pose;
+      const pose=collapse(rig,o,scale);
+      rig.settled.set(o.previous,{state,pose});
+      return pose;
+    }
     if (o.strike || o.actor?.helmetBash) return global.HelmetBash.pose(rig,o,scale,o.strike||o.actor.helmetBash);
     return standing(rig,o,scale);
+  }
+  // Match detached pieces to their original pivots, including a kill in the
+  // middle of the lunge. Other characters continue to use their own rigs.
+  function fragmentPose(z,part) {
+    const pose=z._paintedPose;
+    if(z.type!=='firefighter'||!pose?.hip)return;
+    const flip=-z.facing;
+    let node,px,py;
+    if(part==='leg'){
+      const l=pose.legs[1];
+      node=[null,l.kx*unit,l.ky*unit,l.b];
+      px=-24;py=133;
+    }else if(part==='arm'){
+      node=pose.find(n=>n[0]==='axe');
+      if(!node)return;
+      const [, ,,,cx,cy,sx,sy]=layout.axe;
+      px=(765+391-cx)*sx;py=(301.5-cy)*sy;
+    }else{
+      node=pose.find(n=>n[0]==='coat');
+      px=(266-443)*.886;py=(243.5-790)*.804;
+    }
+    const [dx,dy]=rotate(px,py,node[3]);
+    return {x:z.x+flip*(node[1]+dx*unit),y:z.y+node[2]+dy*unit,rot:node[3]*flip};
+  }
+  function fragment(rig,part) {
+    const c=document.createElement('canvas'),p=rig.pieces.axe;
+    let w,h;
+    if(part==='arm'){
+      w=p.x1-p.x0;h=p.y1-p.y0;
+      c.width=p.w;c.height=p.h;
+      c.getContext('2d').drawImage(rig.page,p.u,p.v,p.w,p.h,0,0,p.w,p.h);
+    }else{
+      c.width=276;c.height=266;
+      w=c.width*unit;h=c.height*unit;
+      const g=c.getContext('2d'),shoe=rig.pieces.shoe1;
+      g.translate(162,0);g.scale(1/unit,1/unit);
+      g.drawImage(rig.page,shoe.u,shoe.v,shoe.w,shoe.h,shoe.x0,L2*unit+shoe.y0,
+        shoe.x1-shoe.x0,shoe.y1-shoe.y0);
+      drawCloth(g,rig.page,skin(rig.pieces.leg1,{kx:0,ky:0,a:0,b:0}).slice(24));
+    }
+    const {edge}=rig.cut(part,c,c.width/2,c.height/2,w/c.width,h/c.height);
+    return {c,w,h,edge};
   }
   function headCanvas(img) {
     const c=document.createElement('canvas');
     c.width=532;c.height=487;
     const g=c.getContext('2d');
-    g.clip(new Path2D('M0 0H532V322L479 340L452 322L403 351L346 389L319 443L268 480L226 487H0Z'));
+    g.clip(new Path2D(headOutline));
     g.drawImage(img,0,0);
     return c;
   }
@@ -238,6 +437,6 @@
     glow(0,0,6.6,'#ff7e0b');glow(0,0,2.8,'#ffeca4');
     g.restore();
   }
-  global.Firefighter2D={bind,sample,unit,drawCloth,headCanvas,scrape,
+  global.Firefighter2D={bind,sample,unit,drawCloth,headCanvas,fragmentPose,fragment,scrape,
     standing,leg,skin,drag,rotate,pulse,smooth,lerp,fract,sat};
 })(typeof window==='undefined'?globalThis:window);

@@ -718,7 +718,8 @@
     const bounds =
       kind === 'blade' ? [360, 1020, 1240, 210] : kind === 'long' ? [360, 680, 905, 95] : [360, 490, 905, 25];
     const [left, right, top, bottom] = bounds;
-    const d = global.matchMedia?.('(pointer:coarse)').matches ? 0.3 : 0.4;
+    // Keep the same source density on high-DPI phones as on desktop.
+    const d = 0.4;
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil((left + right) * d);
     canvas.height = Math.ceil((top + bottom) * d);

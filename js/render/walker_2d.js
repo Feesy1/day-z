@@ -155,7 +155,9 @@
   function makeHead(key, img, layout, rig) {
     if (key === 'firefighter') {
       const c = global.Firefighter2D.headCanvas(rig.page);
-      return {geo:new T.PlaneGeometry(67,56), mat:paintedMaterial(textureFactory(c,224)), rx:30, ry:27};
+      const w=c.width*.886*global.Firefighter2D.unit,h=c.height*.804*global.Firefighter2D.unit;
+      const {edge}=rig.cut('helmet',c,c.width/2,c.height/2,w/c.width,h/c.height);
+      return {geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,224)),edge};
     }
     if (key === 'spitter') return cutFragment(rig,'head');
     const contour = necks[key];
@@ -182,6 +184,15 @@
     return queueFragment(puppet,sp,'ink_head_'+key,atlases[key]?.head,x,y,flip,rot,floorY);
   }
   function queueLimb(item,part) {
+    if((item.rigKey||item.type)==='firefighter' && atlases.firefighter && global.ZDPuppet._isArtRemasterOn()){
+      const atlas=atlases.firefighter;
+      if(!atlas[part]){
+        const {c,w,h,edge}=global.Firefighter2D.fragment(atlas.rig,part);
+        atlas[part]={geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,320)),edge};
+      }
+      return queueFragment(global.ZDPuppet,global.SpineWebGL,'ink_'+part+'_firefighter',atlas[part],
+        item.x,item.y,item.flipX,item.rot,item.groundY);
+    }
     if ((item.rigKey||item.type)!=='spitter' || !atlases.spitter) return false;
     const atlas=atlases.spitter;
     if (!atlas[part]) atlas[part]=cutFragment(atlas.rig,part);
@@ -198,7 +209,11 @@
     if (!rec) return false;
     const root = rec.root,
       a = rot || 0;
-    if (Number.isFinite(floorY)) y = Math.min(y, floorY - Math.hypot(head.rx * Math.sin(a), head.ry * Math.cos(a)));
+    if (Number.isFinite(floorY)) {
+      const radius=head.edge ? global.InkBinding.support(head.edge,a*(flip||1))
+        : Math.hypot(head.rx * Math.sin(a), head.ry * Math.cos(a));
+      y = Math.min(y, floorY - radius);
+    }
     root.renderOrder = (500 + ++sp._drawSeq) * 30;
     root.position.set(x - (sp._cameraX || 0), sp.viewH - y, 0);
     root.scale.set(flip || 1, 1, 1);
@@ -218,7 +233,7 @@
           return resolve(null);
         try {
           const rig = global.InkBinding.bind(key, img, layout, registration);
-          const tex = textureFactory(rig.page, 1024);
+          const tex = textureFactory(rig.page, key==='firefighter' ? 1400 : 1024);
           const flash = impactFactory(tex);
           flash.side = T.FrontSide;
           atlases[key] = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };

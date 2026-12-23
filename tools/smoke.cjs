@@ -104,6 +104,51 @@ async function check(browser, url, canvas) {
   await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
   assert.equal(await page.evaluate(()=>SaveManager.state.unlockedDay),2);
 
+  await page.evaluate(async canvas => {
+    // Match the horizontal span of a desktop on a normal landscape phone.
+    // Zoom does not depend on device density or adaptive resolution.
+    const expected=640*16/9;
+    if (canvas) {
+      for (const [w,h] of [[844,390],[932,430],[1280,591],[1920,1080]]) {
+        const v=computeWorldViewport(w,h);
+        if (Math.abs(v.w-expected)>.01 || Math.abs(v.h*v.zoom-h)>.01)
+          throw Error('Mobile framing '+w+'x'+h);
+      }
+      if(computeWorldViewport(844,315).h<511.99) throw Error('Phone toolbar clearance');
+    }
+    const [art]=await Walker2D.prefetch(['firefighter']);
+    if(!art)throw Error('Missing firefighter');
+    const rig=art.rig;
+    const draw=o=>InkMotion.sample(rig,o,1);
+    const step=draw({moving:true,walkDistance:.41*rig.stride});
+    const bash=draw({strike:{elapsed:.646,start:step}});
+    for(const previous of [step,bash])for(const flipX of [-1,1])for(const side of [-1,1]){
+      const death=(fall,opts={})=>draw({previous,fall,fallDir:side*flipX,flipX,...opts});
+      if(JSON.stringify(death(0))!==JSON.stringify(previous))throw Error('Firefighter pose popped on kill');
+      const final=death(1), torso=final.find(n=>n[0]==='coat');
+      if(!torso || torso[3]*side<1.17 || !final.some(q=>q[0]==='tool'))throw Error('Firefighter still standing');
+      if(JSON.stringify(final)!==JSON.stringify(death(1)))throw Error('Unstable landing');
+      const lost=death(.83,{armLost:true,legCrippled:true,headless:true});
+      if(!lost.some(q=>q[0]==='jacket') || lost.some(q=>['coat','axe','tool','hand','shoe1'].includes(q[0])))
+        throw Error('Duplicate firefighter part');
+      for(let i=1;i<=30;i++) {
+        const pose=death(i/30);
+        let count=0;
+        for(const [id,x,y,a,cloth] of pose){
+          if(!Number.isFinite(x+y+a))throw Error('Invalid firefighter transform');
+          if(cloth) {
+            if(!cloth.every(v=>v.every(Number.isFinite)))throw Error('Invalid knee');
+            count+=cloth.length/2-1;
+          }else{
+            if (y+InkBinding.support(rig.pieces[id].edge,a)>.16) throw Error('Buried '+id);
+            count++;
+          }
+        }
+        if(count>rig.capacity) throw Error('Firefighter geometry overflow');
+      }
+    }
+  },canvas);
+
   await page.evaluate(async () => {
     if ('crawler' in GameData.ZOMBIES || 'spawnCrawlerFromZombie' in EnemySystem)
       throw Error('Retired enemy still available');
@@ -574,7 +619,7 @@ async function main() {
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   let browser;
   try {
-    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--enable-unsafe-swiftshader']});
+    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--mute-audio','--enable-unsafe-swiftshader']});
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     for (const canvas of [false,true]) await check(browser,url,canvas);
   } finally {

@@ -837,6 +837,7 @@
           if (!z.enraged) z.speed = Math.max(46, z.speed * 0.84);
           vfx.spawnFlyingArm({
             rigKey: z.type, type: z.type, x: z.x + z.facing * 20, y: feet - hh * 0.46,
+            ...global.Firefighter2D?.fragmentPose(z,'arm'),
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
             height: z.height, flipX: -z.facing, blood: z.blood
           });
@@ -847,6 +848,7 @@
           z.woundStage = Math.max(z.woundStage || 0, 2);
           vfx.spawnFlyingLeg({
             rigKey: z.type, type: z.type, x: z.x - z.facing * 8, y: feet - hh * 0.22,
+            ...global.Firefighter2D?.fragmentPose(z,'leg'),
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
             height: z.height * 0.92, flipX: -z.facing, blood: z.blood
           });
@@ -1044,6 +1046,7 @@
             type: rigKey,
             x: z.x,
             y: feet - hh * 0.785,
+            ...global.Firefighter2D?.fragmentPose(z,'head'),
             groundY: floorG,
             dir: dir || 1,
             height: z.height * 1.06,
@@ -1058,6 +1061,7 @@
             vfx.spawnFlyingArm({
               rigKey: rigKey, type: rigKey,
               x: z.x + z.facing * 14, y: feet - hh * 0.48,
+              ...global.Firefighter2D?.fragmentPose(z,'arm'),
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });
@@ -1067,6 +1071,7 @@
             vfx.spawnFlyingLeg({
               rigKey: rigKey, type: rigKey,
               x: z.x - z.facing * 10, y: feet - hh * 0.24,
+              ...global.Firefighter2D?.fragmentPose(z,'leg'),
               groundY: floorG, dir: dir || 1,
               height: z.height, flipX: -z.facing, blood: z.blood
             });

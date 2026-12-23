@@ -8,6 +8,7 @@
   const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
+  let canvasDpr = 1;
   let worldZoom = 1;
   let worldW = window.innerWidth;
   let worldH = window.innerHeight;
@@ -24,10 +25,16 @@
   let lastObservedScreen = '';
   const pauseReasons = new Set();
 
-  // Single uniform 1:1 world viewport scale (closer camera on mobile landscape + zero aspect distortion!)
+  // Match the horizontal span of a 16:9 desktop at the usual 640 world units.
+  // Keep vertical room for jumps and the HUD when browser bars shorten the view.
+  const referenceWidth = 640 * 16 / 9;
   function computeWorldViewport(rawW, rawH) {
     const rw = Math.max(320, rawW || 1280);
     const rh = Math.max(240, rawH || 720);
+    if (rw > rh && isMobileFast()) {
+      const zoom = Math.min(rh / 512, Math.max(rh / 640, rw / referenceWidth));
+      return {zoom, w: rw / zoom, h: rh / zoom};
+    }
     // Keep room for a full pose plus HUD. Very tall displays reserve the
     // extra height for the skyline and foreground, not for taller scenery.
     const short = rw > rh && rh <= 540;
@@ -42,7 +49,7 @@
   }
   global.computeWorldViewport = computeWorldViewport;
 
-  // Fast cached mobile detection + thermal-safe DPR cap (1.0x base + adaptive dynamic resolution on phones = cool 60 FPS!)
+  // Device detection is independent of the visible touch controls.
   const FORCE_MOBILE_QA = typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search);
   const IS_MOBILE_HARDWARE = FORCE_MOBILE_QA || (typeof navigator !== 'undefined' && (
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
@@ -69,8 +76,10 @@
   function getOptimalDpr() {
     const raw = window.devicePixelRatio || 1;
     if (isMobileFast()) {
-      const cap = Math.min(1.65, Math.sqrt(1450000 / Math.max(1,window.innerWidth * window.innerHeight)));
-      return Math.max(.82,Math.min(raw,Math.max(1,cap))*dynResScale);
+      // Allow native phone resolution up to three megapixels per layer.
+      // The governor only changes the backing buffers, never camera distance.
+      const native = Math.min(raw, 3, Math.sqrt(3000000 / (viewW * viewH)));
+      return Math.min(native, Math.max(1, native * dynResScale));
     }
     return Math.min(raw, 2.0);
   }
@@ -87,7 +96,6 @@
   }
 
   function resizeCanvas() {
-    const dpr = getOptimalDpr();
     viewW = Math.max(1, window.innerWidth || 1280);
     viewH = Math.max(1, window.innerHeight || 720);
     const wv = computeWorldViewport(viewW, viewH);
@@ -95,24 +103,7 @@
     worldW = wv.w;
     worldH = wv.h;
     global.__WORLD_ZOOM__ = worldZoom;
-    const cw = Math.max(1, Math.floor(viewW * dpr));
-    const ch = Math.max(1, Math.floor(viewH * dpr));
-    if (canvas.width !== cw || canvas.height !== ch) {
-      canvas.width = cw;
-      canvas.height = ch;
-    }
-    if (fxCanvas) {
-      const fxDpr = dpr;
-      const fw = Math.max(1, Math.floor(viewW * fxDpr));
-      const fh = Math.max(1, Math.floor(viewH * fxDpr));
-      if (fxCanvas.width !== fw || fxCanvas.height !== fh) {
-        fxCanvas.width = fw;
-        fxCanvas.height = fh;
-      }
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    staticMenuPainted = false;
-    frozenCombatDrawn = false;
+    resizeBuffers();
     global.GameEngine.setViewport(worldW, worldH, global.GameUI && global.GameUI.touchVisible);
     if (global.GameUI && global.GameUI.syncRotateHint) {
       global.GameUI.syncRotateHint();
@@ -120,6 +111,26 @@
     if (global.GameUI && global.GameUI.currentScreen === 'journal') {
       global.GameUI.renderCityMap();
     }
+  }
+
+  function resizeBuffers() {
+    const dpr = canvasDpr = getOptimalDpr();
+    // Both the WebGL and Canvas stages use floor(worldSize * pixelRatio).
+    // Avoid losing a row of pixels on a fractional zoom at native resolution.
+    const ratio = global.__WORLD_DPR__ = dpr * worldZoom + 1e-10;
+    const cw = Math.max(1, Math.floor(worldW * ratio));
+    const ch = Math.max(1, Math.floor(worldH * ratio));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    if (fxCanvas && (fxCanvas.width !== cw || fxCanvas.height !== ch)) {
+      fxCanvas.width = cw;
+      fxCanvas.height = ch;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    staticMenuPainted = false;
+    frozenCombatDrawn = false;
   }
 
   function bindInputHandlers() {
@@ -519,23 +530,20 @@
                 dynResScale = Math.max(0.82, +(dynResScale - 0.09).toFixed(2));
                 global.__DYN_RES_SCALE__ = dynResScale;
                 dynResCooldown = 1.6;
-                resizeCanvas();
+                resizeBuffers();
               } else if (rollingFrameMs < 17.45 && dynResScale < 0.99) {
                 dynResScale = Math.min(1.0, +(dynResScale + 0.09).toFixed(2));
                 global.__DYN_RES_SCALE__ = dynResScale;
                 dynResCooldown = 3.4;
-                resizeCanvas();
+                resizeBuffers();
               }
             }
           }
         }
 
-        const dpr = getOptimalDpr();
-        ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
-        if (fxCtx) {
-          const fxDpr = dpr;
-          fxCtx.setTransform(fxDpr * worldZoom, 0, 0, fxDpr * worldZoom, 0, 0);
-        }
+        const ratio = global.__WORLD_DPR__;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (fxCtx) fxCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
         eng.update(dt);
         global.GameRenderer.renderWorld(ctx, worldW, worldH, eng, fxCtx);
       } else {
@@ -548,7 +556,7 @@
         if (curScr === 'armory') return;
         if (isMob && isBlockingModalOpen() && staticMenuPainted) return;
 
-        const dpr = getOptimalDpr();
+        const dpr = canvasDpr;
         if (curScr === 'journal' && global.WorldMapRenderer) {
           // Throttle idle map radar sweep to 24 FPS on phones (-60% idle GPU heat!)
           if (isMob && (now - lastMapRenderTime) < 40) return;

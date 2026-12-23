@@ -146,11 +146,10 @@
 
     resize(w, h) {
       if (!this.renderer) return;
-      const zoom = global.__WORLD_ZOOM__ || 1;
-      const dynScale = global.__DYN_RES_SCALE__ || 1;
-      const isMob = isMobGpu();
-      const maxDpr = isMob ? Math.min(1.6,Math.sqrt(1500000 / Math.max(1,w*h))) : 2.0;
-      const dpr = Math.max(0.62, Math.min((global.devicePixelRatio || 1) * zoom, maxDpr) * dynScale);
+      // On phones, every gameplay layer shares the exact density and dynamic
+      // scaling selected by the viewport. Keep the desktop GPU budget intact.
+      const density = global.__WORLD_DPR__ || (global.devicePixelRatio || 1) * (global.__WORLD_ZOOM__ || 1);
+      const dpr = isMobGpu() ? density : Math.max(.62, Math.min(2, density));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;
