@@ -171,8 +171,8 @@
           : '00:04. Thousands of infected overran the perimeter! The quarantine bridge burns under an endless horde.',
         img2: './assets/comics/panel_convoy.jpg',
         cap2: lang === 'ru'
-          ? 'Передовой отряд Алекса с Миниганом «Вулкан», Дробовиком СПАС-12 и Огнемётом встаёт насмерть, чтобы задержать прорыв!'
-          : 'Alex\'s vanguard takes a desperate stand on the burning bridge with Vulcan Minigun, SPAS-12 & Flamethrower!',
+          ? 'Алекс нашёл у блокпоста ящик с оружием. Пока мост держится, есть время задержать орду.'
+          : 'Alex found a weapons crate at the checkpoint. As long as the bridge holds, he can slow the horde.',
         btnText: lang === 'ru' ? 'ПРИНЯТЬ УДАР ОРДЫ! →' : 'HOLD THE BRIDGE! →'
       }, () => {
         this.launchMission({ mode: 'prologue' });
@@ -186,7 +186,7 @@
       this.openComicCutscene({
         tag: lang === 'ru' ? 'ДЕНЬ Z • ДЕНЬ 1' : 'Z-DAY • DAY 1',
         title: lang === 'ru' ? 'ПОРАЖЕНИЕ НА МОСТУ' : 'FALL INTO THE ABYSS',
-        img1: './assets/comics/panel_boss_vault.jpg',
+        img1: './assets/bg_zd_reactor.jpg',
         cap1: lang === 'ru'
           ? 'Чудовищный «Объект Z-0: Бегемот» оказался неуязвим для обычных пуль — одним сокрушительным ударом он прорвал рубеж и обрушил мост!'
           : 'The colossal Project Z-0 Behemoth shrugged off gunfire, shattering the defense line and collapsing the bridge!',
@@ -197,100 +197,100 @@
         btnText: lang === 'ru' ? 'К КАРТЕ →' : 'CITY MAP →'
       }, () => this.renderCityMap());
     },
-
+    // Day-end journal pages share the mission art library.
     // Complete 20-Panel Graphic Novel Chronicle — distinct, non-repeating comic art across Days 1..30!
     _getDayStorySpec(dayNum, lang) {
       const P = {
         dawn:       './assets/comics/panel_riverbank_dawn.jpg',
         day1:       './assets/comics/panel_day1_street.jpg',
-        lab:        './assets/comics/panel_lab_outbreak.jpg',
+        lab:        './assets/bg_art_ref_lab.jpg',
         plague_doc: './assets/comics/panel_plague_doc.jpg',
-        prison:     './assets/comics/panel_prison_breach.jpg',
-        train:      './assets/comics/panel_subway_train.jpg',
+        prison:     './assets/bg_art_ref_prison.jpg',
+        train:      './assets/bg_art_ref_subway.jpg',
         bio:        './assets/comics/panel_bio_retrieval.jpg',
         convoy:     './assets/comics/panel_convoy.jpg',
-        vault:      './assets/comics/panel_boss_vault.jpg',
+        vault:      './assets/bg_zd_reactor.jpg',
         bridge1:    './assets/bg_zd_overpass.jpg',
-        bridge2:    './assets/comics/panel_boss_vault.jpg',
-        finale:     './assets/comics/panel_victory_finale.jpg',
-        foundry:    './assets/comics/panel_foundry_forge.jpg',
+        bridge2:    './assets/bg_zd_reactor.jpg',
+        finale:     './assets/comics/panel_riverbank_dawn.jpg',
+        foundry:    './assets/bg_zd_factory.jpg',
         crypt:      './assets/comics/panel_cemetery_crypt.jpg',
         hospital:   './assets/comics/panel_hospital_blackout.jpg',
         sniper:     './assets/comics/panel_sniper_rooftop.jpg',
         docks:      './assets/comics/panel_port_docks.jpg',
-        exec:       './assets/comics/panel_executioner_docks.jpg',
-        fire_chief: './assets/comics/panel_fire_chief.jpg',
+        exec:       './assets/comics/panel_port_docks.jpg',
+        fire_chief: './assets/bg_art_ref_factory.jpg',
         commando:   './assets/comics/panel_commando_mortar.jpg',
         tank:       './assets/comics/panel_tank_smash.jpg',
         hive:       './assets/comics/panel_matriarch_hive.jpg',
-        warden:     './assets/comics/panel_warden_depot.jpg',
+        warden:     './assets/bg_art_ref_military.jpg',
         butcher:    './assets/comics/panel_butcher_slaughter.jpg',
         general:    './assets/comics/panel_general_ambush.jpg',
-        reactor:    './assets/comics/panel_reactor_core.jpg'
+        reactor:    './assets/bg_art_ref_reactor.jpg'
       };
       const RU = {
-        1:  ['ДЕНЬ 1 • ПЕРВЫЙ СИГНАЛ', P.day1, 'Выбравшись на берег Старого города, Алекс расчистил улицу и прорвался к полицейскому ретранслятору.', P.lab, 'В эфире прорвался женский голос: биолог Виктория заблокирована в комплексе «Геном-Z» с образцами антидота!'],
+        1: ["ДЕНЬ 1 • ПЕРВЫЙ СИГНАЛ", P.day1, "В разбитой патрульной машине Алекс нашёл рабочую рацию. На одной из частот сквозь треск пробился сигнал.", P.lab, "Каждые сорок секунд повторялась запись. «Геном-Z». Крыло Б. Два образца. Питание на исходе."],
         2:  ['ДЕНЬ 2 • СЛЕД МУТАГЕНА', P.crypt, 'На старом кладбище сожжены первые пульсирующие коконы, а контейнеры с реагентами по одному эвакуированы в штаб.', P.bio, 'Собранные реагенты указывают на тюремный сектор — оттуда уже доносится тяжёлый грохот Командира ОМОН Z!'],
-        3:  ['ДЕНЬ 3 • ПРОРЫВ ТЮРЬМЫ', P.convoy, 'Бронефургон прорвался через горящий квартал, доставив боеприпасы к тюремному блоку.', P.prison, 'Командир ОМОН Z пал! Среди его жетонов найден код допуска к секретному бункеру майора Виктора.'],
-        4:  ['ДЕНЬ 4 • СПАСЕНИЕ ВИКТОРИИ', P.hospital, 'Во время ночного затмения отряд с наствольными фонарями зачистил крыло карантина от Сирен-крикуний.', P.plague_doc, 'Чумные Хирурги повержены, Виктория спасена и указывает путь к скотобойне майора Виктора!'],
-        5:  ['ДЕНЬ 5 • КРОВАВАЯ СКОТОБОЙНЯ', P.butcher, 'В ледяном тумане хладокомбината повержен железномасочный Мясник с гигантским тесаком!', P.exec, 'К отряду присоединяется ветеран спецназа майор Виктор — вместе мы вскрываем оружейный архив «Z-0».'],
+        3: ["ДЕНЬ 3 • ТЮРЕМНЫЙ АРХИВ", P.convoy, "Бронефургон доставил взрывчатку к тюрьме. Алекс обошёл заблокированный въезд по крыше поезда.", P.prison, "На связке ключей поверженного командира ОМОН висел пропуск в карантинное крыло лаборатории."],
+        4: ["ДЕНЬ 4 • ПОСЛЕДНЯЯ ЧАСТОТА", P.plague_doc, "В темноте Алекс разглядел зелёный отсвет шприцев. Когда последний Хирург упал, дверь архива открылась.", P.day1, "Генератор на КПП продержался до конца передачи. На экране появились координаты бункера под старой скотобойней."],
+        5: ["ДЕНЬ 5 • ЗА ЛЕДЯНОЙ ДВЕРЬЮ", P.butcher, "Когда Мясник рухнул на бетон, Алекс выдернул из двери его тесак. За дверью тянулись ряды оружейных ящиков.", P.docks, "В одном лежал карабин М4А1. На крышке мелом вывели адрес речного причала."],
         6:  ['ДЕНЬ 6 • ОГНЕННЫЙ КОРИДОР', P.exec, 'У речного терминала отбита засада Палачей с бензопилами и чумных гончих.', P.train, 'Длинный состав метро из 6 вагонов на полном ходу пробивает путь к южной границе Старого города.'],
-        7:  ['ДЕНЬ 7 • ПЕПЕЛ СТАРОГО ГОРОДА', P.fire_chief, 'Огненный Бригадир пытался сжечь хранилище сыворотки, но шквальный огонь остановил гиганта.', P.lab, 'Виктория синтезировала первый стабилизатор: теперь группа готова спуститься к гнезду Матриарха.'],
+        7: ["ДЕНЬ 7 • ПЕПЕЛ СТАРОГО ГОРОДА", P.fire_chief, "Пожарный Бригадир пал у дверей хранилища. Огонь добрался до стеллажей, но холодильник уцелел.", P.lab, "Алекс вставил оба образца в анализатор. Распечатка указала на источник спор под промзоной."],
         8:  ['ДЕНЬ 8 • ПЕРЕД ШТУРМОМ УЛЬЯ', P.commando, 'Все подступы к промзоне очищены от миномётных заслонов Z-Спецназа и элитных мутантов.', P.sniper, 'Дозор с высотки докладывает: подземный вестибюль перед заводом превращён в гнездо Матриарха!'],
         9:  ['ДЕНЬ 9 • РАЙОН II ОТКРЫТ!', P.hive, 'Кислотная Матриарх уничтожена среди разорванных био-коконов! Ворота Промзоны и веток метро распахнуты.', P.bridge1, 'Позади остался разрушенный мост Часа Нуль — впереди гудят литейные цеха корпорации.'],
         10: ['ДЕНЬ 10 • ЖАР ЛИТЕЙНОГО ЦЕХА', P.foundry, 'Над чанами кипящей стали найдены журналы испытаний: у Бегемота Z-0 есть центральное био-ядро в груди.', P.warden, 'Дальнейший путь по рельсовому депо перекрыл бронированный отряд спецназа с титановыми щитами.'],
-        11: ['ДЕНЬ 11 • ОХОТА ВО ТЬМЕ', P.hospital, 'В обесточенных технических коридорах лучи фонарей выхватывают прыгунов и крикуний, ускоряющих стаю.', P.lab, 'Виктория расшифровала схему энергосети: главный реактор питает гнездо под Военным портом.'],
+        11: ["ДЕНЬ 11 • ОБРАТНЫЙ ТОК", P.hospital, "Едва турбина набрала обороты, на стене подстанции вспыхнула схема энергосети.", P.reactor, "Алекс проследил кабель до самого порта. Даже в дни полного отключения реактор под причалом работал."],
         12: ['ДЕНЬ 12 • ЩИТ КАРАТЕЛЯ', P.warden, 'Бронированный Каратель спецназа держал оборону укреплённого блока, но его щит разлетелся в щепки!', P.convoy, 'Захваченный армейский тягач открывает прямую магистраль через индустриальный сектор.'],
         13: ['ДЕНЬ 13 • РЕЛЬСЫ В АД', P.train, 'Крыши шести сцепленных вагонов метро содрогаются от прыжков гончих и искр под колёсными тележками.', P.foundry, 'По одному вынесены три герметичных контейнера с плазменными ячейками из глубины цеха.'],
         14: ['ДЕНЬ 14 • ГНЕЗДО ПОД ЗАВОДОМ', P.tank, 'В нижних туннелях химкомбината сокрушены Громилы-Танки и взорваны гигантские споровые коконы.', P.commando, 'По рации перехвачен приказ: заражённый Генерал Z ведёт колонну гвардии к эстакаде!'],
-        15: ['ДЕНЬ 15 • ЗАСАДА ГЕНЕРАЛА Z', P.general, 'Под проливным дождём и светом алых фальшфейеров отряд принял бой с колонной Генерала Z!', P.sniper, 'Половина пути позади: раненый командир мутантов отступил к морскому побережью Военного порта.'],
-        16: ['ДЕНЬ 16 • КОНВОЙ СКВОЗЬ ПЛАМЯ', P.convoy, 'Бронефургон с выжившими протаранил заслоны на горящей эстакаде под прикрытием пулемётного огня.', P.foundry, 'Виктор вскрыл армейский склад крупнокалиберного вооружения в северном цеху.'],
-        17: ['ДЕНЬ 17 • ЛЕДЯНОЙ РУБЕЖ', P.hospital, 'В обесточенных терминалах крио-смеси помогли остановить лавину стремительных бегунов.', P.exec, 'Передовой штурмовой отряд пробивает последнюю баррикаду на границе закрытого Военного порта.'],
+        15: ['ДЕНЬ 15 • ЗАСАДА ГЕНЕРАЛА Z', P.general, 'Под проливным дождём и светом алых фальшфейеров Алекс принял бой с колонной Генерала Z!', P.sniper, 'Половина пути позади: раненый командир мутантов отступил к морскому побережью Военного порта.'],
+        16: ["ДЕНЬ 16 • ГНЕЗДО В СЕВЕРНОМ ЦЕХЕ", P.convoy, "Следы колонны уводили с эстакады на север. У входа в цех бронефургон пришлось оставить.", P.foundry, "Четыре кокона лопнули один за другим. За слоем слизи на стене Алекс нашёл указатель к складу криооружия."],
+        17: ['ДЕНЬ 17 • ЛЕДЯНОЙ РУБЕЖ', P.hospital, 'В обесточенных терминалах крио-смеси помогли остановить лавину стремительных бегунов.', P.exec, 'Алекс пробивает последнюю баррикаду на границе закрытого Военного порта.'],
         18: ['ДЕНЬ 18 • ПАДЕНИЕ ПРОМЗОНЫ', P.butcher, 'Свирепый Мясник-Альфа пал у заводских ворот! Весь Второй район очищен от вожаков орды.', P.bridge2, 'За колючей проволокой ждёт расплата за поражение Часа Нуль — штормовой Военный порт!'],
-        19: ['ДЕНЬ 19 • ШТУРМ ВОЕННОГО ПОРТА', P.docks, 'Портовые причалы встретили отряд штормовым ливнем, светом кранов и стаями чумных гончих.', P.reactor, 'Именно здесь, под куполом карантина, скрывается «Объект Z-0: Бегемот», сокрушивший нас в Час Нуль!'],
+        19: ['ДЕНЬ 19 • ШТУРМ ВОЕННОГО ПОРТА', P.docks, 'Портовые причалы встретили Алекса штормовым ливнем, светом кранов и стаями чумных гончих.', P.reactor, 'Именно здесь, под куполом карантина, скрывается «Объект Z-0: Бегемот», разрушивший мост в Час Нуль!'],
         20: ['ДЕНЬ 20 • ЧЁРНЫЕ ЯЩИКИ ДОКОВ', P.bio, 'С затопленного пирса по одному вынесены секретные кейсы с кодами орбитального наведения.', P.plague_doc, 'Авиация союзников выходит на связь: ещё немного — и мы вскроем внешний периметр купола.'],
         21: ['ДЕНЬ 21 • СТРАЖ ПРИЧАЛА', P.prison, 'Тяжёлый штурмовой Джаггернаут порта рухнул на мокрый бетон под шквалом бронебойного свинца.', P.train, 'По портовой ветке метро переброшены заряды для подрыва внешних гермоворот.'],
-        22: ['ДЕНЬ 22 • ТЬМА ПОД КУПОЛОМ', P.hospital, 'В подземном госпитале бункера погас свет — бой при свете наствольных фонарей шёл за каждый метр.', P.lab, 'Виктория завершила калибровку бронебойных сердечников: теперь панцирь Z-0 уязвим!'],
+        22: ["ДЕНЬ 22 • СЕРДЕЧНИКИ", P.hospital, "В подвале госпиталя до сих пор работал станок. Алекс запустил программу из заводского архива.", P.foundry, "Вольфрамовый сердечник прошил пробную пластину насквозь. Теперь можно рискнуть и выйти против Z-0."],
         23: ['ДЕНЬ 23 • ПРОРЫВ ПЕРИМЕТРА', P.convoy, 'Бронефургон на полном ходу протаранил стальные заграждения карантинного сектора порта!', P.docks, 'Сирены пирса ревут: за пробитым шлюзом берегового бункера пробуждается клон серии Z-0!'],
         24: ['ДЕНЬ 24 • КЛОН БЕГЕМОТА ПОВЕРЖЕН!', P.bridge2, 'То, что казалось невозможным на мосту, свершилось: залп пробил ядро младшего клона Бегемота!', P.reactor, 'Но датчики зашкаливают — в центральном зале реактора ревёт сам Пациент Ноль!'],
-        25: ['ДЕНЬ 25 • ОГНЕННЫЙ АРСЕНАЛ', P.foundry, 'В подземной кузнице захвачены тяжёлые энергоячейки для рельсотронов и плазменных пушек.', P.bio, 'Последние контейнеры с нейтрализатором по одному доставлены в штаб — всё готово к спуску.'],
+        25: ["ДЕНЬ 25 • ГЛУШИЛКИ БАСТИОНА", P.foundry, "С четырьмя энергоячейками Алекс добрался до бастиона. В эфире стоял сплошной гул.", P.commando, "Когда замолкла третья глушилка, приёмник выдал шесть цифр. Алекс записал код шахты прямо на рукаве."],
         26: ['ДЕНЬ 26 • КОЛЬЦО СЖИМАЕТСЯ', P.hive, 'Уничтожены главные био-коконы вентиляционных шахт — приток свежих мутантов иссякает.', P.commando, 'Разведка засекла колонну: Генерал Z стянул остатки гвардии к центральному подъёмнику купола!'],
         27: ['ДЕНЬ 27 • КОНЕЦ ГЕНЕРАЛА Z', P.general, 'Генерал Z окончательно разгромлен у входа в бронированную шахту Био-Купола!', P.warden, 'Элитная стража повержена — путь к внутренним шлюзам главного реактора открыт.'],
         28: ['ДЕНЬ 28 • ШЛЮЗЫ РЕАКТОРА', P.train, 'Подземный состав пробил внутреннее кольцо лаборатории Z-0 под вой аварийных сирен.', P.reactor, 'Впереди полыхают красные колбы главного реактора — отступать больше некуда!'],
-        29: ['ДЕНЬ 29 • КАНУН РЕШАЮЩЕЙ БИТВЫ', P.bridge1, 'Память возвращает к пылающему мосту Часа Нуль. Стволы проверены, ленты заряжены до отказа.', P.exec, 'Виктория запускает финальный протокол очистки био-ядра. Время вернуть долг Бегемоту Z-0!'],
-        30: ['ДЕНЬ 30 • ПОБЕДА! ГОРОД СПАСЁН!', P.bridge2, 'Пациент Ноль «Бегемот Z-0» рухнул в дымящиеся руины реактора! Вирусное ядро уничтожено навсегда.', P.finale, 'На рассвете над спасённым городом поднимается солнце. Алекс, Виктория и Виктор выстояли все 30 дней!']
+        29: ["ДЕНЬ 29 • ПОСЛЕДНИЙ РУБЕЖ", P.bridge1, "Алекс подключил нейтрализатор. Пока генератор гудел, он держал оборону у пульта.", P.reactor, "За дверью послышался тот же рёв, что и на мосту. На этот раз Алекс знал, куда стрелять."],
+        30: ["ДЕНЬ 30 • ГОРОД СНОВА В ЭФИРЕ", P.reactor, "Ядро Бегемота погасло. Алекс смотрел, как на пульте реактора один за другим гаснут красные огни.", P.finale, "На рассвете Алекс вернулся к реке. Впервые за тридцать дней на каждой частоте кто-то отвечал."]
       };
       const EN = {
-        1:  ['DAY 1 • FIRST SIGNAL', P.dawn, 'Crawling onto the rain-soaked Old Town riverbank, Alex fought through the undead to a police relay.', P.lab, 'A survivor broadcast broke through: biologist Victoria is trapped inside Bio-Lab Z with vaccine data!'],
+        1: ["DAY 1 • FIRST SIGNAL", P.day1, "Alex found a working radio in a wrecked patrol car. A signal broke through the static.", P.lab, "Every forty seconds the same recording played. Bio-Lab Z. Wing B. Two samples. Backup power running low."],
         2:  ['DAY 2 • MUTAGEN TRAIL', P.crypt, 'First spore cocoons burned in the cemetery while reagent cases were extracted one by one to HQ.', P.bio, 'Recovered samples point straight to the prison block — the Riot Juggernaut approaches!'],
-        3:  ['DAY 3 • PRISON BREACH', P.convoy, 'The armored van smashed through Old Town delivering heavy ammo to the cellblock.', P.prison, 'The Riot Juggernaut fell! On his belt: security clearance to Major Viktor\'s bunker.'],
-        4:  ['DAY 4 • VICTORIA RESCUED', P.hospital, 'Through total hospital blackout, weapon flashlights guided the squad past shrieking Screamers.', P.sniper, 'Victoria is safe! From the rooftop she spots the slaughterhouse where Major Viktor holds out.'],
-        5:  ['DAY 5 • SLAUGHTERHOUSE', P.butcher, 'Through freezing meat-locker mist, the iron-masked Slaughterhouse Butcher fell!', P.warden, 'Veteran commando Major Viktor joins the squad as we unlock the Strain Z-0 armory.'],
+        3: ["DAY 3 • PRISON RECORDS", P.convoy, "The van delivered the charges. Alex rode the roof of a train past the blocked prison gate.", P.prison, "On the fallen Riot Juggernaut’s key ring, Alex found a pass to the quarantine wing."],
+        4: ["DAY 4 • LAST FREQUENCY", P.plague_doc, "Green syringes glowed in the dark. When the last Surgeon fell, the archive door clicked open.", P.day1, "The generator held long enough to finish the transmission. The coordinates pointed to a bunker under the old slaughterhouse."],
+        5: ["DAY 5 • BEHIND THE ICE", P.butcher, "When the Butcher fell, Alex pulled the cleaver out of the door. Rows of weapons crates lined the vault.", P.docks, "Inside one crate lay an M4A1. Someone had chalked the address of a river pier on the lid."],
         6:  ['DAY 6 • CORRIDOR OF FIRE', P.docks, 'Along the riverfront piers, endless infected firefighters and walkers swarm the road.', P.train, 'Coupled armored metro cars speed through the tunnels toward the Old Town border.'],
-        7:  ['DAY 7 • ASHES OF OLD TOWN', P.bio, 'The Inferno Fire Chief tried to torch the serum vault, only to fall under concentrated fire.', P.lab, 'Victoria synthesized the first stabilizer — time to descend into the Matriarch\'s Hive.'],
+        7: ["DAY 7 • ASHES OF OLD TOWN", P.fire_chief, "The Fire Chief fell at the vault door. Fire swept through the shelves, but the cooler survived.", P.lab, "Alex fed both samples into the analyzer. The printout traced the spores to a nest beneath the factories."],
         8:  ['DAY 8 • EVE OF THE HIVE', P.crypt, 'All approaches to Sector II are cleared of plague hounds and night packs.', P.sniper, 'Rooftop scouts confirm: the terminal ahead has mutated into the Toxic Matriarch\'s hive!'],
         9:  ['DAY 9 • SECTOR II UNLOCKED!', P.hive, 'The Toxic Matriarch is slain amid ruptured cocoons! Sector II\'s gates stand open.', P.bridge1, 'Hour Zero\'s fallen bridge lies behind us — ahead roar the corporate steelworks.'],
         10: ['DAY 10 • MOLTEN FOUNDRY', P.foundry, 'Above rivers of molten slag, test logs reveal Behemoth Z-0\'s chest bio-reactor.', P.warden, 'Blocking the rail depot ahead stands an armored SWAT phalanx behind ballistic shields.'],
-        11: ['DAY 11 • DARK WARDS', P.hospital, 'Flashlight beams cut through pitch-black corridors swarming with speed-buffing Screamers.', P.lab, 'Power schematics trace the main reactor straight under the Military Port.'],
+        11: ["DAY 11 • BACKFEED", P.hospital, "As the turbine spun up, a power grid diagram lit up on the wall.", P.reactor, "Alex traced the cable all the way to the port. Even during the blackouts, the reactor under the pier had kept running."],
         12: ['DAY 12 • SHATTERED SHIELD', P.prison, 'The Iron Warden\'s ballistic shield shattered inside the fortified security block!', P.convoy, 'Capturing the depot opens the industrial highway toward the coast.'],
-        13: ['DAY 13 • RAILS OF SPARKS', P.train, 'Sparks fly beneath coupled metro cars as we fend off leaping hounds atop the roofs.', P.foundry, 'Three high-energy plasma cases were relayed one by one out of the deep foundry.'],
+        13: ['DAY 13 • RAILS OF SPARKS', P.train, 'Sparks fly beneath coupled metro cars as Alex fends off leaping hounds atop the roofs.', P.foundry, 'Three high-energy plasma cases were relayed one by one out of the deep foundry.'],
         14: ['DAY 14 • SUBTERRANEAN HIVE', P.hive, 'Giant spore cocoons beneath the chemical plant have been wiped out.', P.crypt, 'Intercepted radio chatter: infected General Z marches his column past the old cemetery!'],
-        15: ['DAY 15 • GENERAL Z AMBUSH', P.general, 'Under storm rain and crimson flares, the squad clashed with General Z\'s column!', P.sniper, 'Halfway through the 30-day war: wounded, General Z retreated toward the Naval Port.'],
-        16: ['DAY 16 • FLAMING OVERPASS', P.convoy, 'The armored van plowed across the burning highway under heavy suppression.', P.foundry, 'Viktor unlocked a heavy munitions vault inside the northern steelworks.'],
-        17: ['DAY 17 • COLD STORAGE LINE', P.hospital, 'Inside dark quarantine halls, experimental cryo rounds froze a runner surge.', P.warden, 'Vanguard squads breach the outer barricade of the Military Port.'],
+        15: ['DAY 15 • GENERAL Z AMBUSH', P.general, 'Under storm rain and crimson flares, Alex clashed with General Z\'s column!', P.sniper, 'Halfway through the 30-day war: wounded, General Z retreated toward the Naval Port.'],
+        16: ["DAY 16 • THE FOUNDRY NEST", P.convoy, "Tire tracks led north off the overpass. Alex left the van outside the foundry.", P.foundry, "Four cocoons burst in turn. Under the slime Alex found a sign pointing to cold storage and a cache of cryo weapons."],
+        17: ['DAY 17 • COLD STORAGE LINE', P.hospital, 'Inside dark quarantine halls, experimental cryo rounds froze a runner surge.', P.warden, 'Alex breaches the outer barricade of the Military Port.'],
         18: ['DAY 18 • SECTOR II CLEARED', P.butcher, 'Alpha Butcher fell at the foundry gates — Sector II is ours!', P.bridge2, 'Beyond the seawall awaits payback for Hour Zero: the storm-lashed Naval Docks!'],
         19: ['DAY 19 • PORT ASSAULT', P.docks, 'Crane floodlights pierce the coastal storm as mutated plague hounds charge across wet piers.', P.vault, 'Beneath the crimson Bio-Dome waits Project Z-0 Behemoth — the monster from Hour Zero!'],
         20: ['DAY 20 • DOCKSIDE RELAY', P.bio, 'Targeting transponders were relayed one by one off the pier under heavy fire.', P.sniper, 'Allied strike jets stand ready once we breach the outer dome.'],
         21: ['DAY 21 • PIER ENFORCER', P.warden, 'The armored Port Juggernaut crashed onto the concrete dock!', P.train, 'Armored metro cars haul demolition charges toward the Bio-Dome blast doors.'],
-        22: ['DAY 22 • BUNKER BLACKOUT', P.hospital, 'Inside the dark bunker hospital, weapon lights guided every shot.', P.lab, 'Victoria finished armor-piercing core calibration — Z-0 can now be killed!'],
+        22: ["DAY 22 • TUNGSTEN CORES", P.hospital, "One lathe still worked under the hospital. Alex loaded the program from the factory archive.", P.foundry, "The tungsten core punched through the test plate. It was time to try it against Z-0."],
         23: ['DAY 23 • BREACHING THE DOME', P.convoy, 'The armored van rammed straight through the coastal quarantine checkpoint!', P.docks, 'Sirens wail across the pier as a Z-0 prototype awakens beyond the seawall airlock!'],
         24: ['DAY 24 • Z-0 CLONE SLAIN!', P.bridge2, 'Armor-piercing fire shattered the Z-0 clone\'s chest core — our weapons work!', P.reactor, 'Deep in the crimson reactor chamber, the true Patient Zero Behemoth roars in fury!'],
-        25: ['DAY 25 • FORGE OF FURY', P.foundry, 'Heavy plasma cells were seized from the underground munitions forge.', P.bio, 'The final viral neutralizer cases were relayed one by one — ready for the final descent.'],
+        25: ["DAY 25 • BASTION JAMMERS", P.foundry, "Alex reached the bastion with four power cells. A steady hum filled every channel.", P.commando, "The third jammer went silent and the radio read out six digits. Alex wrote the shaft code on his sleeve."],
         26: ['DAY 26 • CHOKING THE HIVE', P.hive, 'Destroying the ventilation cocoons cut off reinforcements from the lower shafts.', P.sniper, 'Scouts confirm: General Z rallies his final elite guard before the Bio-Dome elevator!'],
         27: ['DAY 27 • FALL OF GENERAL Z', P.general, 'General Z fell before the central Bio-Dome shaft!', P.warden, 'His elite shield guard is broken — Ground Zero\'s airlocks stand open.'],
         28: ['DAY 28 • REACTOR AIRLOCKS', P.train, 'Our armored metro train smashed into the inner Z-0 sub-level under blaring klaxons.', P.reactor, 'Crimson reactor vats blaze ahead — no turning back now!'],
-        29: ['DAY 29 • EVE OF VENGEANCE', P.bridge1, 'Memories of the burning Hour Zero bridge fuel every round chambered.', P.lab, 'Victoria arms the final bio-purge protocol. Time to settle the score with Behemoth Z-0!'],
-        30: ['DAY 30 • VICTORY! CITY SAVED!', P.vault, 'Patient Zero Behemoth Z-0 lies defeated in the smoking reactor ruins!', P.finale, 'Sunrise breaks over the saved city — Alex, Victoria, and Viktor survived all 30 Days!']
+        29: ["DAY 29 • THE LAST LINE", P.bridge1, "Alex connected the neutralizer and held his ground by the console until the cycle ended.", P.reactor, "Beyond the door he heard the same roar he remembered from the bridge. This time he knew where to aim."],
+        30: ["DAY 30 • BACK ON THE AIR", P.reactor, "The Behemoth’s core went dark. One by one the red lights went out on the reactor console.", P.finale, "At dawn Alex returned to the river. For the first time in thirty days, every channel answered."]
       };
       const tbl = lang === 'en' ? EN : RU;
       const row = tbl[dayNum] || tbl[1];
@@ -542,17 +542,16 @@
       }
     },
 
-    _startVictoryHeroAnim(survId) {
+    _startVictoryHeroAnim() {
       this._stopVictoryHeroAnim();
       const canvas = document.getElementById('vic-hero-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const raw = (survId || 'alex').replace('hero_', '').replace('_body', '');
-      const cid = (raw === 'vika' || raw === 'viktor') ? raw : 'alex';
+      const cid = 'alex';
       if (!this._vicPrintCache) this._vicPrintCache = {};
 
       // Use the same face and costume as the survivor in the world.
-      if (cid === 'alex' && !global.ArtRemaster?.isClassic() && global.Alex2D?.portrait(ctx)) return;
+      if (!global.ArtRemaster?.isClassic() && global.Alex2D?.portrait(ctx)) return;
 
       const drawVictoryPrint = () => {
         const W = canvas.width, H = canvas.height;
@@ -622,9 +621,10 @@
       this.lastResult = res;
       const lang = global.I18n.getLang();
       if (res.victory) {
-        const surv = global.SaveManager.getSelectedSurvivor();
-        const vicPort = document.getElementById('vic-hero-portrait');
-        if (vicPort && surv) vicPort.src = surv.imgPath || surv.portraitPath;
+        const biome = global.GameData.BIOMES[global.GameEngine.dayConfig?.biome];
+        const backdrop = biome?.preview || './assets/bg_zd_street.jpg';
+        const scene = global.ArtRemaster?.getPreviewUrl(backdrop) || backdrop;
+        document.querySelector('#modal-victory .report-print').style.setProperty('--scene', 'url("' + new URL(scene, document.baseURI).href + '")');
 
         const stageSt = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(res.day) : null;
         const nextStage = (!res.dayAdvanced && !res.allCleared && stageSt) ? stageSt.activeMission : null;
@@ -639,7 +639,7 @@
           } else if (isGrandFinale) {
             titleEl.textContent = lang === 'ru' ? 'ФИНАЛ! БЕГЕМОТ Z-0 ПОВЕРЖЕН!' : 'FINALE! BEHEMOTH Z-0 DEFEATED!';
           } else if (res.dayAdvanced || res.allCleared) {
-            titleEl.textContent = (lang === 'ru' ? ('ДЕНЬ ' + res.day + ' ПОЛНОСТЬЮ ПРОЙДЕН!') : ('DAY ' + res.day + ' COMPLETE!'));
+            titleEl.textContent = (lang === 'ru' ? ('День ' + res.day + ' завершён.') : ('DAY ' + res.day + ' COMPLETE!'));
           } else if (stageSt) {
             titleEl.textContent = (lang === 'ru'
               ? ('ДЕНЬ ' + res.day + ' • ЭТАП ' + stageSt.clearedCount + ' ИЗ ' + stageSt.total + ' ПРОЙДЕН!')
@@ -654,11 +654,11 @@
             nextLbl.textContent = lang === 'ru' ? 'ФИНАЛ ИСТОРИИ →' : 'GRAND FINALE →';
           } else if (nextStage) {
             nextLbl.textContent = lang === 'ru'
-              ? ('ДАЛЕЕ: ЭТАП ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →')
+              ? ('К ЭТАПУ ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →')
               : ('NEXT: STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + ' →');
           } else if (res.dayAdvanced) {
             nextLbl.textContent = lang === 'ru'
-              ? ('ДАЛЕЕ: К ДНЮ ' + res.unlockedDay + ' →')
+              ? ('К ДНЮ ' + res.unlockedDay + ' →')
               : ('NEXT: DAY ' + res.unlockedDay + ' →');
           } else {
             nextLbl.textContent = lang === 'ru' ? 'ДАЛЕЕ →' : 'CONTINUE →';
@@ -681,12 +681,16 @@
         const lootEl = document.getElementById('vic-loot');
         const bonusEl = document.getElementById('vic-bonus');
         const hpBonEl = document.getElementById('vic-hp-bonus');
-        if (lootEl) lootEl.textContent = (lang === 'ru' ? 'Серии +' : 'Combos +$') + (res.loot || 0) + (lang === 'ru' ? '$' : '');
+        lootEl.hidden = !res.loot;
+        lootEl.textContent = (lang === 'ru' ? 'Серии +$' : 'Combos +$') + (res.loot || 0);
         if (bonusEl) bonusEl.textContent = '$' + (res.bonus || 0);
-        if (hpBonEl) hpBonEl.textContent = (lang === 'ru' ? 'ОЗ +' : 'HP +$') + (res.hpBonus || 0) + (lang === 'ru' ? '$' : '');
-        document.getElementById('vic-gems').textContent = global.I18n.t('gemGain', { n: res.gems || 0 });
+        hpBonEl.hidden = !res.hpBonus;
+        hpBonEl.textContent = (lang === 'ru' ? 'Здоровье +$' : 'Health +$') + (res.hpBonus || 0);
+        const gems = document.getElementById('vic-gems');
+        gems.textContent = '+' + (res.gems || 0);
+        gems.setAttribute('aria-label', global.I18n.t('resGems') + ' ' + gems.textContent);
         this._animateCount(document.getElementById('vic-total'), res.total, '$', '');
-        this._startVictoryHeroAnim(surv ? surv.id : 'alex');
+        this._startVictoryHeroAnim();
 
         if (global.YandexSDK && global.YandexSDK.refreshVkAds) {
           global.YandexSDK.refreshVkAds(true);
@@ -733,7 +737,6 @@
           const lost = {
             defend: ['ГЕНЕРАТОР РАЗРУШЕН', 'GENERATOR DESTROYED'],
             convoy: ['ФУРГОН ПОТЕРЯН', 'VAN LOST'],
-            rescue: ['СПУТНИЦА ПОГИБЛА', 'SURVIVOR LOST']
           }[res.failedObjective];
           if (defBadge && lost) defBadge.textContent = lang === 'ru' ? 'ЦЕЛЬ ПОТЕРЯНА' : 'OBJECTIVE LOST';
           if (defTitle) defTitle.textContent = lost ? lost[lang === 'ru' ? 0 : 1] : global.I18n.t('defeatTitle');
@@ -760,7 +763,6 @@
           if (res.mode !== 'training') {
             const e = global.GameEngine;
             const tips = {
-              rescue: ['Не отрывайся от спутницы. Доведи её до выхода.', 'Stay close until the survivor reaches the exit.'],
               bio_retrieval: ['Верни образец к маяку слева. Ищи знак доставки.', 'Return each sample to the drop marker on the left.'],
               convoy: ['Держись рядом с фургоном. В одиночку он остановится.', 'Stay close to the van or it will stop.'],
               reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],

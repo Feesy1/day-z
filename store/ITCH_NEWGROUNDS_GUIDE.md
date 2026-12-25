@@ -20,7 +20,7 @@
 2. Заполни поля:
    - **Title:** `Z-Day: Last Stand (День Z)`
    - **Project URL:** `z-day-last-stand`
-   - **Short description / tagline:** `2.5D comic zombie survival shooter — 30 story days, 24 upgradable weapons, 3 heroes & giant sector bosses!`
+   - **Short description / tagline:** `2.5D comic zombie survival shooter — 30 story days, 24 upgradable weapons, a lone ranger & giant sector bosses!`
    - **Classification:** `Games`
    - **Kind of project:** **`HTML`** (обязательно выбери `HTML`, чтобы игра запускалась прямо в браузере!)
    - **Pricing:** `No payments` (или `$0 or donate`, если захочешь оставить кнопку доната, но для РФ удобнее `No payments`)
@@ -45,7 +45,7 @@ Survive 30 days of a comic-book zombie apocalypse in this fast-paced 2.5D side-s
 ### Features
 - **30 Story Days & 6 Biomes:** Fight through Quarantine Streets, Prison Blocks, Subway Metro Trains, Biochemical Labs, Frozen Slaughterhouses, and the Quarantine Overpass — plus an **Endless Survival Arena**.
 - **24 Upgradable Weapons:** Pistols, Dual Uzis, Shotguns, AK-47, Katana, Flamethrower, Cryo Cannon, Minigun, RPG, Lightsaber, Plasma Rifle & Railgun — each with 5 upgrade levels.
-- **3 Playable Heroes + Cyber-Hound Companion:** Unlock Alex, Vika, and Viktor, plus deploy an autonomous cyber-dog, airstrikes, grenades, and energy shields.
+- **One Ranger + Cyber-Hound Companion:** Play as Alex and deploy an autonomous cyber-dog, airstrikes, grenades, and energy shields.
 - **Giant Sector Bosses & Graphic-Novel Comics:** Take down the Butcher, Iron Warden, Acid Matriarch, Juggernaut, General Z, and Behemoth Z-0 with illustrated comic story spreads.
 - **English & Russian (EN / RU):** Switch language anytime in the top-right corner.
 

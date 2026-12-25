@@ -304,9 +304,8 @@
       merged.upgrades = mergeMaxMap(localData.upgrades, cloudData.upgrades);
       merged.claimedAchievements = Object.assign({}, localData.claimedAchievements || {}, cloudData.claimedAchievements || {});
 
-      // Union of owned survivors
-      const survSet = new Set([].concat(localData.ownedSurvivors || ['alex'], cloudData.ownedSurvivors || ['alex']));
-      merged.ownedSurvivors = Array.from(survSet);
+      merged.ownedSurvivors = ['alex'];
+      merged.selectedSurvivor = 'alex';
       merged.updatedAt = Math.max(localData.updatedAt || 0, cloudData.updatedAt || 0, Date.now());
       return merged;
     },
@@ -422,9 +421,9 @@
 
       const rivals = lang === 'ru'
         ? [
-            { name: 'Майор_Виктор', wave: 18, kills: 640 },
+            { name: 'Северный_пирс', wave: 18, kills: 640 },
             { name: 'Сталкер_Север', wave: 15, kills: 512 },
-            { name: 'Док_Виктория', wave: 13, kills: 430 },
+            { name: 'Частота_94', wave: 13, kills: 430 },
             { name: 'Призрак_Метро', wave: 11, kills: 355 },
             { name: 'Охотник_Z0', wave: 9, kills: 284 },
             { name: 'Ворон_Штурм', wave: 7, kills: 215 },
@@ -433,9 +432,9 @@
             { name: 'Рейнджер_07', wave: 3, kills: 74 }
           ]
         : [
-            { name: 'Major_Viktor', wave: 18, kills: 640 },
+            { name: 'North_Pier', wave: 18, kills: 640 },
             { name: 'Stalker_North', wave: 15, kills: 512 },
-            { name: 'Doc_Victoria', wave: 13, kills: 430 },
+            { name: 'Channel_94', wave: 13, kills: 430 },
             { name: 'Metro_Ghost', wave: 11, kills: 355 },
             { name: 'Hunter_Z0', wave: 9, kills: 284 },
             { name: 'Raven_Squad', wave: 7, kills: 215 },
@@ -452,7 +451,7 @@
         isUser: false
       }));
       pool.push({
-        name: lang === 'ru' ? 'Ты (Командир отряда)' : 'You (Squad Leader)',
+        name: lang === 'ru' ? 'Ты (Алекс)' : 'You (Alex)',
         wave: myWave,
         kills: myKills,
         score: myScore,

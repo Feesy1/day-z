@@ -22,7 +22,7 @@
     const cfg = e.dayConfig;
     if (!cfg || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
     const n = count();
-    if (n >= limit(cfg.day) || ['boss','subway_train','convoy','rescue'].includes(cfg.type)) return;
+    if (n >= limit(cfg.day) || ['boss','subway_train','convoy'].includes(cfg.type)) return;
     const dir = cfg.type === 'defend' ? -1 : 1;
     const objects = [...e.barrels, ...e.streetHazards, ...e.nests, ...e.bioCases];
     let x = e.player.x + dir * 365;
@@ -66,7 +66,7 @@
     global.VfxSystem.addText(r.x,e.groundY-162,text,'#96ffdf',true);
     global.EventBus.emit('mission:radio', {
       sender:channel(r.index) + '  /  ' + calls[r.index][russian()?0:1],
-      text:calls[r.index][russian()?2:3], portrait:'./assets/portrait_vika.jpg'
+      text:calls[r.index][russian()?2:3], portrait:'./assets/radio.svg'
     });
   }
 

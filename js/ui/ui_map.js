@@ -6,7 +6,6 @@
   // One two-colour stencil set for the map and its mission card.
   function marker(type) {
     const paths = {
-      rescue:'M16 5a2.6 2.6 0 1 1-5.2 0A2.6 2.6 0 1 1 16 5 M4 14l5-4 5 1 3 4 5-2 M13 11l-3 6 6 2 2 4 M10 17l-5 5H2',
       reach:'M4 20V4h10v4 M14 16v4H4 M9 12h13m-4-4 4 4-4 4',
       boss:'M5 15Q0 3 12 3t7 12l-3 2v4H8v-4z M8 10l2 2m4 0 2-2M12 19v2',
       defend:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11h8m-4-4v8',
@@ -95,9 +94,7 @@
       }
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
-      const rescue = m.type === 'rescue' && m.day === 4;
-      document.getElementById('brief-preview-box').classList.toggle('is-victoria',rescue);
-      const rawPrev = rescue ? './assets/bg_art_ref_street.jpg' : (biome.preview || m.comicImg || './assets/bg_zd_street.jpg');
+      const rawPrev = biome.preview || m.comicImg || './assets/bg_zd_street.jpg';
       const remPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(rawPrev) : rawPrev;
       this._setImgNoFlash(document.getElementById('brief-stage-img'), remPrev + (remPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
       const locBadge = document.getElementById('brief-loc-badge');
@@ -137,7 +134,7 @@
           trialBanner.innerHTML =
             '<div class="zd-trial-art">' + this._weaponArt(tw.id) + '</div>' +
             '<div class="zd-trial-copy">' +
-              '<span class="zd-trial-tag">' + (lang === 'ru' ? '★ БЕСПЛАТНЫЙ ТЕСТ НА МИССИЮ' : '★ FREE MISSION TRIAL WEAPON') + '</span>' +
+              '<span class="zd-trial-tag">' + (lang === 'ru' ? 'ВЫДАНО НА ЗАДАНИЕ' : 'ON LOAN FOR THIS MISSION') + '</span>' +
               '<strong class="zd-trial-name">' + wName + '</strong>' +
             '</div>';
           trialBanner.classList.remove('hidden');
@@ -165,7 +162,7 @@
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');
           if (tBdg) tBdg.textContent = m.isDebut
-            ? (lang === 'ru' ? '☣ НОВАЯ УГРОЗА В СЕКТОРЕ' : '☣ NEW MUTANT THREAT')
+            ? (lang === 'ru' ? 'НОВАЯ УГРОЗА' : 'NEW THREAT')
             : (lang === 'ru' ? '⚠ ЦЕЛЬ СЕКТОРА' : '⚠ SECTOR THREAT');
           if (tNm) tNm.textContent = (tInfo.name && (tInfo.name[lang] || tInfo.name.ru)) || '';
           if (tDs) tDs.textContent = (tInfo.role && (tInfo.role[lang] || tInfo.role.ru)) || '';
@@ -177,7 +174,7 @@
       }
 
       document.getElementById('brief-reward-row').classList.remove('hidden');
-      document.getElementById('brief-reward-lbl').textContent = lang === 'ru' ? 'НАГРАДА ЗА ЗАДАНИЕ' : 'TASK REWARD';
+      document.getElementById('brief-reward-lbl').textContent = lang === 'ru' ? 'НАГРАДА' : 'TASK REWARD';
       document.getElementById('brief-reward-cash').textContent = String(m.reward);
       document.getElementById('brief-reward-gems').textContent = String(m.gems || 1);
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'FIGHT! →';
@@ -192,7 +189,6 @@
     openTrainingBriefing() {
       const lang = global.I18n.getLang();
       this.activeBriefMission = { mode: 'training' };
-      document.getElementById('brief-preview-box').classList.remove('is-victoria');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) objPill.classList.add('hidden');
       const trialBanner = document.getElementById('brief-trial-banner');
@@ -222,7 +218,6 @@
       const chap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : { biomes: ['suburbs'] };
       const previewBiome = global.GameData.BIOMES[chap.biomes[0]] || global.GameData.BIOMES.suburbs;
       this.activeBriefMission = { mode: 'endless' };
-      document.getElementById('brief-preview-box').classList.remove('is-victoria');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) {
         objPill.textContent = lang === 'ru'
@@ -376,10 +371,6 @@
 
           pinVariant = 'zd-pin-evac';
           subText = (lang === 'ru' ? 'ПРОРЫВ ' : 'EVAC ') + (m.meters || 40) + (lang === 'ru' ? 'М' : 'M');
-        } else if (m.type === 'rescue') {
-
-          pinVariant = 'zd-pin-evac';
-          subText = lang === 'ru' ? 'СПАСЕНИЕ' : 'RESCUE';
         } else if (m.type === 'survive' || m.type === 'defend') {
 
           pinVariant = 'zd-pin-defend';

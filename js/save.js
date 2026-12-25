@@ -116,9 +116,9 @@
       this.state.tutorialsDone = Object.assign({}, data.tutorialsDone || {});
       this.state.consecutiveDefeats = Math.max(0, Math.floor(Number(data.consecutiveDefeats) || 0));
       this.state.prologueDone = !!data.prologueDone;
-      this.state.ownedSurvivors = Array.isArray(data.ownedSurvivors) && data.ownedSurvivors.length
-        ? data.ownedSurvivors.slice() : ['alex'];
-      if (!this.state.ownedSurvivors.includes('alex')) this.state.ownedSurvivors.unshift('alex');
+      // Normalize old single-device and merged saves before any avatar or stats are read.
+      this.state.ownedSurvivors = ['alex'];
+      this.state.selectedSurvivor = 'alex';
       if (!Array.isArray(data.equipped) || !data.equipped.length) {
         this.state.equipped = ['pistol'];
       } else {
@@ -201,7 +201,7 @@
     },
 
     getSelectedSurvivor() {
-      return global.GameData.SURVIVORS.find((s) => s.id === this.state.selectedSurvivor) || global.GameData.SURVIVORS[0];
+      return global.GameData.SURVIVORS[0];
     },
 
     getXpForNextLevel(level) {
@@ -363,18 +363,6 @@
         return true;
       }
       return false;
-    },
-
-    buyOrSelectSurvivor(id) {
-      const surv = global.GameData.SURVIVORS.find((s) => s.id === id);
-      if (!surv) return { ok: false };
-      if (!this.state.ownedSurvivors.includes(id)) {
-        if (!this.spend(surv.price, surv.currency || 'cash')) return { ok: false, reason: 'money' };
-        this.state.ownedSurvivors.push(id);
-      }
-      this.state.selectedSurvivor = id;
-      this.save();
-      return { ok: true };
     },
 
     canClaimDaily() {

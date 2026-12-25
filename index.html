@@ -28,9 +28,10 @@
   </script>
   <link rel="stylesheet" href="./css/style.css?v=v66" />
   <link rel="stylesheet" href="./css/v28_polish.css?v=v66" />
-  <link rel="stylesheet" href="./css/ink.css?v=v74" />
-  <link rel="stylesheet" href="./css/district.css?v=v66" />
-  <link rel="preload" as="image" href="./assets/cover.jpg"/>
+  <link rel="stylesheet" href="./css/ink.css?v=v85" />
+  <link rel="stylesheet" href="./css/district.css?v=v85" />
+  <link rel="stylesheet" href="./css/journal.css?v=v84" />
+  <link rel="preload" as="image" href="./assets/cover.jpg?v=v85"/>
 </head>
 <body>
   <div id="app" class="app-root">
@@ -231,16 +232,16 @@
               </div>
             </div>
             <p id="brief-story-text" class="zd-brief-desc">...</p>
-            <div id="brief-reward-row" class="zd-brief-reward">
-              <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
-              <div class="zd-brief-reward-vals">
-                <span class="zd-br-coin">$ <b id="brief-reward-cash">800</b></span>
-                <span class="zd-br-gem">💎 <b id="brief-reward-gems">1</b></span>
-              </div>
-            </div>
           </div>
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-foot">
+            <div id="brief-reward-row" class="zd-brief-reward">
+              <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
+              <div class="zd-brief-reward-vals">
+                <span class="zd-br-coin">$<b id="brief-reward-cash">800</b></span>
+                <span class="zd-br-gem"><b id="brief-reward-gems">1</b></span>
+              </div>
+            </div>
             <button id="btn-accept-mission" class="zd-accept-btn">В БОЙ!</button>
           </div>
         </div>
@@ -310,9 +311,8 @@
       <div class="panel-shell armory-shell">
         <div class="panel-header">
           <div class="tabs-bar">
-            <button class="tab-btn active" data-tab="weapons" data-i18n="tabWeapons">Оружие (23)</button>
+            <button class="tab-btn active" data-tab="weapons" data-i18n="tabWeapons">Оружие</button>
             <button class="tab-btn" data-tab="upgrades" data-i18n="tabUpgrades">Прокачка и Пёс</button>
-            <button class="tab-btn" data-tab="survivors" data-i18n="tabSurvivors">Бойцы</button>
             <button class="tab-btn" data-tab="achieve" data-i18n="tabAchieve">Награды</button>
           </div>
           <div class="armory-header-actions">
@@ -398,19 +398,19 @@
         </div>
       </div>
 
-      <div id="hud-banner" class="hud-banner hidden">ДЕНЬ 1</div>
+      <div class="field-captions">
+        <div id="hud-onboard-bar" class="hud-onboard-bar hidden"></div>
+        <div id="hud-banner" class="hud-banner hidden">ДЕНЬ 1</div>
+      </div>
 
       <!-- Live Tactical Radio Intercept Pill -->
       <div id="hud-radio" class="hud-radio-pill hidden">
-        <img id="hud-radio-port" class="hud-radio-port" src="./assets/portrait_vika.jpg?v=v24" alt="" />
+        <img id="hud-radio-port" class="hud-radio-port" src="./assets/radio.svg" alt="" />
         <div class="hud-radio-body">
           <span id="hud-radio-sender" class="hud-radio-sender">РАЦИЯ • ШТАБ</span>
           <p id="hud-radio-text" class="hud-radio-text">Периметр прорван!</p>
         </div>
       </div>
-
-      <!-- Interactive Step-by-Step Combat Onboarding Bar (Days 1-2 only; auto-hides once learned!) -->
-      <div id="hud-onboard-bar" class="hud-onboard-bar hidden"></div>
 
       <div class="zd-hud-bottom">
         <div class="zd-bottom-left">
@@ -572,103 +572,47 @@
 
     <!-- VICTORY Comic Survival Battle Dossier Modal -->
     <div id="modal-victory" class="modal-backdrop hidden">
-      <div class="modal-card result-card victory-card comic-dossier-card">
-        <div class="vic-comic-halftone"></div>
-        <span class="vic-rivet r-tl"></span>
-        <span class="vic-rivet r-tr"></span>
-        <span class="vic-rivet r-bl"></span>
-        <span class="vic-rivet r-br"></span>
-
-        <div class="zd-victory-header">
-          <div class="zd-victory-banner">
-            <span class="vic-banner-star">★</span>
-            <span data-i18n="victoryBadge">МИССИЯ ВЫПОЛНЕНА</span>
-            <span class="vic-banner-star">★</span>
+      <div class="field-report" role="dialog" aria-labelledby="victory-title">
+        <div class="report-print">
+          <canvas id="vic-hero-canvas" width="360" height="375" aria-hidden="true"></canvas>
+          <div class="report-rank">
+            <span data-i18n="rankLabel">РАНГ</span>
+            <strong id="victory-rank">S</strong>
+            <span id="victory-stars">★★★</span>
           </div>
-          <h2 id="victory-title" class="vic-subtitle" data-i18n="victoryTitle">ДЕНЬ ПРОЙДЕН!</h2>
         </div>
-
         <div class="result-scroll">
-          <div class="zd-vic-body">
-          <!-- Left Triumphant Comic Hero Print & Winged Golden Military Rank Medal -->
-          <div class="zd-rank-box">
-            <div class="zd-rank-rays"></div>
-            <canvas id="vic-hero-canvas" class="vic-hero-canvas" width="240" height="250"></canvas>
-            <img id="vic-hero-portrait" class="hidden" src="./assets/art_ref/ref_alex/card78.webp" alt="Hero" />
-            <div class="zd-rank-crest winged-medal-crest">
-              <svg class="rank-medal-svg" viewBox="0 0 160 96" aria-hidden="true">
-                <defs>
-                  <linearGradient id="wingGoldG" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#fef9c3"/>
-                    <stop offset="45%" stop-color="#facc15"/>
-                    <stop offset="100%" stop-color="#b45309"/>
-                  </linearGradient>
-                  <linearGradient id="shieldCoreG" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#ef4444"/>
-                    <stop offset="55%" stop-color="#991b1b"/>
-                    <stop offset="100%" stop-color="#450a0a"/>
-                  </linearGradient>
-                </defs>
-                <!-- Left & Right Golden Comic Wings -->
-                <path d="M54 34 L8 18 L18 35 L4 38 L20 51 L12 58 L34 64 L54 58 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M106 34 L152 18 L142 35 L156 38 L140 51 L148 58 L126 64 L106 58 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M48 42 L20 32 M46 50 L22 46" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
-                <path d="M112 42 L140 32 M114 50 L138 46" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
-                <!-- Central Golden Shield + Crimson Enamel Core -->
-                <path d="M80 10 L114 22 L108 62 L80 88 L52 62 L46 22 Z" fill="url(#wingGoldG)" stroke="#07090d" stroke-width="4.5" stroke-linejoin="round"/>
-                <path d="M80 18 L105 27 L100 58 L80 79 L60 58 L55 27 Z" fill="url(#shieldCoreG)" stroke="#07090d" stroke-width="3" stroke-linejoin="round"/>
-                <!-- Top Crown Star -->
-                <polygon points="80,4 83.5,12 92,12.8 85.5,18.2 87.6,26.5 80,22 72.4,26.5 74.5,18.2 68,12.8 76.5,12" fill="#fef08a" stroke="#07090d" stroke-width="2.2" stroke-linejoin="round"/>
-              </svg>
-              <div id="victory-rank" class="zd-rank-letter">S</div>
-            </div>
-            <div id="victory-stars" class="result-stars">★★★</div>
+          <div class="report-heading">
+            <svg viewBox="0 0 42 38" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M31 17v17H3V6h23"/><path fill="#cf3921" d="M5 17l5-4 6 6L40 0 17 30z"/></svg>
+            <span data-i18n="victoryBadge">МИССИЯ ВЫПОЛНЕНА</span>
           </div>
-
-          <!-- Right Comic Tactical Ledger + Bounty Ticket -->
-          <div class="zd-vic-right">
-            <div class="vic-stat-grid">
-              <div class="vic-stat-chip chip-hp">
-                <span class="vic-chip-lbl" data-i18n="resHeroHp">❤️ ОЗ БОЙЦА</span>
-                <strong id="vic-hp-pct">100%</strong>
-              </div>
-              <div class="vic-stat-chip chip-kills">
-                <span class="vic-chip-lbl" data-i18n="resKills">Уничтожено зомби</span>
-                <strong id="vic-kills">0</strong>
-              </div>
-              <div class="vic-stat-chip chip-time">
-                <span class="vic-chip-lbl" data-i18n="resTime">Время</span>
-                <strong id="vic-time">00:35</strong>
-              </div>
-              <div class="vic-stat-chip chip-gem">
-                <span class="vic-chip-lbl" data-i18n="resGems">Кристаллы</span>
-                <strong id="vic-gems" class="text-gem">+4 💎</strong>
-              </div>
+          <h2 id="victory-title"></h2>
+          <div class="report-stats">
+            <div>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13Q0 3 12 3t8 10l-3 3v5H7v-5z M7 10l3 2m4 0 3-2M10 19v2m4-2v2"/></svg>
+              <b id="vic-kills">0</b><span data-i18n="resKills">Заражённые</span>
             </div>
-
-            <div class="vic-payout-ticket">
-              <div class="vic-payout-lines">
-                <div class="vic-pay-line">
-                  <span data-i18n="resBonus">Награда за уровень</span>
-                  <b id="vic-bonus">$850</b>
-                </div>
-                <div class="vic-pay-line">
-                  <span data-i18n="resComboAndHp">Серии и бонус ОЗ</span>
-                  <span><b id="vic-loot">+$0</b> • <b id="vic-hp-bonus">+$0</b></span>
-                </div>
-              </div>
-              <div class="vic-total-stamp vic-total-with-x2">
-                <div class="vic-total-left">
-                  <span data-i18n="resTotal">Итого денег</span>
-                  <strong id="vic-total" class="text-gold">$0</strong>
-                </div>
-              </div>
+            <div>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a8.5 8.5 0 1 1-.01 0M9 2h6m-3 0v3m6 2 2-2m-8 4v5l3 1"/></svg>
+              <b id="vic-time">00:00</b><span data-i18n="resTime">Время</span>
+            </div>
+            <div>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#b32e20" d="M12 21C9 18 2 13 2 9a5.6 5.6 0 0 1 10-4 5.6 5.6 0 0 1 10 4c0 4-7 9-10 12Z M9 11h6m-3-3v6"/></svg>
+              <b id="vic-hp-pct">100%</b><span data-i18n="resHeroHp">Здоровье</span>
             </div>
           </div>
+          <div class="report-reward">
+            <span data-i18n="resTotal">Заработано</span>
+            <strong id="vic-total">$0</strong>
+            <strong id="vic-gems">+0</strong>
+          </div>
+          <div class="report-details">
+            <span><span data-i18n="resBonus">Задание</span> <b id="vic-bonus"></b></span>
+            <span id="vic-loot"></span>
+            <span id="vic-hp-bonus"></span>
+          </div>
         </div>
-
-        </div>
-        <div class="modal-actions vic-actions">
+        <div class="report-actions">
           <button id="btn-vic-double" class="btn zd-btn zd-btn-amber btn-lg full-width vic-btn-double-hero">
             <span id="btn-vic-double-lbl" data-i18n="btnDoubleReward">🎬 УДВОИТЬ ЗОЛОТО (×2 ЗА ВИДЕО)</span>
           </button>
@@ -760,7 +704,7 @@
     <!-- Controls Modal -->
     <div id="modal-controls" class="modal-backdrop hidden">
       <div class="modal-card controls-card">
-        <h2 data-i18n="controlsTitle">УПРАВЛЕНИЕ И ТАКТИКА</h2>
+        <h2 data-i18n="controlsTitle">НАСТРОЙКИ</h2>
         <div class="zd-mixer">
           <div><label for="settings-volume-master" data-i18n="volMaster">Общая</label><input id="settings-volume-master" type="range" min="0" max="100" step="1" data-volume="master"><output for="settings-volume-master"></output></div>
           <div><label for="settings-volume-weapons" data-i18n="volWeapons">Оружие</label><input id="settings-volume-weapons" type="range" min="0" max="100" step="1" data-volume="weapons"><output for="settings-volume-weapons"></output></div>
@@ -779,8 +723,8 @@
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchMoveKey">◀ ▶ (слева)</kbd> <span data-i18n="ctrlMove">Движение влево/вправо</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchShootKey">Кнопка прицела</kbd> <span data-i18n="ctrlShoot">Огонь / атака</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchDashKey">Молния ⚡</kbd> <span data-i18n="ctrlDash">Тактический рывок сквозь врагов</span></div>
-          <div class="ctrl-item"><kbd data-i18n="ctrlTouchWeaponKey">Слоты / ⇅</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
-          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Барабан 🔄</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlTouchWeaponKey">Слоты / ⇄</kbd> <span data-i18n="ctrlWeapon">Смена оружия (4 слота)</span></div>
+          <div class="ctrl-item"><kbd data-i18n="ctrlTouchReloadKey">Стрелка ↻</kbd> <span data-i18n="ctrlReload">Перезарядка</span></div>
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchPauseKey">Кнопка ❚❚</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
@@ -842,7 +786,7 @@
               <span id="comic-page-lbl-2" class="comic-page-num">СТРАНИЦА 02</span>
             </div>
             <div id="comic-frame-2" class="comic-panel-frame">
-              <img id="comic-panel-img-2" src="./assets/comics/panel_boss_vault.jpg" alt="" draggable="false" />
+              <img id="comic-panel-img-2" src="./assets/bg_zd_reactor.jpg" alt="" draggable="false" />
             </div>
             <div id="comic-threat-overlay" class="comic-threat-book-card hidden">
               <div class="comic-threat-fs-portrait">
@@ -874,20 +818,20 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v80"></script>
+  <script src="./js/i18n.js?v=v85"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
-  <script src="./js/yandex.js?v=v66"></script>
-  <script src="./js/data.js?v=v80"></script>
-  <script src="./js/save.js?v=v66"></script>
+  <script src="./js/yandex.js?v=v85"></script>
+  <script src="./js/data.js?v=v85"></script>
+  <script src="./js/save.js?v=v85"></script>
   <script src="./js/audio.js?v=v81"></script>
   <script src="./js/systems/vfx.js?v=v83"></script>
-  <script src="./js/systems/props.js?v=v80"></script>
+  <script src="./js/systems/props.js?v=v85"></script>
   <script src="./js/systems/combat.js?v=v83"></script>
-  <script src="./js/systems/weapons.js?v=v81"></script>
+  <script src="./js/systems/weapons.js?v=v85"></script>
   <script src="./js/systems/spitter.js?v=v81"></script>
-  <script src="./js/systems/enemies.js?v=v82"></script>
-  <script src="./js/systems/player.js?v=v80"></script>
+  <script src="./js/systems/enemies.js?v=v85"></script>
+  <script src="./js/systems/player.js?v=v85"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v66"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
@@ -907,26 +851,26 @@
   <script src="./js/render/walker_2d.js?v=v83"></script>
   <script src="./js/render/alex_motion.js?v=v78"></script>
   <script src="./js/render/alex_2d.js?v=v83"></script>
-  <script src="./js/render/zd_puppet.js?v=v79"></script>
+  <script src="./js/render/zd_puppet.js?v=v85"></script>
   <script src="./js/render/weapon_gallery.js?v=v72"></script>
-  <script src="./js/render/weapons_art.js?v=v72"></script>
+  <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v66"></script>
-  <script src="./js/render/assets_loader.js?v=v78"></script>
-  <script src="./js/render/stage_bg.js?v=v72"></script>
+  <script src="./js/render/assets_loader.js?v=v85"></script>
+  <script src="./js/render/stage_bg.js?v=v85"></script>
   <script src="./js/render/combat_signals.js?v=v70"></script>
   <script src="./js/render/spit_fx.js?v=v80"></script>
-  <script src="./js/render/entities_pass.js?v=v82"></script>
+  <script src="./js/render/entities_pass.js?v=v85"></script>
   <script src="./js/render/combat_vfx_pass.js?v=v80"></script>
-  <script src="./js/renderer.js?v=v80"></script>
-  <script src="./js/systems/transmissions.js?v=v66"></script>
+  <script src="./js/renderer.js?v=v85"></script>
+  <script src="./js/systems/transmissions.js?v=v85"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
-  <script src="./js/engine.js?v=v75"></script>
+  <script src="./js/engine.js?v=v85"></script>
   <script src="./js/ui.js?v=v74"></script>
-  <script src="./js/ui/ui_hud.js?v=v70"></script>
-  <script src="./js/ui/ui_map.js?v=v80"></script>
-  <script src="./js/ui/ui_armory.js?v=v66"></script>
-  <script src="./js/ui/ui_modals.js?v=v78"></script>
+  <script src="./js/ui/ui_hud.js?v=v85"></script>
+  <script src="./js/ui/ui_map.js?v=v85"></script>
+  <script src="./js/ui/ui_armory.js?v=v85"></script>
+  <script src="./js/ui/ui_modals.js?v=v85"></script>
   <script src="./js/main.js?v=v83"></script>
 </body>
 </html>

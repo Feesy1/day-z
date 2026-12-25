@@ -38,13 +38,13 @@
 Динамичный 2D зомби-шутер с сюжетом-комиксом на 30 дней, 23 видами оружия, битвами на крышах поездов метро, опасными боссами и ареной выживания!
 
 ### Описание игры
-Вирус «Штамм Z-0» превратил мегаполис в смертельную зону карантина! После обрушения моста в Час Нуль тебе предстоит пробиться через 30 дней сюжетной кампании в трёх районах города, собрать отряд выживших и уничтожить Пациента Ноль — чудовищного Бегемота Z-0.
+Вирус «Штамм Z-0» превратил мегаполис в смертельную зону карантина! После обрушения моста в Час Нуль тебе предстоит пробиться через 30 дней сюжетной кампании в трёх районах города, собрать арсенал и уничтожить Пациента Ноль — чудовищного Бегемота Z-0.
 
 Особенности игры:
 • 30 сюжетных дней и иллюстрированная книжка-комикс с досье каждого нового мутанта и босса.
 • Разнообразные миссии: зачистка улиц, ночные рейды с фонариком во тьме, сражения на крышах мчащихся поездов метро, сопровождение бронефургона и сжигание био-коконов.
 • 23 вида оружия с 5 уровнями прокачки: от пистолетов, дробовиков, катаны и АК-47 до огнемёта, крио-пушки, минигана «Вулкан», светового клинка и рельсотрона!
-• 3 уникальных героя (Алекс, медик Виктория, коммандос Виктор) и верный напарник Кибер-Пёс.
+• Прокачивай Алекса и бери в бой Кибер-Пса.
 • Бесконечные улицы без тупиков и тактический рывок сквозь орду — не дай стае зажать себя в кольцо!
 • Режим «Выживание (Волны ∞)» с таблицей рекордов лучших бойцов.
 
@@ -76,13 +76,13 @@
 Action-packed 2D comic zombie shooter! Fight through a 30-day story campaign, upgrade 23 weapons, battle giant bosses, and conquer Endless Waves!
 
 ### Full Description
-The Z-0 plague has turned the city into a deadly quarantine zone! After the collapse of the Quarantine Bridge at Hour Zero, fight your way across 30 story days spanning three city sectors, rescue fellow survivors, and defeat Patient Zero — the colossal Behemoth Z-0.
+The Z-0 plague has turned the city into a deadly quarantine zone! After the collapse of the Quarantine Bridge at Hour Zero, fight your way across 30 story days spanning three city sectors, build your arsenal, and defeat Patient Zero — the colossal Behemoth Z-0.
 
 Features:
 • 30-Day Story Campaign presented as an illustrated hardcover comic book with tactical mutant dossiers.
 • Varied mission types: street blitzes, pitch-black flashlight blackouts, rooftop battles aboard speeding metro trains, armored convoy escorts, and hive purges.
 • 23 weapons with 5 upgrade tiers: pistols, shotguns, steel katana, AK-47, flamethrower, cryo cannon, M134 rotary minigun, plasma saber, and Titan railgun!
-• 3 playable heroes (Alex, Medic Victoria, Commando Viktor) plus a loyal Cyber-Hound companion.
+• Upgrade Alex and bring a loyal Cyber-Hound into battle.
 • Infinite left-right arenas and a Tactical Dash to break through surrounding zombie packs!
 • Endless Wave Survival mode with global leaderboards.
 

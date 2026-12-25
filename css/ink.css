@@ -14,7 +14,7 @@ button:focus-visible {outline:3px solid white!important;outline-offset:3px}
 }
 .cover-plate,#screen-loading:before {
   content:"";position:absolute;inset:0 0 0 20%;
-  background:url("../assets/cover.jpg") 47% center /cover no-repeat;
+  background:url("../assets/cover.jpg?v=v85") 47% center /cover no-repeat;
   mask-image:linear-gradient(99deg,transparent 6%,#000 29%);
 }
 #screen-menu:before,#screen-loading:after {

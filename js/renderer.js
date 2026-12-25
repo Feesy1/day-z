@@ -179,10 +179,8 @@
       }
 
       // 3. Extraction Beacon / Bio-Vaccine Drop Zone
-      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'convoy')) {
-        const bx = eng.dayConfig.type === 'rescue'
-          ? eng.evacX
-          : ((eng.dayConfig.type === 'convoy' && eng.convoyVan && Number.isFinite(eng.convoyVan.targetX)) ? eng.convoyVan.targetX : eng.evacX);
+      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'convoy')) {
+        const bx = eng.dayConfig.type === 'convoy' && Number.isFinite(eng.convoyVan?.targetX) ? eng.convoyVan.targetX : eng.evacX;
         if (bx + 120 >= camL && bx - 120 <= camR) {
           if (!eng.receiver) this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
         }
@@ -250,10 +248,6 @@
       }
       if (eng.generator && eng.generator.x + 160 >= camL && eng.generator.x - 160 <= camR) pushR('generator', eng.generator.y - 2, eng.generator);
       if (eng.convoyVan && eng.convoyVan.x + 280 >= camL && eng.convoyVan.x - 280 <= camR) pushR('convoyVan', eng.convoyVan.y - 3, eng.convoyVan);
-      for (let i = 0; i < eng.civilians.length; i++) {
-        const civ = eng.civilians[i];
-        if (!civ.rescued && !civ.dead && civ.x >= camL && civ.x <= camR) pushR('civilian', civ.y - 3, civ);
-      }
       for (let i = 0; i < eng.pickups.length; i++) {
         const pk = eng.pickups[i];
         if (pk.x >= camL && pk.x <= camR) pushR('pickup', pk.y + 8, pk);
@@ -287,7 +281,6 @@
         else if (r.kind === 'bioCase') this._drawBioCase(ctx, r.ref, eng.time);
         else if (r.kind === 'generator') this._drawGenerator(ctx, r.ref, eng.time);
         else if (r.kind === 'convoyVan') this._drawConvoyVan(ctx, r.ref, eng.time);
-        else if (r.kind === 'civilian') this._drawCivilian(ctx, r.ref, eng.time);
         else if (r.kind === 'pickup') this._drawPickup(ctx, r.ref, eng.time);
         else if (r.kind === 'buff') this._drawBuffDrop(ctx, r.ref, eng.time);
         else if (r.kind === 'turret') this._drawTurret(ctx, r.ref, eng.time);

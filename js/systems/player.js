@@ -53,7 +53,7 @@
 
       const mags = global.WeaponSystem.initMagazines(equipped, trialW, trialAmmo);
       let startX = eng.worldWidth * 0.5;
-      if (eng.dayConfig && (eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'convoy')) {
+      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'convoy')) {
         startX = 280;
       } else if (eng.dayConfig && eng.dayConfig.type === 'defend') {
         startX = eng.worldWidth * 0.5 - 125;

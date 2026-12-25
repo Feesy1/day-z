@@ -177,7 +177,7 @@
         // 3b. Mid-Mission 14-Second Tactical Surge + Spec-Ops Overdrive Weapon Crate!
         if (cfg.allowSurge && !this.surgeTriggered) {
           const surgeReady = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * 0.42))
-            || ((cfg.type === 'reach' || cfg.type === 'convoy' || cfg.type === 'rescue') && eng.player.x >= eng.worldWidth * 0.36)
+            || ((cfg.type === 'reach' || cfg.type === 'convoy') && eng.player.x >= eng.worldWidth * 0.36)
             || (cfg.type === 'bio_retrieval' && (eng.bioCasesCollected || 0) >= 1)
             || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.38)
             || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= 1)
@@ -361,7 +361,7 @@
 
     _pickOffscreenX(eng, forcedSide, extraPad) {
       // Infinite Left-Right Arena: ALWAYS spawn relative to live camera bounds (zero world-edge clamps)!
-      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval' || eng.dayConfig.type === 'convoy')) ? 0.68 : 0.50;
+      const preferRight = (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'bio_retrieval' || eng.dayConfig.type === 'convoy')) ? 0.68 : 0.50;
       const side = (forcedSide === 1 || forcedSide === -1) ? forcedSide : (Math.random() < preferRight ? 1 : -1);
       const pad = Math.max(125, extraPad || (135 + Math.random() * 145));
       return side > 0 ? (eng.cameraX + eng.viewWidth + pad) : (eng.cameraX - pad);
@@ -562,13 +562,13 @@
     },
 
     // Resolve the original target once, at the contact frame. A dash past
-    // the attacker or a rescue during the wind-up must not redirect a hit.
+    // the attacker during the wind-up must not redirect a hit.
     _resolveContact(z, eng) {
       const t = z._swingTarget, p = eng.player, props = global.PropsSystem;
       const vfx = global.VfxSystem;
       z.guardStrikePending = false;
       z._swingTarget = null;
-      if (!t || t.dead || t.rescued || t.delivered || t.hp <= 0 || eng.ended) return;
+      if (!t || t.dead || t.delivered || t.hp <= 0 || eng.ended) return;
       const dx = (t.x - z.x) * z._strikeDir;
       if (dx < -10 || dx > (z.ranged ? 96 : z.attackRange) + 14 || (t === p && p.dashTimer > 0)) {
         if (z._heavySwing && t === p) {
@@ -579,7 +579,6 @@
       }
       if (t === props.convoyVan) props.damageConvoyVan(z.damage, eng);
       else if (t === props.generator) props.damageGenerator(z.damage, eng);
-      else if (t.following) props.damageCivilian(t, z.damage, eng);
       else if (t === p) {
         const pHp0 = p.hp;
         global.PlayerSystem.damagePlayer(z.damage, eng);
@@ -797,7 +796,6 @@
         let targetingGen = false;
         let targetingVan = false;
         let targetingLure = false;
-        let targetCiv = null;
         if (alarmLure) {
           targetObj = alarmLure;
           targetingLure = true;
@@ -807,15 +805,6 @@
         } else if (gen && !z.isBoss && !z.isMiniBoss && Math.abs(gen.x - z.x) < Math.abs(p.x - z.x) + 130) {
           targetObj = gen;
           targetingGen = true;
-        } else if (global.PropsSystem && global.PropsSystem.civilians.length && !z.isBoss && !z.isMiniBoss) {
-          for (let ci = 0; ci < global.PropsSystem.civilians.length; ci++) {
-            const c = global.PropsSystem.civilians[ci];
-            if (c.following && !c.exiting && !c.rescued && !c.dead && Math.abs(c.x - z.x) < Math.abs(p.x - z.x) + 40) {
-              targetObj = c;
-              targetCiv = c;
-              break;
-            }
-          }
         }
 
         const dx = targetObj.x - z.x;
@@ -1190,7 +1179,7 @@
           z.facing = dir;
 
           // Relocate far-off stragglers on the infinite arena so kiting miles in one direction keeps the horde right on your heels!
-          if (p && !z.isHuntTarget && !targetingVan && !targetingGen && !targetCiv &&
+          if (p && !z.isHuntTarget && !targetingVan && !targetingGen &&
               !targetingLure && absDx > 1850 && !onScreenZ &&
               (z.x < eng.cameraX - 240 || z.x > eng.cameraX + eng.viewWidth + 240)) {
             // Compress only the invisible stretch of road, never swap sides.

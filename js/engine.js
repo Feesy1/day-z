@@ -86,7 +86,6 @@
     get shockZones() { return global.PropsSystem ? global.PropsSystem.shockZones : []; },
     get generator() { return global.PropsSystem ? global.PropsSystem.generator : null; },
     get convoyVan() { return global.PropsSystem ? global.PropsSystem.convoyVan : null; },
-    get civilians() { return global.PropsSystem ? global.PropsSystem.civilians : []; },
     get airstrikes() { return global.PropsSystem ? global.PropsSystem.airstrikes : []; },
     get buffDrops() { return global.PropsSystem ? global.PropsSystem.buffDrops : []; },
     get companion() { return global.PropsSystem ? global.PropsSystem.companion : null; },
@@ -143,7 +142,6 @@
         syncArr(global.PropsSystem.crates);
         syncArr(global.PropsSystem.nests);
         syncArr(global.PropsSystem.bioCases);
-        syncArr(global.PropsSystem.civilians);
         if (global.PropsSystem.generator) global.PropsSystem.generator.y = this.groundY;
         if (global.PropsSystem.convoyVan) global.PropsSystem.convoyVan.y = this.groundY;
         if (global.PropsSystem.companion) global.PropsSystem.companion.y = this.groundY;
@@ -199,7 +197,7 @@
         this.worldWidth = Math.max(minScrollW, 6400);
       } else if (this.dayConfig && this.dayConfig.arenaWidth) {
         this.worldWidth = Math.max(minScrollW, this.dayConfig.arenaWidth);
-      } else if (this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'rescue' || this.dayConfig.type === 'convoy')) {
+      } else if (this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'convoy')) {
         this.worldWidth = Math.max(minScrollW, (this.dayConfig.target || 3200) + 640);
       } else {
         this.worldWidth = minScrollW;
@@ -291,19 +289,19 @@
         this._radioEvents = [
           {
             t: 1.2,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Алекс! Орда прорвала все кордоны — раскручивай Миниган «Вулкан», не дай им смять мост!'
               : 'Alex! Thousands of infected breached the cordon — unleash the Vulcan Minigun!',
-            p: './assets/portrait_vika.jpg?v=v22'
+            p: './assets/radio.svg'
           },
           {
             t: 8.6,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Прорыв элитных мутантов с обеих сторон! Используй рывок [Shift], чтобы уходить из зажима!'
               : 'Elite mutants breaching both flanks! Use Dash [Shift] to slip out of encirclements!',
-            p: './assets/portrait_viktor.jpg?v=v22'
+            p: './assets/radio.svg'
           },
           {
             t: 17.1,
@@ -311,7 +309,7 @@
             m: lang === 'ru'
               ? 'БОЖЕ... ЭТО ОБЪЕКТ Z-0 «БЕГЕМОТ»! Обычное оружие не берёт его панцирь — уходи с моста!!'
               : 'MY GOD... IT IS PROJECT Z-0 BEHEMOTH! Standard weapons cannot pierce its carapace — FALL BACK!!',
-            p: './assets/portrait_viktor.jpg?v=v22'
+            p: './assets/radio.svg'
           }
         ];
       } else if (this.mode === 'training') {
@@ -322,7 +320,7 @@
           t: 2.35,
           s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
           m: lang === 'ru' ? 'Бесконечный штурм начался! Каждая голова приносит чистые деньги!' : 'Endless siege active — every kill pays cash!',
-          p: './assets/portrait_viktor.jpg?v=v22'
+          p: './assets/radio.svg'
         });
       } else if (this.dayConfig && this.dayConfig.day > 1) {
         if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
@@ -333,11 +331,11 @@
           });
           this._radioEvents.push({
             t: 0.65,
-            s: lang === 'ru' ? 'ВИКТОР' : 'VICTOR',
+            s: lang === 'ru' ? 'ОРУЖИЕ' : 'WEAPONS',
             m: global.GameUI.touchVisible || global.__IS_MOBILE_DEVICE__
               ? (lang === 'ru' ? 'Для смены оружия нажми на его значок вверху.' : 'Tap an icon at the top to switch gear.')
               : (lang === 'ru' ? 'Сменить оружие можно клавишами 1–4.' : 'Use 1–4 to switch gear.'),
-            p: './assets/portrait_viktor.jpg?v=v25'
+            p: './assets/radio.svg'
           });
         } else if (this.dayConfig.day !== 2 || this.dayConfig.type !== 'bio_retrieval') {
           const ttlObj = this.dayConfig && this.dayConfig.title;
@@ -354,47 +352,47 @@
         if (mType === 'blackout_hold') {
           this._radioEvents.push({
             t: 2.35,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Подстанция мертва! Держи луч наствольного фонаря по фронту — в темноте комбо ×2!'
               : 'Grid is dead! Keep your gun-light aimed ahead — double combo in the dark!',
-            p: './assets/portrait_vika.jpg?v=v22'
+            p: './assets/radio.svg'
           });
         } else if (mType === 'convoy') {
           this._radioEvents.push({
             t: 2.35,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Бронефургон с вакциной пошёл! Расчищай зомби перед тараном, чтобы конвой не встал!'
               : 'Armored van rolling! Clear zombies in front of the ram plow to keep it moving!',
-            p: './assets/portrait_viktor.jpg?v=v22'
+            p: './assets/radio.svg'
           });
         } else if (mType === 'blitz') {
           this._radioEvents.push({
             t: 2.35,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Внимание! Густой прорыв орды и два мини-босса — не стой в зажиме!'
               : 'Alert! High-density horde blitz with two mini-bosses incoming!',
-            p: './assets/portrait_vika.jpg?v=v22'
+            p: './assets/radio.svg'
           });
         } else if (mType === 'bio_retrieval' && this.dayConfig.day > 2) {
           this._radioEvents.push({
             t: 2.1,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Забирай био-кейсы ПО ОДНОМУ: отнеси первый контейнер назад к точке сбора, и откроется следующий ещё глубже!'
               : 'Extract bio-cases ONE BY ONE: deliver the first case back left to unlock the next deeper beacon!',
-            p: './assets/portrait_vika.jpg?v=v30'
+            p: './assets/radio.svg'
           });
         } else if (mType === 'subway_train') {
           this._radioEvents.push({
             t: 1.8,
-            s: lang === 'ru' ? 'РАЦИЯ • ВИКТОР' : 'RADIO • VIKTOR',
+            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
               ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
               : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
-            p: './assets/portrait_viktor.jpg?v=v51'
+            p: './assets/radio.svg'
           });
         } else if (mType === 'boss') {
           this._radioEvents.push({
@@ -403,7 +401,7 @@
             m: lang === 'ru'
               ? 'Фиксируем вожака сектора! Проряди свиту — скоро выйдет главный мутант!'
               : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
-            p: './assets/portrait_viktor.jpg?v=v22'
+            p: './assets/radio.svg'
           });
         }
 
@@ -447,7 +445,6 @@
       switch (this.dayConfig?.type) {
         case 'defend': return props.generator?.hp <= 0 ? 'defend' : null;
         case 'convoy': return props.convoyVan?.hp <= 0 ? 'convoy' : null;
-        case 'rescue': return props.civilians.some(c => c.dead || c.hp <= 0) ? 'rescue' : null;
         default: return null;
       }
     },
@@ -555,9 +552,9 @@
           });
           if (this.blackoutTimer < 9000) {
             global.EventBus.emit('mission:radio', {
-              sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+              sender: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
               text: lang === 'ru' ? 'Замкнуло линию освещения — лампы разлетелись! Свети наствольным фонарём, комбо ×2!' : 'Overhead lamps just shorted out! Sweep with your gun-light — double combo active!',
-              portrait: './assets/portrait_vika.jpg'
+              portrait: './assets/radio.svg'
             });
           }
         }
@@ -646,7 +643,7 @@
       this._checkMissionObjective();
 
       const screenX = this.player.x - this.cameraX;
-      const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'rescue' || this.dayConfig.type === 'convoy');
+      const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'convoy');
       const leftMargin = this.viewWidth * (forwardPush ? 0.24 : 0.28);
       const rightMargin = this.viewWidth * (this.shore ? .34 : forwardPush ? .40 : .68);
       let desiredCam = this.cameraX;
@@ -819,7 +816,6 @@
       }
       else if (cfg.type === 'survive' && this.elapsed >= cfg.target) this._finishOnContact(true);
       else if (cfg.type === 'defend' && this.elapsed >= cfg.target && (!global.PropsSystem.generator || global.PropsSystem.generator.hp > 0)) this._finishOnContact(true);
-      else if (cfg.type === 'rescue' && global.PropsSystem && global.PropsSystem.rescuedCount >= 1) this._finishOnContact(true);
       else if (cfg.type === 'reach' && this.player.x >= this.evacX - 35) this._finishOnContact(true);
       else if (cfg.type === 'purge_nests' && (this.nestsDestroyed || 0) >= cfg.target) this._finishOnContact(true);
       else if (cfg.type === 'hunt_elites' && (this.elitesKilled || 0) >= cfg.target) this._finishOnContact(true);

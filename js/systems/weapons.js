@@ -151,7 +151,7 @@
             text: lang === 'ru'
               ? 'Нажми [R] или Огонь повторно, когда бегунок над головой в ЖЁЛТОЙ ЗОНЕ — перезарядка станет мгновенной и сохранит патроны!'
               : 'Tap [R] or Fire again while the bar needle is in the YELLOW ZONE overhead for an instant free-ammo reload!',
-            portrait: './assets/portrait_viktor.jpg?v=v25'
+            portrait: './assets/radio.svg'
           });
         }
       }

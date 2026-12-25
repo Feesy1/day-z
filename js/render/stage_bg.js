@@ -573,16 +573,11 @@
 
     _drawEvacBeacon(ctx, x, laneTop, laneBottom, time) {
       const eng = global.GameEngine;
-      const escort = eng.dayConfig?.type === 'rescue';
-      const civilian = escort && global.PropsSystem?.civilians?.[0];
-      const accepted = !!(civilian && (civilian.entered > .17 || civilian.rescued));
       const distance = Math.abs((eng.player?.x ?? x-400)-x);
-      const open = accepted ? 1-Math.min(1,Math.max(0,(civilian.entered-.17)/.2))
-        : civilian?.exiting ? 1 : Math.max(0,Math.min(1,(320-distance)/201));
+      const open = Math.max(0, Math.min(1, (320 - distance) / 201));
       const day=String(eng.dayConfig?.day || 1).padStart(2,'0');
       const ru=global.I18n.getLang()==='ru';
-      const label=ru ? 'КПП '+day+'   /   '+(accepted?'ПРИНЯТО':'ВЫХОД →')
-        : 'GATE '+day+'   /   '+(accepted?'SAFE':'EXIT →');
+      const label = ru ? 'КПП ' + day + '   /   ВЫХОД →' : 'GATE ' + day + '   /   EXIT →';
       const t=time||0, ink='#0b101e', frame='#485262', lamp='#ffc56a';
       const shade=(sx,sy,w,h,opacity)=>{
         ctx.fillStyle='rgba(6,9,17,'+opacity+')';
@@ -637,11 +632,11 @@
       ctx.fillStyle='#ffd589';ctx.font='bold 21px Oswald, sans-serif';ctx.textAlign='center';ctx.fillText(label,741,171,211);
       r(611,135,260,11,frame,ink,2);
       for(let x of [642,841]){
-      let shade=accepted?'#84c097':lamp;
+      let shade=lamp;
       r(x-5,122,10,13,shade,ink,2.43);r(x-9,131,18,4,ink,null);
-      aura(x,127,45,shade,accepted?.373:.5+.25*Math.sin(8.94*t+x))
+      aura(x,127,45,shade,.5+.25*Math.sin(8.94*t+x))
       }
-      const beacon=accepted?'#83c994':'#ffb548';
+      const beacon='#ffb548';
       for(let i of [605,857]){
       shade(i,391,29,6,.82);
       r(i-5,344,10,48,'#292e33',ink,2);r(i-7,339,14,9,beacon,ink,2.2);r(i-9,388,18,5,frame,ink);
@@ -941,7 +936,7 @@
         ctx.fillStyle = '#fff';
         ctx.fillText(rightCount, w - 40, y + 5);
       }
-      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'rescue') && eng.player && eng.player.x < eng.evacX - (eng.receiver ? eng.viewWidth*.54 : 240)) {
+      if (eng.dayConfig && (eng.dayConfig.type === 'reach') && eng.player && eng.player.x < eng.evacX - (eng.receiver ? eng.viewWidth*.54 : 240)) {
         if (eng.receiver || Math.sin(eng.time * 6.5) > -0.35) {
           const goTxt = eng.receiver ? (global.I18n.getLang() === 'ru' ? 'РАЦИЯ  →' : 'RADIO  →') : global.I18n.t('goArrow');
           ctx.save();

@@ -429,26 +429,6 @@
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',
       bonusCash: 0, bonusHp: 0, bonusHeal: 0, bonusDmg: 0, bonusReload: 0
-    },
-    {
-      id: 'vika',
-      sprite: 'hero_vika_body',
-      imgPath: './assets/hero_vika.png?v=v25',
-      portraitPath: './assets/portrait_vika.jpg?v=v25',
-      nameKey: 'survVikaName',
-      descKey: 'survVikaDesc',
-      price: 18000, currency: 'cash',
-      bonusCash: 0.15, bonusHp: 45, bonusHeal: 0.22, bonusDmg: 0.05, bonusReload: 0
-    },
-    {
-      id: 'viktor',
-      sprite: 'hero_viktor_body',
-      imgPath: './assets/hero_viktor.png?v=v25',
-      portraitPath: './assets/portrait_viktor.jpg?v=v25',
-      nameKey: 'survViktorName',
-      descKey: 'survViktorDesc',
-      price: 38000, currency: 'cash',
-      bonusCash: 0, bonusHp: 35, bonusHeal: 0, bonusDmg: 0.18, bonusReload: 0.14
     }
   ];
 
@@ -847,30 +827,30 @@
   const COMIC_PANELS = {
     dawn:        './assets/comics/panel_riverbank_dawn.jpg',
     day1_street: './assets/comics/panel_day1_street.jpg',
-    lab:         './assets/comics/panel_lab_outbreak.jpg',
+    lab:         './assets/bg_art_ref_lab.jpg',
     plague_doc:  './assets/comics/panel_plague_doc.jpg',
-    prison:      './assets/comics/panel_prison_breach.jpg',
-    train:       './assets/comics/panel_subway_train.jpg',
+    prison:      './assets/bg_art_ref_prison.jpg',
+    train:       './assets/bg_art_ref_subway.jpg',
     bio:         './assets/comics/panel_bio_retrieval.jpg',
     convoy:      './assets/comics/panel_convoy.jpg',
-    vault:       './assets/comics/panel_boss_vault.jpg',
+    vault:       './assets/bg_zd_reactor.jpg',
     bridge1:     './assets/bg_zd_overpass.jpg',
-    bridge2:     './assets/comics/panel_boss_vault.jpg',
-    finale:      './assets/comics/panel_victory_finale.jpg',
-    foundry:     './assets/comics/panel_foundry_forge.jpg',
+    bridge2:     './assets/bg_zd_reactor.jpg',
+    finale:      './assets/comics/panel_riverbank_dawn.jpg',
+    foundry:     './assets/bg_zd_factory.jpg',
     crypt:       './assets/comics/panel_cemetery_crypt.jpg',
     hospital:    './assets/comics/panel_hospital_blackout.jpg',
     sniper:      './assets/comics/panel_sniper_rooftop.jpg',
     docks:       './assets/comics/panel_port_docks.jpg',
-    executioner: './assets/comics/panel_executioner_docks.jpg',
-    fire_chief:  './assets/comics/panel_fire_chief.jpg',
+    executioner: './assets/comics/panel_port_docks.jpg',
+    fire_chief:  './assets/bg_art_ref_factory.jpg',
     commando:    './assets/comics/panel_commando_mortar.jpg',
     tank:        './assets/comics/panel_tank_smash.jpg',
     hive:        './assets/comics/panel_matriarch_hive.jpg',
-    warden:      './assets/comics/panel_warden_depot.jpg',
+    warden:      './assets/bg_art_ref_military.jpg',
     butcher:     './assets/comics/panel_butcher_slaughter.jpg',
     general:     './assets/comics/panel_general_ambush.jpg',
-    reactor:     './assets/comics/panel_reactor_core.jpg'
+    reactor:     './assets/bg_art_ref_reactor.jpg'
   };
 
   // ============================================================================
@@ -889,12 +869,12 @@
     ],
     2: [
       { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist'],
-        title: { ru: 'СИГНАЛ ВИКТОРИИ • «ГЕНОМ-Z»', en: 'VICTORIA\'S SIGNAL • BIO-LAB Z' },
-        ru: 'По рации отозвалась биолог Виктория: чтобы стабилизировать антидот, вынеси по одному 2 контейнера реагентов из крыла лаборатории!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 2 БИО-КЕЙСА.',
-        en: 'Biologist Victoria answered on the radio: extract 2 reagent cases one by one from the overrun lab wing!\nMISSION: RELAY 2 BIO-CASES.' },
+        title: { ru: 'СИГНАЛ ИЗ «ГЕНОМА-Z»', en: 'SIGNAL FROM BIO-LAB Z' },
+        ru: 'На частоте лаборатории зациклена запись. Два образца антидота ещё целы. Вынеси их по одному, пока работает охлаждение.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 2 БИО-КЕЙСА.',
+        en: 'A looped distress call from the lab says two samples are still cold. Bring them back one at a time before the coolers fail.\nMISSION: RELAY 2 BIO-CASES.' },
       { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'raider'],
         title: { ru: 'СПОРОВЫЕ ОЧАГИ НА ПОГОСТЕ', en: 'SPORE NESTS IN THE CEMETERY' },
-        ru: 'Виктория засекла источник заражения воды на старом кладбище. Возьми выданный обрез «Анаконда» и сожги 3 био-кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
+        ru: 'Анализ воды привёл Алекса на старое кладбище. В корнях у водозабора зреют три кокона. Разнеси их из обреза.\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
         en: 'Spore cocoons in the old cemetery are poisoning the district. Take the trial Sawed-Off Shotgun and destroy all 3 bio-nests!\nMISSION: DESTROY 3 BIO-NESTS.' }
     ],
     3: [
@@ -914,36 +894,36 @@
     4: [
       { biome: 'downtown', type: 'blackout_hold', target: 45, comic: 'hospital', threat: 'screamer', debut: true, trialWeapon: 'ak47', spawnMiniBoss: false, pool: ['walker', 'runner', 'screamer'],
         title: { ru: 'ЗАТМЕНИЕ У КАРАНТИННОГО КРЫЛА', en: 'QUARANTINE BLACKOUT' },
-        ru: 'Коды тюрьмы открыли путь к Виктории, но орда перегрызла кабели! Держи периметр во тьме при свете фонаря АК-47!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
-        en: 'The power grid died outside Victoria\'s wing! Hold the dark perimeter with your AK-47 flashlight for 45s!\nMISSION: SURVIVE BLACKOUT 45S.' },
+        ru: 'Тюремный код сработал, но в карантинном крыле погас свет. Отбивайся от орды при свете фонаря на АК-47.\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
+        en: 'The prison code worked, but the quarantine wing went dark. Use the flashlight on your AK-47 to hold the line.\nMISSION: SURVIVE BLACKOUT 45S.' },
       { biome: 'industrial', type: 'hunt_elites', target: 2, comic: 'plague_doc', threat: 'plague_doc', debut: true, elite: 'plague_doc', pool: ['walker', 'scientist', 'firefighter'],
         title: { ru: 'ЛИКВИДАЦИЯ ЧУМНЫХ ХИРУРГОВ', en: 'HUNT THE PLAGUE SURGEONS' },
         ru: 'Лабораторию удерживают элитные Чумные Хирурги, лечащие стаю мутагеном! Уничтожь обоих вожаков, чтобы снять блокировку дверей!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
-        en: 'Elite Plague Surgeons have locked down Victoria\'s lab and shield the horde — eliminate both marked Elites!\nMISSION: HUNT 2 ELITE TARGETS.' },
-      { biome: 'suburbs', type: 'rescue', meters: 48, comic: 'sniper', threat: 'hazmat', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
-        title: { ru: 'ЭВАКУАЦИЯ ВИКТОРИИ', en: 'ESCORT VICTORIA TO SAFETY' },
-        ru: 'У Виктории диск «Генома-Z». У ворот с номером 04 дождись, пока она пройдёт внутрь.\nЗАДАНИЕ: ПРОВЕДИ ВИКТОРИЮ 48 М ДО КПП.',
-        en: 'Victoria has the Genome-Z drive. Wait at Gate 04 until she gets inside.\nMISSION: ESCORT VICTORIA 48 M TO THE GATE.' }
+        en: 'Two Plague Surgeons have sealed the lab and are healing the horde. Take them down to release the door locks.\nMISSION: HUNT 2 ELITE TARGETS.' },
+      { biome: 'suburbs', type: 'defend', target: 35, comic: 'day1_street', threat: 'hazmat', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
+        title: { ru: 'ПОСЛЕДНЯЯ ЧАСТОТА', en: 'LAST FREQUENCY' },
+        ru: 'На КПП-04 передатчик считывает диск лаборатории. Если орда разнесёт генератор, координаты хранилища пропадут.\nЗАДАНИЕ: ЗАЩИЩАЙ ГЕНЕРАТОР ПЕРЕДАТЧИКА 35 СЕК.',
+        en: 'The transmitter at Gate 04 is reading the lab drive. Keep the generator running or the vault coordinates will be lost.\nMISSION: DEFEND THE TRANSMITTER GENERATOR FOR 35 SEC.' }
     ],
     5: [
       { biome: 'suburbs', type: 'bio_retrieval', target: 3, comic: 'bio', threat: 'bucket', debut: true, elite: 'plague_doc', pool: ['walker', 'runner', 'bucket', 'firefighter'],
         title: { ru: 'КРИО-РЕАГЕНТЫ ДЛЯ ХЛАДОКОМБИНАТА', en: 'CRYO-SERUM RELAY' },
-        ru: 'Виктория вычислила координаты бункера майора Виктора под скотобойней. Собери по одному 3 крио-кейса на подступах!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-        en: 'Major Viktor holds out beneath the cold slaughterhouse. Relay 3 cryo-cases one by one from the supply street!\nMISSION: RELAY 3 BIO-CASES.' },
+        ru: 'Координаты с КПП ведут в бункер под скотобойней. Для запуска системы охлаждения нужны три крио-кейса.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        en: 'The coordinates lead to a bunker under the slaughterhouse. Bring back three cryo cases to restart the cooling system.\nMISSION: RELAY 3 BIO-CASES.' },
       { biome: 'slaughter', type: 'defend', target: 45, comic: 'butcher', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'bucket', 'exploder'],
         title: { ru: 'ГЕНЕРАТОР РАЗМОРОЗКИ ШЛЮЗА', en: 'THAWING THE MEAT-LOCKER GATE' },
-        ru: 'Мы внутри ледяной скотобойни! Защищай генератор прогрева гермоворот 45 секунд от подрывников с динамитом!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
+        ru: 'Чтобы открыть промёрзшие ворота, нужно прогреть замки. Не подпускай подрывников к генератору.\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
         en: 'Inside the freezing slaughterhouse! Defend the blast-door generator from TNT Exploders for 45 seconds!\nMISSION: DEFEND GENERATOR 45S.' },
       { biome: 'slaughter', type: 'boss', bossId: 'butcher', killQuota: 52, comic: 'butcher', threat: 'butcher', debut: true, pool: ['walker', 'runner', 'bucket', 'exploder'],
         title: { ru: 'ХОЗЯИН ЛЕДЯНОЙ СКОТОБОЙНИ', en: 'TERROR OF THE SLAUGHTERHOUSE' },
-        ru: 'БОСС ДНЯ 5: из морозного тумана мясного цеха вышел гигантский Мясник в железной маске! Сокруши его, чтобы прорваться к Виктору!\nЗАДАНИЕ: 52 ЗОМБИ + МЯСНИК СКОТОБОЙНИ.',
+        ru: 'За промёрзшими воротами Мясник в железной маске сторожит вход в оружейный склад.\nЗАДАНИЕ: 52 ЗОМБИ + МЯСНИК СКОТОБОЙНИ.',
         en: 'DAY 5 BOSS: The iron-masked Slaughterhouse Butcher emerges through the meat-locker frost!\nMISSION: 52 ZOMBIES + BUTCHER.' }
     ],
     6: [
       { biome: 'docks', type: 'hunt_elites', target: 2, comic: 'executioner', threat: 'executioner', debut: true, elite: 'executioner', trialWeapon: 'm4laser', pool: ['walker', 'runner', 'firefighter', 'hound_z'],
         title: { ru: 'ЗАСАДА НА РЕЧНОМ ПРИЧАЛЕ', en: 'RIVER PIER CHAINSAW AMBUSH' },
-        ru: 'Майор Виктор в строю и выдал карабин М4А1! Зачисти речной пирс от двух Палачей с бензопилами, перекрывших баржу снабжения!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
-        en: 'Major Viktor joins us with a trial M4A1! Eliminate 2 Chainsaw Executioners blocking the river supply pier!\nMISSION: HUNT 2 ELITE TARGETS.' },
+        ru: 'В бункере нашёлся карабин М4А1. Испытай его на двух Палачах с бензопилами, которые отрезали путь к барже.\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
+        en: 'Try the M4A1 from the bunker on the two Chainsaw Executioners blocking the supply barge.\nMISSION: HUNT 2 ELITE TARGETS.' },
       { biome: 'subway', type: 'subway_train', target: 48, comic: 'train', threat: 'leaper', debut: true, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z'],
         title: { ru: 'БРОНЕПОЕЗД К ЮЖНОЙ ЗАСТАВЕ', en: 'METRO EXPRESS SOUTH' },
         ru: 'Перебрасываем боеприпасы на юг Старого города по длинному составу метро! Сбрасывай запрыгивающих за кадром Прыгунов и Гончих!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (48 СЕК).',
@@ -992,8 +972,8 @@
     11: [
       { biome: 'industrial', type: 'blackout_hold', target: 50, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'flamer', pool: ['walker', 'runner', 'screamer', 'leaper', 'riot'],
         title: { ru: 'ОБЕСТОЧЕННЫЙ ЭНЕРГОУЗЕЛ', en: 'DARK POWER SUBSTATION' },
-        ru: 'ТЕСТ ОГНЕМЁТА «ИНФЕРНО»! Струя напалма прожигает щиты спецназа насквозь! Продержись 50 сек в темноте тех-блока, пока Виктор чинит рубильник!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 50 СЕК.',
-        en: 'FLAMETHROWER TRIAL! Napalm bypasses riot shields! Hold the dark substation for 50s while Viktor restores power!\nMISSION: SURVIVE BLACKOUT 50S.' },
+        ru: 'Пока запускается резервная линия, в техблоке темно. Струя «Инферно» достанет заражённых даже за щитами.\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 50 СЕК.',
+        en: 'The backup circuit needs time to restart. Use the Inferno to burn through riot shields in the dark.\nMISSION: SURVIVE BLACKOUT 50S.' },
       { biome: 'factory', type: 'defend', target: 50, comic: 'lab', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'riot', 'spitter'],
         title: { ru: 'ЗАПУСК ТУРБИНЫ ПРОМЗОНЫ', en: 'FOUNDRY TURBINE RESTART' },
         ru: 'Питание подано — защити главный генератор литейного цеха 50 секунд, чтобы открыть бронированные ворота депо Карателя!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 50 СЕК.',
@@ -1016,7 +996,7 @@
         en: 'Ride the captured metro train toward the deep plasma works! Hold the car roofs for 52 seconds!\nMISSION: HOLD MOVING TRAIN (52S).' },
       { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hazmat', 'spitter'],
         title: { ru: 'ПЛАЗМЕННЫЕ ЯЧЕЙКИ КУЗНИЦЫ', en: 'PLASMA CELL EXTRACTION' },
-        ru: 'Чтобы пробить броню Z-0 в порту, Виктории нужны 3 плазменные ячейки из раскалённого цеха. Остерегайся лазерного прицела спецназа!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
+        ru: 'Для пробития брони Z-0 нужны три плазменные ячейки из раскалённого цеха. Следи за лазером миномётчика.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
         en: 'Extract 3 high-energy plasma cells one by one from the molten forge while dodging laser-guided mortars!\nMISSION: RELAY 3 BIO-CASES.' }
     ],
     14: [
@@ -1042,12 +1022,12 @@
     16: [
       { biome: 'overpass', type: 'convoy', meters: 64, comic: 'convoy', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'riot', 'tank', 'hound_z'],
         title: { ru: 'ПОГОНЯ ЗА ОТСТУПИВШИМ ГЕНЕРАЛОМ', en: 'PURSUIT ACROSS THE FLAMES' },
-        ru: 'Раненый Генерал Z отступил к Военному порту! Проведи бронефургон с отрядом 64 метра через пылающую эстакаду вслед за ним!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (64 М).',
-        en: 'Wounded, General Z fled toward the Naval Port! Escort the squad\'s armored van 64m across the blazing highway!\nMISSION: ESCORT CONVOY VAN (64M).' },
-      { biome: 'factory', type: 'rescue', meters: 64, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'firefighter', 'exploder', 'leaper'],
-        title: { ru: 'ОРУЖЕЙНИК СЕВЕРНОГО ЦЕХА', en: 'RESCUE IN THE NORTHERN FORGE' },
-        ru: 'В северном сталелитейном цеху зажата связная с ключами от армейского склада. Проведи её 64 метра до бронелюка эвакуации!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (64 М).',
-        en: 'Escort the trapped munitions courier 64 meters out of the northern steelworks to unlock heavy ordnance!\nMISSION: ESCORT SURVIVOR (64M).' }
+        ru: 'Раненый Генерал Z отступил к порту. Проведи бронефургон через горящую эстакаду по следам его колонны.\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (64 М).',
+        en: 'General Z fled toward the port. Guide the armored van across the burning overpass in pursuit.\nMISSION: ESCORT CONVOY VAN (64M).' },
+      { biome: 'factory', type: 'purge_nests', target: 4, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'firefighter', 'exploder', 'leaper'],
+        title: { ru: 'ГНЕЗДО В СЕВЕРНОМ ЦЕХЕ', en: 'THE FOUNDRY NEST' },
+        ru: 'Четыре кокона перекрыли проход к складу. Когда половина сгорит, на шум придёт Палач с бензопилой.\nЗАДАНИЕ: УНИЧТОЖЬ 4 БИО-КОКОНА.',
+        en: 'Four cocoons block the route to the armory. Destroying the second will draw a Chainsaw Executioner.\nMISSION: DESTROY 4 BIO-NESTS.' }
     ],
     17: [
       { biome: 'slaughter', type: 'blackout_hold', target: 54, comic: 'hospital', threat: 'leaper', debut: false, elite: 'plague_doc', trialWeapon: 'cryo', pool: ['walker', 'runner', 'leaper', 'screamer', 'tank'],
@@ -1102,8 +1082,8 @@
     22: [
       { biome: 'industrial', type: 'blackout_hold', target: 58, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'minigun', pool: ['walker', 'runner', 'screamer', 'leaper', 'tank', 'riot'],
         title: { ru: 'БУНКЕРНЫЙ ГОСПИТАЛЬ ВО ТЬМЕ', en: 'BUNKER HOSPITAL BLACKOUT' },
-        ru: 'ТЕСТ МИНИГАНА «ВУЛКАН»! Раскрути 6 стволов в кромешной тьме подземного госпиталя (58 сек), пока Виктория калибрует сердечники против Z-0!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 58 СЕК.',
-        en: 'VULCAN MINIGUN TRIAL! Shred the dark bunker horde for 58s while Victoria calibrates anti-Z-0 ammo cores!\nMISSION: SURVIVE BLACKOUT 58S.' },
+        ru: 'Станок калибрует бронебойные сердечники для боя с Z-0. Удержи тёмный коридор с миниганом «Вулкан».\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 58 СЕК.',
+        en: 'The machine is calibrating rounds to pierce Z-0 armor. Hold the dark corridor with the Vulcan minigun.\nMISSION: SURVIVE BLACKOUT 58S.' },
       { biome: 'industrial', type: 'bio_retrieval', target: 4, comic: 'lab', threat: 'hazmat', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hazmat', 'spitter', 'tank', 'exploder'],
         title: { ru: 'ВОЛЬФРАМОВЫЕ СЕРДЕЧНИКИ ПРОТИВ Z-0', en: 'ANTI-Z-0 CORE CALIBRATION' },
         ru: 'Формула готова! Вынеси по одному 4 кейса с бронебойными сердечниками — теперь панцирь клонов Бегемота Z-0 станет уязвим!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
@@ -1134,10 +1114,10 @@
         title: { ru: 'ТЯЖЁЛЫЕ ЭНЕРГОЯЧЕЙКИ КУЗНИЦЫ', en: 'MUNITIONS FORGE CELLS' },
         ru: 'Клон повержен, но настоящий Пациент Ноль вдвое мощнее! Собери по одному 4 энергоячейки в подземном оружейном цеху!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
         en: 'The clone fell, but Patient Zero is twice as strong! Relay 4 heavy power cells from the underground forge!\nMISSION: RELAY 4 BIO-CASES.' },
-      { biome: 'quarantine', type: 'rescue', meters: 74, comic: 'bio', threat: 'riot', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hound_z', 'spitter', 'tank'],
-        title: { ru: 'СПАСЕНИЕ ИНЖЕНЕРА ШАХТЫ РЕАКТОРА', en: 'RESCUE THE REACTOR ENGINEER' },
-        ru: 'Выведи выжившего главного инженера 74 метра через двор бастиона — только он знает код спуска к центральному ядру!\nЗАДАНИЕ: ПРОВЕСТИ ВЫЖИВШЕГО (74 М).',
-        en: 'Escort the chief reactor engineer 74m across the bastion yard to obtain the central lift codes!\nMISSION: ESCORT SURVIVOR (74M).' }
+      { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'commando', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hound_z', 'spitter', 'tank'],
+        title: { ru: 'ГЛУШИЛКИ БАСТИОНА', en: 'BASTION JAMMERS' },
+        ru: 'Три элитных заражённых несут глушилки. Убери отмеченные цели, чтобы принять код доступа к шахте реактора.\nЗАДАНИЕ: ЛИКВИДИРУЙ 3 ОТМЕЧЕННЫЕ ЦЕЛИ.',
+        en: 'Three elite infected carry signal jammers. Take down the marked targets to receive the reactor shaft access code.\nMISSION: ELIMINATE 3 MARKED ELITES.' }
     ],
     26: [
       { biome: 'industrial', type: 'purge_nests', target: 5, comic: 'hive', threat: 'hazmat', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'spitter', 'screamer', 'tank'],
@@ -1172,8 +1152,8 @@
     29: [
       { biome: 'reactor', type: 'defend', target: 64, comic: 'lab', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'tank', 'riot', 'spitter'],
         title: { ru: 'ЗАПУСК ПРОТОКОЛА ОЧИСТКИ ЯДРА', en: 'ARMING THE BIO-PURGE CORE' },
-        ru: 'Виктория подключила нейтрализатор к главному пульту реактора! Защищай энергоблок 64 секунды от лавины подрывников и танков!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 64 СЕК.',
-        en: 'Victoria wired the neutralizer to the reactor console! Defend the power core for 64s against Tanks and Exploders!\nMISSION: DEFEND GENERATOR 64S.' },
+        ru: 'Алекс подключил нейтрализатор к пульту реактора. Не дай подрывникам и танкам уничтожить генератор до конца цикла.\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 64 СЕК.',
+        en: 'Alex wired the neutralizer to the reactor console. Keep Tanks and Exploders off the generator until the cycle ends.\nMISSION: DEFEND GENERATOR 64S.' },
       { biome: 'reactor', type: 'hunt_elites', target: 4, comic: 'executioner', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'hound_z', 'screamer', 'hazmat'],
         title: { ru: 'ЛИЧНАЯ СТРАЖА ПАЦИЕНТА НОЛЬ', en: 'PATIENT ZERO\'S PRAETORIANS' },
         ru: 'Перед внутренними вратами логова вышли 4 элитных стража с бензопилами! Смети их всех — за этой дверью ждёт сам Бегемот Z-0!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (4 ЦЕЛИ).',
@@ -1211,12 +1191,12 @@
       const pxDist = meters * (spec.type === 'convoy' ? 68 : 72);
       const targetVal = isBoss
         ? 1
-        : (spec.type === 'convoy' || spec.type === 'reach' || spec.type === 'rescue' ? pxDist : (spec.target || 45));
+        : (spec.type === 'convoy' || spec.type === 'reach' ? pxDist : (spec.target || 45));
 
       let arenaW = 5800;
       if (spec.type === 'subway_train') arenaW = 5240;
       else if (spec.type === 'bio_retrieval') arenaW = 3400 + (targetVal || 3) * 320;
-      else if (spec.type === 'convoy' || spec.type === 'reach' || spec.type === 'rescue') arenaW = Math.max(4200, pxDist + 650);
+      else if (spec.type === 'convoy' || spec.type === 'reach') arenaW = Math.max(4200, pxDist + 650);
 
       let rewardCash = Math.round(baseCash * (spec.type === 'blitz' || spec.type === 'hunt_elites' || spec.type === 'convoy' ? 1.18 : 1.08));
       let rewardGems = 1;

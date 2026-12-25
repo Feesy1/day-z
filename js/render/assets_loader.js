@@ -35,8 +35,6 @@
     train_car_comic: './assets/train_car_comic.png',
     fire_strip: './assets/fire_strip.png',
     portrait_alex: './assets/art_ref/ref_alex/portrait78.webp',
-    portrait_vika: './assets/portrait_vika.jpg',
-    portrait_viktor: './assets/portrait_viktor.jpg'
   };
 
   const WHITE_FLASH_PROPS = {
@@ -293,9 +291,7 @@
       // 2. Preload Victory prints + upcoming Day N / N+1 comic panels & threat icons into browser HTTP cache!
       const rawUrls = [
         './assets/victory_alex.png?v=v51',
-        './assets/victory_vika.png?v=v51',
-        './assets/victory_viktor.png?v=v51',
-        './assets/comics/panel_boss_vault.jpg?v=v51',
+        './assets/bg_zd_reactor.jpg?v=v51',
         './assets/comics/panel_riverbank_dawn.jpg?v=v51',
         './assets/comics/panel_convoy.jpg?v=v51'
       ];

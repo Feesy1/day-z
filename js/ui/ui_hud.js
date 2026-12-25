@@ -206,22 +206,6 @@
           const pct = g ? Math.ceil((g.hp / g.maxHp) * 100) : 100;
           oTxt = global.I18n.t('hudDefend', { sec: left, hp: pct });
           pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
-        } else if (cfg.type === 'rescue') {
-          const totalDist = Math.max(1, eng.evacX - 365);
-          const frac = Math.max(0, Math.min(1, (p.x - 300) / totalDist));
-          const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 25)));
-          const host = (global.PropsSystem && global.PropsSystem.civilians && global.PropsSystem.civilians[0]) || null;
-          const hPct = host ? Math.max(0, Math.ceil((host.hp / host.maxHp) * 100)) : 100;
-          oTxt = eng.dayConfig?.day === 4
-            ? (global.I18n.getLang()==='ru' ? 'До КПП ' + remMeters + ' м  •  Виктория ' : 'Gate ' + remMeters + ' m  •  Victoria ') + hPct + '%'
-            : global.I18n.t('hudRescue', { m: remMeters, hp: hPct });
-          if (host?.exiting) {
-            const ru = global.I18n.getLang() === 'ru';
-            oTxt = host.rescued ? (ru ? 'Эвакуация завершена' : 'Evacuation complete')
-              : cfg.day === 4 ? (ru ? 'Виктория проходит КПП' : 'Victoria is entering the gate')
-              : (ru ? 'Идёт эвакуация' : 'Evacuation in progress');
-          }
-          pPct = Math.round(frac * 100);
         } else if (cfg.type === 'reach') {
           const totalDist = Math.max(1, eng.evacX - 315);
           const frac = Math.max(0, Math.min(1, (p.x - 280) / totalDist));

@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  // UI Module 4/5: Armory Workbench (Weapons, Training Camp, Supplies, Survivors & Achievements)
+  // UI Module 4/5: Armory Workbench (Weapons, Training Camp, Supplies & Achievements)
   const GameUI = global.GameUI = global.GameUI || {};
   Object.assign(GameUI, {
     _openArmoryOnTab(tabName) {
@@ -56,7 +56,6 @@
         if (prevFilter === this.weaponFilter) container.querySelector('.zd-shop-list').scrollTop = scroll;
       }
       else if (this.armoryTab === 'upgrades') this._renderUpgradesTab(container);
-      else if (this.armoryTab === 'survivors') this._renderSurvivorsTab(container);
       else if (this.armoryTab === 'achieve') this._renderAchieveTab(container);
     },
 
@@ -103,6 +102,7 @@
       filters.forEach((f) => {
         const fb = document.createElement('button');
         fb.className = 'zd-filter-pill' + (this.weaponFilter === f.id ? ' active' : '');
+        fb.setAttribute('aria-pressed', String(this.weaponFilter === f.id));
         fb.textContent = lang === 'ru' ? f.ru : f.en;
         fb.addEventListener('click', () => {
           global.AudioEngine.playUiClick();
@@ -122,7 +122,7 @@
         const ownedLv = s.ownedWeapons[w.id] || 0;
         const slotIdx = s.equipped.indexOf(w.id);
         const isGem = w.currency === 'gems';
-        const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price);
+        const priceLabel = isGem ? global.I18n.t('gemPrice', { p: w.price }) : ('$' + w.price.toLocaleString('en-US'));
         const catLabel = w.category ? global.I18n.t('cat_' + w.category) : '';
 
         const row = document.createElement('div');
@@ -168,13 +168,13 @@
           if (e.target === row && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
             row.click();
-            document.querySelector('.zd-wrow.selected-row')?.focus({preventScroll:true});
           }
         });
         row.addEventListener('click', () => {
           this._playUi('tap');
           this.selectedWeaponId = w.id;
           this.renderArmory();
+          container.querySelector('.zd-wrow.selected-row')?.focus({preventScroll:true});
         });
         listCol.appendChild(row);
       });
@@ -192,7 +192,7 @@
       const dmgNxt = nxtStats ? (w.pellets > 1 ? nxtStats.damage * w.pellets : nxtStats.damage) : null;
       const critPct = Math.round((0.08 + (stats.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
       const ammoStr = w.infiniteAmmo ? global.I18n.t('infinite') : ('×' + (s.ammo[w.id] || 0));
-      const perkStr = lang === 'ru' ? (stats.perkLabelRu || '') : (stats.perkLabelEn || '');
+      const perkStr = (lang === 'ru' ? stats.perkLabelRu : stats.perkLabelEn)?.replace(/^(🔒|⚡)\s*/u, '') || '';
 
       const modLabels = (global.WeaponsArt && global.WeaponsArt.getModLabels) ? global.WeaponsArt.getModLabels(w.id, lang) : [];
       const modsHtml = modLabels.length
@@ -213,7 +213,8 @@
           '<div class="zd-detail-name">' + (w.name[lang] || w.name.ru) + '</div>' +
           '<span class="zd-detail-lv">' + (ownedLv > 0 ? ((lang === 'ru' ? 'УР. ' : 'LV. ') + ownedLv + ' / 5') : priceLabel) + '</span>' +
         '</div>' +
-        '<div class="zd-detail-preview">' + this._weaponArt(w.id, ownedLv || 1) + '</div>' +
+        '<div class="zd-detail-preview">' + this._weaponArt(w.id, ownedLv || 1) +
+          '<span class="rack-number" aria-hidden="true">№ ' + String(global.GameData.WEAPONS.indexOf(w) + 1).padStart(2, '0') + '</span></div>' +
         modsHtml +
         '<p class="zd-detail-desc">' + (w.desc[lang] || w.desc.ru) + '</p>' +
         '<div class="zd-seg-stats">' +
@@ -285,7 +286,7 @@
         if (ownedLv < 5) {
           const upBtn = document.createElement('button');
           upBtn.className = 'btn zd-btn zd-btn-amber full-width';
-          upBtn.textContent = (lang === 'ru' ? '⬆ УЛУЧШИТЬ ($' : '⬆ UPGRADE ($') + stats.upgradeCost + ')';
+          upBtn.textContent = (lang === 'ru' ? 'УЛУЧШИТЬ ($' : 'UPGRADE ($') + stats.upgradeCost + ')';
           upBtn.addEventListener('click', () => {
             this._playUi('tap');
             this.openUpgradeModal(w.id);
@@ -469,52 +470,6 @@
           });
         }
         act.appendChild(btn);
-        container.appendChild(card);
-      });
-    },
-
-    _renderSurvivorsTab(container) {
-      const s = global.SaveManager.state;
-      global.GameData.SURVIVORS.forEach((surv) => {
-        const owned = s.ownedSurvivors.includes(surv.id);
-        const selected = s.selectedSurvivor === surv.id;
-        const card = document.createElement('div');
-        card.className = 'shop-card spotlight-card' + (selected ? ' equipped' : '');
-        const pills = [];
-        if (surv.bonusHp) pills.push('<span class="surv-pill">' + global.I18n.t('pillHp', { n: surv.bonusHp }) + '</span>');
-        if (surv.bonusDmg) pills.push('<span class="surv-pill">' + global.I18n.t('pillDmg', { n: Math.round(surv.bonusDmg * 100) }) + '</span>');
-        if (surv.bonusCash) pills.push('<span class="surv-pill">' + global.I18n.t('pillCash', { n: Math.round(surv.bonusCash * 100) }) + '</span>');
-        if (surv.bonusHeal) pills.push('<span class="surv-pill">' + global.I18n.t('pillHeal', { n: Math.round(surv.bonusHeal * 100) }) + '</span>');
-        if (surv.bonusReload) pills.push('<span class="surv-pill">' + global.I18n.t('pillReload', { n: Math.round(surv.bonusReload * 100) }) + '</span>');
-        card.innerHTML =
-          '<div class="shop-art-box spotlight-box">' +
-            '<div class="spotlight-beam"></div>' +
-            '<div class="spotlight-pedestal"></div>' +
-            '<img class="spotlight-body" src="' + surv.imgPath + '" alt=""/>' +
-            '<img class="spotlight-bust" src="' + (surv.portraitPath || surv.imgPath) + '" alt=""/>' +
-          '</div>' +
-          '<div class="shop-card-top">' +
-            '<div class="shop-card-title">' + global.I18n.t(surv.nameKey) + '</div>' +
-            '<span class="shop-card-tag' + (selected ? ' tag-equipped' : '') + '">' + (selected ? global.I18n.t('btnSelected') : (owned ? global.I18n.t('ownedShort') : '$' + surv.price)) + '</span>' +
-          '</div>' +
-          '<div class="surv-stat-pills">' + pills.join('') + '</div>' +
-          '<p class="shop-card-desc">' + global.I18n.t(surv.descKey) + '</p>' +
-          '<div class="shop-card-actions"></div>';
-
-        const btn = document.createElement('button');
-        btn.className = 'btn zd-btn btn-sm ' + (selected ? 'zd-btn-green' : (owned ? 'zd-btn-steel' : 'zd-btn-red'));
-        btn.textContent = selected ? global.I18n.t('btnSelected') : (owned ? global.I18n.t('btnSelect') : global.I18n.t('btnBuy', { p: '$' + surv.price }));
-        btn.disabled = selected || (!owned && s.coins < surv.price);
-        btn.addEventListener('click', () => {
-          const wasOwned = owned;
-          if (global.SaveManager.buyOrSelectSurvivor(surv.id).ok) {
-            this._playUi(wasOwned ? 'equip' : 'buy');
-            this.renderArmory();
-          } else {
-            this._playUi('close');
-          }
-        });
-        card.querySelector('.shop-card-actions').appendChild(btn);
         container.appendChild(card);
       });
     },

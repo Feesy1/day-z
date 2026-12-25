@@ -2,7 +2,7 @@
   'use strict';
 
   // High-Detail Authentic Comic Firearm Art + Unified Cel-Shaded Anatomical Hero Arms!
-  // - Hero arms match hero_alex.png / hero_vika.png / hero_viktor.png 1:1 (bold 3.4px ink outlines,
+  // - Hero arms match hero_alex.png 1:1 (bold 3.4px ink outlines,
   //   2-tone cel-shaded sleeves, colored cuff bands, tanned shaded wrists, and detailed fingerless
   //   tactical combat gloves with knuckle armor, fingers & thumb — ZERO mismatched stick noodles!).
   // - ALL 24 weapons sculpted with recognizable real-world firearm silhouettes (triangular-barrel chrome
@@ -12,8 +12,6 @@
 
   const HERO_PALETTES = {
     alex:   { sleeve: '#282f3e', sleeveHi: '#3d465a', cuff: '#dc2626', skin: '#f7c89f', skinSh: '#d9986d', glove: '#232936', gloveHi: '#424d63' },
-    vika:   { sleeve: '#4b5a36', sleeveHi: '#687a4d', cuff: '#27301e', skin: '#fbd2b3', skinSh: '#dfa37e', glove: '#2e3526', gloveHi: '#515c43' },
-    viktor: { sleeve: '#6f7344', sleeveHi: '#8d925b', cuff: '#4a4e2c', skin: '#eab48c', skinSh: '#c98a61', glove: '#474f35', gloveHi: '#6b7552' }
   };
 
   const WEAPON_SOCKETS = {
@@ -135,7 +133,7 @@
     ctx.restore();
   }
 
-  // TRUE Unified Cel-Shaded Anatomical Comic Arm matching hero_alex/vika/viktor.png 1:1!
+  // TRUE Unified Cel-Shaded Anatomical Comic Arm matching hero_alex.png 1:1!
   function drawComicArm(ctx, sx, sy, hx, hy, pal, isFront, elbowBend) {
     const dx = hx - sx, dy = hy - sy;
     const dist = Math.hypot(dx, dy);
@@ -274,7 +272,7 @@
         return [wx + sx * cosR - sy * sinR, wy + sx * sinR + sy * cosR];
       };
 
-      // Hero shoulder sockets aligned precisely with hero_alex / vika / viktor shoulder seams!
+      // Hero shoulder sockets aligned precisely with hero_alex shoulder seams!
       const backShX = 11, backShY = -98;
       const frontShX = -17, frontShY = -96;
 

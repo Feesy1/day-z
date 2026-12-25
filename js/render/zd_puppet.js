@@ -44,24 +44,6 @@
       arm_full: { h: 9.4, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.0 },
       blood: '#dc2626'
     },
-    vika: {
-      role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 49, piv: [0.62, 0.86] },
-      torso:    { w: 36.2, h: 34.0, piv: [0.665, 0.88], neck: [-0.5, 26.8], shF: [-7.6, 20.8], shB: [7.4, 19.8], hipF: [-3.0, 4.8], hipB: [3.2, 4.8] },
-      thigh:    { w: 13.0, h: 22.8, piv: [0.50, 0.20], boneLen: 12.6 },
-      shin:     { w: 16.0, h: 27.0, piv: [0.40, 0.22], soleDrop: 20.2 },
-      arm_full: { h: 8.8, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 10.6, L2: 11.2 },
-      blood: '#dc2626'
-    },
-    viktor: {
-      role: 'hero', nativeDir: 1, partsList: ['head', 'torso', 'arm_full', 'thigh', 'shin'],
-      head:     { h: 49, piv: [0.54, 0.86] },
-      torso:    { h: 35, piv: [0.52, 0.88], neck: [0.6, 27.4], shF: [-9.8, 21.8], shB: [9.0, 20.6], hipF: [-2.6, 4.6], hipB: [2.8, 4.6] },
-      thigh:    { w: 13.6, h: 23.2, piv: [0.50, 0.20], boneLen: 12.8 },
-      shin:     { w: 16.8, h: 27.4, piv: [0.40, 0.22], soleDrop: 20.6 },
-      arm_full: { h: 10.0, shU: 0.14, wrU: 0.76, gripU: 0.88, L1: 11.2, L2: 12.2 },
-      blood: '#dc2626'
-    },
 
     // --- CYBER-HOUND COMPANION ---
     dog: {
@@ -1108,7 +1090,7 @@
           w: gInfo.w,
           h: gInfo.h,
           frontMat: makeMat(tex, 0xffffff),
-          backMat: makeMat(tex, cid === 'alex' || cid === 'vika' || cid === 'viktor' ? 0x9aa6be : 0xb6bfd4),
+          backMat: makeMat(tex, cid === 'alex' ? 0x9aa6be : 0xb6bfd4),
           whiteMat: makeWhiteFlashMat(tex, !!rig.isRefRig)
         };
       });
@@ -1180,11 +1162,9 @@
     preloadAll(onProgress) {
       const allIds = Object.keys(CHAR_RIGS).filter((k) => !CHAR_RIGS[k].isRefRig);
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
-      const selSurv = (st && st.selectedSurvivor) || 'alex';
       const curDay = (st && st.unlockedDay) || 1;
       // Fast Critical-Path Rigs: Hero + Prologue & Day N enemies (cuts cold-start boot ~3x!)
       const critSet = curDay === 1 ? {alex:true,walker:true,runner:true} : { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
-      critSet[selSurv] = true;
       if (st && st.hasCyberDog) critSet.dog = true;
       if (global.GameData && global.GameData.getDayMissions) {
         (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
@@ -1569,7 +1549,7 @@
     },
 
     // ========================================================================
-    // 1. ALL 3 MODULAR KEYFRAME HEROES (Alex, Vika, Viktor — 0 Sausage Arms!)
+    // Alex: weapon sockets and animation.
     // ========================================================================
     shotSocket(eng) {
       if (!eng.player.inMech && this._resolveHeroKey(global.SaveManager?.state?.selectedSurvivor) === 'ref_alex') {
@@ -2162,7 +2142,7 @@
       // Alex's bandana is painted into every head expression. Drawing another
       // silhouette on the world layer detached the tails during a turn.
 
-      // Unarmed Hero / Rescue Civilian (Vika calling "СПАСИ!" or running "ПРИКРОЙ!")
+      // Unarmed preview pose.
       if (!player) {
         rec.weapM.visible = false;
         rec.dualWeapM.visible = false;

@@ -1358,41 +1358,6 @@
       ctx.restore();
     },
 
-    _drawCivilian(ctx, civ, time) {
-      const leaving = Math.min(1, (civ.entered || 0) / .32);
-      if (leaving >= 1) return;
-      const scale = 1 - leaving * .17;
-      this._drawShadow(ctx, civ.x, civ.y + 4 - 15*leaving, 40*scale);
-      // Use Tactical Warrior Victoria ('vika') matching her comic book outfit & aligned torso (NOT white nurse shirt 'civ_vika'!)
-      const rawId = (civ.spriteKey || 'hero_vika').replace('hero_', '').replace('_body', '');
-      const civId = (rawId === 'civ_vika') ? 'vika' : rawId;
-      if (global.ZDPuppet) {
-        global.ZDPuppet.queueHero(civId, {
-          x: civ.x, y: civ.y - 15*leaving, height: 154*scale, flipX: civ.facing || 1,
-          moving: !!civ.moving, stridePhase: (civ.animTime || 0) * 12,
-          hurt: civ.hitFlash > 0, player: null, time: time + (civ.wavePhase || 0)
-        });
-      }
-      ctx.save();
-      ctx.translate(civ.x, civ.y + 36);
-      // Keep her status out of the weapon/reload area when the actors cross.
-      const p = global.GameEngine.player;
-      if (civ.exiting || (p && Math.abs(p.x-civ.x) < 85)) return;
-      const hp = Math.max(0, Math.min(1, (civ.hp ?? 100) / (civ.maxHp || 100)));
-      const ru = global.I18n.getLang() === 'ru';
-      const victoria = global.GameEngine.dayConfig?.day === 4;
-      const name = victoria ? (ru ? 'ВИКТОРИЯ' : 'VICTORIA') : (ru ? 'СПУТНИК' : 'ESCORT');
-      ctx.save();
-      ctx.translate(civ.x, civ.y - 174);
-      ctx.beginPath();
-      ctx.moveTo(-44,-14);ctx.lineTo(42,-14);ctx.lineTo(42,4);ctx.lineTo(36,10);ctx.lineTo(-44,10);ctx.closePath();
-      ctx.fillStyle='#101825';ctx.fill();ctx.strokeStyle='#090d16';ctx.lineWidth=2;ctx.stroke();
-      ctx.font='700 12px Oswald, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle='#ffedc8';ctx.fillText(name,0,-4,76);
-      ctx.fillStyle='#544631';ctx.fillRect(-42,5,80,3);
-      ctx.fillStyle=hp>.36?'#edb554':'#f15c3a';ctx.fillRect(-42,5,80*hp,3);
-      ctx.restore();
-    },
 
     _drawPickup(ctx, item, time) {
       const bob = item.type === 'medkit' ? .4*Math.sin(time*3) : Math.sin(time*5.5+item.x)*5;

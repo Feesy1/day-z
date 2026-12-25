@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  // Walk-Pickup Supply Crates (NEVER block bullets!), Fuel Barrels, Viral Bio-Nests, Escort Survivors & Airstrike!
+  // Walk-Pickup Supply Crates (NEVER block bullets!), Fuel Barrels, Viral Bio-Nests & Airstrike!
   const PropsSystem = {
     barrels: [],
     streetHazards: [],
@@ -17,11 +17,9 @@
     shockZones: [],
     generator: null,
     convoyVan: null,
-    civilians: [],
     airstrikes: [],
     buffDrops: [],
     companion: null,
-    rescuedCount: 0,
     crateTimer: 26,
     dmgBoostTimer: 0,
     speedTimer: 0,
@@ -43,11 +41,9 @@
       this.shockZones = [];
       this.generator = null;
       this.convoyVan = null;
-      this.civilians = [];
       this.airstrikes = [];
       this.buffDrops = [];
       this.companion = null;
-      this.rescuedCount = 0;
       this.crateTimer = 38;
       this.dmgBoostTimer = 0;
       this.speedTimer = 0;
@@ -191,19 +187,6 @@
           moving: false, blocked: false, delivered: false,
           dropTimer: 10.5, wheelRot: 0, hitFlash: 0
         };
-      }
-
-      // 5. Escort Hostage Mission
-      if (eng.dayConfig && eng.dayConfig.type === 'rescue') {
-        const hHp = Math.round(260 + (eng.dayConfig.day || 1) * 16);
-        const hx = Math.max(95, (eng.player ? eng.player.x : 290) - 140);
-        this.civilians.push({
-          id: 0, x: hx, y: gy, hp: hHp, maxHp: hHp,
-          spriteKey: 'hero_vika',
-          following: true, rescued: false, dead: false,
-          facing: 1, moving: false,
-          animTime: 0, hitFlash: 0, wavePhase: 0
-        });
       }
 
       // 6. Cyber-Hound Companion if owned
@@ -505,20 +488,6 @@
       }
     },
 
-    damageCivilian(civ, amount, eng) {
-      if (!civ || civ.dead || civ.rescued || civ.exiting || eng.ended) return;
-      civ.hp = Math.max(0, civ.hp - amount);
-      civ.hitFlash = 0.12;
-      global.VfxSystem.spawnBurst(civ.x, civ.y - 100, '#dc2626', 8, false);
-      global.VfxSystem.addText(civ.x, civ.y - 210, '-' + amount, '#ff4d5a', false);
-      if (civ.hp <= 0) {
-        civ.dead = true;
-        global.VfxSystem.addText(civ.x, civ.y - 210, eng.dayConfig?.day === 4
-          ? (global.I18n.getLang() === 'ru' ? 'ВИКТОРИЯ ПОГИБЛА' : 'VICTORIA LOST')
-          : (global.I18n.getLang() === 'ru' ? 'ЗАЛОЖНИК ПОГИБ!' : 'HOSTAGE LOST!'), '#ef4444', true);
-        eng.endMission(false);
-      }
-    },
 
     update(dt, eng) {
       const p = eng.player;
@@ -577,7 +546,7 @@
             global.EventBus.emit('mission:radio', {
               sender: global.I18n.getLang() === 'ru' ? 'РАЦИЯ • ВОДИТЕЛЬ КОНВОЯ' : 'CONVOY DRIVER',
               text: global.I18n.getLang() === 'ru' ? 'Половина маршрута пройдена! Не подпускай мутантов к радиатору!' : 'Halfway to the checkpoint—keep them off the plow!',
-              portrait: './assets/portrait_viktor.jpg'
+              portrait: './assets/radio.svg'
             });
           }
         } else {
@@ -712,11 +681,11 @@
                 : ('✓ DELIVERED (' + this.bioCasesCollected + '/' + totalC + ')! NEXT CASE UNLOCKED DEEPER AHEAD (▶)!')
             });
             if (eng.dayConfig.day > 2) global.EventBus.emit('mission:radio', {
-              sender: lang === 'ru' ? 'РАЦИЯ • ВИКТОРИЯ' : 'RADIO • VICTORIA',
+              sender: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
               text: lang === 'ru'
                 ? ('Образец #' + this.bioCasesCollected + ' принят! Засёкся сигнал следующего био-кейса ещё дальше в глубине улицы!')
                 : ('Sample #' + this.bioCasesCollected + ' secured! Next bio-case beacon active deeper down the street!'),
-              portrait: './assets/portrait_vika.jpg?v=v30'
+              portrait: './assets/radio.svg'
             });
             const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
             const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
@@ -802,51 +771,6 @@
             continue;
           }
           if (c.life <= 0) this.crates.splice(i, 1);
-        }
-      }
-
-      // Escort Civilian movement & rescue check
-      for (let i = 0; i < this.civilians.length; i++) {
-        const civ = this.civilians[i];
-        if (!civ || civ.dead || civ.rescued) continue;
-        // Follow a short trail of travelled distance. Looking at a threat behind
-        // the escort must not order a dash through the player.
-        civ.y = gy - 14;
-        if (civ.hitFlash > 0) civ.hitFlash -= dt;
-        if (!civ.trail) civ.trail = [civ.x, p.x];
-        const trail = civ.trail;
-        if (Math.abs(p.x - trail[trail.length - 1]) >= 6) trail.push(p.x);
-        let budget = 120, goalX = p.x;
-        for (let k = trail.length - 1; k >= 0; --k) {
-          const segment = trail[k] - goalX;
-          if (Math.abs(segment) >= budget) {
-            goalX += Math.sign(segment) * budget;
-            if (k > 0) trail.splice(0, k);
-            break;
-          }
-          budget -= Math.abs(segment);
-          goalX = trail[k];
-        }
-        // Once the player reaches the checkpoint the companion enters first.
-        if (p.x >= eng.evacX - 65 || civ.exiting) {
-          civ.exiting = true;
-          goalX = eng.evacX + 16;
-        }
-        const dx = goalX - civ.x;
-        const maxStep = Math.min(315, 4.65 * Math.abs(dx) + 32) * dt;
-        const step = Math.sign(dx) * Math.min(Math.abs(dx), maxStep);
-        civ.moving = Math.abs(dx) > (civ.exiting ? 2 : 8);
-        if (civ.moving) {
-          civ.facing = Math.sign(dx);
-          civ.x += step;
-          civ.animTime += Math.abs(step) / 198;
-        }
-        if (civ.exiting && civ.x >= eng.evacX + 8) {
-          civ.entered = (civ.entered || 0) + dt;
-          if (civ.entered >= .38) {
-            civ.rescued = true;
-            this.rescuedCount += 1;
-          }
         }
       }
 
