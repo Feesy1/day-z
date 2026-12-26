@@ -89,9 +89,7 @@
       const stgTitles = global.GameData.STAGE_TITLES[m.biome] || { ru: 'КРОВАВАЯ УЛИЦА', en: 'THE BLOOD STREET' };
       const locName = stgTitles[lang] || stgTitles.ru;
 
-      if (biome && biome.bg && global.GameRenderer && global.GameRenderer.ensureAssetLoaded) {
-        global.GameRenderer.ensureAssetLoaded(biome.bg);
-      }
+      global.GameRenderer.prepareMission(m);
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
       const rawPrev = biome.preview || m.comicImg || './assets/bg_zd_street.jpg';
@@ -154,10 +152,12 @@
           const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.png' : tInfo.img;
           const image = document.getElementById('brief-threat-img');
           const spitter = m.threatId === 'spitter';
-          // The top square of the in-game sprite frames the face and the tank.
-          image.style.objectFit = spitter ? 'cover' : '';
-          image.style.objectPosition = spitter ? 'center top' : '';
-          this._setImgNoFlash(image, portrait + (spitter ? '?v=v80' : '?v=v66'));
+          const hound = m.threatId === 'hound_z';
+          // Use the muzzle and collar rather than shrinking a full gallop
+          // into a 39-pixel mobile portrait.
+          image.style.objectFit = spitter || hound ? 'cover' : '';
+          image.style.objectPosition = spitter ? 'center top' : hound ? 'left center' : '';
+          this._setImgNoFlash(image, portrait + (hound ? '?v=v89' : spitter ? '?v=v80' : '?v=v66'));
           const tBdg = document.getElementById('brief-threat-badge');
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');
@@ -324,10 +324,27 @@
         ? global.SaveManager.getDayStageState(dayNum)
         : { all: [], total: 0, activeIdx: 0, activeMission: null, clearedCount: 0 };
       const allDayMissions = stageSt.all;
+      if (this.touchVisible && stageSt.activeMission && this.mapChapterId === curChap.id) {
+        global.GameRenderer.prepareMission(stageSt.activeMission);
+      }
 
       const hintEl = document.getElementById('wmap-tasks-hint');
       if (hintEl) {
-        if (this.mapChapterId !== curChap.id) {
+        hintEl.disabled = !stageSt.activeMission;
+        if (this.touchVisible && stageSt.activeMission) {
+          const mission = stageSt.activeMission;
+          const info = document.createElement('span');
+          const chapter = document.createElement('small');
+          const title = document.createElement('strong');
+          const action = document.createElement('b');
+          chapter.textContent = (lang === 'ru' ? 'День ' : 'Day ') + dayNum +
+            (lang === 'ru' ? '  ·  Этап ' : '  ·  Stage ') + (stageSt.activeIdx + 1) + '/' + stageSt.total;
+          if (this.mapChapterId !== curChap.id) chapter.textContent += '  ·  ' + compactNames[curChap.id][lang];
+          title.textContent = mission.storyTitle?.[lang] || mission.storyTitle?.ru || global.GameData.STAGE_TITLES[mission.biome]?.[lang] || '';
+          action.textContent = lang === 'ru' ? 'К заданию →' : 'Briefing →';
+          info.append(chapter, title);
+          hintEl.replaceChildren(info, action);
+        } else if (this.mapChapterId !== curChap.id) {
           hintEl.textContent = lang === 'ru'
             ? ('Просмотр открытого района • Текущие сюжетные задания ждут в Районе ' + curChap.id + ' (День ' + dayNum + ')')
             : ('Viewing sector • Current Day ' + dayNum + ' missions are in Sector ' + curChap.id);
@@ -349,8 +366,8 @@
       if (!sectorsLayer) return;
       sectorsLayer.innerHTML = '';
 
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 720;
+      const vw = sectorsLayer.clientWidth || window.innerWidth || 1280;
+      const vh = sectorsLayer.clientHeight || window.innerHeight || 720;
       const viewChap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : curChap;
 
       // 1. Clean Sequential Unlock: ONLY display the 1 currently active Stage Pin on the City Map (ZERO ugly dashed lines, ZERO grey locked pins!)
@@ -415,6 +432,7 @@
         pin.dataset.missionId = m.missionId;
         pin.dataset.missionSlot = String(idx);
         pin.dataset.pinState = 'current';
+        pin.setAttribute('aria-label', [m.storyTitle?.[lang], subText].filter(Boolean).join(' · '));
         pin.className = 'zd-map-pin ' + pinVariant + ' zd-pin-current';
         pin.style.left = Math.round(pos.x) + 'px';
         pin.style.top = Math.round(pos.y) + 'px';

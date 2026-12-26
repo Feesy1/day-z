@@ -16,6 +16,8 @@
   const count = () => Math.min(calls.length, Math.max(0, Math.floor(Number(global.SaveManager.state.signals) || 0)));
   const russian = () => global.I18n.getLang() === 'ru';
   const channel = n => 'FM  ' + (94.1 + n*.4).toFixed(1);
+  const range = 108;
+  const seconds = 2.4;
   function setup(e) {
     e.relay = null;
     e.receiver = e.dayConfig?.missionId === 'd1_m1' ? { x:e.evacX, progress:0, goal:true } : null;
@@ -45,7 +47,7 @@
       }
     }
     if (!r || r.received || e.ended || e.player.hp <= 0) return;
-    const inside = Math.abs(e.player.x-r.x) <= 108;
+    const inside = Math.abs(e.player.x-r.x) <= range;
     if (!inside) {
       r.progress = Math.max(0, r.progress - dt*.12);
       r.tuned = false;
@@ -53,7 +55,7 @@
     }
     if (!r.tuned) global.AudioEngine.playRelay(false);
     r.tuned = true;
-    r.progress = Math.min(1,r.progress+dt/2.4);
+    r.progress = Math.min(1,r.progress+dt/seconds);
     if (r.progress < 1) return;
     r.received = true;
     global.SaveManager.state.signals = r.index+1;
@@ -66,7 +68,7 @@
     global.VfxSystem.addText(r.x,e.groundY-162,text,'#96ffdf',true);
     global.EventBus.emit('mission:radio', {
       sender:channel(r.index) + '  /  ' + calls[r.index][russian()?0:1],
-      text:calls[r.index][russian()?2:3], portrait:'./assets/radio.svg'
+      text:calls[r.index][russian()?2:3], portrait:'./assets/prop_field_radio.webp'
     });
   }
 
@@ -98,6 +100,89 @@
     ctx.restore();
   }
 
+  function hint(e) {
+    const r = e.relay;
+    if (!r || r.received) return '';
+    const delta = r.x - e.player.x;
+    if (Math.abs(delta) > range + 68) return '';
+    if (Math.abs(delta) > range) {
+      const text = russian() ? 'К рации' : 'Radio';
+      return delta < 0 ? '←  ' + text : text + '  →';
+    }
+    const left = Math.ceil((1 - r.progress) * seconds * 10) / 10;
+    return channel(r.index) + (russian() ? '  ·  Оставайся рядом ' + left.toFixed(1).replace('.', ',') + ' с'
+      : '  ·  Stay close for ' + left.toFixed(1) + ' s');
+  }
+
+  // The receiver sits slightly upstage of the walking line. Only its dial
+  // is powered. The tuning radius and sweep appear as Alex approaches it.
+  function fieldRadio(ctx, e, r, distance) {
+    const img = global.GameRenderer.images.prop_field_radio;
+    const active = !r.received;
+    const near = r.goal ? 1 : Math.max(0, Math.min(1, (252 - distance) / 120));
+    const wave = .5 + .5 * Math.sin(e.time * 3.8);
+    const x = -39, y = -92, w = 78, h = 84;
+    const circle = (rx, ry, fill) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.ellipse(0, -6, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    if (img && !global.GameData.BIOMES[e.biomeKey]?.indoor) {
+      // Broken, compressed reflection of the wooden box on wet asphalt.
+      ctx.save();
+      ctx.translate(0, -8);
+      ctx.scale(1, -.31);
+      ctx.globalAlpha = .17;
+      ctx.beginPath();
+      ctx.rect(-37, -26, 73, 23);
+      ctx.rect(-29, -45, 54, 14);
+      ctx.rect(-18, -56, 44, 5);
+      ctx.clip();
+      ctx.drawImage(img, x + 1, -h, w, h);
+      ctx.restore();
+    }
+    circle(54, 8, '#03071257');
+    circle(40, 5, '#060a10c4');
+    if (active && near > 0) {
+      ctx.save();
+      ctx.globalAlpha = near;
+      const radius = r.goal ? 46 : range;
+      const depth = r.goal ? 10 : 14;
+      const sweep = (color, thickness, amount) => {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius, depth, 0, .5 * Math.PI, (.5 + amount * 2) * Math.PI);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = thickness;
+        ctx.stroke();
+      };
+      ctx.lineCap = 'round';
+      ctx.setLineDash([17, 7]);
+      sweep('rgba(127,239,188,' + (.42 + wave * .15) + ')', 1.65, 1);
+      ctx.setLineDash([]);
+      if (r.progress > 0 && !r.goal) sweep('#afeac6', 3, r.progress);
+      ctx.restore();
+    }
+    if (!img) return;
+    ctx.drawImage(img, x, y, w, h);
+    const dx = x + .586 * w, dy = y + .526 * h;
+    if (!active) {
+      ctx.fillStyle = '#202f2cd9';
+      ctx.fillRect(dx - 8.5, dy - 2, 17, 4);
+      return;
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = .38 + .29 * wave + near * .23;
+    const lamp = ctx.createRadialGradient(dx, dy, 0, dx, dy, 15);
+    lamp.addColorStop(0, '#98fa96b0');
+    lamp.addColorStop(.55, '#67ee9859');
+    lamp.addColorStop(1, '#5cdb8900');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(dx - 15, dy - 15, 30, 30);
+    ctx.restore();
+  }
+
   function draw(ctx,e) {
     if (e.shore) {
       const px = e.shore.start + 148;
@@ -105,47 +190,10 @@
     }
     const r = e.relay || e.receiver;
     if (!r || Math.abs(r.x-e.cameraX-e.viewWidth/2)>e.viewWidth/2+160) return;
-    const c = r.received ? '#77958c' : '#81f5ce';
-    const near = Math.abs(e.player.x-r.x)<140;
-    const t = e.time;
     ctx.save();
-    ctx.translate(r.x,e.groundY);
-    ctx.fillStyle = '#081016aa';
-    ctx.beginPath();ctx.ellipse(0,0,66,9,0,0,Math.PI*2);ctx.fill();
-    if (!r.received) {
-      ctx.fillStyle = '#45ffc82c';ctx.strokeStyle=c;ctx.lineWidth=2;
-      ctx.beginPath();ctx.ellipse(0,-1,108,15,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-    }
-    const box = (x,y,w,h,fill) => {ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)};
-    box(-6,-94,12,91,'#101722');box(-3,-93,4,87,'#59656a');
-    box(-30,-9,60,8,'#0b1118');box(-26,-8,52,3,'#798085');
-    box(18,-138,5,70,'#0a1119');box(19,-137,2,70,'#c4c6c1');
-    box(-35,-91,70,53,'#090d15');box(-31,-87,62,44,'#4b5651');
-    box(-31,-87,62,4,'#899891');box(-26,-79,52,16,'#111821');
-    for(let i=0;i<12;i++){
-      const h = r.received ? 2 : 3 + Math.sin(t*8+i*2.7)*3 + (i%3)*2;
-      box(-23+i*4,-71-h/2,2,h,c);
-    }
-    for(let i=0;i<4;i++) box(-24,-60+i*4,28,2,'#121719');
-    ctx.fillStyle='#141b20';ctx.beginPath();ctx.arc(17,-53,8,0,2*Math.PI);ctx.fill();
-    box(16,-59,2,6,'#ebd396');
-    if (!r.received) {
-      box(17,-140,7,6,c);
-      ctx.lineWidth=2;ctx.strokeStyle=c;
-      for(let i=0;i<3;i++){
-        const a = (t*.68+i/3)%1;
-        ctx.globalAlpha=1-a;
-        ctx.beginPath();ctx.arc(21,-138,9+a*40,-2.36,-.79);ctx.stroke();
-      }
-      ctx.globalAlpha=1;
-      const label = r.goal ? (russian()?'РАЦИЯ  /  94.1':'RADIO  /  94.1') : near ? (russian()?'ОСТАВАЙСЯ В КРУГЕ':'STAY IN THE CIRCLE') : channel(r.index);
-      ctx.font='700 14px Golos, sans-serif';ctx.textAlign='center';
-      const w = Math.ceil(ctx.measureText(label).width+22);
-      const y = r.goal ? -219 : near ? -211 : -199;
-      box(-w/2,y,w,26,'#0a111a');ctx.fillStyle=c;ctx.fillText(label,0,y+18);
-      box(-w/2,y+26,w,4,'#416c66');box(-w/2,y+26,w*r.progress,4,c);
-    }
-    if (r.received) paperBoat(ctx,62,0,t,false);
+    ctx.translate(r.x, e.groundY);
+    fieldRadio(ctx, e, r, Math.abs(e.player.x - r.x));
+    if (r.received) paperBoat(ctx, 55, 0, e.time, false);
     ctx.restore();
   }
 
@@ -184,15 +232,15 @@
     else {
       panel.querySelector('small').textContent=channel(0);
       panel.querySelector('h3').textContent=ru?'Кто-то в эфире':'Someone is broadcasting';
-      panel.querySelector('p').textContent=ru?'Найди приёмник с зелёной антенной. Постой в круге, пока не закончится запись.':'Look for a receiver with a green antenna. Stay in its circle until the recording is complete.';
+      panel.querySelector('p').textContent=ru?'Найди приёмник на ящике. У него светится зелёная шкала. Оставайся в круге до конца записи.':'Find the radio on a crate with a glowing green dial. Stay in the circle until the recording ends.';
       panel.querySelector('footer').textContent=ru?'Каждая запись даёт 1 ◆ и лечит до 18% здоровья.':'Each recording grants 1 ◆ and heals up to 18% health.';
     }
     modal.querySelector('aside').textContent=n===calls.length
       ? (ru?'Все записи собраны':'All recordings found')
       : n>=limit(day) ? ((ru?'Следующий сигнал в день ':'Next signal on day ')+(n<6?9:19))
-      : (ru?'Ищи зелёный круг у приёмника':'Look for the green circle by a radio');
+      : (ru?'Подойди к приёмнику, чтобы увидеть круг':'Move closer to the radio to see the circle');
     modal.classList.remove('hidden');
     buttons[Math.max(0,n-1)].scrollIntoView({block:'nearest'});
   }
-  global.Transmissions = {setup,update,draw,refresh,open};
+  global.Transmissions = {setup,update,draw,refresh,open,hint};
 })(window);

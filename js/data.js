@@ -716,9 +716,9 @@
       role: { ru: 'Боец расчёта с моста Часа Нуль: каска держит урон, костюм не горит в пламени, рубит пожарным топором!', en: 'Armored bridge responder: fireproof turnout coat and heavy axe strikes.' }
     },
     hound_z: {
-      img: './assets/threats/threat_hound_z.png', kind: 'zombie',
+      img: './assets/threats/threat_hound_z.webp', kind: 'zombie',
       name: { ru: 'ГОНЧАЯ ЧУМЫ', en: 'PLAGUE HOUND' },
-      role: { ru: 'Стремительный мутант карантинного периметра: обгоняет толпу, запрыгивает на поезда и терзает технику!', en: 'Lightning-fast mutated war-dog outrunning hordes to maul vehicles and survivors!' }
+      role: { ru: 'Обгоняет орду и прыгает к ногам. Укус вызывает кровотечение на 1,5 секунды.', en: 'Outruns the horde and lunges at your legs. Its bite causes bleeding for 1.5 seconds.' }
     },
     screamer: {
       img: './assets/threats/threat_screamer.png', kind: 'zombie',

@@ -45,7 +45,12 @@
       const container = document.getElementById('armory-content');
       this.updateTopBar();
       container.classList.toggle('zd-weapons-split', this.armoryTab === 'weapons');
-      const scroll = container.querySelector('.zd-shop-list')?.scrollTop || 0;
+      const oldList = container.querySelector('.zd-shop-list');
+      const oldDetail = container.querySelector('.zd-shop-detail');
+      const scroll = oldList?.scrollTop || 0;
+      const scrollX = oldList?.scrollLeft || 0;
+      const detailTop = oldDetail?.scrollTop || 0;
+      const prevWeapon = container.dataset.weapon;
       const prevFilter = container.dataset.filter;
       container.innerHTML = '';
       container.dataset.filter = this.weaponFilter;
@@ -53,7 +58,24 @@
       if (this.armoryTab === 'supplies') this.armoryTab = 'upgrades';
       if (this.armoryTab === 'weapons') {
         this._renderWeaponsTab(container);
-        if (prevFilter === this.weaponFilter) container.querySelector('.zd-shop-list').scrollTop = scroll;
+        const list = container.querySelector('.zd-shop-list');
+        if (prevFilter === this.weaponFilter) {
+          list.scrollTop = scroll;
+          list.scrollLeft = scrollX;
+        }
+        container.dataset.weapon = this.selectedWeaponId;
+        if (this.touchVisible) {
+          const selected = list.querySelector('.selected-row');
+          if (selected && (prevWeapon !== this.selectedWeaponId || !oldList)) {
+            const rect = selected.getBoundingClientRect();
+            const view = list.getBoundingClientRect();
+            if (rect.left < view.left) list.scrollLeft += rect.left - view.left;
+            if (rect.right > view.right) list.scrollLeft += rect.right - view.right;
+            if (rect.top < view.top) list.scrollTop += rect.top - view.top;
+            if (rect.bottom > view.bottom) list.scrollTop += rect.bottom - view.bottom;
+          }
+          if (prevWeapon === this.selectedWeaponId) container.querySelector('.zd-shop-detail').scrollTop = detailTop;
+        }
       }
       else if (this.armoryTab === 'upgrades') this._renderUpgradesTab(container);
       else if (this.armoryTab === 'achieve') this._renderAchieveTab(container);
@@ -310,6 +332,7 @@
             (!ew.infiniteAmmo ? '<button type="button" class="slot-quick-ammo">+' + ew.ammoPackSize + ' ($' + ew.ammoPrice + ')</button>' : '');
           const qBtn = sq.querySelector('.slot-quick-ammo');
           if (qBtn) {
+            qBtn.setAttribute('aria-label', (ew.name[lang] || ew.name.ru) + ' ' + qBtn.textContent);
             qBtn.disabled = s.coins < ew.ammoPrice;
             qBtn.addEventListener('click', (e) => {
               e.stopPropagation();
@@ -318,6 +341,7 @@
           }
           sq.addEventListener('click', () => {
             this._playUi('tap');
+            this.weaponFilter = 'all';
             this.selectedWeaponId = wid;
             this.renderArmory();
           });
@@ -419,11 +443,11 @@
       const pack = global.SaveManager.supplyPack();
       const extraCards = [
         {
-          id: 'cyberDog', img: './assets/companion_dog.png',
-          name: lang === 'ru' ? 'Кибер-Пёс Напарник' : 'Cyber-Hound Companion',
+          id: 'cyberDog', img: './assets/companion_dog.webp',
+          name: lang === 'ru' ? 'Киберпёс' : 'Cyber-Hound',
           desc: s.hasCyberDog
-            ? (lang === 'ru' ? ('Уровень ' + dogLv + '/5 — бегает рядом и рвёт зомби!') : ('Level ' + dogLv + '/5 — fights alongside you!'))
-            : (lang === 'ru' ? 'Навсегда бегает рядом с тобой в бою и рвёт зомби!' : 'Permanently fights alongside you in every mission!'),
+            ? (lang === 'ru' ? 'Бежит рядом и кусает ближайшего зомби.' : 'Runs beside you and bites the nearest zombie.')
+            : (lang === 'ru' ? 'Останется с тобой навсегда. Сам атакует ближайшего зомби.' : 'A permanent companion that attacks the nearest zombie.'),
           ownedForever: s.hasCyberDog, dogLevel: dogLv, dogUpgCost: dogUpgCost, price: p.cyberDog
         },
         {

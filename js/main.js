@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
 
+  const app = document.getElementById('app');
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
   const puppetCanvas = document.getElementById('puppet-canvas');
@@ -17,8 +18,8 @@
   let lastMapRenderTime = 0;
   let menuAnimTime = 0;
   let dynResScale = 1.0;
-  let rollingFrameMs = 16.0;
-  let dynResCooldown = 0;
+  let sampleMs = 0, sampledFrames = 0, stableWindows = 0, slowWindows = 0;
+  let dynResCooldown = 0, currentRate = '';
   let combatLayersVisible = false;
   let frozenCombatDrawn = false;
   let staticMenuPainted = false;
@@ -78,7 +79,8 @@
     if (isMobileFast()) {
       // Allow native phone resolution up to three megapixels per layer.
       // The governor only changes the backing buffers, never camera distance.
-      const native = Math.min(raw, 3, Math.sqrt(3000000 / (viewW * viewH)));
+      const pixels = global.ArtQuality.get().phonePixelBudget;
+      const native = Math.min(raw, 3, Math.sqrt(pixels / (viewW * viewH)));
       return Math.min(native, Math.max(1, native * dynResScale));
     }
     return Math.min(raw, 2.0);
@@ -96,21 +98,42 @@
   }
 
   function resizeCanvas() {
-    viewW = Math.max(1, window.innerWidth || 1280);
-    viewH = Math.max(1, window.innerHeight || 720);
+    const width = app.clientWidth || window.innerWidth;
+    const height = app.clientHeight || window.innerHeight;
+    // Some mobile hosts expose a temporary 1×1 surface when remounting
+    // a view. Keep the last camera, orientation and touches until it settles.
+    if (width < 2 || height < 2) return;
+    const wasLandscape = viewW > viewH;
+    viewW = width;
+    viewH = height;
+    const eng = global.GameEngine;
+    if (wasLandscape !== (viewW > viewH) && isMobileFast()) {
+      global.resetAllInputs?.();
+      if (eng.active && !eng.paused && !eng.ended && !eng._finish && eng.elapsed > 1) global.GameUI.openPause();
+    }
     const wv = computeWorldViewport(viewW, viewH);
     worldZoom = wv.zoom;
     worldW = wv.w;
     worldH = wv.h;
     global.__WORLD_ZOOM__ = worldZoom;
     resizeBuffers();
-    global.GameEngine.setViewport(worldW, worldH, global.GameUI && global.GameUI.touchVisible);
+    eng.setViewport(worldW, worldH, !!global.GameUI?.touchVisible);
     if (global.GameUI && global.GameUI.syncRotateHint) {
       global.GameUI.syncRotateHint();
     }
     if (global.GameUI && global.GameUI.currentScreen === 'journal') {
       global.GameUI.renderCityMap();
     }
+  }
+
+  global.refreshGameViewport = resizeCanvas;
+  let pendingResize = 0;
+  function scheduleResize() {
+    if (pendingResize) return;
+    pendingResize = requestAnimationFrame(() => {
+      pendingResize = 0;
+      resizeCanvas();
+    });
   }
 
   function resizeBuffers() {
@@ -134,7 +157,17 @@
   }
 
   function bindInputHandlers() {
-    window.addEventListener('resize', resizeCanvas);
+    global.ArtQuality.onChange(() => {
+      if (!isMobileFast()) return;
+      dynResScale = global.__DYN_RES_SCALE__ = 1;
+      resetFrameSample();
+      resizeBuffers();
+    });
+    window.addEventListener('resize', scheduleResize);
+    window.visualViewport?.addEventListener('resize', scheduleResize);
+    if (global.ResizeObserver) new ResizeObserver(() => {
+      if (app.clientWidth !== viewW || app.clientHeight !== viewH) scheduleResize();
+    }).observe(app);
 
     const unlockOnce = () => {
       if (!document.hidden && !global.YandexSDK.adActive) {
@@ -160,6 +193,10 @@
 
       if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();
+        if (!document.getElementById('modal-controls').classList.contains('hidden')) {
+          document.getElementById('btn-close-controls').click();
+          return;
+        }
         if (eng.paused) global.GameUI.closePause();
         else global.GameUI.openPause();
         return;
@@ -215,118 +252,7 @@
     const hudRoot = document.getElementById('hud');
     if (hudRoot) hudRoot.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    let hasHardwareTouch = false;
-    const touchOriginMap = new Map();
-    let mouseHoldKey = null;
-
-    const leftBtn = document.getElementById('touch-left-btn');
-    const rightBtn = document.getElementById('touch-right-btn');
-    const fireBtn = document.getElementById('touch-fire-btn');
-    const switchBtn = document.getElementById('touch-switch-btn');
-
-    const syncHoldVisuals = () => {
-      const ts = global.GameEngine.touchState;
-      if (leftBtn) leftBtn.classList.toggle('pressed', !!ts.left);
-      if (rightBtn) rightBtn.classList.toggle('pressed', !!ts.right);
-      if (fireBtn) fireBtn.classList.toggle('pressed', !!ts.fire);
-    };
-
-    const resetAllInputs = () => {
-      const eng = global.GameEngine;
-      eng.keys = {};
-      touchOriginMap.clear();
-      mouseHoldKey = null;
-      eng.pointerShooting = false;
-      eng.touchState.left = false;
-      eng.touchState.right = false;
-      eng.touchState.up = false;
-      eng.touchState.down = false;
-      eng.touchState.fire = false;
-      syncHoldVisuals();
-      if (switchBtn) switchBtn.classList.remove('pressed');
-    };
-    global.resetAllInputs = resetAllInputs;
-
-    // Live hardware TouchEvent.touches reconciliation:
-    // Computes left/right/fire strictly from fingers physically on the glass right now!
-    const syncHardwareTouches = (touchList) => {
-      const eng = global.GameEngine;
-      if (!eng.active || eng.paused || eng.ended || !touchList || touchList.length === 0) {
-        touchOriginMap.clear();
-        if (!mouseHoldKey) {
-          eng.touchState.left = false;
-          eng.touchState.right = false;
-          eng.touchState.fire = false;
-        }
-        eng.pointerShooting = false;
-        syncHoldVisuals();
-        return;
-      }
-
-      const activeIds = new Set();
-      for (let i = 0; i < touchList.length; i++) {
-        activeIds.add(touchList[i].identifier);
-      }
-      touchOriginMap.forEach((_, id) => {
-        if (!activeIds.has(id)) touchOriginMap.delete(id);
-      });
-
-      const lRect = leftBtn ? leftBtn.getBoundingClientRect() : null;
-      const rRect = rightBtn ? rightBtn.getBoundingClientRect() : null;
-      const fRect = fireBtn ? fireBtn.getBoundingClientRect() : null;
-      const midLR = (lRect && rRect && lRect.width > 0 && rRect.width > 0)
-        ? (lRect.right + rRect.left) * 0.5
-        : null;
-
-      let wantLeft = mouseHoldKey === 'left';
-      let wantRight = mouseHoldKey === 'right';
-      let wantFire = mouseHoldKey === 'fire';
-
-      for (let i = 0; i < touchList.length; i++) {
-        const t = touchList[i];
-        const tx = t.clientX;
-        const ty = t.clientY;
-        const origin = touchOriginMap.get(t.identifier);
-
-        // 1. Fire orb hit check (generous +20px pad, plus +72px thumb drift if touch started on Fire)
-        if (fRect && fRect.width > 0) {
-          const inFireDirect = tx >= fRect.left - 20 && tx <= fRect.right + 20 && ty >= fRect.top - 20 && ty <= fRect.bottom + 20;
-          const inFireDrift = origin === 'fire' && tx >= fRect.left - 72 && tx <= fRect.right + 72 && ty >= fRect.top - 72 && ty <= fRect.bottom + 72;
-          if (inFireDirect || inFireDrift) {
-            wantFire = true;
-            continue;
-          }
-        }
-
-        // On the pier only the forward control is mounted until contact.
-        if (rRect?.width && !lRect?.width && tx >= rRect.left - 20 && tx <= rRect.right + 20 &&
-            ty >= rRect.top - 24 && ty <= rRect.bottom + 24) {
-          wantRight = true;
-          continue;
-        }
-        // 2. D-Pad Left / Right check (supports seamless thumb sliding between ◀ and ▶, and instant release off-pad!)
-        if (lRect && lRect.width > 0 && rRect && rRect.width > 0) {
-          const dpadTop = Math.min(lRect.top, rRect.top) - (origin === 'left' || origin === 'right' ? 42 : 18);
-          const dpadBot = Math.max(lRect.bottom, rRect.bottom) + 24;
-          const dpadLeft = lRect.left - 24;
-          const dpadRight = rRect.right + 28;
-          if (ty >= dpadTop && ty <= dpadBot && tx >= dpadLeft && tx <= dpadRight) {
-            if (midLR !== null && tx < midLR) {
-              wantLeft = true;
-            } else {
-              wantRight = true;
-            }
-          }
-        }
-      }
-
-      if (wantLeft && !eng.touchState.left) eng.lastMoveDir = -1;
-      if (wantRight && !eng.touchState.right) eng.lastMoveDir = 1;
-      eng.touchState.left = wantLeft && (!eng.shore || eng.shore.phase === 'fight');
-      eng.touchState.right = wantRight;
-      eng.touchState.fire = wantFire;
-      syncHoldVisuals();
-    };
+    global.MobileControls.init();
 
     canvas.addEventListener('pointerdown', (e) => {
       const eng = global.GameEngine;
@@ -342,7 +268,7 @@
         return;
       }
       if (!eng.active || eng.paused || eng.ended) return;
-      if (e.pointerType === 'touch' || hasHardwareTouch) {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
         if (!global.GameUI.touchVisible) {
           global.GameUI.touchVisible = true;
           global.GameUI.syncTouchVisibility();
@@ -356,119 +282,18 @@
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (global.GameEngine.pointerShooting && e.pointerType === 'mouse' && !hasHardwareTouch) {
+      if (global.GameEngine.pointerShooting && e.pointerType === 'mouse') {
         global.GameEngine.pointerScreenX = e.clientX / (worldZoom || 1);
       }
     });
 
-    const releaseMouseHold = () => {
+    const releaseMouse = (e) => {
+      if (e.pointerType !== 'mouse') return;
       if (global.JaegerProto) global.JaegerProto.pointerFire = false;
       global.GameEngine.pointerShooting = false;
-      if (mouseHoldKey) {
-        global.GameEngine.touchState[mouseHoldKey] = false;
-        mouseHoldKey = null;
-        syncHoldVisuals();
-      }
     };
-
-    window.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'mouse' || !hasHardwareTouch) releaseMouseHold();
-    });
-    window.addEventListener('pointercancel', (e) => {
-      if (e.pointerType === 'mouse' || !hasHardwareTouch) releaseMouseHold();
-    });
-
-    const onWindowTouchSync = (e) => {
-      hasHardwareTouch = true;
-      if (global.GameEngine.active || touchOriginMap.size > 0 || global.GameEngine.touchState.left || global.GameEngine.touchState.right || global.GameEngine.touchState.fire) {
-        syncHardwareTouches(e.touches);
-      }
-    };
-    window.addEventListener('touchstart', onWindowTouchSync, { passive: true });
-    window.addEventListener('touchmove', onWindowTouchSync, { passive: true });
-    window.addEventListener('touchend', onWindowTouchSync, { passive: true });
-    window.addEventListener('touchcancel', () => {
-      touchOriginMap.clear();
-      syncHardwareTouches(null);
-    }, { passive: true });
-
-    window.addEventListener('blur', resetAllInputs);
-    window.addEventListener('pagehide', resetAllInputs);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) resetAllInputs();
-    });
-
-    function bindHoldButton(btn, key) {
-      if (!btn) return;
-      btn.addEventListener('touchstart', (e) => {
-        hasHardwareTouch = true;
-        e.preventDefault();
-        e.stopPropagation();
-        global.AudioEngine.unlock();
-        if (e.changedTouches) {
-          for (let i = 0; i < e.changedTouches.length; i++) {
-            touchOriginMap.set(e.changedTouches[i].identifier, key);
-          }
-        }
-        if (key === 'left') global.GameEngine.lastMoveDir = -1;
-        else if (key === 'right') global.GameEngine.lastMoveDir = 1;
-        syncHardwareTouches(e.touches);
-      }, { passive: false });
-
-      btn.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        syncHardwareTouches(e.touches);
-      }, { passive: false });
-
-      btn.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        syncHardwareTouches(e.touches);
-      }, { passive: false });
-
-      btn.addEventListener('touchcancel', (e) => {
-        e.preventDefault();
-        syncHardwareTouches(e.touches);
-      }, { passive: false });
-
-      // Desktop mouse fallback
-      btn.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch' || hasHardwareTouch) return;
-        e.preventDefault();
-        e.stopPropagation();
-        global.AudioEngine.unlock();
-        mouseHoldKey = key;
-        if (key === 'left') global.GameEngine.lastMoveDir = -1;
-        else if (key === 'right') global.GameEngine.lastMoveDir = 1;
-        global.GameEngine.touchState[key] = true;
-        syncHoldVisuals();
-      });
-    }
-
-    bindHoldButton(leftBtn, 'left');
-    bindHoldButton(rightBtn, 'right');
-    bindHoldButton(fireBtn, 'fire');
-
-    if (switchBtn) {
-      let lastSwitchAt = 0;
-      const triggerSwitch = (e) => {
-        if (e) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-        const now = performance.now();
-        if (now - lastSwitchAt < 180) return;
-        lastSwitchAt = now;
-        global.AudioEngine.unlock();
-        switchBtn.classList.add('pressed');
-        global.GameEngine.cycleWeapon(1);
-        setTimeout(() => switchBtn.classList.remove('pressed'), 140);
-      };
-      switchBtn.addEventListener('touchstart', triggerSwitch, { passive: false });
-      switchBtn.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch') return;
-        triggerSwitch(e);
-      });
-    }
+    window.addEventListener('pointerup', releaseMouse);
+    window.addEventListener('pointercancel', releaseMouse);
   }
 
   function isBlockingModalOpen() {
@@ -480,6 +305,34 @@
     return false;
   }
 
+  function resetFrameSample() {
+    stableWindows = slowWindows = sampleMs = sampledFrames = 0;
+    dynResCooldown = .65;
+  }
+
+  function sampleFrame(ms, eco) {
+    // Require sustained pressure. Loading a new atlas or taking a call must
+    // never make the next frame softer. Recover with additional headroom.
+    if (ms > 250 || ms <= 0) return resetFrameSample();
+    if (dynResCooldown > 0) {
+      dynResCooldown -= ms / 1000;
+      return;
+    }
+    sampleMs += Math.min(ms, 90);
+    sampledFrames++;
+    if (sampleMs < 675) return;
+    const average = sampleMs / sampledFrames;
+    sampledFrames = sampleMs = 0;
+    slowWindows = average > (eco ? 39 : 21) ? slowWindows + 1 : 0;
+    stableWindows = average < (eco ? 34.6 : 17.65) ? stableWindows + 1 : 0;
+    const next = slowWindows >= 2 ? Math.max(.82, dynResScale - .09)
+      : stableWindows >= 5 ? Math.min(1, dynResScale + .09) : dynResScale;
+    if (Math.abs(next - dynResScale) < .001) return;
+    dynResScale = global.__DYN_RES_SCALE__ = +next.toFixed(2);
+    resetFrameSample();
+    if (getOptimalDpr() !== canvasDpr) resizeBuffers();
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
 
@@ -488,13 +341,17 @@
       return;
     }
 
-    // VSync-safe 60 FPS cap for 120Hz ProMotion screens:
-    // 11.2ms skips odd 8.33ms ticks cleanly while NEVER dropping jittered 15.0-16.7ms ticks on 60Hz phones!
     const isMob = isMobileFast();
-    const rawDeltaMs = lastRenderTime > 0 ? (now - lastRenderTime) : 16.6;
-    if (isMob && lastRenderTime > 0 && rawDeltaMs < 9.5) {
-      return;
+    const rate = isMob ? global.MobileControls.rate : 'max';
+    if (currentRate !== rate) {
+      currentRate = rate;
+      resetFrameSample();
     }
+    const rawDeltaMs = lastRenderTime > 0 ? (now - lastRenderTime) : 16.6;
+    // Auto halves 120 Hz, leaves 60/90 Hz intact. Eco takes every second,
+    // third or fourth refresh, depending on the display.
+    const interval = rate === 'eco' ? 29 : rate === 'auto' ? 9.5 : 0;
+    if (lastRenderTime > 0 && rawDeltaMs < interval) return;
     lastRenderTime = now;
 
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -507,6 +364,7 @@
       if (curScr !== lastObservedScreen) {
         lastObservedScreen = curScr;
         staticMenuPainted = false;
+        resetFrameSample();
       }
 
       if ((!eng.active || eng.paused || eng.ended) && (eng.touchState.left || eng.touchState.right || eng.touchState.fire || eng.pointerShooting)) {
@@ -521,24 +379,7 @@
           frozenCombatDrawn = true;
         } else {
           frozenCombatDrawn = false;
-          // Smooth Adaptive Resolution Governor on phones during extreme horde waves
-          if (isMob && rawDeltaMs < 80) {
-            rollingFrameMs = rollingFrameMs * 0.88 + rawDeltaMs * 0.12;
-            if (dynResCooldown > 0) dynResCooldown -= dt;
-            if (dynResCooldown <= 0) {
-              if (rollingFrameMs > 20.5 && dynResScale > 0.84) {
-                dynResScale = Math.max(0.82, +(dynResScale - 0.09).toFixed(2));
-                global.__DYN_RES_SCALE__ = dynResScale;
-                dynResCooldown = 1.6;
-                resizeBuffers();
-              } else if (rollingFrameMs < 17.45 && dynResScale < 0.99) {
-                dynResScale = Math.min(1.0, +(dynResScale + 0.09).toFixed(2));
-                global.__DYN_RES_SCALE__ = dynResScale;
-                dynResCooldown = 3.4;
-                resizeBuffers();
-              }
-            }
-          }
+          if (isMob) sampleFrame(rawDeltaMs, rate === 'eco');
         }
 
         const ratio = global.__WORLD_DPR__;
@@ -639,7 +480,8 @@
     });
 
     // 4. Init Audio, EventBus subscriptions, Engine, UI
-    global.AudioEngine.init(global.SaveManager.state.muted, global.SaveManager.state.musicOff, global.SaveManager.state.volumeLevels);
+    const silentPreview = FORCE_MOBILE_QA && /[?&]silent=1\b/.test(location.search);
+    global.AudioEngine.init(silentPreview || global.SaveManager.state.muted, global.SaveManager.state.musicOff, global.SaveManager.state.volumeLevels);
     global.AudioEngine.bindEvents(global.EventBus);
     global.EventBus.on('mission:banner', (e) => global.GameUI.showBanner(e.text));
     global.EventBus.on('mission:radio', (e) => global.GameUI.showRadio(e.sender, e.text, e.portrait));

@@ -12,6 +12,7 @@
   const PRESETS = {
     low: {
       id: 'low',
+      phonePixelBudget: 1150000,
       labelRu: 'НИЗКОЕ (FPS)',
       labelEn: 'LOW (FPS)',
       shaderLevel: 0,          // Flat original material (0 extra fragment cost)
@@ -29,6 +30,7 @@
     },
     medium: {
       id: 'medium',
+      phonePixelBudget: 2050000,
       labelRu: 'СРЕДНЕЕ',
       labelEn: 'MEDIUM',
       shaderLevel: 1,          // Dynamic warm lamps + cool ambient + muzzle flash
@@ -46,6 +48,7 @@
     },
     high: {
       id: 'high',
+      phonePixelBudget: 3000000,
       labelRu: 'ВЫСОКОЕ',
       labelEn: 'HIGH',
       shaderLevel: 2,          // Full 2.5D hand-painted relief + rim-light + bounce + AO
@@ -68,7 +71,8 @@
       const saved = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
       if (saved && PRESETS[saved]) return saved;
     } catch (_) {}
-    if (global.__IS_MOBILE_DEVICE__) return 'medium';
+    // Keep an unsaved device at full resolution until measured frame times
+    // call for a smaller buffer. The user can set a lower ceiling at any time.
     return 'high';
   }
 

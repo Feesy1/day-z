@@ -79,18 +79,83 @@
       if (el) el.classList.toggle('hidden', b);
     },
 
+    closeAmmoOffer() {
+      clearTimeout(this._offerTimeout);
+      this._offerWeapon = null;
+      this._hudEl('phone-ammo').classList.add('hidden');
+    },
+
+    toggleAmmoOffer(wid) {
+      if (this._offerWeapon === wid) return this.closeAmmoOffer();
+      const offer = this._hudEl('phone-ammo');
+      const weapon = global.GameData.WEAPON_MAP[wid];
+      this.closeAmmoOffer();
+      this._offerWeapon = wid;
+      offer.textContent = global.I18n.t('phoneAmmo', {qty:weapon.ammoPackSize}) + '$' + weapon.ammoPrice;
+      offer.classList.remove('hidden');
+      this._offerTimeout = setTimeout(() => this.closeAmmoOffer(), 4000);
+    },
+
+    // The active-reload window may be shorter than a throttled HUD tick.
+    updateTouchMeters(eng, p) {
+      const cache = this._hudCache;
+      const hud = this._hudEl('hud');
+      const brake = eng.dayConfig?.type === 'subway_train' &&
+        (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake') ? eng.trainBrakeState : '';
+      if (cache.brake !== brake) {
+        hud.dataset.brake = brake;
+        this._setHudTxt('phone-brake-text', brake ? global.I18n.t(brake === 'warn' ? 'phoneBrakeWarn' : 'phoneBrakeNow') : '');
+        cache.brake = brake;
+      }
+      if (brake === 'warn') {
+        this._setHudWidth('brake-progress', Math.round(100 * Math.max(0, Math.min(1, eng.trainBrakeTimer / 1.45))) + '%');
+      }
+      if (cache.heading !== p.facing) {
+        hud.dataset.heading = p.facing < 0 ? 'left' : 'right';
+        cache.heading = p.facing;
+      }
+      const dash = Math.round(100 * Math.max(0, 1 - p.dashCdTimer / (p.dashCooldown || 2.4)));
+      if (cache.dash !== dash) {
+        this._hudEl('dash-dial').style.setProperty('--ready', dash + '%');
+        cache.dash = dash;
+      }
+      const fraction = p.reloading ? 1 - p.reloadTimer / Math.max(.01, p.reloadTotal) : 0;
+      const rewarded = p.reloadReward?.wid === p.activeWeaponId && p.reloadReward.until > eng.time;
+      const phase = !p.reloading ? (rewarded ? 'success' : 'idle') : p._activeReloadTried ? 'spent' :
+        global.WeaponSystem.inReloadWindow(p) ? 'perfect' : 'loading';
+      if (cache.phase !== phase) {
+        this._hudEl('btn-use-reload').dataset.phase = phase;
+        cache.phase = phase;
+      }
+      const dial = Math.round(100 * fraction);
+      if (cache.dial !== dial) {
+        this._hudEl('reload-dial').style.setProperty('--ready', dial + '%');
+        cache.dial = dial;
+      }
+    },
+
     updateHud(forceRebuild) {
       const eng = global.GameEngine;
       const p = eng.player;
       if (!p) return;
 
       this._hudTick++;
+      if (forceRebuild || !this._hudCache) this._hudCache = {};
+      if (this.touchVisible) this.updateTouchMeters(eng, p);
       const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
       if (!forceRebuild && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
       if (forceRebuild) {
-        this._hudCache = {};
+        this.closeAmmoOffer();
         document.body.classList.toggle('day-one', eng.dayConfig?.day === 1);
         document.body.classList.toggle('one-slot', p.equipped.length === 1);
+        const soloGun = global.GameData.WEAPON_MAP[p.equipped[0]];
+        document.body.classList.toggle('solo-ammo', !!soloGun && !soloGun.infiniteAmmo && !p.trialWeapon && eng.mode !== 'prologue');
+        if (this.touchVisible) {
+          const controls = { 'touch-left-btn':'phoneMoveLeft', 'touch-right-btn':'phoneMoveRight',
+            'touch-fire-btn':'phoneFire', 'touch-switch-btn':'phoneSwap', 'btn-use-reload':'phoneRefill',
+            'btn-use-dash':'phoneDash', 'btn-hud-pause':'pauseTitle', 'btn-hud-sound':'phoneSound' };
+          for (const [id,label] of Object.entries(controls)) this._hudEl(id).setAttribute('aria-label',global.I18n.t(label));
+        }
       }
       const phase = eng.shore?.phase || '';
       if (document.body.dataset.lesson !== phase) document.body.dataset.lesson = phase;
@@ -104,6 +169,10 @@
 
       const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
       this._setHudWidth('hud-hp-fill', hpPct + '%');
+      if (this.touchVisible) {
+        this._setHudWidth('hp-echo', hpPct + '%');
+        this._hudEl('hud').classList.toggle('critical-health', hpPct <= 25);
+      }
       this._setHudTxt('hud-hp-text', Math.ceil(p.hp) + '/' + p.maxHp);
 
       const curTotalCoins = global.SaveManager.state.coins + eng.lootCash;
@@ -118,6 +187,7 @@
       if (eng.combo >= 2 && !eng.firstRun) {
         this._setHudHidden('hud-combo-wrap', false);
         this._setHudTxt('hud-combo', String(eng.combo));
+        if (this.touchVisible) this._setHudWidth('chain-progress', Math.min(100, Math.ceil(eng.comboTimer * 25)) + '%');
         if (eng.combo !== this._lastComboShown) {
           this._lastComboShown = eng.combo;
           if (!global.__IS_MOBILE_DEVICE__ && comboWrap) {
@@ -198,11 +268,23 @@
           const frac = van ? Math.max(0, Math.min(1, (van.x - startX) / totalDist)) : 0;
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 45)));
           const vPct = van ? Math.max(0, Math.ceil((van.hp / van.maxHp) * 100)) : 100;
+          if (this.touchVisible && van && !van.delivered) {
+            if (van.needsEscort) {
+              const label = lang === 'ru' ? 'К фургону' : 'To the van';
+              dTxt = van.x > p.x ? label + ' →' : '← ' + label;
+            } else if (van.blocked) {
+              dTxt = lang === 'ru' ? 'Расчисти путь' : 'Clear the road';
+            }
+          }
           oTxt = (lang === 'ru' ? 'Конвой: ' : 'Convoy: ') + remMeters + (lang === 'ru' ? 'м • ' : 'm • ') + vPct + '%';
           pPct = Math.round(frac * 100);
         } else if (cfg.type === 'defend') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const g = global.PropsSystem && global.PropsSystem.generator;
+          if (this.touchVisible && g && (g.x < eng.cameraX || g.x > eng.cameraX + eng.viewWidth)) {
+            const label = lang === 'ru' ? 'К генератору' : 'To generator';
+            dTxt = g.x > p.x ? label + ' →' : '← ' + label;
+          }
           const pct = g ? Math.ceil((g.hp / g.maxHp) * 100) : 100;
           oTxt = global.I18n.t('hudDefend', { sec: left, hp: pct });
           pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
@@ -247,6 +329,7 @@
       this._setHudTxt('hud-day-label', dTxt);
       this._setHudTxt('hud-objective-text', oTxt);
       this._setHudWidth('hud-progress-fill', pPct + '%');
+      if (this.touchVisible) this._setHudWidth('objective-progress', pPct + '%');
 
       const boss = eng.getActiveBoss();
       if (boss) {
@@ -265,12 +348,21 @@
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
       if (this._hudCache.activeGear !== p.activeWeaponId) {
         this._hudCache.activeGear = p.activeWeaponId;
+        this._hudCache.capacity = global.GameData.getWeaponStats(p.activeWeaponId).magSize;
         document.body.classList.toggle('no-reload', !!activeW.noReload || eng.mode === 'prologue');
       }
       const mag = p.mags[p.activeWeaponId] || 0;
       const actPool = getWeaponPool(p.activeWeaponId, activeW);
       const resv = activeW.infiniteAmmo ? '∞' : String(Math.max(0, actPool - mag));
-      this._setHudTxt('hud-ammo-badge', activeW.noReload ? '\u221e' : (p.reloading ? '...' : (mag + '/' + resv)));
+      const showReload = this.touchVisible && p.reloading;
+      const ammoText = showReload ? (global.WeaponSystem.inReloadWindow(p)
+        ? global.I18n.t('phoneReload') : Math.max(0,p.reloadTimer).toFixed(1)) : (p.reloading ? '...' : mag + '/' + resv);
+      const saved = this.touchVisible && this._hudCache.phase === 'success' && p.reloadReward.rounds;
+      this._setHudTxt('hud-ammo-badge', activeW.noReload ? '∞' : saved ? '+' + saved : ammoText);
+      if (this.touchVisible) {
+        this._hudEl('btn-use-reload').classList.toggle('low-mag', !p.reloading && mag <= this._hudCache.capacity * .25);
+        this._hudEl('hud').classList.toggle('gear-locked', !!p.inMech || p.overdriveTimer > 0);
+      }
       this._setHudHidden('touch-switch-btn', !this.touchVisible || p.equipped.length <= 1);
 
       const dashBtn = this._hudEl('btn-use-dash');
@@ -288,7 +380,7 @@
         }
       }
       const dashTxt = dashAct
-        ? '⚡⚡'
+        ? (this.touchVisible ? global.I18n.t('phoneDash') : '⚡⚡')
         : (dashCd > 0 ? (dashCd.toFixed(1) + (lang === 'ru' ? 'с' : 's')) : (this.touchVisible ? global.I18n.t('hudDashReady') : 'SHIFT'));
       this._setHudTxt('hud-dash-badge', dashTxt);
 
@@ -319,17 +411,25 @@
               this._icons.bullets + ' <span class="slot-wammo"></span>' + priceTag +
             '</div>';
           const ammoStrip = btn.querySelector('.zd-wslot-ammo');
+          if (this.touchVisible) {
+            btn.title = wObj.name[lang] || wObj.name.ru;
+            if (canBuyAmmo) btn.title += ' · ' + global.I18n.t('phoneAmmoHint');
+            btn.setAttribute('aria-label',btn.title);
+            btn.setAttribute('aria-pressed',String(idx === p.slotIndex));
+          }
           const ammoSpan = btn.querySelector('.slot-wammo');
           this._slotAmmoRefs.push({ btn: btn, span: ammoSpan, lastTxt: '', lastAct: idx === p.slotIndex });
-          if (canBuyAmmo && ammoStrip) {
+          if (canBuyAmmo && ammoStrip && !this.touchVisible) {
             this._fastTap(ammoStrip, () => {
               if (p.slotIndex !== idx) global.GameEngine.selectWeaponSlot(idx);
               this.quickBuyAmmo(wid);
             }, null);
           }
           this._fastTap(btn, () => {
+            if (!eng.active || eng.paused || eng.ended || p.inMech || p.overdriveTimer > 0) return;
             if (p.slotIndex === idx && canBuyAmmo) {
-              this.quickBuyAmmo(wid);
+              if (this.touchVisible) this.toggleAmmoOffer(wid);
+              else this.quickBuyAmmo(wid);
             } else {
               this._playUi('tap');
               global.GameEngine.selectWeaponSlot(idx);
@@ -349,6 +449,7 @@
           if (ref.lastAct !== isAct) {
             ref.lastAct = isAct;
             ref.btn.classList.toggle('active', isAct);
+            ref.btn.setAttribute('aria-pressed', String(isAct));
           }
           const m = p.mags[wid] || 0;
           const pool = getWeaponPool(wid, w);
@@ -357,6 +458,7 @@
           if (ref.span && ref.lastTxt !== nextTxt) {
             ref.lastTxt = nextTxt;
             ref.span.textContent = nextTxt;
+            ref.btn.classList.toggle('empty-slot', nextTxt === '0');
           }
         }
       }
@@ -379,6 +481,10 @@
         let pulseDash = false;
         if (eng.mode === 'campaign' && eng.dayConfig && !eng.ended && !eng.paused) {
           const d = eng.dayConfig.day || 1;
+          if (eng.relay && this._hudEl('hud-banner').classList.contains('hidden') &&
+              this._hudEl('hud-radio').classList.contains('hidden')) {
+            msg = global.Transmissions.hint(eng);
+          }
           if (eng.shore) {
             msg = global.Shore.hint(eng, isMob, lang === 'ru');
           } else if (d === 1 && eng.dayConfig.type === 'reach') {
@@ -407,6 +513,19 @@
               : global.PropsSystem.bioCasesCollected
                 ? (lang === 'ru' ? 'Первый сдан. Найди второй кейс  →' : 'One down. Find the second case  →')
                 : (lang === 'ru' ? 'Подбери светящийся кейс  →' : 'Pick up the glowing case  →');
+          }
+        }
+        if (!msg && isMob && !eng.firstRun && !tut.swipeAim && !eng.paused && !eng.ended &&
+            document.body.dataset.aim === 'independent' && eng.mode === 'campaign' && eng.dayConfig?.day >= 2 &&
+            eng.elapsed > 5 && (eng.touchState.fire || eng.aimHintUntil) &&
+            this._hudEl('hud-boss-bar').classList.contains('hidden') &&
+            this._hudEl('hud-radio').classList.contains('hidden') &&
+            this._hudEl('hud-banner').classList.contains('hidden')) {
+          if (!eng.aimHintUntil) eng.aimHintUntil = eng.elapsed + 4;
+          if (eng.elapsed < eng.aimHintUntil) msg = global.I18n.t('phoneAimTip');
+          else {
+            tut.swipeAim = true;
+            global.SaveManager.save();
           }
         }
         if (msg) {

@@ -440,7 +440,7 @@
 
       // 11. Off-screen zombie warnings + Subway Train Emergency Brake Hazard Banner!
       this._drawEdgeIndicators(oc, w, eng);
-      if (isTrainMode && (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake')) {
+      if (!eng.touchLayout && isTrainMode && (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake')) {
         const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
         const isWarn = eng.trainBrakeState === 'warn';
         const pulse = 0.78 + Math.sin(eng.time * (isWarn ? 18 : 26)) * 0.22;

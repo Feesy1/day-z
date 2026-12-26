@@ -357,12 +357,17 @@
         const dispTxt = isNumHit ? String(ft.text).slice(1) : ft.text;
         const dispCol = isNumHit ? '#fbbf24' : ft.color;
         const stamp = this._getTextStamp(dispTxt, dispCol, !!(ft.big || isNumHit));
-        const scale = ft.big ? .92 + Math.max(0,ft.life/ft.maxLife-.74)*.85 : .93;
+        const layout = eng.touchLayout;
+        if (layout && (ft.x < eng.cameraX - 24 || ft.x > eng.cameraX + eng.viewWidth + 24)) continue;
+        const pop = ft.big ? .92 + Math.max(0,ft.life/ft.maxLife-.74)*.85 : .93;
+        const scale = layout ? Math.min(pop, .6 * eng.viewWidth / stamp.width) : pop;
         const dw = stamp.width * scale;
         const dh = stamp.height * scale;
         ctx.globalAlpha = a;
-        const textX = Math.max(camL + 6, Math.min(camR-dw-6,ft.x-dw*.5));
-        const textY = Math.max(eng.viewHeight*.14,ft.y - dh * .78);
+        const minX = layout ? eng.cameraX + layout.left : camL;
+        const maxX = layout ? eng.cameraX + eng.viewWidth - layout.right : camR;
+        const textX = Math.max(minX + 6, Math.min(maxX-dw-6,ft.x-dw*.5));
+        const textY = Math.max(layout ? layout.textTop : eng.viewHeight*.14,ft.y - dh * .78);
         ctx.drawImage(stamp, textX, textY, dw, dh);
       }
       ctx.globalAlpha = 1;
@@ -559,17 +564,21 @@
         const t=1-a*a*.84;
         const dx=mark.x2-mark.x1,dy=mark.y2-mark.y1;
         const x=mark.x1+dx*t, y=mark.y1+dy*t;
-        const length=Math.sign(dx)*Math.min(83,Math.abs(dx)*t*.72);
+        const length=Math.min(83,Math.hypot(dx,dy)*t*.72);
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(Math.atan2(dy,dx));
         ctx.globalAlpha=Math.min(.91,a*1.35);
         ctx.fillStyle=mark.color;
         ctx.beginPath();
-        ctx.moveTo(x-length,y);
-        ctx.lineTo(x-length*.18,y-mark.width*.58);
-        ctx.lineTo(x+2,y);
-        ctx.lineTo(x-length*.18,y+mark.width*.58);
+        ctx.moveTo(-length,0);
+        ctx.lineTo(-length*.18,-mark.width*.58);
+        ctx.lineTo(2,0);
+        ctx.lineTo(-length*.18,mark.width*.58);
         ctx.fill();
         ctx.fillStyle='#ffeaad';
-        ctx.fillRect(x-length*.16,y-.64,length*.16,1.28);
+        ctx.fillRect(-length*.16,-.64,length*.16,1.28);
+        ctx.restore();
       }
       ctx.restore();
     },

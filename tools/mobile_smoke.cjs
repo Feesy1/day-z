@@ -1,0 +1,191 @@
+/* Touch regression checks. Called by smoke.cjs with an isolated, muted Chromium. */
+const assert = require('node:assert/strict');
+
+module.exports = async function checkMobile(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 844, height: 390 }, deviceScaleFactor: 2,
+    locale: 'ru-RU', hasTouch: true, isMobile: true
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  const client = await page.context().newCDPSession(page);
+  const point = async (selector, id) => {
+    const rect = await page.locator(selector).boundingBox();
+    assert(rect, selector + ' missing');
+    return { id, x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+  };
+  const send = async (type, ...touchPoints) => {
+    await client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+  };
+  const tick = n => page.evaluate(count => {
+    for (let i = 0; i < count; i++) window.stepTouchTest(1 / 60);
+    const e = GameEngine, p = e.player;
+    return {
+      x: p.x, facing: p.facing, back: p.animDir, fire: p._prevWantShoot,
+      mag: p.mags[p.activeWeaponId], dash: p.dashCdTimer, reload: p.reloading,
+      phase: e.shore?.phase, ended: e.ended, kills: e.kills
+    };
+  }, n);
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
+    await page.evaluate(() => {
+      AudioEngine.setMuted(true);
+      window.stepTouchTest = GameEngine.update.bind(GameEngine);
+      GameEngine.update = () => {};
+    });
+    await page.tap('#btn-play-campaign');
+    let state = await tick(1);
+    assert.equal(state.phase, 'walk');
+    // Finish the pier with actual contacts. The fire button is disabled
+    // while walking and a finger must not migrate between tasks.
+    for (const phase of ['walk', 'fight', 'advance', 'fight']) {
+      assert.equal(state.phase, phase);
+      const selector = phase === 'fight' ? '#touch-fire-btn' : '#touch-right-btn';
+      await send('touchStart', await point(selector, 1));
+      for (let i = 0; i < 80 && !state.ended && state.phase === phase; i++) state = await tick(30);
+      await send('touchEnd');
+    }
+    assert.equal(state.ended, true);
+    assert.equal(state.kills, 7);
+    await page.tap('#btn-vic-next');
+    const move = await point('#touch-right-btn', 1);
+    const fire = await point('#touch-fire-btn', 2);
+    await send('touchStart', move);
+    await send('touchStart', move, fire);
+    await tick(40);
+    await send('touchMove', { ...move, y: move.y - 80 }, fire);
+    assert((await tick(1)).dash > 0);
+    for (let i = 0; i < 60; i++) {
+      if ((await tick(45)).ended) break;
+    }
+    await send('touchEnd');
+    assert.equal(await page.evaluate(() => SaveManager.state.unlockedDay), 2);
+
+    await page.evaluate(() => {
+      const s = SaveManager.state;
+      s.unlockedDay = 4;
+      s.coins = 13500;
+      s.equipped = ['ak47', 'pistol', 'spas12', 'uzi'];
+      s.lastWeaponId = 'ak47';
+      for (const id of s.equipped) {
+        s.ownedWeapons[id] = 2;
+        s.ammo[id] = 200;
+      }
+      GameUI.hideAllModals();
+      GameUI.launchMission({ mode: 'campaign', mission: GameData.getDayMissions(4)[2] });
+      GameUI.updateHud(true);
+    });
+    const left = await point('#touch-left-btn', 1);
+    const start = await tick(1);
+    await send('touchStart', fire);
+    await send('touchStart', fire, left);
+    const back = await tick(6);
+    assert(back.x < start.x && back.facing === 1 && back.back === -1 && back.mag < start.mag);
+    await send('touchMove', { ...fire, x: fire.x - 34 }, move);
+    const turn = await tick(3);
+    assert(turn.facing === -1 && turn.back === -1 && turn.fire);
+    await send('touchEnd');
+    await tick(30);
+    await send('touchStart', fire);
+    await send('touchCancel');
+    assert.equal((await tick(1)).fire, false);
+    await page.tap('#touch-fire-btn');
+    assert.equal((await tick(1)).fire, true);
+    await tick(14);
+
+    await page.tap('#btn-use-reload');
+    assert.equal((await tick(1)).reload, true);
+    await page.evaluate(() => {
+      const p = GameEngine.player;
+      p.reloadTimer = p.reloadTotal * .5;
+      GameUI.updateHud(true);
+    });
+    assert.equal(await page.getAttribute('#btn-use-reload', 'data-phase'), 'perfect');
+    await page.waitForTimeout(100);
+    await page.tap('#btn-use-reload');
+    assert.equal((await tick(1)).reload, false);
+
+    const wallet = () => page.evaluate(() => SaveManager.state.coins);
+    const initial = await wallet();
+    await page.tap('#hud-weapons button:nth-child(3)');
+    await tick(6);
+    await page.waitForTimeout(200);
+    await page.tap('#hud-weapons button:nth-child(3)');
+    assert.equal(await wallet(), initial);
+    await page.tap('#phone-ammo');
+    assert.equal(await wallet(), initial - await page.evaluate(() => GameData.WEAPON_MAP.spas12.ammoPrice));
+
+    const capture = () => page.evaluate(() => {
+      const e = GameEngine;
+      return [(e.player.x - e.cameraX) / e.viewWidth, e.generator.y - e.groundY];
+    });
+    await tick(65);
+    const old = await capture();
+    await send('touchStart', fire);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => GameEngine.paused && GameEngine.viewHeight > GameEngine.viewWidth);
+    await send('touchEnd');
+    const next = await capture();
+    assert(Math.abs(old[0] - next[0]) < .001 && old[1] === next[1]);
+    assert.equal(await page.evaluate(() => GameEngine.touchState.fire), false);
+    await page.tap('#pause-layout');
+    await page.tap('[data-pref=hand][value=left]');
+    await page.tap('[data-pref=size][value=large]');
+    await page.tap('[data-page=video]');
+    await page.tap('[data-pref=rate][value=eco]');
+    await page.tap('#btn-close-controls');
+    assert.equal(await page.evaluate(() => GameEngine.paused), true);
+    await page.tap('#btn-resume');
+    assert((await point('#touch-fire-btn', 2)).x < (await point('#touch-left-btn', 1)).x);
+
+    // The braking cue used to render under the weapon slots at a fixed canvas Y.
+    await page.evaluate(() => {
+      GameEngine.stopMission();
+      GameUI.hideAllModals();
+      const metro = Array.from({length: 30}, (_, i) => GameData.getDayMissions(i + 1))
+        .flat().find(m => m.type === 'subway_train');
+      GameUI.launchMission({ mode: 'campaign', mission: metro });
+      // Keep the day-one test loadout alive through the day-28 wave.
+      GameEngine.player.hp = GameEngine.player.maxHp = 100000;
+      GameEngine.elapsed = 9;
+    });
+    await tick(1);
+    const alert = page.locator('#phone-brake');
+    const weapons = page.locator('#hud-weapons');
+    assert.equal(await page.getAttribute('#hud', 'data-brake'), 'warn');
+    const row = await weapons.boundingBox();
+    assert((await alert.boundingBox()).y >= row.y + row.height);
+    // Impacts and a successful dodge can briefly slow simulation time.
+    const untilPhase = async (target) => {
+      const state = await page.evaluate(targetPhase => {
+        let frames = 0;
+        while (GameEngine.trainBrakeState !== targetPhase && frames++ < 210) {
+          window.stepTouchTest(1 / 60);
+        }
+        return GameEngine.trainBrakeState;
+      }, target);
+      assert.equal(state, target);
+    };
+    await untilPhase('brake');
+    assert.equal(await page.getAttribute('#hud', 'data-brake'), 'brake');
+    assert.equal(await alert.textContent(), await page.evaluate(() => I18n.t('phoneBrakeNow')));
+    await page.tap('#btn-use-dash');
+    assert((await tick(1)).dash > 0);
+    await untilPhase('recover');
+    assert.equal(await page.getAttribute('#hud', 'data-brake'), '');
+    assert(!(await alert.isVisible()));
+    await page.reload();
+    await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
+    assert.deepEqual(await page.evaluate(() => [
+      document.body.dataset.fireHand, document.body.dataset.padSize, MobileControls.rate
+    ]), ['left', 'large', 'eco']);
+    assert.deepEqual(errors, []);
+    console.log('Mobile: pier, radio, multitouch, reload, ammo, rotation, metro and preferences OK');
+  } finally {
+    await page.close();
+  }
+};
+

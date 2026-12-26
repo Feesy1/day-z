@@ -25,6 +25,7 @@
     prop_crate: './assets/prop_crate.png',
     prop_parachute: './assets/prop_parachute.png',
     prop_evac_beacon: './assets/prop_evac_beacon.png',
+    prop_field_radio: './assets/prop_field_radio.webp',
     prop_bio_case: './assets/prop_bio_case.png',
     prop_pot: './assets/prop_pot.png',
     prop_generator: './assets/prop_generator.png',
@@ -178,6 +179,59 @@
       img.src = remUrl || (ASSET_MANIFEST[key] + '?v=v51');
     },
 
+    // Called at briefing time and again for direct starts, retries and endless runs.
+    // All loaders deduplicate outstanding requests as well as decoded images.
+    prepareMission(mission, biomeKey, mode = 'campaign') {
+      const m = mission || {};
+      const biome = global.GameData.BIOMES[biomeKey || m.biome];
+      this.ensureAssetLoaded(biome?.bg);
+      const props = {
+        defend: ['prop_generator'],
+        purge_nests: ['prop_cocoon'],
+        convoy: ['prop_convoy_van_body', 'prop_convoy_wheel'],
+        bio_retrieval: ['prop_bio_case'],
+        subway_train: ['train_car_comic']
+      };
+      for (const key of props[m.type] || []) this.ensureAssetLoaded(key);
+      if (m.allowBarrels !== false) {
+        this.ensureAssetLoaded('prop_barrel');
+        if (!biome?.indoor && m.type !== 'subway_train' && mode !== 'prologue') {
+          this.ensureAssetLoaded('prop_fuel_tank');
+          this.ensureAssetLoaded('prop_alarm_car');
+        }
+      }
+      if (m.allowCrates !== false || m.bossId) {
+        this.ensureAssetLoaded('prop_crate');
+        this.ensureAssetLoaded('prop_parachute');
+        this.ensureAssetLoaded('prop_pot');
+      }
+      const save = global.SaveManager.state;
+      const weapons = global.SpineWebGL;
+      if (weapons?._weaponLoading) {
+        const equipped = new Set([...(save.equipped || []), m.trialWeapon]);
+        for (const id of equipped) {
+          if (id && global.GameData.WEAPON_MAP[id]) weapons._loadWeaponSprite(id);
+        }
+      }
+      if (!global.__IS_MOBILE_DEVICE__) return;
+      const rigs = global.ZDPuppet;
+      const roster = new Set([...(m.pool || []), m.featuredElite, m.bossId]);
+      global.Walker2D.prefetch(mode === 'campaign' ? roster : Object.keys(global.InkFrames));
+      if (save.hasCyberDog) roster.add('dog');
+      if (mode !== 'campaign') {
+        for (const id of ['hound_z', 'screamer', 'hazmat', 'riot', 'tank']) roster.add(id);
+      }
+      for (const id of roster) {
+        if (!id) continue;
+        const key = rigs._resolveZombieKey(id);
+        rigs._loadCharRig(key);
+        if (!key.startsWith('ref_') && !global.ArtRemaster?._classic) rigs._loadCharRig('ref_' + key);
+      }
+      if ((m.day > 1 || mode !== 'campaign') && global.ArtCharMaterials?.hdActive) {
+        global.ArtCharMaterials.preloadHdParts();
+      }
+    },
+
     preloadAll(onProgress) {
       const curDay = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.unlockedDay) || 1;
       const curChap = (global.GameData && global.GameData.getChapterForDay) ? global.GameData.getChapterForDay(curDay) : null;
@@ -193,7 +247,7 @@
       const allKeys = Object.keys(ASSET_MANIFEST);
       // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
       const keys = allKeys.filter((k) => {
-        if (firstDay && (k === 'train_car_comic' || k === 'bg_zd_overpass' || k.startsWith('prop_') && k !== 'prop_evac_beacon')) return false;
+        if (firstDay && (k === 'train_car_comic' || k === 'bg_zd_overpass' || k.startsWith('prop_') && k !== 'prop_field_radio' && k !== 'prop_evac_beacon')) return false;
         if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
         if (k.startsWith('bg_')) return !!neededBgs[k];
         return true;
@@ -254,7 +308,6 @@
         }
         this.loaded = true;
         if (onProgress) onProgress(1);
-        // Silent background warmup: zero pop-in in Armory, Briefings, Victory screen & future biomes!
         // Let the menu and the first input land before requesting non-essential assets.
         const warm = () => this._warmupBackgroundAssets(deferredKeys, curDay);
         setTimeout(() => {
@@ -267,10 +320,13 @@
     _warmupBackgroundAssets(deferredKeys, curDay) {
       if (this._bgWarmupStarted) return;
       this._bgWarmupStarted = true;
+      // On phones, keep future chapters and unowned gear off the network.
+      // Current-day assets are ready from preloadAll and prepareMission.
+      if (global.__IS_MOBILE_DEVICE__ && !/[?&]art_test=1/.test(location.search)) return;
       global.ArtRemaster?.warmupRigs();
       if (curDay === 1) {
         if (global.ArtCharMaterials?.hdActive) global.ArtCharMaterials.preloadHdParts();
-        // Props have no just-in-time loader. Keep them available for the next chapter.
+        // Desktop can afford to warm extra props for the next chapter.
         const props = deferredKeys.filter(k => k.startsWith('prop_') || k === 'train_car_comic' || k === 'bg_zd_overpass');
         props.forEach((k,i) => setTimeout(() => this.ensureAssetLoaded(k), i*120));
       }

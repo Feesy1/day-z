@@ -102,7 +102,7 @@
         if (tn >= 0.06 && tn <= 0.78) meleeHopPx = Math.sin(((tn - 0.06) / 0.72) * Math.PI) * 52;
       }
       const shadowScale = Math.max(0.45, 1 - (jumpOff + meleeHopPx) / 260);
-      this._drawShadow(ctx, p.x, p.y + 5, 58 * shadowScale);
+      this._drawShadow(ctx, p.x, p.y + 1, 46 * shadowScale);
 
       // Slung Tactical Bio-Case Briefcase BEHIND Hero's Back (occluded naturally by WebGL hero pass — ZERO black square sticker!)
       if (global.PropsSystem && global.PropsSystem.carryingBioCase) {
@@ -402,6 +402,7 @@
             ctx.save();
             ctx.translate(mx - p.facing * 5, my);
             ctx.scale(p.facing * flashScale, flashScale);
+            if (alexFlash && p._lowAim) ctx.rotate(global.AlexMotion.lowAim(p, p.activeWeaponId));
             ctx.globalCompositeOperation = 'lighter';
             // 1. Soft fiery orange gas bloom around barrel tip
             if (mSpr) {
@@ -546,6 +547,11 @@
         if (z.burnTimer > 0) {
           signals.embers(ctx,z.x,z.y-jumpOff-drawH*.23,signals.heat,time,drawH*.38);
           signals.embers(ctx,z.x+14,z.y-jumpOff-drawH*.4,signals.amber,time+.21,drawH*.27);
+        }
+        if (z.shockTimer > 0 && !(z.freezeTimer > 0)) {
+          const center = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : {x:z.x,y:z.y-jumpOff-drawH*.55};
+          const pulse = .38 + .08 * Math.sin(time*27 + (z.phaseOffset || 0));
+          signals.glow(ctx,center.x,center.y,56,48,signals.frost,pulse*Math.min(1,z.shockTimer*8));
         }
         if (z.freezeTimer > 0) {
           ctx.save();
@@ -870,8 +876,8 @@
       // Painted humans share the same baseline. Keep occlusion tight under
       // their soles and let the penumbra soften as the leaper leaves the road.
       const painted = z.type === 'walker' || global.InkFrames?.[z.type];
-      const shRx = painted ? 45 : z.width * .52;
-      this._drawShadow(ctx, z.x, z.y + (painted ? 1 : 4),
+      const shRx = z.type === 'hound_z' ? 42 : painted ? 45 : z.width * .52;
+      this._drawShadow(ctx, z.x, z.y + (painted || z.type === 'hound_z' ? 1 : 4),
         shRx * Math.max(.55, 1-jumpOff*.0025));
 
       // Subtle fiery torso aura during Boss windup/charge via cached sprite!
@@ -907,6 +913,7 @@
           walkDistance: z.walkDistance ?? 0,
           phaseSeed: z.phaseOffset || 0,
           jumpZ: jumpOff,
+          jumpVz: z.jumpVz || 0,
           hitDir: z.hitDir,
           flinch: z.flinchTimer > 0 ? Math.min(1,z.flinchTimer/.138)**1.55 * (z.flinchWeight ?? .5) : 0,
           attackLunge: z.attackAnim > 0 ? Math.min(1, z.attackAnim / (z.attackDur || 0.36)) : 0,
@@ -933,6 +940,46 @@
       ctx.restore();
     },
 
+    // Keep hazards and the defence target legible while a cold image decodes.
+    _drawReserveProp(ctx, width, height, flash, electric = false) {
+      ctx.save();
+      ctx.scale(width / 100, height / 100);
+      ctx.strokeStyle = '#0c1119';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#394251';
+      for (const x of [-35, 22]) {
+        ctx.fillRect(x, -25, 13, 25);
+        ctx.strokeRect(x, -25, 13, 25);
+      }
+      if (electric) {
+        ctx.fillStyle = '#7299aa';
+        ctx.fillRect(-10, -95, 20, 42);
+        ctx.strokeRect(-10, -95, 20, 42);
+      }
+      const top = electric ? -72 : -94;
+      const body = ctx.createLinearGradient(0, top, 0, -8);
+      body.addColorStop(0, electric ? '#5e8190' : '#9d3425');
+      body.addColorStop(.24, electric ? '#95b3b0' : '#e8663e');
+      body.addColorStop(1, electric ? '#172c3c' : '#491f24');
+      ctx.fillStyle = flash ? '#fff0bd' : body;
+      this._roundRectPath(ctx, -49, top, 98, -top - 8, electric ? 6 : 14);
+      ctx.fill(); ctx.stroke();
+      for (const x of [-34, 26]) {
+        ctx.fillStyle = '#46515c';
+        ctx.fillRect(x, top, 8, -top - 8);
+        ctx.strokeRect(x, top, 8, -top - 8);
+        ctx.fillStyle = '#b3b5aa';
+        ctx.fillRect(x + 2, top + 5, 4, 10);
+      }
+      ctx.translate(0, (top - 8) * .5);
+      ctx.fillStyle = electric ? '#66edff' : '#ffca42';
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(22, 16); ctx.lineTo(-22, 16);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#171d25';
+      ctx.fillRect(-2.5, -8, 5, 12); ctx.fillRect(-2.5, 7, 5, 4);
+      ctx.restore();
+    },
+
     _drawBarrel(ctx, bar, time) {
       this._drawShadow(ctx, bar.x, bar.y + 4, 42);
       const isArtBar = !!(global.GameEngine && (global.GameEngine.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(global.GameEngine))));
@@ -941,6 +988,10 @@
       const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : (hdBar || this.images.prop_barrel);
       if (img) {
         this._drawSpriteGrounded(ctx, img, bar.x, bar.y, 102, 1, 0, 1, 1);
+      } else {
+        ctx.save(); ctx.translate(bar.x, bar.y);
+        this._drawReserveProp(ctx, 71, 102, bar.hitFlash > 0);
+        ctx.restore();
       }
     },
 
@@ -1093,15 +1144,12 @@
     },
 
     _drawCompanion(ctx, dog, time) {
-      this._drawShadow(ctx, dog.x, dog.y + 4, 48);
-      if (global.ZDPuppet) {
-        global.ZDPuppet.queueDog({
-          x: dog.x, y: dog.y, height: 102, flipX: dog.facing,
-          moving: !!dog.moving, stridePhase: dog.animTime * 15,
-          lunge: dog.lungeTimer > 0 ? Math.sin((dog.lungeTimer / 0.22) * Math.PI) : 0,
-          time: time
-        });
-      }
+      this._drawShadow(ctx, dog.x, dog.y + 1, 36);
+      global.ZDPuppet?.queueDog({
+        x: dog.x, y: dog.y, flipX: -dog.facing,
+        moving: !!dog.moving, moveBlend:dog.moveBlend, walkDistance:dog.walkDistance,
+        attackLunge: dog.bitePhase > 0 ? 1 - dog.bitePhase : 0, time
+      });
     },
 
     _drawBuffDrop(ctx, bd, time) {
@@ -1161,11 +1209,19 @@
         ctx.beginPath(); ctx.arc(sx, sy, 6 + ph * 12, 0, Math.PI * 2); ctx.fill();
       }
 
-      const genImg = (flash && this.whiteCache.prop_generator) ? this.whiteCache.prop_generator : this.images.prop_generator;
+      const genImg = this.images.prop_generator;
       if (genImg && genImg.width) {
         const dh = 154;
         const dw = dh * (genImg.width / genImg.height);
         ctx.drawImage(genImg, -dw * 0.5 + rumble, -dh + 4, dw, dh);
+        if (flash && this.whiteCache.prop_generator) {
+          ctx.save();
+          ctx.globalAlpha *= global.VfxSystem.reduced ? .12 : .34;
+          ctx.drawImage(this.whiteCache.prop_generator, -dw * .5 + rumble, -dh + 4, dw, dh);
+          ctx.restore();
+        }
+      } else {
+        this._drawReserveProp(ctx, 140, 150, flash, true);
       }
 
       // Live crackling cyan Tesla plasma glow & arcs on top coil!
@@ -1201,6 +1257,10 @@
       ctx.strokeRect(-62, -186, 124, 13);
       ctx.fillStyle = frac > 0.35 ? '#38bdf8' : '#ef4444';
       ctx.fillRect(-60, -184, 120 * frac, 9);
+      if (global.GameEngine.touchLayout) {
+        ctx.restore();
+        return;
+      }
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const pctTxt = (lang === 'ru' ? 'ГЕНЕРАТОР ' : 'GENERATOR ') + Math.ceil(frac * 100) + '%';
       ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
@@ -1220,12 +1280,8 @@
       // Body, suspension and lights share a local scale. Keep labels in world units.
       const vehicleScale = .84;
       const dh = 298;
-      const bodyImg = (van.hitFlash > 0 && this.whiteCache.prop_convoy_van_body)
-        ? this.whiteCache.prop_convoy_van_body
-        : (this.images.prop_convoy_van_body || this.images.prop_convoy_van);
-      const wheelImg = (van.hitFlash > 0 && this.whiteCache.prop_convoy_wheel)
-        ? this.whiteCache.prop_convoy_wheel
-        : this.images.prop_convoy_wheel;
+      const bodyImg = this.images.prop_convoy_van_body || this.images.prop_convoy_van;
+      const wheelImg = this.images.prop_convoy_wheel;
       const aspect = (bodyImg && bodyImg.width) ? (bodyImg.width / bodyImg.height) : (420 / 205);
       const dw = dh * aspect; // ~610px long armored truck!
       const sc = dh / 205;
@@ -1281,6 +1337,12 @@
 
       if (bodyImg && bodyImg.width) {
         ctx.drawImage(bodyImg, -dw * 0.5, -dh + 8, dw, dh);
+        if (van.hitFlash > 0 && this.whiteCache.prop_convoy_van_body) {
+          ctx.save();
+          ctx.globalAlpha *= global.VfxSystem.reduced ? .1 : .25;
+          ctx.drawImage(this.whiteCache.prop_convoy_van_body, -dw * .5, -dh + 8, dw, dh);
+          ctx.restore();
+        }
       } else {
         ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#090b10';
@@ -1340,6 +1402,10 @@
       ctx.strokeRect(-84, -308, 168, 13);
       ctx.fillStyle = frac > 0.38 ? '#22c55e' : '#ef4444';
       ctx.fillRect(-82, -306, 164 * frac, 9);
+      if (global.GameEngine.touchLayout) {
+        ctx.restore();
+        return;
+      }
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const statusTxt = van.blocked
@@ -1751,10 +1817,7 @@
           const dh = 152, dw = dh * (fImg.width / fImg.height);
           ctx.drawImage(fImg, -dw * 0.5, -dh + 6, dw, dh);
         } else {
-          ctx.fillStyle = flash ? '#fef08a' : '#dc2626';
-          ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.2;
-          this._roundRectPath(ctx, -84, -96, 168, 86, 24);
-          ctx.fill(); ctx.stroke();
+          this._drawReserveProp(ctx, 184, 130, flash);
         }
       } else if (hz.kind === 'alarm_car') {
         // Keep the siren, reflections and plate in the same local coordinates.

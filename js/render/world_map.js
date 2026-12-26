@@ -34,7 +34,9 @@
     const portrait = viewW < viewH;
     const compact = !portrait && viewH <= 490;
     const padX = Math.min(portrait ? 84 : 130, viewW * .225);
-    const topSafe = portrait ? Math.min(viewH*.51, 264) : compact ? 151 : 204;
+    const mobile = !!global.GameUI?.touchVisible;
+    const topSafe = portrait ? Math.min(viewH*.51, 264) :
+      (compact ? (mobile ? 169 : 151) : (mobile ? 242 : 204));
     const bottom = portrait ? viewH - (viewH < 630 ? 132 : 188) : viewH - (compact ? 118 : 142);
     const safeY = Math.max(topSafe, bottom);
     // Keep landmarks inside the playable space even on portrait screens

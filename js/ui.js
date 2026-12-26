@@ -93,13 +93,13 @@
       else global.AudioEngine.playUiClick();
     },
 
-    _fastTap(elOrId, fn, soundKind) {
+    _fastTap(elOrId, fn, soundKind, minInterval = 180) {
       const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
       if (!el) return;
-      let lastFireAt = 0;
+      let lastFireAt = -Infinity;
       const run = (e) => {
         const now = performance.now();
-        if (now - lastFireAt < 320) {
+        if (now - lastFireAt < minInterval) {
           if (e) { e.preventDefault(); e.stopPropagation(); }
           return;
         }
@@ -115,7 +115,8 @@
       });
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        run(e);
+        // Pointer activation was handled on press. Retain keyboard and assistive clicks.
+        if (e.detail === 0) run(e);
       });
     },
 
@@ -157,14 +158,19 @@
           if (!el) return;
           el.classList.toggle('zd-btn-amber', k === lvl);
           el.classList.toggle('zd-btn-steel', k !== lvl);
+          el.setAttribute('aria-pressed', String(k === lvl));
         });
       };
-      click('btn-top-settings', () => {
+      const openSettings = () => {
         syncSettingsQualityBtns();
+        global.MobileControls.setPanel('pad');
         document.getElementById('modal-controls').classList.remove('hidden');
-      }, 'tap');
+      };
+      click('btn-top-settings', openSettings, 'tap');
+      click('pause-layout', openSettings, 'tap');
       click('btn-effects', () => {
         global.SaveManager.state.reducedEffects = !global.SaveManager.state.reducedEffects;
+        global.VfxSystem.reduced = global.SaveManager.state.reducedEffects;
         global.SaveManager.save();
         syncSettingsQualityBtns();
       }, 'tap');
@@ -186,6 +192,13 @@
           }
         } catch (_) {}
       };
+      const fullscreen = document.getElementById('phone-fullscreen');
+      fullscreen.classList.toggle('hidden', !document.fullscreenEnabled);
+      document.addEventListener('fullscreenchange', () => {
+        fullscreen.dataset.i18n = document.fullscreenElement ? 'phoneWindow' : 'phoneFullscreen';
+        fullscreen.textContent = global.I18n.t(fullscreen.dataset.i18n);
+      });
+      click('phone-fullscreen', requestMobileFullscreen, 'tap');
       click('btn-top-fullscreen', requestMobileFullscreen, 'tap');
       click('btn-rotate-fs', () => {
         this._rotateHintDismissed = true;
@@ -292,7 +305,7 @@
         document.getElementById('modal-leaderboard').classList.add('hidden');
         this.launchMission({ mode: 'endless' });
       }, 'accept');
-      click('btn-open-controls', () => document.getElementById('modal-controls').classList.remove('hidden'), 'tap');
+      click('btn-open-controls', openSettings, 'tap');
       click('btn-close-controls', () => {
         this._resetUntil = 0;
         document.getElementById('btn-reset-save').textContent = global.I18n.t('btnResetSave');
@@ -450,7 +463,14 @@
       });
 
       // HUD reload & tactical dash buttons (instant pointerdown response so multi-touch works while holding move/fire!)
-      this._fastTap('btn-use-reload', () => global.GameEngine.triggerReload());
+      click('phone-ammo', () => {
+        const eng = global.GameEngine;
+        const id = this._offerWeapon;
+        this.closeAmmoOffer();
+        if (id && eng.active && !eng.paused && !eng.ended && eng.player?.activeWeaponId === id &&
+            !eng.player.inMech && !eng.player.overdriveTimer) this.quickBuyAmmo(id);
+      });
+      this._fastTap('btn-use-reload', () => global.GameEngine.triggerReload(), 'tap', 80);
       this._fastTap('btn-use-dash', () => global.GameEngine.triggerDash(), null);
 
       // Pause
@@ -708,18 +728,14 @@
       if (!this._touchToggledManually) {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         const touchScreen = !!(navigator.maxTouchPoints && navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 920);
-        this.touchVisible = !!(global.YandexSDK.isMobileDevice() || coarse || touchScreen);
+        this.touchVisible = !!(global.__IS_MOBILE_DEVICE__ || global.YandexSDK.isMobileDevice() || coarse || touchScreen);
       }
       const hud = document.getElementById('hud');
       if (hud) hud.classList.toggle('desktop-clean', !this.touchVisible);
       document.body.classList.toggle('touch-ui', !!this.touchVisible);
       const swBtn = document.getElementById('touch-switch-btn');
       if (swBtn) swBtn.classList.toggle('hidden', !this.touchVisible);
-      const wv = global.computeWorldViewport
-        ? global.computeWorldViewport(window.innerWidth || 1280, window.innerHeight || 720)
-        : { w: window.innerWidth || 1280, h: window.innerHeight || 720 };
-      global.GameEngine.setViewport(wv.w, wv.h, this.touchVisible);
-      this.syncRotateHint();
+      global.refreshGameViewport();
     },
 
     syncRotateHint() {

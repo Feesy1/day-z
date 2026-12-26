@@ -68,11 +68,17 @@
       this.selectSlot(eng, (p.slotIndex + dir + len) % len);
     },
 
+    inReloadWindow(p) {
+      if (!p.reloading || p._activeReloadTried) return false;
+      const fraction = 1 - p.reloadTimer / Math.max(.01, p.reloadTotal);
+      return fraction >= .36 && fraction <= .72;
+    },
+
     tryActiveReload(eng) {
       const p = eng.player;
       if (!p || p.inMech || !p.reloading || p._activeReloadTried || eng.paused || eng.ended) return false;
       const frac = 1 - (p.reloadTimer / Math.max(0.01, p.reloadTotal));
-      if (frac >= 0.36 && frac <= 0.72) {
+      if (this.inReloadWindow(p)) {
         p._activeReloadTried = true;
         this.finishReload(eng, true);
         return true;
@@ -147,8 +153,8 @@
           global.SaveManager.save();
           const lang = global.I18n.getLang();
           global.EventBus.emit('mission:radio', {
-            sender: lang === 'ru' ? 'ОБУЧЕНИЕ • АКТИВНЫЙ ЗАТВОР [R]' : 'TUTORIAL • ACTIVE RELOAD [R]',
-            text: lang === 'ru'
+            sender: global.GameUI.touchVisible ? global.I18n.t('phoneReloadTitle') : lang === 'ru' ? 'ОБУЧЕНИЕ • АКТИВНЫЙ ЗАТВОР [R]' : 'TUTORIAL • ACTIVE RELOAD [R]',
+            text: global.GameUI.touchVisible ? global.I18n.t('phoneReloadTip') : lang === 'ru'
               ? 'Нажми [R] или Огонь повторно, когда бегунок над головой в ЖЁЛТОЙ ЗОНЕ — перезарядка станет мгновенной и сохранит патроны!'
               : 'Tap [R] or Fire again while the bar needle is in the YELLOW ZONE overhead for an instant free-ammo reload!',
             portrait: './assets/radio.svg'
@@ -182,13 +188,17 @@
         }
         global.VfxSystem.spawnRing(p.x, p.y - 105, 95, '#38bdf8');
         global.VfxSystem.spawnBurst(p.x + p.facing * 24, p.y - 110, '#fde047', 10, true);
-        global.VfxSystem.addText(
-          p.x,
-          p.y - 235,
-          global.I18n.getLang() === 'ru' ? 'БЫСТРО • ПАТРОНЫ СОХРАНЕНЫ!' : 'INSTANT • FREE MAG!',
-          '#38bdf8',
-          true
-        );
+        if (eng.touchLayout) {
+          p.reloadReward = { wid, until: eng.time + .95, rounds: ws.infiniteAmmo ? 0 : addedRounds };
+        } else {
+          global.VfxSystem.addText(
+            p.x,
+            p.y - 235,
+            global.I18n.getLang() === 'ru' ? 'БЫСТРО • ПАТРОНЫ СОХРАНЕНЫ!' : 'INSTANT • FREE MAG!',
+            '#38bdf8',
+            true
+          );
+        }
         global.EventBus.emit('weapon:switched', { slotIndex: p.slotIndex, weaponId: wid, perfect:true });
       }
       if (eng.onHudUpdate) eng.onHudUpdate(true);
@@ -337,6 +347,7 @@
       }
 
       const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(wid) : { muzzleX: 82, muzzleY: -114 };
+      p._lowAim = null;
       const rawM3d = (!ws.isMelee && global.SpineWebGL?.ready)
         ? global.ZDPuppet?.shotSocket(eng)
         : null;
@@ -717,12 +728,27 @@
       targets.sort((a, b) => (a.dist - b.dist) || ((a.centerDist || a.dist) - (b.centerDist || b.dist)));
 
       if (traceY != null) {
-        const stopX = targets.length ? targets[0].ref.x-dir*12 :
-          (dir>0 ? eng.cameraX+eng.viewWidth : eng.cameraX);
-        const length = Math.min(maxRange,(stopX-muzzleX)*dir);
-        if (length>85) {
-          global.VfxSystem.addBulletSnap(muzzleX,traceY,muzzleX+dir*length,startY,
-            source?.id==='m4laser' ? '#9feaff' : '#ffb452',source?.pellets>1 ? 2.4 : 1.8);
+        // Use the first actual hit, including props and shields. Lowering
+        // the barrel is cosmetic and must never bypass the nearer target.
+        const first = targets[0]?.ref;
+        const dog = first?.type === 'hound_z' ? global.CanineMotion.chestPoint(first) : null;
+        const stopX = dog ? dog.x : first ? first.x - dir * 12 :
+          (dir > 0 ? eng.cameraX + eng.viewWidth : eng.cameraX);
+        let traceX = muzzleX;
+        if (dog && global.SpineWebGL?.ready) {
+          const p = eng.player;
+          const angle = Math.atan2(dog.y - traceY, Math.max(65, (stopX - bodyX) * dir - 12));
+          p._lowAim = { id: p.activeWeaponId, dir, angle: Math.min(.51, Math.max(0, angle)) };
+          const tip = global.ZDPuppet?.shotSocket(eng);
+          if (tip?.facing === dir) {
+            traceX = tip.worldX;
+            traceY = tip.worldY;
+          }
+        }
+        const length = Math.min(maxRange, (stopX - traceX) * dir);
+        if (length > (dog ? 24 : 85)) {
+          global.VfxSystem.addBulletSnap(traceX, traceY, traceX + dir * length, dog ? dog.y : startY,
+            source?.id === 'm4laser' ? '#9feaff' : '#ffb452', source?.pellets > 1 ? 2.4 : 1.8);
         }
       }
       let remPierce = Math.max(1, pierce || 1);
@@ -810,15 +836,19 @@
         hitSet.add(nextZ.uid);
         const tx = nextZ.x;
         const ty = nextZ.y - nextZ.height * 0.5;
+        // Keep the chain radius in simulation space. The visible arc
+        // connects the two painted silhouettes, even for a low hound.
+        const from = pts[pts.length - 1];
+        const to = nextZ.type === 'hound_z' ? global.CanineMotion.chestPoint(nextZ) : {x:tx, y:ty};
         for (let seg = 1; seg <= 3; seg++) {
           const frac = seg / 4;
           pts.push({
-            x: curX + (tx - curX) * frac + (Math.random() - 0.5) * 18,
-            y: curY + (ty - curY) * frac + (Math.random() - 0.5) * 26
+            x: from.x + (to.x - from.x) * frac + (Math.random() - 0.5) * 18,
+            y: from.y + (to.y - from.y) * frac + (Math.random() - 0.5) * 26
           });
         }
-        pts.push({ x: tx, y: ty });
-        vfx.spawnBurst(tx, ty, '#67e8f9', 8, true);
+        pts.push(to);
+        vfx.spawnBurst(to.x, to.y, '#67e8f9', 8, true);
         combat.damageZombie(nextZ, Math.round(ws.damage * Math.pow(0.88, chain)), ws.knockback, tx >= curX ? 1 : -1, false, ws, eng);
         curX = tx;
         curY = ty;

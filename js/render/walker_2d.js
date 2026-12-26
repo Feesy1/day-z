@@ -227,7 +227,11 @@
     if (!layout) return null;
     return (pending[key] = new Promise((resolve) => {
       const img = new Image();
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        // A dropped mobile connection must not poison this page until reload.
+        delete pending[key];
+        resolve(null);
+      };
       img.onload = () => {
         if (Object.values(layout).some(([x, y, w, h]) => x + w > img.naturalWidth || y + h > img.naturalHeight))
           return resolve(null);
@@ -260,9 +264,11 @@
   async function load(makeTex, makeWhiteFlashMat) {
     textureFactory = makeTex;
     impactFactory = makeWhiteFlashMat;
-    // Finish the painted pages before gameplay. A first spawn must never
-    // change from a different fallback character to the painted one.
-    await prefetch(['worker', ...Object.keys(global.InkFrames)]);
+    // Both missions on the pier use only the walker. Keep the runner ready
+    // for the prologue. The map and post-mission report warm the next roster.
+    const starter = global.__IS_MOBILE_DEVICE__ && global.SaveManager.state.unlockedDay === 1 &&
+      !/[?&]art_test=1/.test(location.search);
+    await prefetch(starter ? ['worker', 'runner'] : ['worker', ...Object.keys(global.InkFrames)]);
     return atlases.worker;
   }
 

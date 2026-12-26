@@ -36,7 +36,8 @@
   // The tread is a convex envelope in the local coordinates of the boot.
   // The support function gives the ankle height. Integrating the same
   // support function gives a pure roll without slipping at foot contact.
-  const bootScale = 0.337,
+  const scale = 142 / 857;
+  const bootScale = 0.382,
     bootPin = [1169, 781];
   // Boot contact points, clockwise from the heel.
   // prettier-ignore
@@ -90,11 +91,11 @@
       // prettier-ignore
       sweep:[[.664,-123,600],[.744,-35,1370],[.827,65,913],[.903,116,462],[.958,133,78],[.976,133.7,-101]],
       // prettier-ignore
-      altitude:[[.65,128,340],[.702,136,0],[.754,126,-332],[.827,98,-315],[.884,89,-72],[.941,84,-164],[.973,76,-344]],
+      altitude:[[.65,139,340],[.702,146,0],[.754,135,-332],[.827,106,-315],[.884,97,-72],[.941,92,-164],[.973,84,-344]],
     },
     run: {
       period: 40 / 60,
-      dist: (((245.44 * 857) / 137) * 40) / 60,
+      dist: 245.44 * (40 / 60) / scale,
       flat: 124,
       release: 0.359,
       touch: -0.095,
@@ -104,7 +105,7 @@
       // prettier-ignore
       sweep:[[.427,-180,0],[.502,-166,305],[.57,-139,560],[.651,-80,823],[.733,-14,837],[.821,62,850],[.903,118,493],[.94,137,266],[.956,139,0],[.982,131,-671]],
       // prettier-ignore
-      altitude:[[.413,146,1010],[.484,197,412],[.54,207,0],[.641,203,-69],[.731,196,-100],[.81,183,-289],[.854,165,-611],[.909,121,-856],[.95,91,-731],[.975,73,-659]],
+      altitude:[[.413,155,1010],[.484,203,412],[.54,211,0],[.641,207,-69],[.731,200,-100],[.81,187,-289],[.854,170,-611],[.909,128,-856],[.95,99,-731],[.975,81,-659]],
     },
   };
   for (const g of Object.values(gait)) {
@@ -187,7 +188,7 @@
       legs.push({ near, hip, knee, ankle: sole.point, ratio, sole });
       const drive = -side * move * (cos(t - 0.4) * 0.864 + cos(t - 0.96) * 0.163);
       const shoulder = back(
-        (near ? -49 : k(23, 14)) - side * yaw,
+        (near ? -56 : k(26, 16)) - side * yaw,
         (near ? -179 : k(-174, -178)) + side * move * (4 * sin(t - 0.35)) - k(2, 7),
         side * 78
       );
@@ -238,7 +239,6 @@
 
   // Momentum is measured in world units. The same signed phase drives tread
   // contact, the sound of each footfall and the footprints in the rain.
-  const scale = 137 / 857;
   const smooth = x => {
     x = clip(x);
     return x * x * (3 - 2 * x);
@@ -421,6 +421,13 @@
    [[0,-.8],[.075,-.29],[.16,-.045],[.39,-.06],[.63,-.31],[1,-.8]],
    [[0,-.8],[.078,-1.12],[.16,-.13],[.35,.55],[.44,.68],[.56,-.1],[.73,-1.23],[1,-.8]]
   ]
+  // Keep the grip, support hand and barrel on a single axis, then relax the
+  // forearm after the burst. A turn or weapon swap cancels the lowered aim.
+  function lowAim(p, id) {
+    const a = p._lowAim;
+    return a && a.id === id && a.dir === p.facing
+      ? a.angle * smooth(((p.shotIdleTimer || 0) - .68) / .2) : 0;
+  }
   function equip(M, o, id, aspect, stats) {
     const p = o.player || {},
       t = o.time || 0;
@@ -434,6 +441,7 @@
     const lift = smooth(reload / 0.27) * smooth((1 - reload) / 0.24);
     const rack = sin(PI * clip((reload - 0.67) / 0.19));
     const aim = (p.muzzleFlash > 0 ? 1 : smooth((p.shotIdleTimer || 0) / 0.2)) * (1 - lift) * (1 - down);
+    const dip = lowAim(p, id) * aim;
     const recoil = clip(p.shotKickAnim || 0);
     const kick = sin(PI * (1 - recoil ** 3)) * recoil;
     const blade = id === 'katana' || id === 'lightsaber';
@@ -469,7 +477,7 @@
           forward(
             a,
             (n ? 1.905 : 0.13) + 0.019 * beat + 0.065 * pulse + lift * (n ? 0.34 : 0.24) + down * (n ? 0.09 : 0.85),
-            (n ? -0.074 : -0.09) - 0.04 * pulse + lift * (n ? 0.34 : -0.21) + down * (id === 'uzi' ? 0.67 : 0.43),
+            (n ? -0.074 : -0.09) + dip - 0.04 * pulse + lift * (n ? 0.34 : -0.21) + down * (id === 'uzi' ? 0.67 : 0.43),
             n ? 116 : farReach,
             n ? 87 : farReach - 8,
             k
@@ -500,7 +508,7 @@
         forward(far, 1.54 + 0.52 * extend, 0.97 + 0.54 * extend, 106, 82, 1);
         far.hand = 'fist';
       }
-      forward(near, u, b, 117, 87, 1);
+      forward(near, u, b + dip, 117, 87, 1);
       near.hand = id === 'uzi' ? 'uzi' : 'fist';
     }
     function mounted(a) {
@@ -556,5 +564,5 @@
     far.wrap = !pistol && reload === 0;
   }
 
-  global.AlexMotion = { advance, posture, equip, pr, scale, mix, clip, bootPin, bootScale, gait };
+  global.AlexMotion = { advance, posture, equip, lowAim, pr, scale, mix, clip, bootPin, bootScale, gait };
 })(window);

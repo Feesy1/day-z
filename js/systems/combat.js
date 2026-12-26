@@ -175,8 +175,11 @@
             } else {
               const bHitDir = b.vx >= 0 ? 1 : -1;
               const shieldBlocksBullet = !!(z.hasShield && z.armor > 0 && bHitDir !== z.facing && !(z.exposedTimer > 0) && !b.isFlame);
-              this.damageZombie(z, b.damage, b.knockback, bHitDir, false, b, eng);
-              if (b.isSniperBullet && vfx.spawnMachRing) vfx.spawnMachRing(z.x, b.y);
+              this.damageZombie(z, b.damage, b.knockback, bHitDir, false, { ...b, _hitY: b.y }, eng);
+              if (b.isSniperBullet && vfx.spawnMachRing) {
+                const point = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : {x:z.x, y:b.y};
+                vfx.spawnMachRing(point.x, point.y);
+              }
               if (b.isCrossbow) {
                 this.triggerExplosion(z.x, b.y, b.splashRadius || 95, Math.round(b.damage * 0.58), false, '#fb923c', b, eng);
               }
@@ -284,7 +287,7 @@
               if (!p.inMech && ep.owner && !ep.owner._dead) {
                 p.hookPullTimer = 0.95;
                 p.hookPullSource = ep.owner;
-                vfx.addText(p.x, p.y - 236, lang === 'ru' ? '🪝 ПОЙМАН КРЮКОМ! ЖМИ [SHIFT]!' : '🪝 HOOKED! PRESS [SHIFT]!', '#f87171', true);
+                vfx.addText(p.x, p.y - 236, eng.touchLayout ? global.I18n.t('phoneHook') : lang === 'ru' ? '🪝 ПОЙМАН КРЮКОМ! ЖМИ [SHIFT]!' : '🪝 HOOKED! PRESS [SHIFT]!', '#f87171', true);
               }
               vfx.spawnBurst(ep.x, ep.y, '#fb923c', 12, true);
               this.enemyProjectiles.splice(i, 1);
@@ -766,7 +769,8 @@
         z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 1.2 : 3.4);
       }
       if (source && source.shockSlow) {
-        z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.15 : source.shockSlow);
+        // Electricity shares the slowdown, never the ice shell or shatter.
+        z.shockTimer = Math.max(z.shockTimer || 0, z.isBoss ? 0.15 : source.shockSlow);
       }
 
       // Cap Fuel Barrel damage vs Bosses (max 9% HP) and Mini-Bosses (max 22% HP) so barrels never one-shot bosses!
@@ -803,17 +807,22 @@
       const power = broken || isCrit || knockback >= 140 || source?.isSniper;
       z.hitFlash = hitArmor && !broken ? 0 : power ? .054 : .033;
       z.hitDir = dir || -z.facing || 1;
+      const previousWeight = z.flinchTimer >= 0.16 && z.lastFlinchDir === z.hitDir ? z.flinchWeight || 0 : 0;
       z.flinchWeight = Math.min(1, (z.isBoss ? 0.08 : 0.19) + Math.min(.38, dmg / z.maxHp) * 1.65 + (isCrit ? .13 : 0));
       if (broken) z.flinchWeight = Math.max(.69, z.flinchWeight);
       else if (hitArmor) z.flinchWeight *= .55;
+      // Several rounds may land in one frame. Preserve the strongest reaction in that direction.
+      z.flinchWeight = Math.max(previousWeight, z.flinchWeight);
+      z.lastFlinchDir = z.hitDir;
       z.flinchTimer = 0.17;
       z._hpBarTimer = 2.0;
 
-      const hitX = z.x - z.hitDir * (hitArmor && !hitPot ? Math.min(42,z.width*.34) : z.width*.15)
-        + (Math.random()-.5)*9;
-      const hitY = hitPot ? feet - hh*.87 :
+      const dogHit = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : null;
+      const impactOffset = hitArmor && !hitPot ? Math.min(42,z.width*.34) : z.width*.15;
+      const hitX = (dogHit?.x ?? z.x - z.hitDir * impactOffset) + (Math.random()-.5)*9;
+      const hitY = dogHit ? dogHit.y : hitPot ? feet - hh*.87 :
         (source && Number.isFinite(source._hitY))
-          ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY + (Math.random()-.5)*10))
+          ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY))
           : feet - hh*(.42 + Math.random()*.28);
 
       // 2. Mad Scientist ("Очкарик-мутант") ENRAGES & Sprints on First Wound!

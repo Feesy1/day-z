@@ -193,10 +193,12 @@
       if (global.SaveManager.state.hasCyberDog) {
         this.companion = {
           x: eng.player.x - 85,
-          y: gy + 6,
+          y: gy + 3,
           facing: 1,
-          animTime: 0,
+          walkDistance: 0,
+          moveBlend: 0,
           biteCd: 0,
+          bitePhase: 0,
           lungeTimer: 0
         };
       }
@@ -510,6 +512,7 @@
         }
         v.blocked = blocking >= 2;
         const playerNear = Math.abs(p.x - v.x) < 680;
+        v.needsEscort = !playerNear;
         const prevSpeed = v.curSpeed || 0;
         const wantRoll = !v.blocked && playerNear;
         const targetSpd = wantRoll ? v.speed : 0;
@@ -621,8 +624,9 @@
           for (let zi = 0; zi < zs.length; zi++) {
             const z = zs[zi];
             if (z && !z._dead && z.hp > 0 && Math.abs(z.x - sz.x) <= hw) {
-              z.freezeTimer = Math.max(z.freezeTimer || 0, z.isBoss ? 0.25 : 0.75);
-              global.VfxSystem.spawnBurst(z.x, z.y - z.height * 0.45, '#67e8f9', 5, true);
+              z.shockTimer = Math.max(z.shockTimer || 0, z.isBoss ? 0.25 : 0.75);
+              const center = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : {x:z.x,y:z.y-z.height*.45};
+              global.VfxSystem.spawnBurst(center.x, center.y, '#67e8f9', 5, true);
               global.CombatSystem.damageZombie(z, sz.dmg || 36, 40, z.facing, true, { id: 'tesla', isTesla: true, shockSlow: 0.75 }, eng);
             }
           }
@@ -851,29 +855,39 @@
       if (this.companion) {
         const dog = this.companion;
         const dogLv = Math.max(1, global.SaveManager.state.cyberDogLevel || 1);
-        dog.y = gy + 6;
+        dog.y = gy + 3;
         if (dog.biteCd > 0) dog.biteCd -= dt;
         if (dog.lungeTimer > 0) dog.lungeTimer -= dt;
         const zombies = global.EnemySystem.zombies;
         let target = null, bestD = 320 + (dogLv - 1) * 32;
         for (let i = 0; i < zombies.length; i++) {
           const d = Math.abs(zombies[i].x - p.x);
-          if (d < bestD) { bestD = d; target = zombies[i]; }
+          if (!zombies[i]._dead && zombies[i].hp > 0 && d < bestD) { bestD = d; target = zombies[i]; }
         }
         const goalX = target ? target.x : (p.x - p.facing * 88);
         const dx = goalX - dog.x;
         const sprintSpd = 285 + (dogLv - 1) * 18;
         if (Math.abs(dx) > (target ? 58 : 18)) {
           dog.facing = dx >= 0 ? 1 : -1;
-          dog.x += dog.facing * (target ? sprintSpd : 245) * dt;
-          dog.animTime += dt;
+          const travel = (target ? sprintSpd : 245) * dt;
+          dog.x += dog.facing * travel;
+          dog.walkDistance += travel;
           dog.moving = true;
         } else {
           dog.moving = false;
         }
-        if (target && Math.abs(target.x - dog.x) <= 72 && dog.biteCd <= 0) {
+        dog.moveBlend += ((dog.moving ? 1 : 0) - dog.moveBlend) * (1 - Math.exp(-16 * dt));
+        if (target && !dog.moving && Math.abs(dx) > 3) dog.facing = Math.sign(dx);
+        // Anticipate contact as the distance closes. The gameplay hit is
+        // immediate, so the jaws must already be closing on that same frame.
+        const gap = target ? Math.max(0, Math.abs(target.x - dog.x) - 72) : Infinity;
+        const prep = .55 * Math.max(0, 1 - Math.max(dog.biteCd / .14, gap / 54));
+        dog.bitePhase = dog.lungeTimer > 0 ? 1 - .42 * dog.lungeTimer / .14
+          : dog.bitePhase >= .58 ? 0 : Math.max(prep, dog.bitePhase - 5 * dt);
+        if (gap === 0 && dog.biteCd <= 0) {
           dog.biteCd = Math.max(0.75, 1.08 - (dogLv - 1) * 0.07);
-          dog.lungeTimer = 0.22;
+          dog.lungeTimer = .14;
+          dog.bitePhase = .58;
           const biteDmg = Math.round((16 + (dogLv - 1) * 6) * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.05 : eng.endlessWave * 0.06)));
           global.CombatSystem.damageZombie(target, biteDmg, 75 + dogLv * 10, dog.facing, false, { knockback: 75 }, eng);
         }

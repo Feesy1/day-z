@@ -8,15 +8,16 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const mime = {
   '.js':'text/javascript', '.css':'text/css', '.html':'text/html',
-  '.ttf':'font/ttf', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp',
-  '.json':'application/json', '.mp3':'audio/mpeg', '.wav':'audio/wav'
+  '.ttf':'font/ttf', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml',
+  '.json':'application/json', '.mp3':'audio/mpeg', '.wav':'audio/wav',
+  '.webmanifest':'application/manifest+json'
 };
 
 function serve(req, res) {
   const name = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   const local = name === '/' ? 'index.html' : name.slice(1);
   const file = path.resolve(root,local);
-  if (!/^(index\.html$|(?:js|css|assets)\/)/.test(local) || !file.startsWith(root+path.sep) ||
+  if (!/^(index\.html$|(?:js|css|assets)\/|manifest\.webmanifest$|day-z-worker\.js$|offline-pack\.json$|store\/yandex_icon_512x512\.png$)/.test(local) || !file.startsWith(root+path.sep) ||
       !fs.statSync(file,{throwIfNoEntry:false})?.isFile()) {
     res.writeHead(404);
     return res.end();
@@ -38,6 +39,7 @@ async function check(browser, url, canvas) {
   await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
   assert.equal(await page.isVisible('#btn-play-prologue'), false);
   await page.click('#btn-top-settings');
+  if (canvas) await page.tap('#modal-controls [data-page="audio"]');
   const volume = page.locator('#settings-volume-master');
   assert.equal(await volume.inputValue(), '25');
   await volume.press('ArrowLeft');
@@ -145,6 +147,8 @@ async function check(browser, url, canvas) {
       }
     }
   },canvas);
+
+  await page.evaluate(require('./canine_smoke.cjs'));
 
   await page.evaluate(async () => {
     if ('crawler' in GameData.ZOMBIES || 'spawnCrawlerFromZombie' in EnemySystem)
@@ -306,7 +310,7 @@ async function check(browser, url, canvas) {
       throw Error('Walker art unavailable');
     const actor = ZDPuppet._pools.zdp_hero_ref_alex?.find(r => r.root.visible);
     if (!actor?.pose || actor.root.material.map !== actor.active.texture ||
-        Math.abs(actor.root.scale.y * 857 - 137) > .01) throw Error('Alex A2 unavailable');
+        Math.abs(actor.root.scale.y * 857 - 142) > .01) throw Error('Incorrect Alex height or texture');
     // Keep the planted tread at a fixed world point even on a reversed
     // cycle. The two gun grips must follow the actual forearms.
     for (const sign of [-1, 1]) {
@@ -547,6 +551,14 @@ function verifyCombatFeedback() {
     e.combo=5;e.furyTimer=0;
     cs.killZombie(spawn('walker'),1,e,true,{id:'ak47'});
     if (e.furyTimer!==0) throw Error('Double paid crossed threshold');
+    const electrified = spawn('hound_z');
+    const priorBody = v.corpses.at(-1);
+    cs.damageZombie(electrified, 100000, 45, 1, false, {id:'tesla',isTesla:true,shockSlow:.4}, e);
+    const dogBody = v.corpses.at(-1);
+    if (electrified.freezeTimer || !electrified.shockTimer || dogBody===priorBody || dogBody?.type!=='hound_z')
+      throw Error('Shock must preserve the hound collapse');
+    cs.damageZombie(spawn('hound_z'), 100000, 45, 1, false, {id:'cryo',isCryo:true}, e);
+    if (v.corpses.at(-1)!==dogBody) throw Error('Frozen hound should shatter');
   } finally {
     off();
     [a._playBuf,a._canPlay,a.ctx,a._lastPlayed,a._clusterStart,a._clusterSize,a._akTake]=old;
@@ -606,6 +618,8 @@ async function main() {
     browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--mute-audio','--enable-unsafe-swiftshader']});
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     for (const canvas of [false,true]) await check(browser,url,canvas);
+    await require('./mobile_smoke.cjs')(browser, url);
+    if (process.argv.includes('--offline')) await require('./offline_smoke.cjs')(browser, serve);
   } finally {
     await browser?.close();
     server.close();

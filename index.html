@@ -7,6 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#07090f" />
+  <!-- Standalone web app -->
+  <meta name="apple-mobile-web-app-title" content="День Z" />
+  <link rel="apple-touch-icon" href="./store/yandex_icon_512x512.png" />
+  <link rel="manifest" href="./manifest.webmanifest?v=v87" />
+  <!-- End standalone web app -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f18'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='%23f97316'%3EZ%3C/text%3E%3C/svg%3E" />
   <title>День Z</title>
   <!-- Platform SDK Bootstrap (VK Games auto-detect via vk_app_id; Yandex Games SDK v2 inside Yandex iframe; standalone on GitHub Pages / localhost) -->
@@ -31,6 +36,7 @@
   <link rel="stylesheet" href="./css/ink.css?v=v85" />
   <link rel="stylesheet" href="./css/district.css?v=v85" />
   <link rel="stylesheet" href="./css/journal.css?v=v84" />
+  <link rel="stylesheet" href="./css/mobile.css?v=v87" />
   <link rel="preload" as="image" href="./assets/cover.jpg?v=v85"/>
 </head>
 <body>
@@ -345,6 +351,7 @@
               </div>
               <div class="zd-hp-shell">
                 <div class="zd-hp-track">
+                  <div class="hp-echo phone-only" id="hp-echo"></div>
                   <div id="hud-hp-fill" class="zd-hp-fill"></div>
                   <span id="hud-hp-text" class="zd-hp-text">120/120</span>
                 </div>
@@ -384,13 +391,16 @@
                 <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#70deff" d="M10 1h7l-6 7h6L5 20l3-9H2Z"/></svg><b id="run-boosts">0</b></span>
               </div>
               <strong id="hud-objective-text" class="zd-obj-val">0 / 10</strong>
+              <div class="phone-only objective-track"><i id="objective-progress"></i></div>
             </div>
           </div>
         </div>
 
         <div id="hud-weapons" class="zd-hud-weapons"></div>
+        <button id="phone-ammo" class="phone-only hidden" type="button"></button>
       </div>
 
+      <div id="phone-brake" class="phone-only" role="status"><span id="phone-brake-text"></span><i id="brake-progress"></i></div>
       <div id="hud-boss-bar" class="hud-boss-bar hidden">
         <div id="hud-boss-name" class="boss-name">БОСС</div>
         <div class="boss-hp-track">
@@ -418,6 +428,7 @@
             <div id="hud-combo-wrap" class="zd-combo-text hidden">
               <span id="hud-combo">3</span>
               <small data-i18n="hudComboWord">КОМБО</small>
+              <i class="phone-only" id="chain-progress"></i>
             </div>
             <div id="hud-boost-wrap" class="zd-boost-pill hidden">
               <b id="hud-boost">МОЩЬ</b>
@@ -468,6 +479,7 @@
                 <path d="M16 30 H26 M13 38 H23 M17 46 H26" stroke="#bae6fd" stroke-width="3.2" stroke-linecap="round"/>
                 <polygon points="40,14 23,38 35,38 30,58 51,33 38,33" fill="url(#dashBolt)" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
               </svg>
+              <i class="phone-only action-dial" id="dash-dial" aria-hidden="true"></i>
               <span id="hud-dash-badge" class="zd-reload-badge zd-dash-badge">SHIFT</span>
             </button>
             <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
@@ -493,6 +505,7 @@
                 <path d="M55 43 A20 20 0 0 1 20 50" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
                 <polygon points="16,46 25,46 19,56" fill="#fef08a" stroke="#05070c" stroke-width="1.5" stroke-linejoin="round"/>
               </svg>
+              <i class="phone-only action-dial" id="reload-dial" aria-hidden="true"></i>
               <span id="hud-ammo-badge" class="zd-reload-badge">∞</span>
             </button>
             <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)" data-i18n-title="tipSwitchWeapon">
@@ -508,6 +521,7 @@
             </button>
           </div>
           <button id="touch-fire-btn" class="zd-fire-orb" aria-label="Fire" title="Fire (Space / LMB)">
+            <i class="phone-only" id="fire-heading" aria-hidden="true"></i>
             <svg viewBox="0 0 110 110" width="100%" height="100%">
               <defs>
                 <radialGradient id="fireCoreG" cx="38%" cy="30%" r="68%">
@@ -554,6 +568,8 @@
           <div class="zd-victory-banner pause-banner">
             <span data-i18n="pauseTitle">ПАУЗА</span>
           </div>
+          <div class="phone-only" id="pause-goal"></div>
+          <button type="button" class="phone-only" id="pause-layout" data-i18n="phoneSettings">Настройки</button>
         </div>
         <div class="zd-mixer">
           <div><label for="pause-volume-master" data-i18n="volMaster">Общая</label><input id="pause-volume-master" type="range" min="0" max="100" step="1" data-volume="master"><output for="pause-volume-master"></output></div>
@@ -705,6 +721,57 @@
     <div id="modal-controls" class="modal-backdrop hidden">
       <div class="modal-card controls-card">
         <h2 data-i18n="controlsTitle">НАСТРОЙКИ</h2>
+        <nav class="phone-only phone-tabs">
+          <button type="button" data-page="pad" data-i18n="phoneControls">Управление</button>
+          <button type="button" data-page="audio" data-i18n="phoneSound">Звук</button>
+          <button type="button" data-page="video" data-i18n="phoneDisplay">Экран</button>
+          <button type="button" data-page="offline" class="hidden" data-i18n="offlineTab">Без сети</button>
+        </nav>
+        <section id="phone-offline" class="phone-only" aria-labelledby="offline-title">
+          <h3 id="offline-title" data-i18n="offlineTitle">Кампания без интернета</h3>
+          <p data-i18n="offlineHint">Сохрани игру в закладках. После загрузки открывай её по тому же адресу в этом браузере.</p>
+          <p id="offline-status" role="status"></p>
+          <progress id="offline-progress" class="hidden" value="0" max="1"></progress>
+          <div class="offline-buttons">
+            <button type="button" class="btn zd-btn zd-btn-amber" id="offline-save"></button>
+            <button type="button" class="btn zd-btn zd-btn-steel hidden" id="offline-remove" data-i18n="offlineRemove">Удалить пакет</button>
+          </div>
+        </section>
+        <section class="phone-only" id="phone-layout">
+          <div class="pad-option" role="group" aria-labelledby="hand-label">
+            <b id="hand-label" data-i18n="phoneFireSide">Кнопка огня</b>
+            <div>
+              <button type="button" data-pref="hand" value="left" data-i18n="phoneLeft">Слева</button>
+              <button type="button" data-pref="hand" value="right" data-i18n="phoneRight">Справа</button>
+            </div>
+          </div>
+          <div class="pad-option" role="group" aria-labelledby="size-label">
+            <b id="size-label" data-i18n="phoneSize">Размер кнопок</b>
+            <div>
+              <button type="button" data-pref="size" value="small" data-i18n="phoneSmall">Малый</button>
+              <button type="button" data-pref="size" value="normal" data-i18n="phoneNormal">Средний</button>
+              <button type="button" data-pref="size" value="large" data-i18n="phoneLarge">Большой</button>
+            </div>
+          </div>
+          <div class="pad-option" role="group" aria-labelledby="aim-label">
+            <b id="aim-label" data-i18n="phoneAim">Куда стрелять</b>
+            <div>
+              <button type="button" data-pref="aim" value="independent" data-i18n="phoneIndependent">По свайпу</button>
+              <button type="button" data-pref="aim" value="movement" data-i18n="phoneMovement">По ходу бега</button>
+            </div>
+          </div>
+          <p class="pad-tip" data-i18n="phoneTip">Веди пальцем по прицелу, чтобы стрелять на ходу. Смахни вверх со стрелок для рывка.</p>
+          <p class="pad-tip" data-i18n="phoneClassicTip">Алекс стреляет в сторону движения. Смахни вверх со стрелок для рывка.</p>
+        </section>
+        <button id="phone-fullscreen" class="phone-only" type="button" data-i18n="phoneFullscreen">Во весь экран</button>
+        <div class="phone-only pad-option hidden" id="phone-haptics" role="group" aria-labelledby="rumble-label">
+          <b id="rumble-label" data-i18n="phoneRumble">Вибрация в бою</b>
+          <div>
+            <button type="button" data-pref="rumble" value="off" data-i18n="phoneOff">Выкл.</button>
+            <button type="button" data-pref="rumble" value="on" data-i18n="phoneOn">Вкл.</button>
+          </div>
+        </div>
+        <button id="phone-defaults" class="phone-only" type="button" data-i18n="phoneDefaults">Вернуть стандартное управление</button>
         <div class="zd-mixer">
           <div><label for="settings-volume-master" data-i18n="volMaster">Общая</label><input id="settings-volume-master" type="range" min="0" max="100" step="1" data-volume="master"><output for="settings-volume-master"></output></div>
           <div><label for="settings-volume-weapons" data-i18n="volWeapons">Оружие</label><input id="settings-volume-weapons" type="range" min="0" max="100" step="1" data-volume="weapons"><output for="settings-volume-weapons"></output></div>
@@ -728,6 +795,14 @@
           <div class="ctrl-item"><kbd data-i18n="ctrlTouchPauseKey">Кнопка ❚❚</kbd> <span data-i18n="ctrlPause">Пауза</span></div>
         </div>
         <p class="controls-tip" data-i18n="controlsTip">Совет: в сюжетных заданиях деньги даются за зачистку уровня и серии убийств, а фармить монеты с каждого зомби можно в бесконечном режиме «Волны ∞»!</p>
+        <div id="phone-rate" class="phone-only pad-option" role="group" aria-labelledby="rate-label">
+          <b id="rate-label" data-i18n="phoneRate">Частота кадров</b>
+          <div>
+            <button type="button" data-pref="rate" value="eco" data-i18n="phoneEco">30 к/с</button>
+            <button type="button" data-pref="rate" value="auto" data-i18n="phoneAuto">Авто</button>
+            <button type="button" data-pref="rate" value="max" data-i18n="phoneMax">Макс.</button>
+          </div>
+        </div>
         <div class="controls-quality-row">
           <span class="controls-quality-lbl" data-i18n="gfxLabel">ГРАФИКА:</span>
           <button type="button" id="btn-q-low" class="btn zd-btn zd-btn-steel" data-i18n="gfxLow">НИЗКАЯ</button>
@@ -818,22 +893,22 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v85"></script>
+  <script src="./js/i18n.js?v=v87"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
   <script src="./js/yandex.js?v=v85"></script>
-  <script src="./js/data.js?v=v85"></script>
+  <script src="./js/data.js?v=v88"></script>
   <script src="./js/save.js?v=v85"></script>
   <script src="./js/audio.js?v=v81"></script>
   <script src="./js/systems/vfx.js?v=v83"></script>
-  <script src="./js/systems/props.js?v=v85"></script>
-  <script src="./js/systems/combat.js?v=v83"></script>
-  <script src="./js/systems/weapons.js?v=v85"></script>
+  <script src="./js/systems/props.js?v=v88"></script>
+  <script src="./js/systems/combat.js?v=v88"></script>
+  <script src="./js/systems/weapons.js?v=v88"></script>
   <script src="./js/systems/spitter.js?v=v81"></script>
-  <script src="./js/systems/enemies.js?v=v85"></script>
-  <script src="./js/systems/player.js?v=v85"></script>
+  <script src="./js/systems/enemies.js?v=v88"></script>
+  <script src="./js/systems/player.js?v=v87"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
-  <script src="./js/art/art_quality.js?v=v66"></script>
+  <script src="./js/art/art_quality.js?v=v87"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
   <script src="./js/art/cast_art.js?v=v66"></script>
   <script src="./js/art/art_char_materials.js?v=v75"></script>
@@ -848,29 +923,33 @@
   <script src="./js/render/ink_skeleton.js?v=v80"></script>
   <script src="./js/render/ink_binding.js?v=v82"></script>
   <script src="./js/render/ink_motion.js?v=v82"></script>
-  <script src="./js/render/walker_2d.js?v=v83"></script>
-  <script src="./js/render/alex_motion.js?v=v78"></script>
-  <script src="./js/render/alex_2d.js?v=v83"></script>
-  <script src="./js/render/zd_puppet.js?v=v85"></script>
+  <script src="./js/render/walker_2d.js?v=v87"></script>
+  <script src="./js/render/alex_motion.js?v=v88"></script>
+  <script src="./js/render/alex_2d.js?v=v88"></script>
+  <script src="./js/render/canine_motion.js?v=v89"></script>
+  <script src="./js/render/canine_2d.js?v=v89"></script>
+  <script src="./js/render/zd_puppet.js?v=v88"></script>
   <script src="./js/render/weapon_gallery.js?v=v72"></script>
   <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
-  <script src="./js/render/world_map.js?v=v66"></script>
-  <script src="./js/render/assets_loader.js?v=v85"></script>
-  <script src="./js/render/stage_bg.js?v=v85"></script>
+  <script src="./js/render/world_map.js?v=v87"></script>
+  <script src="./js/render/assets_loader.js?v=v88"></script>
+  <script src="./js/render/stage_bg.js?v=v87"></script>
   <script src="./js/render/combat_signals.js?v=v70"></script>
   <script src="./js/render/spit_fx.js?v=v80"></script>
-  <script src="./js/render/entities_pass.js?v=v85"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v80"></script>
-  <script src="./js/renderer.js?v=v85"></script>
-  <script src="./js/systems/transmissions.js?v=v85"></script>
+  <script src="./js/render/entities_pass.js?v=v88"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v88"></script>
+  <script src="./js/renderer.js?v=v87"></script>
+  <script src="./js/systems/transmissions.js?v=v88"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
-  <script src="./js/engine.js?v=v85"></script>
-  <script src="./js/ui.js?v=v74"></script>
-  <script src="./js/ui/ui_hud.js?v=v85"></script>
-  <script src="./js/ui/ui_map.js?v=v85"></script>
-  <script src="./js/ui/ui_armory.js?v=v85"></script>
-  <script src="./js/ui/ui_modals.js?v=v85"></script>
-  <script src="./js/main.js?v=v83"></script>
+  <script src="./js/engine.js?v=v87"></script>
+  <script src="./js/ui.js?v=v87"></script>
+  <script src="./js/ui/ui_hud.js?v=v88"></script>
+  <script src="./js/ui/ui_map.js?v=v89"></script>
+  <script src="./js/ui/ui_armory.js?v=v88"></script>
+  <script src="./js/ui/ui_modals.js?v=v87"></script>
+  <script src="./js/mobile.js?v=v87"></script>
+  <script src="./js/offline.js?v=v87"></script>
+  <script src="./js/main.js?v=v87"></script>
 </body>
 </html>

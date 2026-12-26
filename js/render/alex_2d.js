@@ -3,6 +3,8 @@
 
   const { pr, scale, mix, clip, bootPin, bootScale } = global.AlexMotion;
   const { sin, cos, hypot, atan2, PI, min, abs } = Math;
+  // Face, eyelids and headband share their drawing pivot in both gaits.
+  const headSize = 1.135;
   const paint = {};
   const rig = { role: 'hero', isRefRig: true, partsList: [] };
   // Offsets into the three lossless runtime atlases. Joint and clipping paths
@@ -107,11 +109,11 @@
       uy = (s[1] - y) / ul,
       vx = (w[0] - x) / vl,
       vy = (w[1] - y) / vl;
-    const U = (d, b) => [x + d * ux - b * uy, y + d * uy + b * ux];
-    const F = (d, b) => [x + d * vx + b * vy, y + d * vy - b * vx];
+    const U = (d, b) => [x + d * ux - 1.085 * b * uy, y + d * uy + 1.085 * b * ux];
+    const F = (d, b) => [x + d * vx + 1.085 * b * vy, y + d * vy - 1.085 * b * vx];
     const inX = ux + vx,
       inY = uy + vy,
-      base = clip(26 / (vy * ux - uy * vx), 23, 35);
+      base = clip(28 / (vy * ux - uy * vx), 24, 38);
     const I = [x + base * inX, y + base * inY];
     const apex = ul - 32;
     const c = new Path2D();
@@ -460,7 +462,7 @@
     const thigh = down(a, b),
       calf = down(b, c);
     jointClip(g, b, calf + PI);
-    shape(g, tex, [69, 531, 317, 470], [246, 631], b, calf - 0.057, 0.39, 0.395);
+    shape(g, tex, [69, 531, 317, 470], [246, 631], b, calf - 0.057, 0.442, 0.395);
     g.restore();
     shape(
       g,
@@ -485,8 +487,8 @@
       'M1012 552 L1510 552 L1508 731 L1295 732 L1264 760 L1232 781 L1199 791 L1140 792 L1075 814 L1012 812Z'
     );
     jointClip(g, b, thigh);
-    if (near) shape(g, tex, [608, 8, 309, 522], [765, 138], a, thigh - 0.086, 0.432, 0.442);
-    else shape(g, tex, [1118, 7, 315, 520], [1272, 138], a, thigh - 0.067, 0.428, 0.442);
+    if (near) shape(g, tex, [608, 8, 309, 522], [765, 138], a, thigh - 0.086, 0.491, 0.442);
+    else shape(g, tex, [1118, 7, 315, 520], [1272, 138], a, thigh - 0.067, 0.486, 0.442);
     g.restore();
     kneeGuard(g, b, thigh, calf, near);
   }
@@ -495,7 +497,7 @@
     const bottom = 'M77 128 L473 124 L448 241 Q442 325 398 344 L356 354 L235 384 L115 342 L95 296 Z';
     const belt =
       'M32 98 L476 92 L486 241 L423 253 L379 255 L344 247 L311 247 L287 248 L264 250 L251 281 L222 316 L107 295 L59 281 Z';
-    shape(g, 'legs', [29, 93, 461, 373], [266, 210], p, M.bank, 0.442, 0.361, under ? bottom : belt);
+    shape(g, 'legs', [29, 93, 461, 373], [266, 210], p, M.bank, 0.502, 0.361, under ? bottom : belt);
   }
   function body(g, M) {
     let p = pr(M.waist);
@@ -506,7 +508,7 @@
       [356, 483],
       p,
       M.lean,
-      0.476,
+      0.546,
       0.586,
       'M95 70 L246 73 L272 73 L394 80 L516 81 L581 118 L579 561 L94 561 Z'
     );
@@ -526,7 +528,7 @@
         [818, 192],
         s,
         phi - 0.079,
-        0.423,
+        0.471,
         0.389,
         'M665 29 L967 30 L967 360 L889 352 C853 288 760 278 701 320 L673 344 Z'
       );
@@ -538,7 +540,7 @@
         [1250, 186],
         s,
         phi + 0.091,
-        0.368,
+        0.409,
         0.273,
         'M1102 28 L1408 35 L1404 348 L1357 324 C1304 275 1204 288 1176 344 L1100 360 Z'
       );
@@ -546,7 +548,7 @@
   }
   function tails(g, M) {
     const p = pr(M.head);
-    const tip = leanXY(p, -64, -54, M.tilt);
+    const tip = leanXY(p, -64 * headSize, -54 * headSize, M.tilt);
     const q = M.q;
     const u = M.t;
     const wave = x => mix(sin(2 * M.drift - x), sin(2 * u - x), M.motion),
@@ -608,8 +610,8 @@
     'M1236 147 L1204 140 L1193 0 L1450 0 L1450 194 L1411 221 L1408 246 L1387 268 L1359 258 L1331 245 L1311 232 L1294 212 L1276 209 L1264 226 L1238 226 L1219 210 L1237 179 Z';
   function head(g, M) {
     let p = pr(M.head);
-    if (M.run) shape(g, 'face', [1194, 0, 262, 272], [1317, 214], p, M.tilt, 0.947, 0.947, clipSprint);
-    else shape(g, 'face', [255, 0, 285, 247], [384, 204], p, M.tilt, 1, 1, clipHead);
+    if (M.run) shape(g, 'face', [1194, 0, 262, 272], [1317, 214], p, M.tilt, 0.947 * headSize, 0.947 * headSize, clipSprint);
+    else shape(g, 'face', [255, 0, 285, 247], [384, 204], p, M.tilt, headSize, headSize, clipHead);
     if (M.blink) eyelids(g, p, M);
   }
 
@@ -653,6 +655,7 @@
     g.save();
     g.translate(...p);
     g.rotate(M.tilt);
+    g.scale(headSize, headSize);
     if (M.run) {
       g.scale(0.947, 0.947);
       g.translate(-140, -195);
@@ -698,7 +701,7 @@
     g.clearRect(0, 0, w, h);
     g.save();
     const ratio = min(w / 615, h / 466);
-    g.translate(w * 0.39, h * 0.02 + ratio * 850);
+    g.translate(w * 0.39, h * 0.02 + ratio * 879);
     g.scale(ratio, ratio);
     draw(g, pose, null);
     g.restore();
@@ -719,7 +722,7 @@
       kind === 'blade' ? [360, 1020, 1240, 210] : kind === 'long' ? [360, 680, 905, 95] : [360, 490, 905, 25];
     const [left, right, top, bottom] = bounds;
     // Keep the same source density on high-DPI phones as on desktop.
-    const d = 0.4;
+    const d = 0.45;
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil((left + right) * d);
     canvas.height = Math.ceil((top + bottom) * d);

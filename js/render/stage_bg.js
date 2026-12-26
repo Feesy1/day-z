@@ -896,6 +896,34 @@
       ctx.restore();
     },
 
+    _drawTouchThreat(ctx, x, y, side, count, scale) {
+      if (!count) return;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(scale,scale);
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(9*side,-11);
+      ctx.lineTo(35*side,-11);
+      ctx.lineTo(35*side,11);
+      ctx.lineTo(9*side,11);
+      ctx.closePath();
+      ctx.fillStyle = '#09111ce8';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(10*side,-10);
+      ctx.lineTo(10*side,10);
+      ctx.closePath();
+      ctx.fillStyle = '#ff644d';
+      ctx.fill();
+      ctx.fillStyle = '#fff4df';
+      ctx.font = '800 12px Golos, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(count,22*side,4);
+      ctx.restore();
+    },
+
     _drawEdgeIndicators(ctx, w, eng) {
       let leftCount = 0;
       let rightCount = 0;
@@ -908,7 +936,12 @@
       ctx.save();
       ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      if (leftCount > 0) {
+      if (eng.touchLayout) {
+        const {left,right,scale} = eng.touchLayout;
+        const top = eng.groundY - 112;
+        this._drawTouchThreat(ctx,left,top,1,leftCount,scale);
+        this._drawTouchThreat(ctx,w-right,top,-1,rightCount,scale);
+      } else if (leftCount > 0) {
         ctx.fillStyle = 'rgba(230, 57, 70, 0.92)';
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = 2.5;
@@ -922,7 +955,7 @@
         ctx.fillStyle = '#fff';
         ctx.fillText(leftCount, 40, y + 5);
       }
-      if (rightCount > 0) {
+      if (!eng.touchLayout && rightCount > 0) {
         ctx.fillStyle = 'rgba(230, 57, 70, 0.92)';
         ctx.strokeStyle = '#090b10';
         ctx.lineWidth = 2.5;

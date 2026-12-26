@@ -265,7 +265,10 @@
       else if (leftHeld) mx = -1;
       else if (rightHeld) mx = 1;
 
-      const wantShoot = (!eng.shore || eng.shore.phase === 'fight') && !sonicPulled && (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || eng.touchState.fire);
+      const touchFire = eng.touchState.fire || eng.touchState.fireTap;
+      eng.touchState.fireTap = false;
+      const wantShoot = (!eng.shore || eng.shore.phase === 'fight') && !sonicPulled &&
+        (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || touchFire);
       const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
       p._prevWantShoot = !!wantShoot;
 
@@ -287,6 +290,8 @@
         if (eng.pointerShooting) {
           const worldX = eng.pointerScreenX + eng.cameraX;
           p.facing = worldX >= p.x ? 1 : -1;
+        } else if (touchFire && eng.touchState.aim && p.dashTimer <= 0) {
+          p.facing = eng.touchState.aim;
         } else if (mx !== 0) {
           p.facing = mx > 0 ? 1 : -1;
         }

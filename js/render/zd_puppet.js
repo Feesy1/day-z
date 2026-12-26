@@ -46,12 +46,7 @@
     },
 
     // --- CYBER-HOUND COMPANION ---
-    dog: {
-      role: 'dog', nativeDir: 1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 96, h: 54, piv: [0.48, 0.65], shF: [6.5, -4.2], shB: [11.5, -3.6], hipF: [-18.5, -2.2], hipB: [-13.5, -1.8] },
-      leg_front: { w: 22, h: 44, piv: [0.46, 0.18], soleDrop: 35.0 },
-      leg_hind:  { w: 27, h: 44, piv: [0.48, 0.18], soleDrop: 35.0 }
-    },
+    dog: {role:'dog', nativeDir:-1, partsList:[]},
 
     // --- ALL 7 REGULAR ZOMBIE TYPES (Native facing LEFT -X, chunky stubby ZD2 legs!) ---
     walker: {
@@ -254,13 +249,7 @@
       arm_back_1p:   { w: 28.0, h: 20.4, piv: [0.80, 0.24] },
       blood: '#ef4444', track: 'boss_cleave'
     },
-    hound_z: {
-      role: 'hound_z', nativeDir: -1, partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 96, h: 48, piv: [0.50, 0.62], shF: [-2.2, -2.2], shB: [-7.5, -2.0], hipF: [25.8, -1.8], hipB: [21.0, -1.8] },
-      leg_front: { w: 17.5, h: 41.5, piv: [0.52, 0.16] },
-      leg_hind:  { w: 16.5, h: 41.5, piv: [0.50, 0.18] },
-      blood: '#dc2626'
-    },
+    hound_z: {role:'hound_z', nativeDir:-1, partsList:[]},
     firefighter: {
       role: 'zombie', isOnePieceArm: true, nativeDir: -1,
       partsList: ['head', 'torso', 'arm_weapon_1p', 'arm_back_1p', 'thigh', 'shin'],
@@ -430,14 +419,7 @@
       arm_fore:  { w: 22.4, h: 10.2, piv: [0.84, 0.46], gripLen: 15.4 },
       blood: '#38bdf8', track: 'screamer'
     },
-    ref_hound_z: {
-      role: 'hound_z', isRefRig: true, assetDir: './assets/art_ref/ref_hound_z/', nativeDir: -1,
-      partsList: ['torso', 'leg_front', 'leg_hind'],
-      torso:     { w: 98, h: 48, piv: [0.50, 0.60], shF: [-2.0, -2.0], shB: [-7.5, -1.8], hipF: [25.6, -1.6], hipB: [20.8, -1.6] },
-      leg_front: { w: 17.5, h: 41.5, piv: [0.52, 0.16] },
-      leg_hind:  { w: 17.5, h: 41.5, piv: [0.50, 0.18] },
-      blood: '#dc2626'
-    }
+    ref_hound_z: {role:'hound_z', isRefRig:true, nativeDir:-1, partsList:[]}
   };
 
   // ============================================================================
@@ -964,6 +946,7 @@
     // Only the presentation height changes. Combat ranges and enemy data
     // retain their original world units.
     visualHeight(z) {
+      if (z.type === 'hound_z') return 70;
       if (!z.isBoss && !z.isMiniBoss && paintedHeight[z.type]) return STATURE;
       return z.height * 1.08;
     },
@@ -1132,6 +1115,10 @@
       if (this._rigLoading[baseCid]) return this._rigLoading[baseCid];
       const imgs = {};
       const rigDef = CHAR_RIGS[baseCid];
+      if (rigDef.role === 'hound_z' || rigDef.role === 'dog') {
+        this._templates[baseCid] = {id:baseCid, rig:rigDef, parts:{}};
+        return Promise.resolve();
+      }
       if (rigDef===global.Alex2D.rig) {
         const load = global.Alex2D.load().then(template => {
           if (template) this._templates[baseCid] = template;
@@ -2398,6 +2385,7 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
+      if (k === 'ref_hound_z' || k === 'hound_z') return global.Canine2D.queue(this,sp,opts);
       let tpl = this._templates[k];
       if (!tpl) {
         this._loadCharRig(k, null);
@@ -2408,11 +2396,6 @@
           global.Walker2D.queue(this, sp, opts, STATURE, k)) {
         return;
       }
-      if (tpl.rig.role === 'hound_z') {
-        this._queueHoundZombie(tpl, opts);
-        return;
-      }
-
       const rec = this._acquire('zdp_z_' + (tpl.id || k), () => this._createPuppetInst(tpl));
       if (!rec) return;
       const rig = tpl.rig;
@@ -2756,173 +2739,10 @@
     hasMech() { return false; },
     queueMech() {},
 
-    _queueHoundZombie(tpl, opts) {
-      const sp = global.SpineWebGL;
-      const rig = tpl.rig;
-      const P = tpl.parts;
-      const rec = this._acquire('zdp_' + (tpl.id || 'hound_z'), () => {
-        const T = global.THREE;
-        const root = new T.Group();
-        const pelvis = new T.Group();
-        root.add(pelvis);
-        const legHB = new T.Mesh(P.leg_hind.geo, P.leg_hind.backMat); legHB.frustumCulled = false;
-        const legFB = new T.Mesh(P.leg_front.geo, P.leg_front.backMat); legFB.frustumCulled = false;
-        const torsoM = new T.Mesh(P.torso.geo, P.torso.frontMat); torsoM.frustumCulled = false;
-        const legHF = new T.Mesh(P.leg_hind.geo, P.leg_hind.frontMat); legHF.frustumCulled = false;
-        const legFF = new T.Mesh(P.leg_front.geo, P.leg_front.frontMat); legFF.frustumCulled = false;
-        pelvis.add(legHB, legFB, torsoM, legHF, legFF);
-        return { root: root, pelvis: pelvis, legHB: legHB, legFB: legFB, torsoM: torsoM, legHF: legHF, legFF: legFF };
-      });
-      if (!rec) return;
-      const sc = (opts.height || 132) / 100.0;
-      const flipX = opts.flipX || 1;
-      const moving = !!opts.moving;
-      const stride = opts.stridePhase || 0;
-      const time = opts.time || 0;
-      const lunge = opts.attackLunge || 0;
-      const deadProg = opts.collapseRot ? Math.min(1, opts.collapseRot / 1.46) : 0;
-      const sx = opts.x - (sp._cameraX || 0);
-      const sy = sp.viewH - opts.y;
-      const baseOrd = ((opts.zOrder !== undefined ? (100 + opts.zOrder) : (120 + (++sp._drawSeq))) * 30);
-      setOrd(rec.legHB,  baseOrd + 1);
-      setOrd(rec.legFB,  baseOrd + 2);
-      setOrd(rec.torsoM, baseOrd + 8);
-      setOrd(rec.legHF,  baseOrd + 12);
-      setOrd(rec.legFF,  baseOrd + 13);
-
-      const useW = !!opts.useWhite;
-      rec.torsoM.material = useW ? P.torso.whiteMat : P.torso.frontMat;
-      rec.legFF.material  = useW ? P.leg_front.whiteMat : P.leg_front.frontMat;
-      rec.legFB.material  = useW ? P.leg_front.whiteMat : P.leg_front.backMat;
-      rec.legHF.material  = useW ? P.leg_hind.whiteMat  : P.leg_hind.frontMat;
-      rec.legHB.material  = useW ? P.leg_hind.whiteMat  : P.leg_hind.backMat;
-
-      rec.root.position.set(sx, sy, 0);
-      rec.root.scale.set(flipX * sc, sc, 1);
-
-      // Dead hound collapses flat onto its side on the asphalt (NEVER 60-90 deg vertical on its tail!)
-      if (deadProg > 0) {
-        rec.root.rotation.z = -flipX * (0.12 * deadProg);
-        rec.pelvis.position.set(0, 34.0 * (1 - deadProg) + 12.5 * deadProg, 0);
-        rec.torsoM.rotation.z = 0.08 * deadProg;
-        rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
-        rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
-        rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
-        rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-        rec.legFF.rotation.z = -1.12 * deadProg;
-        rec.legFB.rotation.z = -0.88 * deadProg;
-        rec.legHF.rotation.z =  1.10 * deadProg;
-        rec.legHB.rotation.z =  0.86 * deadProg;
-        return;
-      }
-
-      rec.root.rotation.z = 0;
-      const pant = Math.sin(time * 7.0);
-      let lungeX = 0, biteRot = 0, slashF = 0, braceH = 0, biteHop = 0;
-      if (lunge > 0) {
-        const atkP = 1 - lunge;
-        const arc = Math.sin(atkP * Math.PI);
-        lungeX = -14.0 * arc;
-        biteHop = 4.2 * arc;
-        biteRot = atkP < 0.42 ? (-0.18 * (atkP / 0.42)) : (0.20 * Math.sin(((atkP - 0.42) / 0.58) * Math.PI));
-        slashF = -0.58 * arc;
-        braceH = 0.36 * arc;
-      }
-
-      // Dynamic Predator Rotary Gallop: wide fore/hind extension + knee-tuck lift on airborne recovery + torso stretch/bunch!
-      const hMb = (opts.moveBlend !== undefined && opts.moveBlend !== null) ? Math.max(0, Math.min(1, opts.moveBlend)) : (moving ? 1 : 0);
-      const ph = stride;
-      // Front lead/trail & Hind drive/trail phases (authentic rotary canine gallop!)
-      const sNearF = Math.sin(ph);
-      const sFarF  = Math.sin(ph - 0.85);
-      const sNearH = Math.sin(ph + 2.45);
-      const sFarH  = Math.sin(ph + 1.65);
-      const liftNF = Math.max(0, Math.cos(ph));
-      const liftFF = Math.max(0, Math.cos(ph - 0.85));
-      const liftNH = Math.max(0, -Math.cos(ph + 2.45));
-      const liftFH = Math.max(0, -Math.cos(ph + 1.65));
-
-      const gallopBob = (Math.sin(ph - 0.4) * 4.2 + 2.0) * hMb + (pant * 0.65 + biteHop) * (1 - hMb);
-      const spinePitch = (Math.cos(ph - 0.3) * 0.16) * hMb + (biteRot + pant * 0.02) * (1 - hMb);
-      const bodyStretch = 1.0 + (Math.sin(ph - 0.3) * 0.055) * hMb;
-
-      rec.pelvis.position.set(lungeX, 32.5 + gallopBob, 0);
-      rec.torsoM.rotation.z = spinePitch;
-      rec.torsoM.scale.set(bodyStretch, 2 - bodyStretch, 1);
-
-      rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1] + liftNF * 2.8 * hMb, 0);
-      rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1] + liftFF * 2.5 * hMb, 0);
-      rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1] + liftNH * 2.8 * hMb, 0);
-      rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1] + liftFH * 2.5 * hMb, 0);
-
-      // Compress Y slightly during airborne knee-tuck so paws visibly fold off the pavement instead of swinging like rigid stilts!
-      rec.legFF.scale.set(1, 1 - liftNF * 0.22 * hMb, 1);
-      rec.legFB.scale.set(1, 1 - liftFF * 0.20 * hMb, 1);
-      rec.legHF.scale.set(1, 1 - liftNH * 0.22 * hMb, 1);
-      rec.legHB.scale.set(1, 1 - liftFH * 0.20 * hMb, 1);
-
-      rec.legFF.rotation.z = (-sNearF * 0.72 - 0.06) * hMb + (-0.08 + slashF + pant * 0.03) * (1 - hMb);
-      rec.legFB.rotation.z = (-sFarF  * 0.66 - 0.04) * hMb + (0.08 + slashF * 0.6 - pant * 0.025) * (1 - hMb);
-      rec.legHF.rotation.z = (-sNearH * 0.74 + 0.10) * hMb + (0.10 + braceH - pant * 0.025) * (1 - hMb);
-      rec.legHB.rotation.z = (-sFarH  * 0.68 + 0.08) * hMb + (-0.06 + braceH * 0.6 + pant * 0.02) * (1 - hMb);
-    },
-
     queueDog(opts) {
       const sp = global.SpineWebGL;
-      if (!sp || !sp._activeFrame || !this.ready || !this._templates.dog) return;
-      const tpl = this._templates.dog;
-      const rig = tpl.rig;
-      const P = tpl.parts;
-      const rec = this._acquire('zdp_dog', () => {
-        const T = global.THREE;
-        const root = new T.Group();
-        const pelvis = new T.Group();
-        root.add(pelvis);
-
-        const legHB = new T.Mesh(P.leg_hind.geo, P.leg_hind.backMat); legHB.frustumCulled = false;
-        const legFB = new T.Mesh(P.leg_front.geo, P.leg_front.backMat); legFB.frustumCulled = false;
-        const torsoM = new T.Mesh(P.torso.geo, P.torso.frontMat); torsoM.frustumCulled = false;
-        const legHF = new T.Mesh(P.leg_hind.geo, P.leg_hind.frontMat); legHF.frustumCulled = false;
-        const legFF = new T.Mesh(P.leg_front.geo, P.leg_front.frontMat); legFF.frustumCulled = false;
-        pelvis.add(legHB, legFB, torsoM, legHF, legFF);
-        return { root: root, pelvis: pelvis, legHB: legHB, legFB: legFB, torsoM: torsoM, legHF: legHF, legFF: legFF };
-      });
-      if (!rec) return;
-
-      const sc = (opts.height || 105) / 100.0;
-      const flipX = opts.flipX || 1;
-      const moving = !!opts.moving;
-      const stride = opts.stridePhase || 0;
-      const lunge = opts.lunge || 0;
-      const time = opts.time || 0;
-
-      const sx = opts.x - (sp._cameraX || 0);
-      const sy = sp.viewH - opts.y;
-      const baseOrd = ((120 + (++sp._drawSeq)) * 30);
-      setOrd(rec.legHB,  baseOrd + 1);
-      setOrd(rec.legFB,  baseOrd + 2);
-      setOrd(rec.torsoM, baseOrd + 8);
-      setOrd(rec.legHF,  baseOrd + 12);
-      setOrd(rec.legFF,  baseOrd + 13);
-
-      rec.root.position.set(sx, sy, 0);
-      rec.root.scale.set(flipX * sc, sc, 1);
-
-      const phD = stride * 1.10;
-      const bob = moving ? (Math.cos(phD * 2 - 0.35) * 2.8 + 1.8) : Math.sin(time * 4.0) * 0.8;
-      const pitch = moving ? (-Math.sin(phD + 0.85) * 0.13) : (lunge * 0.18);
-      rec.pelvis.position.set(lunge * 8.0, 36.5 + bob, 0);
-      rec.torsoM.rotation.z = pitch;
-
-      rec.legFF.position.set(rig.torso.shF[0], rig.torso.shF[1], 0);
-      rec.legFB.position.set(rig.torso.shB[0], rig.torso.shB[1], 0);
-      rec.legHF.position.set(rig.torso.hipF[0], rig.torso.hipF[1], 0);
-      rec.legHB.position.set(rig.torso.hipB[0], rig.torso.hipB[1], 0);
-
-      rec.legFF.rotation.z = moving ? Math.sin(phD) * 0.56 : 0.08;
-      rec.legFB.rotation.z = moving ? Math.sin(phD - 1.15) * 0.50 : -0.08;
-      rec.legHF.rotation.z = moving ? -Math.sin(phD + 0.18) * 0.56 : -0.10;
-      rec.legHB.rotation.z = moving ? -Math.sin(phD - 0.97) * 0.50 : 0.06;
+      if (!sp || !sp._activeFrame || !this.ready) return;
+      global.Canine2D.queue(this, sp, opts, true);
     }
   };
 

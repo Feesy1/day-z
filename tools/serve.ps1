@@ -9,6 +9,9 @@ $mime = @{
   '.css'  = 'text/css; charset=utf-8'
   '.js'   = 'application/javascript; charset=utf-8'
   '.png'  = 'image/png'
+  '.webp' = 'image/webp'
+  '.webmanifest' = 'application/manifest+json'
+  '.woff2' = 'font/woff2'
   '.jpg'  = 'image/jpeg'
   '.jpeg' = 'image/jpeg'
   '.svg'  = 'image/svg+xml'
@@ -23,8 +26,9 @@ while ($listener.IsListening) {
     $ctx = $listener.GetContext()
     $rel = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
     if ([string]::IsNullOrEmpty($rel)) { $rel = 'index.html' }
-    $file = Join-Path $root ($rel -replace '/', '\')
-    if (Test-Path $file -PathType Leaf) {
+    $file = [IO.Path]::GetFullPath((Join-Path $root ($rel -replace '/', '\')))
+    if ($file.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase) -and
+        $rel -notmatch '(^|[\\/])\.' -and (Test-Path -LiteralPath $file -PathType Leaf)) {
       $ext = [System.IO.Path]::GetExtension($file).ToLower()
       $ctx.Response.ContentType = if ($mime.ContainsKey($ext)) { $mime[$ext] } else { 'application/octet-stream' }
       $ctx.Response.Headers.Add('Cache-Control', 'no-store, no-cache, must-revalidate')

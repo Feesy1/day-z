@@ -104,11 +104,23 @@
       if (h > w) {
         return Math.max(250, Math.min(h - 190, Math.floor(h * 0.69)));
       }
+      if (this.touchLayout) {
+        // Reserve the actual thumb row, even when it is hidden for the pier tutorial.
+        const reserve = Math.max(h * .15, Math.min(h * .30, this.touchLayout.bottom));
+        return Math.floor(h - reserve);
+      }
       return Math.max(250, Math.min(h - 72, Math.floor(h * 0.865)));
     },
 
     setViewport(w, h, hasTouch) {
       const oldGround = this.groundY;
+      const previousWidth = this.viewWidth;
+      this.touchLayout = hasTouch ? global.MobileControls.readLayout(global.__WORLD_ZOOM__ || 1) : null;
+      if (this.active && this.player && previousWidth > 0 && previousWidth !== w) {
+        // Keep Alex at the same horizontal fraction instead of panning in from off-screen.
+        const fraction = (this.player.x - this.cameraX) / previousWidth;
+        this.cameraX = this.player.x - w * fraction;
+      }
       this.viewWidth = w;
       this.viewHeight = h;
       if (this.active && this.dayConfig?.type !== 'reach' && this.worldWidth < w + 360) {
@@ -127,29 +139,41 @@
         zs[i].y = this.groundY;
         if (zs[i].isBoss) global.EnemySystem.fitBoss(zs[i], this);
       }
-      if (this.active && global.PropsSystem) {
-        const syncArr = (arr) => {
-          if (!arr) return;
-          for (let i = 0; i < arr.length; i++) arr[i].y = this.groundY;
-        };
-        for (const c of global.VfxSystem.corpses) c.y += this.groundY - oldGround;
-        syncArr(global.PropsSystem.barrels);
-        if (global.PropsSystem.streetHazards) {
-          for (let i = 0; i < global.PropsSystem.streetHazards.length; i++) {
-            global.PropsSystem.streetHazards[i].y = this.groundY - 18;
-          }
-        }
-        syncArr(global.PropsSystem.crates);
-        syncArr(global.PropsSystem.nests);
-        syncArr(global.PropsSystem.bioCases);
-        if (global.PropsSystem.generator) global.PropsSystem.generator.y = this.groundY;
-        if (global.PropsSystem.convoyVan) global.PropsSystem.convoyVan.y = this.groundY;
-        if (global.PropsSystem.companion) global.PropsSystem.companion.y = this.groundY;
-        if (global.WeaponSystem && global.WeaponSystem.turrets) syncArr(global.WeaponSystem.turrets);
+      if (this.active && oldGround !== this.groundY) this._shiftGround(this.groundY - oldGround);
+    },
+
+    _shiftGround(delta) {
+      // Preserve each object's offset from the lane, including airborne ordnance.
+      const props = global.PropsSystem, combat = global.CombatSystem, fx = global.VfxSystem;
+      const shift = (obj) => {
+        if (!obj) return;
+        if (Number.isFinite(obj.y)) obj.y += delta;
+        if (Number.isFinite(obj.groundY)) obj.groundY += delta;
+      };
+      for (const list of [props.barrels, props.streetHazards, props.crates, props.nests, props.bioCases,
+        props.acidPools, props.fires, props.shockZones, props.buffDrops, global.WeaponSystem.turrets,
+        combat.bullets, combat.pickups, combat.grenades, combat.toxicClouds, combat.bioCocoons,
+        fx.corpses, fx.decals, fx.shells, fx.gibs, fx.particles, fx.texts, fx.dashGhosts,
+        fx.flyingHeads, fx.flyingLegs, fx.flyingArms, fx.impactDecals, fx.muzzleDecals,
+        fx.bloodBursts, fx.hitStars, fx.explosions, this.player?._footprints]) {
+        if (list) for (const obj of list) shift(obj);
+      }
+      shift(props.generator);
+      shift(props.convoyVan);
+      shift(props.companion);
+      for (const strike of props.airstrikes) {
+        shift(strike);
+        for (const bomb of strike.bombs) shift(bomb);
+      }
+      for (const shot of combat.enemyProjectiles) {
+        shift(shot);
+        if (shot.isSpit) shot.oy += delta;
+        if (shot.isIncendiaryMortar) shot.originY += delta;
       }
     },
 
     startMission(options) {
+      this.aimHintUntil = 0;
       this.mode = options.mode || 'campaign';
       if (this.mode === 'campaign') {
         if (options.mission) {
@@ -183,6 +207,8 @@
       } else {
         this.biomeKey = this.dayConfig ? this.dayConfig.biome : 'suburbs';
       }
+
+      global.GameRenderer.prepareMission(this.dayConfig, this.biomeKey, this.mode);
 
       // SPACIOUS SCROLLING ARENA IN REGULAR MODES + BESPOKE ARENAS FOR SUBWAY TRAIN & BIO RETRIEVAL!
       const minScrollW = Math.max(5800, (this.viewWidth || 1280) + 3200);
@@ -298,7 +324,7 @@
           {
             t: 8.6,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
-            m: lang === 'ru'
+            m: this.touchLayout ? global.I18n.t('phoneDashRadio') : lang === 'ru'
               ? 'Прорыв элитных мутантов с обеих сторон! Используй рывок [Shift], чтобы уходить из зажима!'
               : 'Elite mutants breaching both flanks! Use Dash [Shift] to slip out of encirclements!',
             p: './assets/radio.svg'
@@ -389,7 +415,7 @@
           this._radioEvents.push({
             t: 1.8,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
-            m: lang === 'ru'
+            m: this.touchLayout ? global.I18n.t('phoneBrakeRadio') : lang === 'ru'
               ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
               : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
             p: './assets/radio.svg'

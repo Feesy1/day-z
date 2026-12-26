@@ -676,6 +676,7 @@
         if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
         if (z.freezeTimer > 0) z.freezeTimer = Math.max(0, z.freezeTimer - dt);
+        if (z.shockTimer > 0) z.shockTimer = Math.max(0, z.shockTimer - dt);
         if (Math.abs(z.recoilV || 0) > .5) {
           const decay = Math.exp(-13 * dt);
           z.x += z.recoilV * (1-decay) / 13;
@@ -891,7 +892,7 @@
             z._packBoost = (peers >= 2);
           }
         }
-        const slowFactor = (z.freezeTimer > 0 ? 0.32 : 1.0)
+        const slowFactor = (z.freezeTimer > 0 || z.shockTimer > 0 ? 0.32 : 1.0)
           * (z.legCrippled ? 0.56 : 1.0)
           * (z.acidSlow>0 ? .52 : 1)
           * ((z.sonicBoost > 0 && z.type !== 'screamer') ? 1.45 : 1.0)
@@ -1588,7 +1589,7 @@
             z.facing = dir;
             vfx.spawnRing(z.x, z.y - z.height * 0.50, 240, '#c084fc');
             global.EventBus.emit('mission:banner', { text: lang === 'ru' ? '⚡ ФАЗА II: ЯДРО БЕГЕМОТА Z-0!' : '⚡ PHASE II: BEHEMOTH CORE!' });
-            vfx.addText(z.x, z.y - z.height - 34, lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
+            vfx.addText(z.x, z.y - z.height - 34, eng.touchLayout ? global.I18n.t('phoneBeam') : lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
             combat.bossBeams.push({ owner: z, x: z.x + z.facing * 66, y: z.y - z.height * 0.50, dir: z.facing, length: 820, charge: 0.85, active: 1.15, damage: Math.round(z.damage * 0.45), tickCd: 0 });
             if (this.zombies.length < 14) this.spawnMiniBoss(hpSc * 0.85, eng, false, 1);
             return;
@@ -2013,7 +2014,7 @@
             } else if (z.phase2Triggered && cyc % 3 === 2) {
               z.state = 'beam_charge';
               z.stateTimer = 0.85;
-              vfx.addText(z.x, z.y - z.height * 0.84, lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
+              vfx.addText(z.x, z.y - z.height * 0.84, eng.touchLayout ? global.I18n.t('phoneBeam') : lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
               combat.bossBeams.push({ owner: z, x: z.x + z.facing * 66, y: z.y - z.height * 0.50, dir: z.facing, length: 820, charge: 0.85, active: 1.15, damage: Math.round(z.damage * 0.45), tickCd: 0 });
             } else if (cyc % 3 === 1) {
               z.state = 'chase'; z.abilityCd = 4.5; z.attackAnim = 0.34;

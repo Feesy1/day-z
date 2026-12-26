@@ -594,12 +594,19 @@
     openPause() {
       if (!global.GameEngine.active || global.GameEngine.ended) return;
       if (global.resetAllInputs) global.resetAllInputs();
+      this.closeAmmoOffer();
       global.GameEngine.setPaused(true);
+      if (this.touchVisible) {
+        const objective = document.getElementById('hud-objective-text').textContent;
+        const day = document.getElementById('hud-day-label').textContent;
+        document.getElementById('pause-goal').textContent = [day, objective].filter(Boolean).join(' · ');
+      }
       document.getElementById('modal-pause').classList.remove('hidden');
     },
 
     closePause() {
       if (document.hidden || global.YandexSDK.adActive) return;
+      document.getElementById('modal-controls').classList.add('hidden');
       document.getElementById('modal-pause').classList.add('hidden');
       global.GameEngine.setPaused(false);
     },
@@ -628,6 +635,10 @@
 
         const stageSt = global.SaveManager.getDayStageState ? global.SaveManager.getDayStageState(res.day) : null;
         const nextStage = (!res.dayAdvanced && !res.allCleared && stageSt) ? stageSt.activeMission : null;
+        if (this.touchVisible && global.GameEngine.mode === 'campaign') {
+          const next = nextStage || (res.dayAdvanced && global.SaveManager.getDayStageState(res.unlockedDay).activeMission);
+          if (next) global.GameRenderer.prepareMission(next);
+        }
         const isGrandFinale = !!(res.day === 30 && (res.allCleared || res.wasBoss));
         if (res.dayAdvanced || res.allCleared || isGrandFinale) {
           this._pendingStoryDay = res.day;

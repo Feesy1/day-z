@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>День Z · Телефон</title>
+  <link rel="icon" href="../store/yandex_icon_512x512.png">
+  <style>
+    @font-face { font-family: Oswald; src: url('../assets/fonts/oswald.ttf') }
+    @font-face { font-family: Golos; src: url('../assets/fonts/golostext.ttf') }
+    * { box-sizing:border-box }
+    body { margin:0;height:100dvh;background:radial-gradient(ellipse at 50% 48%,#233341,#0d1219 75%);color:#fff3dd;display:flex;flex-direction:column;font:14px/1.4 Golos,sans-serif }
+    header,footer { display:flex;align-items:center;gap:12px;padding:14px 3vw;background:#0e151d;flex-wrap:wrap }
+    header { border-bottom:1px solid #fff3 }
+    header b { text-transform:uppercase;font:700 25px/1 Oswald,sans-serif;transform:skewX(-7deg);color:#ffe7bd }
+    header b i { color:#ff5e3d;font-style:normal }
+    header span { margin-right:auto;font-size:12px;color:#91acbd }
+    button,select,a { appearance:none;font:650 14px/1.25 Golos,sans-serif;padding:11px 14px;border:1px solid #506373;color:#f5ebd7;background:#1a2934;text-decoration:none;cursor:pointer;border-radius:4px }
+    button:hover,select:hover,a:hover { border-color:#ffca4b }
+    #expand { background:#ffc34e;color:#111a23;border:none;clip-path:polygon(5px 0,100% 0,100% 78%,94% 100%,0 100%) }
+    #screen:fullscreen { width:100vw;height:100dvh;transform:none!important;border-radius:0;outline:none;box-shadow:none }
+    main { flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;padding:0;position:relative }
+    #screen { position:absolute;display:block;border:none;outline:6px solid #080b10;box-shadow:0 12px 35px #020508,0 0 0 7px #707780;border-radius:14px;background:#07090f;transform-origin:center }
+    footer { border-top:1px solid #fff2;justify-content:center;color:#abbaC9;font-size:13px }
+    kbd { color:#ffc957;font-weight:700;font-family:inherit }
+    @media (max-width:740px) { header { gap:5px;padding:7px } header span,footer { display:none } header b{margin-right:auto} button,select,a { font-size:12px;padding:8px } }
+  </style>
+</head>
+<body>
+  <header>
+    <b>День <i>Z</i></b><span>v89 · Экран телефона</span>
+    <select id="device" aria-label="Размер экрана">
+      <option>568 × 320</option><option>667 × 375</option><option>740 × 360</option>
+      <option selected>844 × 390</option><option>915 × 412</option><option>1024 × 768</option>
+    </select>
+    <button id="rotate" type="button">↻ Повернуть</button>
+    <button id="expand" type="button" title="Выйти из полноэкранного режима можно клавишей Esc">На весь экран</button>
+    <a target="_blank" rel="noopener" href="../?mobile=1&amp;silent=1&amp;v=v89" title="Открыть игру с главного меню в новой вкладке">Отдельно ↗</a>
+  </header>
+  <main><iframe id="screen" allowfullscreen title="Мобильная версия игры День Z" tabindex="0"></iframe></main>
+  <footer>
+    <span><kbd>A D</kbd> движение</span><span><kbd>Пробел</kbd> огонь</span><span><kbd>Shift</kbd> рывок</span>
+    <span><kbd>R</kbd> перезарядка</span><span><kbd>Esc</kbd> пауза</span>
+    <span>На сенсорном экране можно играть двумя пальцами</span>
+  </footer>
+  <script>
+    const frame = document.getElementById('screen');
+    const device = document.getElementById('device');
+    let portrait = false;
+    function fit() {
+      const area = frame.parentElement.getBoundingClientRect();
+      let [w, h] = device.value.split('×').map(Number);
+      if (portrait) [w,h] = [h,w];
+      frame.width = w;
+      frame.height = h;
+      frame.style.transform = 'scale(' + Math.max(.1, Math.min(1.6,(area.width-46)/w,(area.height-46)/h)) + ')';
+    }
+    new ResizeObserver(fit).observe(frame.parentElement);
+    device.onchange = () => { fit(); frame.focus(); };
+    document.getElementById('rotate').onclick = () => { portrait = !portrait; fit(); frame.focus(); };
+    const expand = document.getElementById('expand');
+    expand.hidden = !document.fullscreenEnabled || !frame.requestFullscreen;
+    expand.onclick = async () => {
+      try { await frame.requestFullscreen(); }
+      catch { expand.textContent = 'Полный экран недоступен'; expand.disabled = true; }
+    };
+    document.addEventListener('fullscreenchange', () => { fit(); frame.focus(); });
+    fit();
+    frame.src = '../?mobile=1&silent=1&v=v89';
+  </script>
+</body>
+</html>
