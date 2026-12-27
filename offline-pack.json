@@ -1,6 +1,6 @@
 {
-  "revision": "449e7cff612b42eb",
-  "bytes": 64903911,
+  "revision": "7846040262141fdc",
+  "bytes": 65241606,
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -69,6 +69,11 @@
     "css/mobile.css",
     "css/style.css",
     "css/v28_polish.css",
+    "assets/armory/pistol-1.webp",
+    "assets/armory/pistol-2.webp",
+    "assets/armory/pistol-3.webp",
+    "assets/armory/pistol-4.webp",
+    "assets/armory/pistol-5.webp",
     "assets/art_ref/ink/bucket.webp",
     "assets/art_ref/ink/exploder.webp",
     "assets/art_ref/ink/firefighter.webp",

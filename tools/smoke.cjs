@@ -591,6 +591,16 @@ async function verifyWeaponUpgrades() {
   for (const w of GameData.WEAPONS) {
     const row=icons.slice(i,i+5); i+=5;
     const levels=WeaponsArt.getModLabels(w.id,'ru');
+    if (w.id==='pistol' && (levels.length!==4 || WeaponsArt.getModLabels(w.id,'en').length!==4 ||
+        row.some((src,k)=>!src.includes('/armory/pistol-'+(k+1)+'.webp'))))
+      throw Error('Missing P220 upgrade artwork or captions');
+    if (w.id==='pistol') {
+      for (let lv=2;lv<=5;lv++) {
+        await WeaponGallery.preload(w.id,lv).ready;
+        const model=WeaponGallery.model(w.id,lv,image=>new THREE.Texture(image));
+        if (model.texture?.image?.src!==row[lv-1]) throw Error('P220 in-hand artwork differs at level '+lv);
+      }
+    }
     if (levels.length && (levels.length!==4 || new Set(row).size!==5))
       throw Error('Incomplete evolution set for '+w.id);
     if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.png')) throw Error('Truncated AK');
@@ -601,6 +611,8 @@ async function verifyWeaponUpgrades() {
     ui.openUpgradeModal(id);
     const dialog=await ready(document.querySelector('.zd-upg-compare'));
     const lv=save.ownedWeapons[id]||1;
+    if (id==='pistol' && dialog.some((src,k)=>!src.includes('/armory/pistol-'+(lv+k)+'.webp')))
+      throw Error('Wrong P220 level shown in the upgrade preview');
     const a=GameData.getWeaponStats(id,lv), b=GameData.getWeaponStats(id,lv+1);
     if (dialog.length!==2 || !document.querySelector('#upg-modal-bars').textContent.includes(a.damage+'→'+b.damage))
       throw Error('Incorrect upgrade comparison: '+id);

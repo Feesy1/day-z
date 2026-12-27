@@ -506,6 +506,9 @@
       const w = global.GameData.WEAPON_MAP[wid];
       const lv = s.ownedWeapons[wid] || 1;
       if (!w || lv >= 5) return;
+      // The previous purchase receipt can obscure the next price on a short screen.
+      clearTimeout(this._toastTimeout);
+      document.getElementById('toast')?.classList.add('hidden');
       this.upgradeModalWeaponId = wid;
       const lang = global.I18n.getLang();
       const cur = global.GameData.getWeaponStats(wid, lv);
@@ -517,7 +520,7 @@
       const lvWord = global.I18n.t('lvlShort');
       const mod = global.WeaponsArt.getModLabels(wid,lang)[lv-1];
       const evolution = (lang === 'ru' ? nxt.perkLabelRu : nxt.perkLabelEn).replace(/^[^:]*:\s*/, '');
-      const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? evolution :
+      const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? (mod ? mod + ' · ' : '') + evolution :
         mod || ((lang === 'ru' ? 'Урон +' : 'Damage +') + (dmgNxt - dmgCur)));
 
       document.getElementById('upg-modal-title').textContent = (w.name[lang] || w.name.ru).toUpperCase() + '  ' + lvWord + lv + ' ➜ ' + lvWord + (lv + 1);

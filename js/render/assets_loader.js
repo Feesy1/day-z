@@ -210,7 +210,9 @@
       if (weapons?._weaponLoading) {
         const equipped = new Set([...(save.equipped || []), m.trialWeapon]);
         for (const id of equipped) {
-          if (id && global.GameData.WEAPON_MAP[id]) weapons._loadWeaponSprite(id);
+          if (!id || !global.GameData.WEAPON_MAP[id]) continue;
+          weapons._loadWeaponSprite(id);
+          global.WeaponGallery.preload(id,save.ownedWeapons?.[id],true);
         }
       }
       if (!global.__IS_MOBILE_DEVICE__) return;
@@ -302,7 +304,9 @@
         });
       });
 
-      return Promise.all([p2d, pWeap, pPuppet, pRefRigs]).then(() => {
+      const save = global.SaveManager?.state;
+      const equippedArt = (save?.equipped || []).map(id => global.WeaponGallery.preload(id,save.ownedWeapons?.[id])?.ready);
+      return Promise.all([p2d, pWeap, pPuppet, pRefRigs, ...equippedArt]).then(() => {
         if (global.ZDPuppet && global.ZDPuppet.ready && global.SpineWebGL && global.SpineWebGL.enablePuppetMode) {
           global.SpineWebGL.enablePuppetMode();
         }

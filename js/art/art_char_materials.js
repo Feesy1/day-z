@@ -336,9 +336,9 @@
             resolve();
           };
           img.onerror = () => resolve();
-          img.src = ART_REF_WEAPONS[wid]
+          img.src = global.WeaponGallery?.selectedArt(wid,1) || (ART_REF_WEAPONS[wid]
             ? ('./assets/art_ref/weapons/' + wid + '.png?v=v60')
-            : ('./assets/weapons_hd/' + wid + '.png?v=v53');
+            : ('./assets/weapons_hd/' + wid + '.png?v=v53'));
         }));
       });
       if (!_hdBarrelImg) {
