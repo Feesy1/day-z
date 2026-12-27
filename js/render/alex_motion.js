@@ -428,7 +428,7 @@
     return a && a.id === id && a.dir === p.facing
       ? a.angle * smooth(((p.shotIdleTimer || 0) - .68) / .2) : 0;
   }
-  function equip(M, o, id, aspect, stats) {
+  function equip(M, o, id, aspect, stats, pose) {
     const p = o.player || {},
       t = o.time || 0;
     const [far, near] = M.arms;
@@ -461,6 +461,12 @@
       return;
     }
     let gun;
+    const hand = id === 'uzi' && !pose ? 'uzi' : 'fist';
+    const style = p.meleeStyleIdx || 0;
+    const extension = q => sin(PI * clip(q / 0.32)) + (style === 3 ? sin(PI * clip((q - 0.4) / 0.32)) : 0);
+    const upper = reach => 1.36 + 0.1 * near.drive - 0.77 * reach + down * 0.28;
+    const lower = reach => -0.18 - 0.017 * beat - 0.06 * reach + down * 0.45;
+    const cut = q => spline(q, cuts[style] || cuts[0]) + 0.62 * down;
     if (dual) {
       // Free movement uses the exact two hand poses of the A2 preview. During
       // a burst only the firing arm absorbs the main part of the recoil.
@@ -483,7 +489,7 @@
             k
           );
         }
-        a.hand = id === 'uzi' ? 'uzi' : 'fist';
+        a.hand = hand;
       }
     } else {
       const sidearm = id === 'pistol' || id === 'deagle';
@@ -501,31 +507,43 @@
       b = mix(b - 0.35 * lift + 0.034 * rack, sidearm || id === 'uzi' ? 0.66 : heavy ? 0.12 : 0.35, down);
       if (blade) {
         const progress = p.meleeSwing ? 1 - p.meleeSwing : 0;
-        const cross = (p.meleeStyleIdx || 0) === 3;
-        const extend = sin(PI * clip(progress / 0.32)) + (cross ? sin(PI * clip((progress - 0.4) / 0.32)) : 0);
-        u = 1.36 + 0.1 * near.drive - 0.77 * extend + down * 0.28;
-        b = -0.18 - 0.017 * beat - 0.06 * extend + down * 0.45;
+        const extend = extension(progress);
+        u = upper(extend);
+        b = lower(extend);
         forward(far, 1.54 + 0.52 * extend, 0.97 + 0.54 * extend, 106, 82, 1);
         far.hand = 'fist';
       }
       forward(near, u, b + dip, 117, 87, 1);
-      near.hand = id === 'uzi' ? 'uzi' : 'fist';
+      near.hand = hand;
     }
     function mounted(a) {
-      const [width, x, y, sx, sy, mx, my] = mounts[id] || mounts.pistol;
+      const [width, x, y, sx, sy, mx, my] = pose || mounts[id] || mounts.pistol;
       const factor = blade ? stats.bladeVisualScale || 1 : 1;
       const w = width * factor,
         h = (width / max(0.65, aspect)) * (1 + (factor - 1) * 0.35);
       const grip = place(pr(a.wrist), a.near ? 65 : 67, -9, a.pitch);
       const angle = blade
-        ? spline(p.meleeSwing ? 1 - p.meleeSwing : 0, cuts[p.meleeStyleIdx || 0]) + 0.62 * down
+        ? cut(p.meleeSwing ? 1 - p.meleeSwing : 0)
         : a.pitch;
       const pos = (u, v) => place(grip, (u - x) * w, (v - y) * h, angle);
       const start = pos(0, 0),
         tip = pos(mx, my);
+      // Sample the same shoulder, wrist and blade curves for the trail at
+      // any frame rate, including both halves of a crossing strike.
+      if (blade && p.meleeSwing > 0) {
+        const shoulder = pr(near.shoulder);
+        M.bladeLine = (q, base) => {
+          const reach = extension(q), b = lower(reach) + dip;
+          const elbow = place(shoulder, 117, 0, upper(reach));
+          const hand = place(place(elbow, 87, 0, b), 65, -9, b + 0.085);
+          const a = cut(q);
+          return [...place(hand, (base - x) * w, (0.50 - y) * h, a),
+                  ...place(hand, (mx - x) * w, (my - y) * h, a)];
+        };
+      }
       return { start, angle, w, h, tip, grip, support: pos(sx - 0.114 * pump, sy) };
     }
-    if (id !== 'uzi') {
+    if (id !== 'uzi' || pose) {
       M.gun = gun = mounted(near);
       if (dual) M.second = mounted(far);
     }

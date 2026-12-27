@@ -485,7 +485,8 @@
     global.AudioEngine.bindEvents(global.EventBus);
     global.EventBus.on('mission:banner', (e) => global.GameUI.showBanner(e.text));
     global.EventBus.on('mission:radio', (e) => global.GameUI.showRadio(e.sender, e.text, e.portrait));
-    global.GameEngine.onMissionEnd = (res) => global.GameUI.showMissionResult(res);
+    global.GameEngine.onMissionEnd = (res) => global.WeaponTest?.active
+      ? global.WeaponTest.open() : global.GameUI.showMissionResult(res);
     global.GameEngine.onPrologueEnd = () => global.GameUI.handlePrologueComplete();
     global.GameEngine.onHudUpdate = (force) => global.GameUI.updateHud(force);
 

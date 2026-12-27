@@ -158,6 +158,7 @@
     },
 
     save() {
+      if (global.WeaponTest?.active) return;
       global.YandexSDK.saveCloudData(this.state);
     },
 
@@ -489,7 +490,7 @@
       if (endlessWave && kills > (this.state.bestEndlessKills || 0)) {
         this.state.bestEndlessKills = kills;
       }
-      if (endlessWave) {
+      if (endlessWave && !global.WeaponTest?.active) {
         global.YandexSDK.submitLeaderboardScore('endless_survival', endlessWave * 1000 + kills);
       }
       this.save();

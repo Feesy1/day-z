@@ -594,15 +594,14 @@ async function verifyWeaponUpgrades() {
     if (w.id==='pistol' && (levels.length!==4 || WeaponsArt.getModLabels(w.id,'en').length!==4 ||
         row.some((src,k)=>!src.includes('/armory/pistol-'+(k+1)+'.webp'))))
       throw Error('Missing P220 upgrade artwork or captions');
-    if (w.id==='pistol') {
-      for (let lv=2;lv<=5;lv++) {
-        await WeaponGallery.preload(w.id,lv).ready;
-        const model=WeaponGallery.model(w.id,lv,image=>new THREE.Texture(image));
-        if (model.texture?.image?.src!==row[lv-1]) throw Error('P220 in-hand artwork differs at level '+lv);
-      }
-    }
-    if (levels.length && (levels.length!==4 || new Set(row).size!==5))
+    if (levels.length!==4 || WeaponsArt.getModLabels(w.id,'en').length!==4 || new Set(row).size!==5)
       throw Error('Incomplete evolution set for '+w.id);
+    for (let lv=1;lv<=5;lv++) {
+      await WeaponGallery.preload(w.id,lv).ready;
+      const model=WeaponGallery.model(w.id,lv,image=>new THREE.Texture(image));
+      if (model.texture?.image?.src!==row[lv-1] || WeaponGallery.mount(w.id,lv)?.length!==7)
+        throw Error('Wrong in-hand artwork or pose for '+w.id+' level '+lv);
+    }
     if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.png')) throw Error('Truncated AK');
     if (row.some(src=>src.startsWith('data:'))) throw Error('Composited icon for '+w.id);
   }

@@ -586,7 +586,8 @@
         }
       }
 
-      vfx.addSlash({
+      // The energy trail follows Alex's blade in the character pass.
+      if (!isSaber || !global.WeaponFX || !global.Alex2D) vfx.addSlash({
         x: p.x + p.facing * offX,
         y: strikeY,
         facing: p.facing,

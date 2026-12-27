@@ -274,6 +274,8 @@
       click('btn-comic-close', closeComicBook, 'close');
       click('btn-comic-back-brief', closeComicBook, 'close');
 
+      click('btn-open-dev', () => global.WeaponTest.open());
+      click('btn-range-swap', () => global.WeaponTest.open());
       click('btn-play-prologue', () => {
         this.startPrologueSequence();
       }, 'accept');
@@ -616,6 +618,7 @@
     },
 
     showScreen(name) {
+      if (name !== 'game' && global.WeaponTest?.active) global.WeaponTest.restore();
       if (global.resetAllInputs) global.resetAllInputs();
       this.currentScreen = name;
       this.hideAllModals();
@@ -755,6 +758,7 @@
       const day = String(s.unlockedDay).padStart(2, '0');
       document.querySelector('.ink-logo').setAttribute('aria-label', ru ? 'День Z' : 'Day Z');
       document.getElementById('issue-label').textContent = (ru ? 'ДЕНЬ ' : 'DAY ') + day + '  /  30';
+      document.querySelector('#btn-open-dev span').textContent = ru ? 'ТЕСТ' : 'TEST';
       document.getElementById('cover-story').textContent = fresh
         ? (ru ? 'Мост рухнул. Ты выжил. На другом конце города ещё работает рация.' : 'The bridge is gone. You survived. A radio is still broadcasting across town.')
         : (title ? title[ru ? 'ru' : 'en'] : (ru ? 'Город спасён' : 'The city is safe'));

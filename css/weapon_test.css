@@ -1,0 +1,76 @@
+/* Weapon trial, available from the main cover. */
+#screen-menu #btn-open-dev {
+  position:absolute; bottom:max(5vh,var(--edge-b,15px)); right:max(4vw,var(--edge-r,15px));
+  z-index:3; display:flex; align-items:center; gap:10px; cursor:pointer;
+  min-height:46px; padding:8px 22px; background:#0a101aea; color:var(--signal);
+  border:0; border-bottom:3px solid var(--signal); clip-path:var(--cut);
+  font:700 clamp(18px,2.4vh,24px)/1 var(--press); letter-spacing:.04em;
+}
+#screen-menu #btn-open-dev:is(:hover,:focus-visible) {background:#302418; color:#ffeab3}
+#hud #btn-range-swap, #modal-dev button {
+  font:700 14px/1.12 var(--font-ui); color:#f9eed6; border:0; border-radius:0;
+  touch-action:manipulation; cursor:pointer; padding:0; background:#172a38;
+}
+#hud #btn-range-swap {
+  position:absolute; z-index:10; pointer-events:auto; top:var(--edge-t,10px);
+  right:calc(var(--edge-r,12px) + clamp(46px,6.65vw,84px) + 10px);
+  min-width:78px; height:42px; border-bottom:3px solid #ffc049; color:#ffd67c;
+  box-shadow:0 2px 6px #0006; clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+}
+#modal-dev::backdrop {background:#080e15ef}
+#modal-dev {
+  --gold:#ffc04a; --line:#425562;
+  position:fixed; inset:0; margin:auto; padding:0; overflow:hidden;
+  width:min(1060px,calc(100vw - var(--edge-l,12px) - var(--edge-r,12px)));
+  height:min(640px,calc(100% - 2 * max(8px,env(safe-area-inset-bottom,0px))));
+  max-width:none; max-height:none; background:#101e29; color:#fff1ce;
+  font:600 14px/1.15 var(--font-ui); border:1px solid var(--line); border-top:3px solid var(--gold);
+}
+#modal-dev[open] {
+  display:grid; grid-template-columns:clamp(204px,31%,320px) minmax(0,1fr);
+  grid-template-rows:clamp(43px,11vh,62px) minmax(0,1fr);
+}
+#modal-dev header {
+  display:flex; grid-column:1/-1; background:#09121c; align-items:center;
+  gap:15px; padding:0 15px; border-bottom:1px solid var(--line); color:#9cb7c2;
+}
+#wt-title {font:700 22px/1 var(--press); color:var(--gold); transform:skew(-6deg)}
+#modal-dev .wt-exit {display:flex; align-items:center; height:100%; margin-left:auto; background:none; color:var(--gold)}
+#modal-dev .wt-list {overflow:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-color:var(--line) transparent; scrollbar-width:thin}
+#modal-dev .wt-list button {
+  display:flex; align-items:center; padding:4px 8px; width:100%; min-height:54px; text-align:left;
+  border-bottom:1px solid #304554; border-left:4px solid transparent; gap:9px; touch-action:pan-y;
+}
+#modal-dev .wt-list button[aria-pressed=true] {background:#3a3632; border-left-color:var(--gold); color:var(--gold)}
+#modal-dev .wt-thumb {width:34%; height:44px; object-fit:contain; flex:none}
+#modal-dev section {
+  display:grid; min-width:0; grid-template-rows:auto minmax(0,1fr) auto; border-left:1px solid var(--line);
+  padding:clamp(10px,3.8vh,26px) clamp(10px,2.4vw,27px);
+  background:radial-gradient(ellipse at 60% 43%,#36505d,#0e1e2c 80%);
+}
+#modal-dev .wt-info {display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 14px; justify-content:space-between}
+#modal-dev .wt-name {font:700 clamp(19px,5.5vh,31px)/1.2 var(--press); text-transform:uppercase}
+#modal-dev .wt-skin {color:var(--gold); font-weight:700}
+#modal-dev canvas {display:block; width:100%; height:100%; min-height:0; min-width:0; pointer-events:none}
+#modal-dev .wt-bottom {display:flex; align-items:stretch; gap:clamp(8px,2vw,24px)}
+#modal-dev .wt-levels {display:grid; grid-template-columns:repeat(5,1fr); gap:4px; flex:2.1}
+#modal-dev .wt-levels button {font-size:18px; border:1px solid #617986; background:#091320b8; min-width:0}
+#modal-dev .wt-levels [aria-pressed=true] {color:var(--gold); border:2px solid var(--gold); background:#342e28}
+#modal-dev .wt-fight {font:700 21px/1 var(--press); flex:1; color:#231a14; background:var(--gold); min-height:clamp(45px,12vh,62px); transform:skew(-5deg)}
+#modal-dev .wt-fight:disabled {opacity:.55}
+#modal-dev button:focus-visible {outline:2px solid #fff; outline-offset:-3px}
+@media (max-width:670px) and (orientation:landscape) {
+  #modal-dev[open] {grid-template-columns:31% minmax(0,1fr)}
+  #modal-dev .wt-list button {font-size:12px}
+  #modal-dev .wt-info {font-size:12px}
+}
+@media (orientation:portrait) {
+  #modal-dev[open] {grid-template-columns:100%; grid-template-rows:46px minmax(0,1fr) min(42%,300px)}
+  #modal-dev header span {display:none}
+  #modal-dev section {grid-row:2; border-left:none; border-bottom:1px solid var(--line); padding:12px}
+  #modal-dev .wt-name {font-size:21px}
+  #modal-dev .wt-fight {min-height:44px}
+  #modal-dev .wt-list {grid-row:3}
+  #hud #btn-range-swap {top:calc(var(--edge-t,8px) + 77px); left:calc(50% - 39px); right:auto}
+  #screen-menu #btn-open-dev {bottom:max(15px,env(safe-area-inset-bottom))}
+}

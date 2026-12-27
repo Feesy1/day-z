@@ -643,12 +643,12 @@
       );
     }
   }
-  function weapon(g, item, img) {
+  function weapon(g, item, img, skin, secondary = false) {
     if (!item || !img?.width) return;
     g.save();
     g.translate(...item.start);
     g.rotate(item.angle);
-    g.drawImage(img, 0, 0, item.w, item.h);
+    if (!global.WeaponFX?.draw(g, item, img, skin, secondary)) g.drawImage(img, 0, 0, item.w, item.h);
     g.restore();
   }
   function eyelids(g, p, M) {
@@ -673,8 +673,9 @@
   }
   function draw(g, M, img) {
     const [far, near] = M.arms;
+    global.WeaponFX?.trail(g, M);
     tails(g, M);
-    weapon(g, M.second, img);
+    weapon(g, M.second, img, M.skin, true);
     arm(g, far);
     leg(g, M.legs[0]);
     body(g, M);
@@ -682,7 +683,7 @@
     leg(g, M.legs[1]);
     waist(g, M);
     head(g, M);
-    weapon(g, M.gun, img);
+    weapon(g, M.gun, img, M.skin);
     if (far.wrap && near.hand !== 'uzi') {
       shape(g, 'top', [590, 530, 265, 176], [639, 647], pr(far.wrist), far.pitch, 0.4, 0.418, fingers);
     }
@@ -741,10 +742,11 @@
     return { ctx, texture, mat, geo, left, top, d };
   }
   function model(id, lv, sp, makeTex) {
-    if (!id || id === 'uzi') return null;
-    const version = global.WeaponGallery.model(id, lv, makeTex);
+    if (!id) return null;
+    const version = global.WeaponGallery.preload(id, lv);
+    if (version?.aspect) return version.image;
     const hd = global.ArtCharMaterials?.getHdWeaponTex(id);
-    const tex = version?.texture || hd?.tex || sp._weaponTex[id];
+    const tex = hd?.tex || sp._weaponTex[id];
     if (tex?.image) return tex.image;
     if (!sp._weaponLoading?.[id]) sp._loadWeaponSprite(id);
     return global.WeaponsArt?.getCanvasTexture(id);
@@ -755,7 +757,10 @@
     const lv = global.SaveManager?.state?.ownedWeapons?.[id] || 1;
     const img = model(id, lv, sp, makeTex);
     const M = global.AlexMotion.posture(o);
-    global.AlexMotion.equip(M, o, id, img?.width / img?.height || 2.1, stats);
+    global.AlexMotion.equip(M, o, id, img?.width / img?.height || 2.1, stats, global.WeaponGallery.mount(id, lv));
+    if (img && global.WeaponGallery.preload(id, lv)?.image === img) {
+      M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual };
+    }
     return { M, img, id };
   }
   function socket(o, M, id) {
