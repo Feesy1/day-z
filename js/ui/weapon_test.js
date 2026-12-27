@@ -158,7 +158,9 @@
         leave();
       }
     });
-    dialog.onclose = () => {
+    dialog.onclose = (e) => {
+      // The close event can arrive after this dialog was already reopened.
+      if (e.target !== dialog || dialog.open) return;
       dialog.classList.add('hidden');
       cancelAnimationFrame(frame);
       if (resume) global.GameEngine.setPaused(false);
@@ -185,6 +187,7 @@
     const chosen = $('.wt-list [aria-pressed="true"]');
     chosen.focus({ preventScroll: true });
     chosen.scrollIntoView({ block: 'center', inline: 'nearest' });
+    cancelAnimationFrame(frame);
     frame = requestAnimationFrame(paint);
   }
   global.WeaponTest = {

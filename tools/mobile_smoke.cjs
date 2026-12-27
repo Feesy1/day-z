@@ -40,6 +40,15 @@ module.exports = async function checkMobile(browser, url) {
     const before = await progress();
     await page.tap('#btn-open-dev');
     assert.equal(await page.locator('#modal-dev [data-id]').count(),23);
+    // A queued close must not hide a new trial opened in the same frame.
+    await page.evaluate(async () => {
+      const dialog = document.getElementById('modal-dev');
+      const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}));
+      dialog.querySelector('.wt-exit').click();
+      WeaponTest.open();
+      await closed;
+    });
+    assert(await page.isVisible('#modal-dev'), 'A delayed close hid the reopened range');
     await page.tap('.wt-fight:enabled');
     await page.waitForFunction(() => WeaponTest.active && GameEngine.player?.activeWeaponId === 'lightsaber');
     await page.evaluate(() => { window.rangePlayer = GameEngine.player; SaveManager.addCoins(42000); });
