@@ -236,9 +236,13 @@ module.exports = async function checkMobile(browser, url) {
     await page.tap('[data-pref=aim][value=movement]');
     await page.tap('[data-page=video]');
     await page.tap('[data-pref=rate][value=eco]');
+    assert.equal(await page.isChecked('#phone-show-fps'), false);
+    await page.tap('[for="phone-show-fps"]');
     await page.tap('#btn-close-controls');
     assert.equal(await page.evaluate(() => GameEngine.paused), true);
     await page.tap('#btn-resume');
+    await page.waitForFunction(() => /^\d+ FPS$/.test(document.querySelector('#hud-fps').textContent));
+    assert.equal(await page.locator('#hud-fps').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
     assert((await point('#touch-fire-btn', 2)).x < (await point('#touch-left-btn', 1)).x);
     const mirroredFire = await point('#touch-fire-btn', 2);
     const mirroredLeft = await point('#touch-left-btn', 1);
@@ -252,6 +256,7 @@ module.exports = async function checkMobile(browser, url) {
     await send('touchStart', mirroredFire, mirroredRight, await point('#btn-hud-pause', 3));
     await send('touchEnd');
     assert(await page.evaluate(() => GameEngine.paused && !GameEngine.touchState.fire && !GameEngine.touchState.right));
+    await page.waitForFunction(() => !document.querySelector('#hud-fps').textContent);
     await page.tap('#btn-resume');
 
     // The braking cue used to render under the weapon slots at a fixed canvas Y.
@@ -295,6 +300,7 @@ module.exports = async function checkMobile(browser, url) {
     assert.deepEqual(await page.evaluate(() => [
       document.body.dataset.fireHand, document.body.dataset.padSize, document.body.dataset.aim, MobileControls.rate
     ]), ['left', 'large', 'movement', 'eco']);
+    assert.equal(await page.isChecked('#phone-show-fps'), true);
     assert.deepEqual(errors, []);
     console.log('Mobile: pier, radio, target sizes, continuous fire, turns, swipe aim, reload, ammo, rotation, pause, metro and preferences OK');
   } finally {

@@ -47,10 +47,10 @@
           castOffX = Math.max(-18, Math.min(18, (x - nearX) * 0.048));
         }
         // Layer 1: Soft elongated ambient + directional lantern cast shadow (flat & subtle so wet reflections shine!)
-        ctx.save();
+        const previousAlpha = ctx.globalAlpha;
         ctx.globalAlpha = 0.68;
         ctx.drawImage(spr, x + castOffX - rx * 1.24, y - ry * 0.85, rx * 2.48, ry * 1.72);
-        ctx.restore();
+        ctx.globalAlpha = previousAlpha;
         // Layer 2: Crisp subtle boot-sole contact AO right beneath shoes!
         ctx.fillStyle = 'rgba(2, 4, 9, 0.36)';
         ctx.beginPath();
@@ -898,7 +898,6 @@
       const useWhite = z.hitFlash > 0;
       const typeKey = z.bossId || z.type || 'walker';
 
-      ctx.save();
       if (global.ZDPuppet) {
         global.ZDPuppet.queueZombie(typeKey, {
           actor: z,
@@ -937,7 +936,6 @@
           time: time
         });
       }
-      ctx.restore();
     },
 
     // Keep hazards and the defence target legible while a cold image decodes.

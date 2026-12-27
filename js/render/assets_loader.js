@@ -185,6 +185,7 @@
       const m = mission || {};
       const biome = global.GameData.BIOMES[biomeKey || m.biome];
       this.ensureAssetLoaded(biome?.bg);
+      if (this.rawBgImages[biome?.bg]) this._getSeamlessBg(biome.bg);
       const props = {
         defend: ['prop_generator'],
         purge_nests: ['prop_cocoon'],
@@ -309,7 +310,16 @@
       return Promise.all([p2d, pWeap, pPuppet, pRefRigs, ...equippedArt]).then(() => {
         if (global.ZDPuppet && global.ZDPuppet.ready && global.SpineWebGL && global.SpineWebGL.enablePuppetMode) {
           global.SpineWebGL.enablePuppetMode();
+          // Both loaders can enqueue new materials until their final image
+          // resolves. Finish those maps before the first playable frame.
+          global.ArtCharMaterials?.flushNormalQueueAll();
+          global.SpineWebGL.warmCombat(save);
         }
+        this._warmAttackLabels();
+        this._getArtBloodSplashSprites(false);
+        if (!firstDay) this._getArtBloodSplashSprites(true);
+        const firstBg = global.GameData.BIOMES[dayMissions[0]?.biome]?.bg || 'bg_zd_street';
+        if (this.rawBgImages[firstBg]) this._getSeamlessBg(firstBg);
         this.loaded = true;
         if (onProgress) onProgress(1);
         // Let the menu and the first input land before requesting non-essential assets.

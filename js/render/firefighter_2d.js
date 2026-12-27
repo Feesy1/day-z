@@ -225,11 +225,15 @@
   }
   // Canvas 2D follows the same vertices as the main renderer. A slight
   // overlap inside each triangle keeps its shared edges opaque.
-  function drawCloth(ctx,img,v) {
+  function drawCloth(ctx,img,v,cutout=false) {
     const sx=img.width/pageWidth,sy=img.height/pageHeight;
     const m=ctx.getTransform(), pad=.71/max(.1,hypot(m.a,m.b));
+    function corner(p,cx,cy) {
+      const dx=p[0]-cx,dy=p[1]-cy,f=1+pad/max(.001,sqrt(dx*dx+dy*dy));
+      ctx.lineTo(cx+dx*f,cy+dy*f);
+    }
     function triangle(i,j,k) {
-      const [x,y,u,t]=v[i],b=v[j],c=v[k];
+      const a=v[i],b=v[j],c=v[k],x=a[0],y=a[1],u=a[2],t=a[3];
       const dw=b[2]-u,dh=c[3]-t;
       const a0=(b[0]-x)/dw,a1=(b[1]-y)/dw;
       const b0=(c[0]-x)/dh,b1=(c[1]-y)/dh;
@@ -237,10 +241,7 @@
       const cx=(x+b[0]+c[0])/3,cy=(y+b[1]+c[1])/3;
       ctx.save();
       ctx.beginPath();
-      for(const p of [v[i],b,c]){
-        const dx=p[0]-cx,dy=p[1]-cy,f=1+pad/max(.001,hypot(dx,dy));
-        ctx.lineTo(cx+dx*f,cy+dy*f);
-      }
+      corner(a,cx,cy);corner(b,cx,cy);corner(c,cx,cy);
       ctx.closePath();ctx.clip();
       ctx.transform(a0,a1,b0,b1,x,y);
       const ox=Math.min(dw,0),oy=Math.min(dh,0),w=Math.abs(dw),h=Math.abs(dh);
@@ -248,7 +249,21 @@
       ctx.restore();
     }
     for(let i=0;i<v.length-2;i+=2){
-      triangle(i,i+1,i+2);triangle(i+3,i+2,i+1);
+      const a=v[i],b=v[i+1],c=v[i+2],d=v[i+3];
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      // On a straight section both triangles have the same affine mapping.
+      // Keep every row, but sample it once without a diagonal clip. Retain
+      // the original triangles at the bend and for the static cutout.
+      if(!cutout && Math.abs(dx-d[0]+c[0])<1e-8 && Math.abs(dy-d[1]+c[1])<1e-8) {
+        const w=b[2]-a[2],h=c[3]-a[3];
+        const overlap=min(3,pad*h/max(.001,sqrt(dx*dx+dy*dy)));
+        ctx.save();
+        ctx.transform(dx/w,dy/w,(c[0]-a[0])/h,(c[1]-a[1])/h,a[0],a[1]);
+        ctx.drawImage(img,a[2]*sx,(a[3]-overlap)*sy,w*sx,(h+2*overlap)*sy,0,-overlap,w,h+2*overlap);
+        ctx.restore();
+      }else{
+        triangle(i,i+1,i+2);triangle(i+3,i+2,i+1);
+      }
     }
   }
   // Match the exact stance that received the hit, even during a helmet bash.
@@ -379,15 +394,15 @@
     if(part==='arm'){
       w=p.x1-p.x0;h=p.y1-p.y0;
       c.width=p.w;c.height=p.h;
-      c.getContext('2d').drawImage(rig.page,p.u,p.v,p.w,p.h,0,0,p.w,p.h);
+      c.getContext('2d',{willReadFrequently:true}).drawImage(rig.page,p.u,p.v,p.w,p.h,0,0,p.w,p.h);
     }else{
       c.width=276;c.height=266;
       w=c.width*unit;h=c.height*unit;
-      const g=c.getContext('2d'),shoe=rig.pieces.shoe1;
+      const g=c.getContext('2d',{willReadFrequently:true}),shoe=rig.pieces.shoe1;
       g.translate(162,0);g.scale(1/unit,1/unit);
       g.drawImage(rig.page,shoe.u,shoe.v,shoe.w,shoe.h,shoe.x0,L2*unit+shoe.y0,
         shoe.x1-shoe.x0,shoe.y1-shoe.y0);
-      drawCloth(g,rig.page,skin(rig.pieces.leg1,{kx:0,ky:0,a:0,b:0}).slice(24));
+      drawCloth(g,rig.page,skin(rig.pieces.leg1,{kx:0,ky:0,a:0,b:0}).slice(24),true);
     }
     const {edge}=rig.cut(part,c,c.width/2,c.height/2,w/c.width,h/c.height);
     return {c,w,h,edge};
@@ -395,7 +410,7 @@
   function headCanvas(img) {
     const c=document.createElement('canvas');
     c.width=532;c.height=487;
-    const g=c.getContext('2d');
+    const g=c.getContext('2d',{willReadFrequently:true});
     g.clip(new Path2D(headOutline));
     g.drawImage(img,0,0);
     return c;

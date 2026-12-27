@@ -308,7 +308,15 @@
       ctx.globalAlpha = 1;
     },
 
-    _getTextStamp(text, color, big) {
+    _warmAttackLabels() {
+      const language = global.I18n?.getLang() === 'en' ? 'en' : 'ru';
+      for (const { [language]: text, color, big } of Object.values(global.VfxSystem.attackLabels)) {
+        const stamp = this._getTextStamp(text, color, big, true);
+        // Finish lazy glyph rasterisation on these small software surfaces.
+        stamp.getContext('2d').getImageData(0, 0, 1, 1);
+      }
+    },
+    _getTextStamp(text, color, big, keep = false) {
       if (!this._textStampCache) {
         this._textStampCache = {};
         this._textStampKeys = [];
@@ -324,7 +332,9 @@
       const fontPx = big ? 26 : 17;
       const fontStr = '900 ' + fontPx + 'px "Segoe UI", system-ui, sans-serif';
       const c = document.createElement('canvas');
-      const g = c.getContext('2d');
+      // Small immutable labels should not open a GPU surface for every
+      // new damage value, especially during automatic fire.
+      const g = c.getContext('2d', { willReadFrequently: true });
       g.font = fontStr;
       const mw = Math.ceil(g.measureText(text).width) + 16;
       const mh = fontPx + 14;
@@ -340,7 +350,8 @@
       g.fillStyle = color || '#ffffff';
       g.fillText(text, c.width * 0.5, fontPx + 3);
       this._textStampCache[key] = c;
-      this._textStampKeys.push(key);
+      // Varying damage numbers must not evict the finite set of attack labels.
+      if (!keep) this._textStampKeys.push(key);
       return c;
     },
 
@@ -350,15 +361,15 @@
       const isArtTxt = this._isArtVfx(eng);
       for (let i = 0; i < eng.texts.length; i++) {
         const ft = eng.texts[i];
-        if (ft.x < camL || ft.x > camR) continue;
+        const layout = eng.touchLayout;
+        if (ft.x < camL || ft.x > camR ||
+            (layout && (ft.x < eng.cameraX - 24 || ft.x > eng.cameraX + eng.viewWidth + 24))) continue;
         const a = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
         // In Art_Test_Location, style numeric hit popups like the bold golden-amber comic '99' in the reference!
         const isNumHit = ft.kind !== 'hurt' && isArtTxt && /^-\d+$/.test(String(ft.text || ''));
         const dispTxt = isNumHit ? String(ft.text).slice(1) : ft.text;
         const dispCol = isNumHit ? '#fbbf24' : ft.color;
         const stamp = this._getTextStamp(dispTxt, dispCol, !!(ft.big || isNumHit));
-        const layout = eng.touchLayout;
-        if (layout && (ft.x < eng.cameraX - 24 || ft.x > eng.cameraX + eng.viewWidth + 24)) continue;
         const pop = ft.big ? .92 + Math.max(0,ft.life/ft.maxLife-.74)*.85 : .93;
         const scale = layout ? Math.min(pop, .6 * eng.viewWidth / stamp.width) : pop;
         const dw = stamp.width * scale;

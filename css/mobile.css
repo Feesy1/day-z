@@ -184,15 +184,35 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 /* Two independent thumb groups, low enough to keep the horizon and targets clear. */
 .touch-ui #hud .zd-hud-bottom {
   display:grid;align-items:center;gap:var(--key-gap);justify-content:stretch;
-  grid-template-areas:"move dash . swap reload shoot";
+  grid-template-areas:"move dash meter swap reload shoot";
   grid-template-columns:auto auto minmax(0,1fr) auto auto auto;
   min-height:var(--fire-key);
 }
 .touch-ui[data-fire-hand=left] #hud .zd-hud-bottom {
-  grid-template-areas:"shoot reload swap . dash move";
+  grid-template-areas:"shoot reload swap meter dash move";
   grid-template-columns:auto auto auto minmax(0,1fr) auto auto;
 }
 .touch-ui #hud :is(.zd-bottom-left,.zd-bottom-right,.zd-action-sub) {display:contents}
+.touch-ui #hud .fps-slot {
+  grid-area:meter;display:flex;align-items:flex-end;justify-content:center;
+  place-self:stretch;min-width:0;container:fps / inline-size;pointer-events:none;
+}
+.touch-ui #hud #hud-fps {
+  pointer-events:none;
+  font:700 12px/1.2 var(--font-ui);font-variant-numeric:tabular-nums;
+  letter-spacing:.03em;white-space:nowrap;color:#fff4d8;background:#080e18c9;
+  border-radius:3px;padding:3px 6px;
+}
+.touch-ui #hud #hud-fps:empty {display:none}
+/* Let the arrows keep their full touch area even on a narrow phone. */
+@container fps (max-width:68px) {
+  .touch-ui #hud #hud-fps {align-self:flex-start;transform:translateY(-105%)}
+}
+@supports not (container-type:inline-size) {
+  @media (orientation:landscape) and (max-width:800px) {
+    .touch-ui #hud #hud-fps {align-self:flex-start;transform:translateY(-105%)}
+  }
+}
 .touch-ui #hud .zd-move-arrows {
   grid-area:move;display:flex;gap:2px;align-items:center;align-self:stretch;
   pointer-events:auto;touch-action:none;-webkit-touch-callout:none;
@@ -343,6 +363,10 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   .touch-ui #hud #hud-radio {max-width:92%}
   .touch-ui #hud #hud-radio-text {font-size:13px}
 }
+@media (orientation:portrait) {
+  .touch-ui #hud .fps-slot {grid-area:dash;align-items:center;justify-content:flex-start}
+  .touch-ui[data-fire-hand=left] #hud .fps-slot {justify-content:flex-end}
+}
 @media (orientation:landscape) and (max-width:519px) {
   body.touch-ui {
     --key-gap:5px;
@@ -350,8 +374,8 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
     --unit:min(var(--row-limit),calc(60px * var(--scale)));
     --fire-key:calc(1.24 * var(--unit));
   }
-  .touch-ui #hud .zd-hud-bottom {grid-template-areas:"move dash . swap reload shoot";grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:5px}
-  .touch-ui[data-fire-hand=left] #hud .zd-hud-bottom {grid-template-areas:"shoot reload swap . dash move";grid-template-columns:auto auto auto minmax(0,1fr) auto auto}
+  .touch-ui #hud .zd-hud-bottom {grid-template-areas:"move dash meter swap reload shoot";grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:5px}
+  .touch-ui[data-fire-hand=left] #hud .zd-hud-bottom {grid-template-areas:"shoot reload swap meter dash move";grid-template-columns:auto auto auto minmax(0,1fr) auto auto}
 }
 @media (prefers-reduced-motion:reduce) {
   .touch-ui #hud * {animation:none!important;transition:none!important}
@@ -373,7 +397,7 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #app #modal-controls .controls-grid,
 .touch-ui #app #modal-controls:not([data-panel=audio]) .zd-mixer,
 .touch-ui #app #modal-controls:not([data-panel=pad]) :is(#phone-layout,#phone-defaults),
-.touch-ui #app #modal-controls:not([data-panel=video]) :is(.controls-quality-row,#btn-effects,#btn-reset-save,#phone-fullscreen),
+.touch-ui #app #modal-controls:not([data-panel=video]) :is(.controls-quality-row,#btn-effects,#btn-reset-save,#phone-display-tools),
 .touch-ui[data-screen=game] #app #modal-controls #btn-reset-save,
 .touch-ui[data-aim=movement] #phone-layout [data-i18n=phoneTip],
 .touch-ui[data-aim=independent] #phone-layout [data-i18n=phoneClassicTip] {display:none!important}
@@ -397,6 +421,13 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #app .pad-option button[aria-pressed=true] {
   background:var(--signal);border-color:#986d1b;box-shadow:inset 0 -3px #c2891d;
 }
+.touch-ui #app #phone-display-tools {display:flex;gap:6px;min-height:43px}
+.touch-ui #app #phone-display-tools label {
+  flex:1;display:flex;justify-content:center;align-items:center;gap:9px;
+  color:var(--carbon);font:700 14px/1.2 var(--font-ui);background:#e4d7b8;
+  border:1px solid #45372133;border-radius:3px;cursor:pointer;touch-action:manipulation;
+}
+.touch-ui #app #phone-show-fps {accent-color:#216055;width:19px;height:19px;margin:0}
 .touch-ui #app #phone-layout {display:grid;gap:8px}
 .touch-ui #app .pad-option {
   display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;

@@ -32,9 +32,23 @@
     g.fillStyle = fill;
     g.fill();
   }
+  // Avoid allocating an argument array for each segment of a moving limb.
+  function move(path, p) { path.moveTo(p[0], p[1]); }
+  function lineTo(path, p) { path.lineTo(p[0], p[1]); }
+  function quad(path, a, b) { path.quadraticCurveTo(a[0], a[1], b[0], b[1]); }
+  function cubic(path, a, b, c) { path.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]); }
+
+  // Scratch points are consumed immediately by Path2D, never held by the pose.
+  const points = [];
+  let cursor = 0;
+  function point(x,y) {
+    const p = points[cursor] || (points[cursor] = [0.0,0.0]);
+    cursor++; p[0] = x; p[1] = y;
+    return p;
+  }
   function axes(a, b) {
     const dx = b[0]-a[0], dy = b[1]-a[1], k = 1 / max(.001, hypot(dx, dy));
-    return (t, w) => [a[0]+t*dx+w*dy*k, a[1]+t*dy-w*dx*k];
+    return (t, w) => point(a[0]+t*dx+w*dy*k, a[1]+t*dy-w*dx*k);
   }
   // Keep the brushwork attached to each moving part. Cache just the
   // painted surfaces, never a full pose or a quantised animation frame.
@@ -112,95 +126,118 @@
       ];
     }
     const left=edge(-1), right=edge(1);
-    limb.moveTo(...left[0]);
-    for (let i=1;i<13;i+=3) limb.bezierCurveTo(...left[i],...left[i+1],...left[i+2]);
+    move(limb, left[0]);
+    for (let i=1;i<13;i+=3) cubic(limb, left[i],left[i+1],left[i+2]);
     // The paw is part of the continuous silhouette, including the heel.
     const ca=cos(f[2]),sa=sin(f[2]);
-    const toe=(x,y)=>[f[0]+ca*x-sa*y, f[1]+sa*x+ca*y];
-    limb.bezierCurveTo(...left[13],...toe(-2.87,-2.7),...toe(-4.42,-2.13));
-    limb.bezierCurveTo(...toe(-6.19,-2.27),...toe(-8.1,-.72),...toe(-7.23,1.66));
-    limb.quadraticCurveTo(...toe(-6.9,2.38),...toe(-5.41,2.34));
-    limb.lineTo(...toe(-.64,2.3));
-    limb.bezierCurveTo(...toe(2.12,2.41),...toe(3.21,1.48),...toe(2.69,-.38));
-    limb.bezierCurveTo(...toe(2.47,-1.62),...right[13],...right[12]);
-    for (let i=11;i>0;i-=3) limb.bezierCurveTo(...right[i],...right[i-1],...right[i-2]);
+    const toe=(x,y)=>point(f[0]+ca*x-sa*y, f[1]+sa*x+ca*y);
+    cubic(limb, left[13],toe(-2.87,-2.7),toe(-4.42,-2.13));
+    cubic(limb, toe(-6.19,-2.27),toe(-8.1,-.72),toe(-7.23,1.66));
+    quad(limb, toe(-6.9,2.38),toe(-5.41,2.34));
+    lineTo(limb, toe(-.64,2.3));
+    cubic(limb, toe(2.12,2.41),toe(3.21,1.48),toe(2.69,-.38));
+    cubic(limb, toe(2.47,-1.62),right[13],right[12]);
+    for (let i=11;i>0;i-=3) cubic(limb, right[i],right[i-1],right[i-2]);
   }
 
-  function limbCoat(g,A,B,C,front,near) {
+  // The highlights and flecks are fixed on each span. Rotate their original
+  // artwork in the solved local axes, inside the continuously drawn outline.
+  function spanPaint(length, dab, x, y, w, h) {
+    const stamp=layer(g=>dab(g,(t,r)=>[t*length,-r]),x,y,w,h,7);
+    return (g,from,to)=>{
+      const dx=to[0]-from[0],dy=to[1]-from[1], n=hypot(dx,dy);
+      if (n<.001) return;
+      g.save();
+      g.transform(dx/length,dy/length,-dy/n,dx/n,from[0],from[1]);
+      stamp(g);
+      g.restore();
+    };
+  }
+  const upperFur = [false,true].map(front => spanPaint(front ? 15.4 : 15.95,(g,A)=>{
+    const w=front ? 7.4 : 8.6;
+    const fold=new Path2D();
+    move(fold, A(-.2,-1));
+    cubic(fold, A(-.17,-w*.45),A(.38,-w*1.16),A(.83,-3.4));
+    lineTo(fold, A(.57,-2.67));
+    lineTo(fold, A(.66,-1.67));
+    lineTo(fold, A(.42,-3.34));
+    lineTo(fold, A(.5,-1.4));
+    cubic(fold, A(.35,-4.8),A(.08,-2.56),A(-.2,-1));
+    paint(g,fold,grad(g,...A(-.2,0),...A(.91,0),'#dfab7012','#b6845c','#d99759','#5a302a'));
+    const muscle=new Path2D();
+    move(muscle, A(.05,-.91));
+    cubic(muscle, A(.25,2.41),A(.71,.95),A(.91,-.6));
+    lineTo(muscle, A(.49,-.41));
+    lineTo(muscle, A(.68,-1.34));
+    lineTo(muscle, A(.32,-2.82));
+    lineTo(muscle, A(.42,-.8));
+    quad(muscle, A(.27,-.35),A(.05,-.91));
+    paint(g,muscle,'#341d25a6');
+    const rim=new Path2D();
+    move(rim, A(.13,-w*.68));
+    quad(rim, A(.37,-w*.99),A(.63,-w*.58));
+    lineTo(rim, A(.43,-w*.58));
+    lineTo(rim, A(.48,-w*.69));
+    lineTo(rim, A(.26,-w*.65));
+    lineTo(rim, A(.31,-w*.74));
+    paint(g,rim,'#ffc980a8');
+    const wound=new Path2D();
+    move(wound, A(.14,1.3));
+    lineTo(wound, A(.46,-1.47));
+    lineTo(wound, A(.43,-.33));
+    lineTo(wound, A(.62,-1.12));
+    lineTo(wound, A(.4,.8));
+    lineTo(wound, A(.44,.22));
+    wound.closePath();
+    paint(g,wound,front?'#501620':'#351d21');
+    const scratch=new Path2D();
+    move(scratch, A(.17,1.13));
+    lineTo(scratch, A(.42,-.94));
+    move(scratch, A(.38,-.16));
+    lineTo(scratch, A(.55,-.83));
+    paint(g,scratch,null,front?'#b04832':'#a46243',.65);
+    scuff(g,...A(.37,-.3),5.4,3.1,0,front);
+  },-5,-6,22,18));
+  const shinFur = [false,true].map(near=>spanPaint(18,(g,B)=>{
+    const shin=new Path2D();
+    move(shin, B(.06,-2.3));
+    cubic(shin, B(.4,-3.6),B(.61,-1.9),B(.95,-1.57));
+    lineTo(shin, B(.81,-.86));
+    lineTo(shin, B(.68,-1.1));
+    cubic(shin, B(.54,-1.4),B(.27,-.78),B(.06,-2.3));
+    paint(g,shin,grad(g,...B(.06,-2),...B(.9,-1),near?'#885437':'#543b36',near?'#c08858':'#725148',near?'#674136':'#392633'));
+    if (!near) return;
+    const rim=new Path2D();
+    move(rim, B(.28,-2.68));
+    quad(rim, B(.49,-2.38),B(.63,-1.59));
+    lineTo(rim, B(.38,-1.91));
+    paint(g,rim,'#ffc980a8');
+    scuff(g,...B(.53,.06),5.2,2.9,0);
+  },-1,-5,21,11));
+
+  function limbCoat(g,A,B,C,leg) {
+    const {front,near,root:r,joint:j,wrist:k}=leg;
     // Brush shadows turn with the supporting limb. They never cross into
     // the other leg when the paws pass one another.
     const w=front ? 7.4 : 8.6;
     const under=new Path2D();
-    under.moveTo(...A(-.22,-.8));
-    under.bezierCurveTo(...A(-.18,w),...A(.57,w*1.28),...A(.78,4.2));
-    under.quadraticCurveTo(...A(.91,2.65),...B(.3,3.8));
-    under.lineTo(...B(.84,3.5));
-    under.lineTo(...C(.91,3.2));
-    under.lineTo(...C(1,-.2));
-    under.quadraticCurveTo(...C(.48,.5),...B(.82,.6));
-    under.bezierCurveTo(...B(.54,.18),...B(.19,.62),...A(.87,1.1));
-    under.bezierCurveTo(...A(.56,3.3),...A(.03,3.4),...A(-.22,-.8));
+    move(under, A(-.22,-.8));
+    cubic(under, A(-.18,w),A(.57,w*1.28),A(.78,4.2));
+    quad(under, A(.91,2.65),B(.3,3.8));
+    lineTo(under, B(.84,3.5));
+    lineTo(under, C(.91,3.2));
+    lineTo(under, C(1,-.2));
+    quad(under, C(.48,.5),B(.82,.6));
+    cubic(under, B(.54,.18),B(.19,.62),A(.87,1.1));
+    cubic(under, A(.56,3.3),A(.03,3.4),A(-.22,-.8));
     paint(g,under,grad(g,...A(-.3,0),...A(1,0),'#1a142200','#2114209c','#19132285'));
-    const shin=new Path2D();
-    shin.moveTo(...B(.06,-2.3));
-    shin.bezierCurveTo(...B(.4,-3.6),...B(.61,-1.9),...B(.95,-1.57));
-    shin.lineTo(...B(.81,-.86));
-    shin.lineTo(...B(.68,-1.1));
-    shin.bezierCurveTo(...B(.54,-1.4),...B(.27,-.78),...B(.06,-2.3));
-    paint(g,shin,grad(g,...B(.06,-2),...B(.9,-1),near?'#885437':'#543b36',near?'#c08858':'#725148',near?'#674136':'#392633'));
+    shinFur[near ? 1 : 0](g,j,k);
     const tendon=new Path2D();
-    tendon.moveTo(...C(.03,-1.81));
-    tendon.quadraticCurveTo(...C(.52,-2.48),...C(.96,-1.87));
-    tendon.quadraticCurveTo(...C(.41,-.5),...C(.03,-1.81));
+    move(tendon, C(.03,-1.81));
+    quad(tendon, C(.52,-2.48),C(.96,-1.87));
+    quad(tendon, C(.41,-.5),C(.03,-1.81));
     paint(g,tendon,near?'#bc7747bd':'#92634470');
-    if (!near) return;
-    const fold=new Path2D();
-    fold.moveTo(...A(-.2,-1));
-    fold.bezierCurveTo(...A(-.17,-w*.45),...A(.38,-w*1.16),...A(.83,-3.4));
-    fold.lineTo(...A(.57,-2.67));
-    fold.lineTo(...A(.66,-1.67));
-    fold.lineTo(...A(.42,-3.34));
-    fold.lineTo(...A(.5,-1.4));
-    fold.bezierCurveTo(...A(.35,-4.8),...A(.08,-2.56),...A(-.2,-1));
-    paint(g,fold,grad(g,...A(-.2,0),...A(.91,0),'#dfab7012','#b6845c','#d99759','#5a302a'));
-    const muscle=new Path2D();
-    muscle.moveTo(...A(.05,-.91));
-    muscle.bezierCurveTo(...A(.25,2.41),...A(.71,.95),...A(.91,-.6));
-    muscle.lineTo(...A(.49,-.41));
-    muscle.lineTo(...A(.68,-1.34));
-    muscle.lineTo(...A(.32,-2.82));
-    muscle.lineTo(...A(.42,-.8));
-    muscle.quadraticCurveTo(...A(.27,-.35),...A(.05,-.91));
-    paint(g,muscle,'#341d25a6');
-    const rim=new Path2D();
-    rim.moveTo(...A(.13,-w*.68));
-    rim.quadraticCurveTo(...A(.37,-w*.99),...A(.63,-w*.58));
-    rim.lineTo(...A(.43,-w*.58));
-    rim.lineTo(...A(.48,-w*.69));
-    rim.lineTo(...A(.26,-w*.65));
-    rim.lineTo(...A(.31,-w*.74));
-    rim.moveTo(...B(.28,-2.68));
-    rim.quadraticCurveTo(...B(.49,-2.38),...B(.63,-1.59));
-    rim.lineTo(...B(.38,-1.91));
-    paint(g,rim,'#ffc980a8');
-    const wound=new Path2D();
-    wound.moveTo(...A(.14,1.3));
-    wound.lineTo(...A(.46,-1.47));
-    wound.lineTo(...A(.43,-.33));
-    wound.lineTo(...A(.62,-1.12));
-    wound.lineTo(...A(.4,.8));
-    wound.lineTo(...A(.44,.22));
-    wound.closePath();
-    paint(g,wound,front?'#501620':'#351d21');
-    const scratch=new Path2D();
-    scratch.moveTo(...A(.17,1.13));
-    scratch.lineTo(...A(.42,-.94));
-    scratch.moveTo(...A(.38,-.16));
-    scratch.lineTo(...A(.55,-.83));
-    paint(g,scratch,null,front?'#b04832':'#a46243',.65);
-    const dir=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
-    scuff(g,...A(.37,-.3),5.4,3.1,dir(A(0,0),A(1,0)),front);
-    scuff(g,...B(.53,.06),5.2,2.9,dir(B(0,0),B(1,0)));
+    if (near) upperFur[front ? 1 : 0](g,r,j);
   }
 
   function metalEdge(limb,A,B,C,top,thigh,elbow,taper,end) {
@@ -211,19 +248,19 @@
       const knee = merge(A(1,s*elbow),B(0,s*elbow));
       const wrist = merge(B(1,s*taper),C(0,s*taper));
       if (!reverse) {
-        p.moveTo(...A(0,s*top));
-        p.bezierCurveTo(...A(.24,s*(thigh+1)),...A(.61,s*thigh),...A(.78,s*elbow));
-        p.quadraticCurveTo(...knee,...B(.16,s*elbow*.88));
-        p.bezierCurveTo(...B(.4,s*elbow*.82),...B(.66,s*taper*.84),...B(.87,s*taper));
-        p.quadraticCurveTo(...wrist,...C(.26,s*taper));
-        p.lineTo(...C(.94,s*end));
+        move(p, A(0,s*top));
+        cubic(p, A(.24,s*(thigh+1)),A(.61,s*thigh),A(.78,s*elbow));
+        quad(p, knee,B(.16,s*elbow*.88));
+        cubic(p, B(.4,s*elbow*.82),B(.66,s*taper*.84),B(.87,s*taper));
+        quad(p, wrist,C(.26,s*taper));
+        lineTo(p, C(.94,s*end));
       } else {
-        p.lineTo(...C(.94,s*end));
-        p.lineTo(...C(.26,s*taper));
-        p.quadraticCurveTo(...wrist,...B(.87,s*taper));
-        p.bezierCurveTo(...B(.66,s*taper*.84),...B(.4,s*elbow*.82),...B(.16,s*elbow*.88));
-        p.quadraticCurveTo(...knee,...A(.78,s*elbow));
-        p.bezierCurveTo(...A(.61,s*thigh),...A(.24,s*(thigh+1)),...A(0,s*top));
+        lineTo(p, C(.94,s*end));
+        lineTo(p, C(.26,s*taper));
+        quad(p, wrist,B(.87,s*taper));
+        cubic(p, B(.66,s*taper*.84),B(.4,s*elbow*.82),B(.16,s*elbow*.88));
+        quad(p, knee,A(.78,s*elbow));
+        cubic(p, A(.61,s*thigh),A(.24,s*(thigh+1)),A(0,s*top));
       }
     };
     side(limb,-1,false);
@@ -232,6 +269,7 @@
 
   function leg(g, l, ally) {
     const {front,near,root:r,joint:j,wrist:k,paw:f} = l;
+    cursor = 0;
     const A = axes(r,j), B = axes(j,k), C = axes(k,f);
     const top = ally ? (front ? 6.7 : 8.45) : (front ? 7.8 : 9.05);
     const thigh = front ? 6 : 8.7, elbow = front ? 3.75 : 4.9;
@@ -241,7 +279,7 @@
     if (ally) metalEdge(limb,A,B,C,top,thigh,elbow,taper,end);
     else legOutline(limb,front,A,B,C,f);
     const skin = new Path2D(limb);
-    skin.bezierCurveTo(...A(-.57,top*.7),...A(-.57,-top*.7),...A(ally ? 0 : -.08,-top));
+    cubic(skin, A(-.57,top*.7),A(-.57,-top*.7),A(ally ? 0 : -.08,-top));
     skin.closePath();
     // Let the coat show through at the shoulder and haunch. A solid cap
     // would read as a separate rotating piece when the foreleg folds up.
@@ -260,45 +298,45 @@
     if (!ally) {
       g.save();
       g.clip(skin);
-      limbCoat(g,A,B,C,front,near);
+      limbCoat(g,A,B,C,l);
       g.restore();
     } else if (near) {
       g.save();
       g.clip(skin);
       const volume = new Path2D();
-      volume.moveTo(...A(-.14,-4));
-      volume.bezierCurveTo(...A(-.44,2),...A(-.20,thigh),...A(.12,thigh));
-      volume.quadraticCurveTo(...A(.67,thigh),...B(.2,elbow));
-      volume.lineTo(...C(1,2.8));
-      volume.lineTo(...C(1,-.23));
-      volume.quadraticCurveTo(...B(.24,-.41),...B(.1,-1.7));
-      volume.bezierCurveTo(...A(.77,3.8),...A(.13,2.9),...A(-.14,-4));
+      move(volume, A(-.14,-4));
+      cubic(volume, A(-.44,2),A(-.20,thigh),A(.12,thigh));
+      quad(volume, A(.67,thigh),B(.2,elbow));
+      lineTo(volume, C(1,2.8));
+      lineTo(volume, C(1,-.23));
+      quad(volume, B(.24,-.41),B(.1,-1.7));
+      cubic(volume, A(.77,3.8),A(.13,2.9),A(-.14,-4));
       paint(g,volume,grad(g,...A(-.2,0),...A(.66,0),'#18101e00','#21162299','#18101e8a'));
       const ridge = new Path2D();
-      ridge.moveTo(...A(.76,-elbow+.5));
-      ridge.quadraticCurveTo(...A(.18,-thigh-1.4),...A(-.2,-1));
-      ridge.quadraticCurveTo(...A(.2,-thigh+2.7),...A(.76,-elbow+.5));
+      move(ridge, A(.76,-elbow+.5));
+      quad(ridge, A(.18,-thigh-1.4),A(-.2,-1));
+      quad(ridge, A(.2,-thigh+2.7),A(.76,-elbow+.5));
       paint(g,ridge,grad(g,...A(-.2,0),...A(.78,0),
         '#c3ba7377','#ccc782','#8f9958'));
       const streak = new Path2D();
-      streak.moveTo(...B(.08,-elbow*.55));
-      streak.quadraticCurveTo(...B(.41,-elbow*.8),...B(.91,-taper*.3));
-      streak.quadraticCurveTo(...B(.55,-.7),...B(.08,-elbow*.55));
+      move(streak, B(.08,-elbow*.55));
+      quad(streak, B(.41,-elbow*.8),B(.91,-taper*.3));
+      quad(streak, B(.55,-.7),B(.08,-elbow*.55));
       paint(g,streak,'#b4bcc1');
       const cuff = new Path2D();
-      cuff.moveTo(...B(.34,-3)); cuff.lineTo(...B(.34,3.3));
-      cuff.lineTo(...B(.84,2.55)); cuff.lineTo(...B(.84,-2.55)); cuff.closePath();
+      move(cuff, B(.34,-3)); lineTo(cuff, B(.34,3.3));
+      lineTo(cuff, B(.84,2.55)); lineTo(cuff, B(.84,-2.55)); cuff.closePath();
       paint(g,cuff,'#777c7d',ink,.76);
       const glint = new Path2D();
-      glint.moveTo(...B(.4,-1.38));glint.lineTo(...B(.68,-1.24));
+      move(glint, B(.4,-1.38));lineTo(glint, B(.68,-1.24));
       paint(g,glint,null,'#d8eff1',.83);
       const plate = new Path2D();
-      plate.moveTo(...A(.03,-thigh*.8));
-      plate.quadraticCurveTo(...A(.17,-thigh-.7),...A(.51,-thigh+.6));
-      plate.lineTo(...A(.78,-1.7));
-      plate.lineTo(...A(.74,elbow*.48));
-      plate.lineTo(...A(.59,-1.6));
-      plate.lineTo(...A(.4,-thigh+1.6));
+      move(plate, A(.03,-thigh*.8));
+      quad(plate, A(.17,-thigh-.7),A(.51,-thigh+.6));
+      lineTo(plate, A(.78,-1.7));
+      lineTo(plate, A(.74,elbow*.48));
+      lineTo(plate, A(.59,-1.6));
+      lineTo(plate, A(.4,-thigh+1.6));
       paint(g,plate,'#35392be0','#211e23',.55);
       ellipse(g,...A(.53,-2.5),1.08,1.08,ink);
       ellipse(g,...A(.53,-2.6),.54,.56,'#dac997');
@@ -306,8 +344,8 @@
       g.restore();
     } else {
       const backLight = new Path2D();
-      backLight.moveTo(...B(.21,-elbow*.56));
-      backLight.quadraticCurveTo(...B(.45,-1.34),...B(.91,-taper*.45));
+      move(backLight, B(.21,-elbow*.56));
+      quad(backLight, B(.45,-1.34),B(.91,-taper*.45));
       paint(g,backLight,null,'#929c9466',.82);
     }
     toes(g,f,ally,near);
@@ -838,7 +876,9 @@
     const canvas = document.createElement('canvas');
     canvas.width = width*d;
     canvas.height = height*d;
-    const ctx = canvas.getContext('2d',{willReadFrequently:true});
+    // A live pose is handed straight to the renderer. Asking for frequent
+    // pixel reads forces software raster and a blocking upload per animal.
+    const ctx = canvas.getContext('2d');
     const texture = new T.CanvasTexture(canvas);
     texture.encoding = T.sRGBEncoding;
     texture.magFilter = T.LinearFilter;
@@ -855,8 +895,8 @@
     const rec = puppets._acquire(ally ? 'canine_companion' : 'canine_hound', surface);
     if (!rec) return;
     const {root, texture, ctx:g, d} = rec;
-    const settled = o.fall >= 1 && !o.useWhite;
-    if (!settled || !rec.settled) {
+    const settled = o.useWhite ? null : o.settledBody;
+    if (!settled || rec.settled !== settled) {
       const pose = motion.sample(o, ally);
       if (o.actor) o.actor._paintedPose = pose;
       g.setTransform(d,0,0,d,d*left,d*top);

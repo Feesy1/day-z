@@ -872,7 +872,7 @@
             z._pullCd = 7.5;
             global.VfxSystem.spawnRing(z.x, z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.7, 88, '#c084fc');
             global.VfxSystem.spawnRing(p.x, p.y - 98, 54, '#22d3ee');
-            global.VfxSystem.addText(p.x, p.y - 235, langU === 'ru' ? '🌀 ПРИТЯНУТ КРИКОМ!' : '🌀 SONIC PULL!', '#c084fc', true);
+            global.VfxSystem.attackText(p.x, p.y - 235, 'sonic', langU);
             global.EventBus.emit('enemy:attack', { type: 'screamer' });
           }
         }
@@ -967,7 +967,7 @@
                 if (p.dashTimer > 0 || p.invuln > 0) {
                   z._bashHit = true;
                   z.exposedTimer = 1.65;
-                  vfxZ.addText(z.x, z.y - z.height - 20, langU === 'ru' ? '⚡ ОТКРЫТА СПИНА!' : '⚡ BACK EXPOSED!', '#38bdf8', true);
+                  vfxZ.attackText(z.x, z.y - z.height - 20, 'exposed', langU);
                 } else {
                   z._bashHit = true;
                   global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng);
@@ -986,7 +986,7 @@
             if (onScreenZ && targetObj === p && z._skillCd <= 0 && absDx > 115 && absDx < 310) {
               z.facing = dir;
               z.shieldBashWindup = 0.48;
-              vfxZ.addText(z.x, z.y - z.height - 16, langU === 'ru' ? '🛡 ТАРАН!' : '🛡 SHIELD BASH!', '#38bdf8', false);
+              vfxZ.attackText(z.x, z.y - z.height - 16, 'bash', langU);
               continue;
             }
           }
@@ -1029,7 +1029,7 @@
             if (onScreenZ && targetObj === p && z._skillCd <= 0 && absDx > 115 && absDx < 285) {
               z.facing = dir;
               z.lungeWindup = 0.55;
-              vfxZ.addText(z.x, z.y - z.height - 14, langU === 'ru' ? '🔱 ВЫПАД!' : '🔱 LUNGE!', '#f87171', false);
+              vfxZ.attackText(z.x, z.y - z.height - 14, 'lunge', langU);
               continue;
             }
           }
@@ -1059,7 +1059,7 @@
                 this._leapRoom(p,dir,eng)>=76 && !(z.attackAnim>0)) {
               z.facing=dir;
               z.backLeapWindup=.48;
-              vfxZ.addText(z.x,z.y-160,langU==='ru'?'ЗА СПИНУ!':'FLANK LEAP!','#c084fc',false);
+              vfxZ.attackText(z.x,z.y-160, 'flank', langU);
               continue;
             }
           }
@@ -1085,7 +1085,7 @@
                 z.attackDur = 0.36;
                 z.attackAnim = 0.36;
                 vfxZ.spawnRing(z.x, z.y - 40, 210, '#34d399');
-                vfxZ.addText(z.x, z.y - z.height - 16, langU === 'ru' ? '🧪 МУТАГЕН!' : '🧪 MUTAGEN!', '#34d399', false);
+                vfxZ.attackText(z.x, z.y - z.height - 16, 'mutagen', langU);
               } else {
                 z._skillCd = 1.6;
               }
@@ -1167,11 +1167,11 @@
               z.facing = dir;
               if (absDx >= 220 && absDx <= 560) {
                 z.rockWindup = 0.52;
-                vfxZ.addText(z.x, z.y - z.height - 16, langU === 'ru' ? '🪨 ОБЛОМОК!' : '🪨 BOULDER!', '#fb923c', true);
+                vfxZ.attackText(z.x, z.y - z.height - 16, 'boulder', langU);
                 continue;
               } else if (absDx <= 155) {
                 z.slamWindup = 0.48;
-                vfxZ.addText(z.x, z.y - z.height - 16, langU === 'ru' ? '💥 ТОПОТ!' : '💥 GROUND SLAM!', '#ef4444', true);
+                vfxZ.attackText(z.x, z.y - z.height - 16, 'slam', langU);
                 continue;
               }
             }
@@ -1756,7 +1756,7 @@
           if (global.PropsSystem && global.PropsSystem.fires) {
             global.PropsSystem.fires.push({ x: z.x - (z.chargeDir || 1) * 90, y: z.y + 2, halfW: 95, life: 4.0, maxLife: 4.0 });
           }
-          vfx.addText(z.x, z.y - z.height - 26, lang === 'ru' ? '🔥 БАЛЛОН ПЕРЕГРЕТ! БЕЙ В СПИНУ!' : '🔥 TANK OVERHEATED! HIT BACK!', '#fde047', true);
+          vfx.attackText(z.x, z.y - z.height - 26, 'overheat', lang);
         }
         return;
       }

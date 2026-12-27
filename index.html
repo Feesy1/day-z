@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="./css/ink.css?v=v85" />
   <link rel="stylesheet" href="./css/district.css?v=v85" />
   <link rel="stylesheet" href="./css/journal.css?v=v84" />
-  <link rel="stylesheet" href="./css/mobile.css?v=v90" />
+  <link rel="stylesheet" href="./css/mobile.css?v=v94" />
   <link rel="stylesheet" href="./css/weapon_test.css?v=v93" />
   <link rel="preload" as="image" href="./assets/cover.jpg?v=v85"/>
 </head>
@@ -430,6 +430,7 @@
       </div>
 
       <div class="zd-hud-bottom">
+        <div class="phone-only fps-slot" aria-hidden="true"><span id="hud-fps"></span></div>
         <div class="zd-bottom-left">
           <div class="zd-combo-stack">
             <div id="hud-combo-wrap" class="zd-combo-text hidden">
@@ -770,7 +771,13 @@
           <p class="pad-tip" data-i18n="phoneTip">Держи огонь и веди второй палец по стрелкам. Чтобы стрелять на отходе, смахни по прицелу в сторону цели. Для рывка смахни вверх со стрелок.</p>
           <p class="pad-tip" data-i18n="phoneClassicTip">Держи огонь и веди второй палец по стрелкам. Алекс стреляет по ходу движения. Для рывка смахни вверх со стрелок.</p>
         </section>
-        <button id="phone-fullscreen" class="phone-only" type="button" data-i18n="phoneFullscreen">Во весь экран</button>
+        <div id="phone-display-tools" class="phone-only">
+          <button id="phone-fullscreen" type="button" data-i18n="phoneFullscreen">Во весь экран</button>
+          <label for="phone-show-fps">
+            <input id="phone-show-fps" type="checkbox">
+            <span data-i18n="phoneShowFps">Счётчик FPS</span>
+          </label>
+        </div>
         <div class="phone-only pad-option hidden" id="phone-haptics" role="group" aria-labelledby="rumble-label">
           <b id="rumble-label" data-i18n="phoneRumble">Вибрация в бою</b>
           <div>
@@ -900,53 +907,53 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v90"></script>
+  <script src="./js/i18n.js?v=v94"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
   <script src="./js/yandex.js?v=v85"></script>
   <script src="./js/data.js?v=v88"></script>
   <script src="./js/save.js?v=v92"></script>
   <script src="./js/audio.js?v=v81"></script>
-  <script src="./js/systems/vfx.js?v=v83"></script>
+  <script src="./js/systems/vfx.js?v=v94"></script>
   <script src="./js/systems/props.js?v=v88"></script>
-  <script src="./js/systems/combat.js?v=v88"></script>
+  <script src="./js/systems/combat.js?v=v94"></script>
   <script src="./js/systems/weapons.js?v=v93"></script>
   <script src="./js/systems/spitter.js?v=v81"></script>
-  <script src="./js/systems/enemies.js?v=v88"></script>
+  <script src="./js/systems/enemies.js?v=v94"></script>
   <script src="./js/systems/player.js?v=v90"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
-  <script src="./js/art/art_quality.js?v=v87"></script>
+  <script src="./js/art/art_quality.js?v=v94"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
   <script src="./js/art/cast_art.js?v=v66"></script>
   <script src="./js/art/art_char_materials.js?v=v91"></script>
-  <script src="./js/art/art_lighting_shader.js?v=v66"></script>
+  <script src="./js/art/art_lighting_shader.js?v=v94"></script>
   <script src="./js/art/art_remaster.js?v=v72"></script>
   <script src="./js/art/art_test_location.js?v=v73"></script>
-  <script src="./js/render/canvas_stage.js?v=v82"></script>
-  <script src="./js/render/spine_webgl.js?v=v83"></script>
+  <script src="./js/render/canvas_stage.js?v=v94"></script>
+  <script src="./js/render/spine_webgl.js?v=v94"></script>
   <script src="./js/render/ink_frames.js?v=v82"></script>
-  <script src="./js/render/firefighter_2d.js?v=v83"></script>
+  <script src="./js/render/firefighter_2d.js?v=v94"></script>
   <script src="./js/render/helmet_bash.js?v=v82"></script>
   <script src="./js/render/ink_skeleton.js?v=v80"></script>
   <script src="./js/render/ink_binding.js?v=v82"></script>
   <script src="./js/render/ink_motion.js?v=v82"></script>
-  <script src="./js/render/walker_2d.js?v=v87"></script>
+  <script src="./js/render/walker_2d.js?v=v94"></script>
   <script src="./js/render/alex_motion.js?v=v92"></script>
-  <script src="./js/render/alex_2d.js?v=v93"></script>
+  <script src="./js/render/alex_2d.js?v=v94"></script>
   <script src="./js/render/canine_motion.js?v=v89"></script>
-  <script src="./js/render/canine_2d.js?v=v89"></script>
-  <script src="./js/render/zd_puppet.js?v=v88"></script>
+  <script src="./js/render/canine_2d.js?v=v94"></script>
+  <script src="./js/render/zd_puppet.js?v=v94"></script>
   <script src="./js/render/weapon_gallery.js?v=v93"></script>
   <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v87"></script>
-  <script src="./js/render/assets_loader.js?v=v91"></script>
+  <script src="./js/render/assets_loader.js?v=v94"></script>
   <script src="./js/render/stage_bg.js?v=v87"></script>
   <script src="./js/render/combat_signals.js?v=v70"></script>
   <script src="./js/render/spit_fx.js?v=v80"></script>
-  <script src="./js/render/entities_pass.js?v=v88"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v88"></script>
-  <script src="./js/renderer.js?v=v87"></script>
+  <script src="./js/render/entities_pass.js?v=v94"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v94"></script>
+  <script src="./js/renderer.js?v=v94"></script>
   <script src="./js/systems/transmissions.js?v=v88"></script>
   <script src="./js/systems/shore.js?v=v66"></script>
   <script src="./js/engine.js?v=v87"></script>
@@ -955,12 +962,12 @@
   <script src="./js/ui/ui_map.js?v=v89"></script>
   <script src="./js/ui/ui_armory.js?v=v93"></script>
   <script src="./js/ui/ui_modals.js?v=v93"></script>
-  <script src="./js/mobile.js?v=v90"></script>
+  <script src="./js/mobile.js?v=v94"></script>
   <script src="./js/offline.js?v=v87"></script>
   <script src="./js/render/weapon_fx.js?v=v93"></script>
   <script src="./js/render/weapon_skins.js?v=v93"></script>
   <script src="./js/ui/weapon_previews.js?v=v93"></script>
   <script src="./js/ui/weapon_test.js?v=v93.1"></script>
-  <script src="./js/main.js?v=v93"></script>
+  <script src="./js/main.js?v=v94"></script>
 </body>
 </html>

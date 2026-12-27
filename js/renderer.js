@@ -197,12 +197,16 @@
       // Begin synchronized GPU Spine-WebGL studio character pass (1:1 pixel-locked to eng.cameraX & shake!)
       if (global.SpineWebGL) global.SpineWebGL.beginFrame(w, h, eng.cameraX, shakeX, shakeY);
 
+      // camL/camR already include 200 units for effects. Use the actual
+      // shaken view here, plus one margin for the actor's maximum reach.
+      // Enemy AI, projectiles and off-screen danger indicators still run.
+      const left = eng.cameraX - shakeX, right = left + w;
       // 5. Modular Ragdoll Collapsing, Decapitated & Blade-Split Corpses (camera-culled)!
       if (eng.corpses && eng.corpses.length && global.ZDPuppet) {
         for (let i = 0; i < eng.corpses.length; i++) {
           const c = eng.corpses[i];
-          const reach = Math.max(180,c.height * 1.3);
-          if (c.x + reach < camL || c.x - reach > camR) continue;
+          const reach = Math.max(230, (c.height || 218) * 1.45);
+          if (c.x + reach < left || c.x - reach > right) continue;
           const prog = Math.min(1, (c.age || 0) / (c.fallTime || .47));
           global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, c);
         }
@@ -264,7 +268,9 @@
       }
       for (let i = 0; i < eng.zombies.length; i++) {
         const z = eng.zombies[i];
-        if (z.x + 180 >= camL && z.x - 180 <= camR) pushR('zombie', z.y, z);
+        const reach = z.isBoss || z.isMiniBoss || z.trainLaunched ? 380 :
+          z.type === 'hound_z' ? 128 : z.type === 'firefighter' ? 260 : 200;
+        if (z.x + reach >= left && z.x - reach <= right) pushR('zombie', z.y, z);
       }
       if (eng.companion) pushR('companion', eng.companion.y + 5, eng.companion);
       global.Transmissions.draw(ctx,eng);

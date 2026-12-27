@@ -710,7 +710,11 @@
     return tex;
   }
 
-  function makeMat(tex, tintHex) {
+  // Three r147 draws both faces of transparent double-sided meshes in
+  // separate passes, invalidating the material each time. PlaneGeometry
+  // always faces the camera, including a mirrored actor (negative determinant).
+  // Only a skinned arm strip can fold back across its own triangles.
+  function makeMat(tex, tintHex, bends = false) {
     const T = global.THREE;
     const m = new T.MeshBasicMaterial({
       map: tex,
@@ -719,7 +723,7 @@
       alphaTest: 0.03,
       depthTest: false,
       depthWrite: false,
-      side: T.DoubleSide
+      side: bends ? T.DoubleSide : T.FrontSide
     });
     if (global.ArtLighting && global.ArtLighting.enhanceMaterial) {
       global.ArtLighting.enhanceMaterial(m);
@@ -728,11 +732,11 @@
   }
 
   // A short, warm highlight that preserves the painted contour and face.
-  function makeWhiteFlashMat(tex) {
+  function makeWhiteFlashMat(tex, bends = false) {
     const T = global.THREE;
     const m = new T.MeshBasicMaterial({
       color: 0xffffff, map: tex, transparent: true, alphaTest: 0.03,
-      depthTest: false, depthWrite: false, side: T.DoubleSide
+      depthTest: false, depthWrite: false, side: bends ? T.DoubleSide : T.FrontSide
     });
     m.userData.impact = true;
     m.onBeforeCompile = shader => {
@@ -1072,9 +1076,9 @@
           geo: gInfo.geo,
           w: gInfo.w,
           h: gInfo.h,
-          frontMat: makeMat(tex, 0xffffff),
-          backMat: makeMat(tex, cid === 'alex' ? 0x9aa6be : 0xb6bfd4),
-          whiteMat: makeWhiteFlashMat(tex, !!rig.isRefRig)
+          frontMat: makeMat(tex, 0xffffff, p === 'arm_full'),
+          backMat: makeMat(tex, cid === 'alex' ? 0x9aa6be : 0xb6bfd4, p === 'arm_full'),
+          whiteMat: makeWhiteFlashMat(tex, p === 'arm_full')
         };
       });
       // UV centres of the painted sleeve openings on each torso, measured
@@ -1226,7 +1230,9 @@
     },
 
     _resolveZombieKey(typeKey) {
-      let k = String(typeKey || 'walker').replace(/^z_/, '').replace(/^boss_/, '');
+      let k = String(typeKey || 'walker');
+      if (k.startsWith('z_')) k = k.slice(2);
+      if (k.startsWith('boss_')) k = k.slice(5);
       if (k === 'toxic') k = 'spitter';
       if (this._isArtRemasterOn() && this._templates['ref_' + k]) {
         return 'ref_' + k;
@@ -1421,13 +1427,13 @@
       // Weapon meshes for Heroes
       let weapM = null, weapMat = null, dualWeapM = null, dualWeapMat = null;
       if (rig.role === 'hero') {
-        weapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        weapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.FrontSide });
         if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(weapMat);
         weapM = new T.Mesh(this._sharedUnitGeo, weapMat);
         weapM.frustumCulled = false;
         pelvis.add(weapM);
 
-        dualWeapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.DoubleSide });
+        dualWeapMat = new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.18, depthTest: false, depthWrite: false, side: T.FrontSide });
         if (global.ArtLighting && global.ArtLighting.enhanceMaterial) global.ArtLighting.enhanceMaterial(dualWeapMat);
         dualWeapM = new T.Mesh(this._sharedUnitGeo, dualWeapMat);
         dualWeapM.frustumCulled = false;
@@ -2725,7 +2731,7 @@
         headless:!!decapitated, armLost:!!splitHalf, hasArmor:!!body.hasArmor,
         legCrippled:!!body.legCrippled,
         walkDistance:body.walkDistance, phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,
-        previous:body.lastPaintedPose,
+        previous:body.lastPaintedPose, settledBody:t === 1 ? body : null,
         moveBlend:(body.moveBlend || 0)*Math.max(0,1-t*3),
         useWhite:deathStyle === 'zap' && prog < .12,
         collapseRot:ease * 1.55, fall:ease, fallDir:body.fallDir || flipX,

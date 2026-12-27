@@ -17,9 +17,6 @@
   let lastRenderTime = 0;
   let lastMapRenderTime = 0;
   let menuAnimTime = 0;
-  let dynResScale = 1.0;
-  let sampleMs = 0, sampledFrames = 0, stableWindows = 0, slowWindows = 0;
-  let dynResCooldown = 0, currentRate = '';
   let combatLayersVisible = false;
   let frozenCombatDrawn = false;
   let staticMenuPainted = false;
@@ -77,11 +74,10 @@
   function getOptimalDpr() {
     const raw = window.devicePixelRatio || 1;
     if (isMobileFast()) {
-      // Allow native phone resolution up to three megapixels per layer.
-      // The governor only changes the backing buffers, never camera distance.
+      // Keep the selected pixel budget constant. A slow frame must not
+      // reallocate the three layers or soften the image mid-fight.
       const pixels = global.ArtQuality.get().phonePixelBudget;
-      const native = Math.min(raw, 3, Math.sqrt(pixels / (viewW * viewH)));
-      return Math.min(native, Math.max(1, native * dynResScale));
+      return Math.min(raw, 3, Math.sqrt(pixels / (viewW * viewH)));
     }
     return Math.min(raw, 2.0);
   }
@@ -92,6 +88,7 @@
     if (puppetCanvas) puppetCanvas.classList.toggle('hidden', !show);
     if (fxCanvas) fxCanvas.classList.toggle('hidden', !show);
     if (!show) {
+      global.MobileControls.resetFps();
       if (global.SpineWebGL && global.SpineWebGL.clearLayer) global.SpineWebGL.clearLayer();
       if (fxCtx && fxCanvas) fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
     }
@@ -159,8 +156,6 @@
   function bindInputHandlers() {
     global.ArtQuality.onChange(() => {
       if (!isMobileFast()) return;
-      dynResScale = global.__DYN_RES_SCALE__ = 1;
-      resetFrameSample();
       resizeBuffers();
     });
     window.addEventListener('resize', scheduleResize);
@@ -305,34 +300,6 @@
     return false;
   }
 
-  function resetFrameSample() {
-    stableWindows = slowWindows = sampleMs = sampledFrames = 0;
-    dynResCooldown = .65;
-  }
-
-  function sampleFrame(ms, eco) {
-    // Require sustained pressure. Loading a new atlas or taking a call must
-    // never make the next frame softer. Recover with additional headroom.
-    if (ms > 250 || ms <= 0) return resetFrameSample();
-    if (dynResCooldown > 0) {
-      dynResCooldown -= ms / 1000;
-      return;
-    }
-    sampleMs += Math.min(ms, 90);
-    sampledFrames++;
-    if (sampleMs < 675) return;
-    const average = sampleMs / sampledFrames;
-    sampledFrames = sampleMs = 0;
-    slowWindows = average > (eco ? 39 : 21) ? slowWindows + 1 : 0;
-    stableWindows = average < (eco ? 34.6 : 17.65) ? stableWindows + 1 : 0;
-    const next = slowWindows >= 2 ? Math.max(.82, dynResScale - .09)
-      : stableWindows >= 5 ? Math.min(1, dynResScale + .09) : dynResScale;
-    if (Math.abs(next - dynResScale) < .001) return;
-    dynResScale = global.__DYN_RES_SCALE__ = +next.toFixed(2);
-    resetFrameSample();
-    if (getOptimalDpr() !== canvasDpr) resizeBuffers();
-  }
-
   function frame(now) {
     requestAnimationFrame(frame);
 
@@ -343,14 +310,10 @@
 
     const isMob = isMobileFast();
     const rate = isMob ? global.MobileControls.rate : 'max';
-    if (currentRate !== rate) {
-      currentRate = rate;
-      resetFrameSample();
-    }
     const rawDeltaMs = lastRenderTime > 0 ? (now - lastRenderTime) : 16.6;
-    // Auto halves 120 Hz, leaves 60/90 Hz intact. Eco takes every second,
-    // third or fourth refresh, depending on the display.
-    const interval = rate === 'eco' ? 29 : rate === 'auto' ? 9.5 : 0;
+    // Allow every refresh through 120 Hz, with enough slack for timestamp
+    // rounding. Only the explicit power saver targets 30 FPS.
+    const interval = rate === 'eco' ? 1000 / 30 - 1 : rate === 'auto' ? 1000 / 120 - .6 : 0;
     if (lastRenderTime > 0 && rawDeltaMs < interval) return;
     lastRenderTime = now;
 
@@ -364,7 +327,6 @@
       if (curScr !== lastObservedScreen) {
         lastObservedScreen = curScr;
         staticMenuPainted = false;
-        resetFrameSample();
       }
 
       if ((!eng.active || eng.paused || eng.ended) && (eng.touchState.left || eng.touchState.right || eng.touchState.fire || eng.pointerShooting)) {
@@ -379,7 +341,6 @@
           frozenCombatDrawn = true;
         } else {
           frozenCombatDrawn = false;
-          if (isMob) sampleFrame(rawDeltaMs, rate === 'eco');
         }
 
         const ratio = global.__WORLD_DPR__;
@@ -387,6 +348,10 @@
         if (fxCtx) fxCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
         eng.update(dt);
         global.GameRenderer.renderWorld(ctx, worldW, worldH, eng, fxCtx);
+        if (isMob) {
+          if (eng.paused || eng.ended || !eng.active) global.MobileControls.resetFps();
+          else global.MobileControls.recordFrame(now);
+        }
       } else {
         syncCombatLayers(false);
         frozenCombatDrawn = false;

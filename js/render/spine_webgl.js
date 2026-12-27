@@ -87,6 +87,9 @@
         this.canvas.height = 720;
       }
       const isMob = isMobGpu();
+      // This is a hint at context creation. Keep the low-power request for
+      // the battery saver, and let faster modes use the performance GPU.
+      const powerPreference = isMob && global.MobileControls?.rate === 'eco' ? 'low-power' : 'high-performance';
       const useCanvas = () => {
         if (this.renderer?.isCanvasStage) return;
         // A canvas with a lost GPU context cannot acquire a 2D context.
@@ -100,14 +103,13 @@
           fx?.restore();
         }
         this.inDom = false;
-        this.canvas = document.createElement('canvas');
-        this.renderer = global.createCanvasStage(this.canvas);
+        this.renderer = global.createCanvasStage();
         this.viewW = this.viewH = 0;
       };
       try {
         if (new URLSearchParams(location.search).get('canvas') === '1' ||
             !this.canvas.getContext('webgl2', {alpha:true,antialias:!isMob,depth:false,stencil:false,
-              powerPreference:isMob?'low-power':'high-performance'})) {
+              powerPreference})) {
           useCanvas();
         } else {
           this.renderer = new T.WebGLRenderer({
@@ -118,7 +120,7 @@
             depth: false,
             stencil: false,
             preserveDrawingBuffer: false,
-            powerPreference: isMob ? 'low-power' : 'high-performance'
+            powerPreference
           });
           this.renderer.setClearColor(0x000000, 0);
           this.renderer.outputEncoding = T.sRGBEncoding;
@@ -144,20 +146,69 @@
       return true;
     },
 
+    warmCombat(save) {
+      const r = this.renderer;
+      if (!r || this._combatReady || this._activeFrame) return;
+      const T = global.THREE, rigs = global.ZDPuppet;
+      const staged = [];
+      const weapon = save?.equipped?.includes(save.lastWeaponId) ? save.lastWeaponId : save?.equipped?.[0];
+      // Reuse the actual first pool slots. This primes the live canvases and
+      // the hound's static paint without starting a mission or firing a shot.
+      rigs.beginFrame();
+      let geometry;
+      try {
+        if (rigs._templates.ref_alex && weapon) {
+          global.Alex2D.queue(rigs, this, {
+            x: 180, y: 430, player: { activeWeaponId: weapon, facing: 1 }, time: 0
+          });
+        }
+        if (rigs._templates.ref_hound_z || rigs._templates.hound_z) {
+          global.Canine2D.queue(rigs, this, { x: 350, y: 430, moving: true });
+        }
+        if (save?.hasCyberDog) global.Canine2D.queue(rigs, this, { x: 470, y: 430 }, true);
+        if (!r.isCanvasStage) {
+          // A real hidden draw links all three programs. compile() alone
+          // can leave first-use driver work until a hit lands.
+          const paint = rigs._worker;
+          const body = Object.values(rigs._templates).find(t => t?.parts?.torso)?.parts.torso;
+          geometry = new T.PlaneGeometry(16, 16);
+          for (const mat of [paint?.mat, paint?.flash, body?.frontMat]) {
+            if (!mat) continue;
+            const mesh = new T.Mesh(geometry, mat);
+            mesh.position.set(80 + staged.length * 20, 72, 0);
+            mesh.updateMatrixWorld(true);
+            this.scene.add(mesh);
+            staged.push(mesh);
+          }
+          rigs.updateActiveMatrices();
+          r.render(this.scene, this.camera);
+          r.clear();
+        }
+        this._combatReady = true;
+      } finally {
+        for (const mesh of staged) this.scene.remove(mesh);
+        geometry?.dispose();
+        rigs.beginFrame();
+        this._usedCount = this._drawSeq = 0;
+        this.lastHeroMuzzle = null;
+      }
+    },
+
     resize(w, h) {
       if (!this.renderer) return;
-      // On phones, every gameplay layer shares the exact density and dynamic
-      // scaling selected by the viewport. Keep the desktop GPU budget intact.
+      // Every phone layer and the direct Canvas fallback share the viewport density.
       const density = global.__WORLD_DPR__ || (global.devicePixelRatio || 1) * (global.__WORLD_ZOOM__ || 1);
-      const dpr = isMobGpu() ? density : Math.max(.62, Math.min(2, density));
+      const direct = this.renderer.isCanvasStage;
+      const dpr = direct || isMobGpu() ? density : Math.max(.62, Math.min(2, density));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
-      if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;
+      if (this.viewW === w && this.viewH === h && this._lastDpr === dpr &&
+          (direct || (this.canvas.width === rw && this.canvas.height === rh))) return;
       this.viewW = w;
       this.viewH = h;
       this._lastDpr = dpr;
       this.renderer.setPixelRatio(dpr);
-      this.renderer.setSize(w, h, false);
+      if (!direct) this.renderer.setSize(w, h, false);
       this._applyCameraFrustum(w, h, this._shakeX, this._shakeY);
     },
 
@@ -176,7 +227,7 @@
     },
 
     clearLayer() {
-      if (!this.renderer || this._wasEmptyCleared) return;
+      if (!this.renderer || this.renderer.isCanvasStage || this._wasEmptyCleared) return;
       this.renderer.clear();
       this._wasEmptyCleared = true;
     },
@@ -273,6 +324,10 @@
       }
       if (global.ZDPuppet && global.ZDPuppet.updateActiveMatrices) {
         global.ZDPuppet.updateActiveMatrices();
+      }
+      if (this.renderer.isCanvasStage) {
+        if (ctx2d) this.renderer.render(this.scene, this.camera, ctx2d);
+        return;
       }
       this.renderer.render(this.scene, this.camera);
       this._wasEmptyCleared = false;

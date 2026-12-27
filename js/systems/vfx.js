@@ -30,6 +30,24 @@
   }
 
   const VfxSystem = {
+    // Shared with the preloader so emoji fonts and outlines are rasterised
+    // before an attack, including the first time a special enemy appears.
+    attackLabels: {
+      sonic: { ru: '🌀 ПРИТЯНУТ КРИКОМ!', en: '🌀 SONIC PULL!', color: '#c084fc', big: true },
+      exposed: { ru: '⚡ ОТКРЫТА СПИНА!', en: '⚡ BACK EXPOSED!', color: '#38bdf8', big: true },
+      bash: { ru: '🛡 ТАРАН!', en: '🛡 SHIELD BASH!', color: '#38bdf8', big: false },
+      lunge: { ru: '🔱 ВЫПАД!', en: '🔱 LUNGE!', color: '#f87171', big: false },
+      flank: { ru: 'ЗА СПИНУ!', en: 'FLANK LEAP!', color: '#c084fc', big: false },
+      mutagen: { ru: '🧪 МУТАГЕН!', en: '🧪 MUTAGEN!', color: '#34d399', big: false },
+      boulder: { ru: '🪨 ОБЛОМОК!', en: '🪨 BOULDER!', color: '#fb923c', big: true },
+      slam: { ru: '💥 ТОПОТ!', en: '💥 GROUND SLAM!', color: '#ef4444', big: true },
+      overheat: { ru: '🔥 БАЛЛОН ПЕРЕГРЕТ! БЕЙ В СПИНУ!', en: '🔥 TANK OVERHEATED! HIT BACK!', color: '#fde047', big: true },
+      breach: { ru: '🔥 БАЛЛОН ПРОБИТ!', en: '🔥 TANK BREACHED!', color: '#fb923c', big: true }
+    },
+    attackText(x, y, id, lang) {
+      const label = this.attackLabels[id];
+      this.addText(x, y, lang === 'ru' ? label.ru : label.en, label.color, label.big);
+    },
     particles: [],
     decals: [],
     gibs: [],

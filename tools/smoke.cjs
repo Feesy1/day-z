@@ -121,6 +121,34 @@ async function check(browser, url, canvas) {
     const draw=o=>InkMotion.sample(rig,o,1);
     const step=draw({moving:true,walkDistance:.41*rig.stride});
     const bash=draw({strike:{elapsed:.646,start:step}});
+    // A bend should only move vertices. Removing a shoe and returning to
+    // the stride must also restore each cloth strip's original UV slot.
+    let slot;
+    const pool={_acquire:(name,make)=>slot||(slot=make())};
+    function checkCloth(opts) {
+      Walker2D.queue(pool,SpineWebGL,{x:10,y:15,zOrder:1,...opts},146,'firefighter');
+      const geo=slot.root.geometry, uv=geo.attributes.uv;
+      let index=0;
+      for(const node of geo.userData.paint) {
+        const cloth=node[4];
+        if(!cloth) { index+=4; continue; }
+        for(let j=0;j<cloth.length-2;j+=2)for(let k=0;k<4;k++,index++) {
+          const point=cloth[j+k];
+          if(Math.abs(uv.getX(index)-point[2]/rig.page.width)>1e-6 ||
+             Math.abs(uv.getY(index)-(1-point[3]/rig.page.height))>1e-6)
+            throw Error('Incorrect firefighter cloth UV');
+        }
+      }
+      if(index*1.5!==geo.drawRange.count)throw Error('Incorrect cloth draw range');
+      return uv.version;
+    }
+    const version=checkCloth({moving:true,walkDistance:.41*rig.stride});
+    if(checkCloth({moving:true,walkDistance:.77*rig.stride})!==version)
+      throw Error('Redundant firefighter texture update');
+    checkCloth({strike:{elapsed:.646,start:step}});
+    checkCloth({previous:bash,fall:.83,fallDir:1,flipX:-1,legCrippled:true});
+    checkCloth({moving:true,walkDistance:.41*rig.stride});
+    slot.root.geometry.dispose();
     for(const previous of [step,bash])for(const flipX of [-1,1])for(const side of [-1,1]){
       const death=(fall,opts={})=>draw({previous,fall,fallDir:side*flipX,flipX,...opts});
       if(JSON.stringify(death(0))!==JSON.stringify(previous))throw Error('Firefighter pose popped on kill');
@@ -649,6 +677,10 @@ async function main() {
   try {
     browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--mute-audio','--enable-unsafe-swiftshader']});
     const url = 'http://127.0.0.1:' + server.address().port + '/';
+    if (process.argv.includes('--perf')) {
+      await require('./mobile_perf.cjs')(browser, url);
+      return;
+    }
     for (const canvas of [false,true]) await check(browser,url,canvas);
     await require('./mobile_smoke.cjs')(browser, url);
     if (process.argv.includes('--offline')) await require('./offline_smoke.cjs')(browser, serve);

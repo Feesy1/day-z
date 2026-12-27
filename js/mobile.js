@@ -9,14 +9,39 @@
     size: ['small', 'normal', 'large'],
     aim: ['independent', 'movement'],
     rate: ['eco', 'auto', 'max'],
+    fps: ['off', 'on'],
     rumble: ['off', 'on']
   };
   const byId = id => document.getElementById(id);
-  const prefs = { ...defaults, rate: 'auto', rumble: 'off' };
+  const prefs = { ...defaults, rate: 'auto', fps: 'off', rumble: 'off' };
   const fingers = new Map();
   const buttons = {};
   let fireFinger = null;
   let movementFinger = null;
+
+  let meter = null;
+  let sampleStart = null, frames = 0;
+  function resetFps() {
+    if (sampleStart === null) return;
+    if (meter) meter.textContent = '';
+    sampleStart = null;
+    frames = 0;
+  }
+  // Count completed combat frames, not browser callbacks or physics ticks.
+  function recordFrame(now) {
+    if (!meter) return;
+    if (sampleStart === null) {
+      sampleStart = now;
+      return;
+    }
+    frames++;
+    const elapsed = now - sampleStart;
+    if (elapsed < 1000) return;
+    const value = Math.round(frames * 1000 / elapsed) + ' FPS';
+    if (meter.textContent !== value) meter.textContent = value;
+    sampleStart = now;
+    frames = 0;
+  }
 
   function readPreferences() {
     try {
@@ -32,6 +57,9 @@
     body.dataset.fireHand = prefs.hand;
     body.dataset.padSize = prefs.size;
     body.dataset.aim = prefs.aim;
+    resetFps();
+    byId('phone-show-fps').checked = prefs.fps === 'on';
+    meter = prefs.fps === 'on' ? byId('hud-fps') : null;
     for (const button of document.querySelectorAll('#modal-controls [data-pref]')) {
       const selected = prefs[button.dataset.pref] === button.value;
       button.setAttribute('aria-pressed', String(selected));
@@ -185,7 +213,9 @@
     window.addEventListener('pointercancel', end);
     window.addEventListener('blur', reset);
     window.addEventListener('pagehide', reset);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { reset(); resetFps(); }
+    });
     global.resetAllInputs = reset;
     global.GameUI._fastTap(buttons.switch, () => {
       if (!canPlay()) return;
@@ -240,12 +270,16 @@
   }
 
   function init() {
-    readPreferences();
     applyPreferences();
     bindInput();
     bindHaptics();
     global.PocketGame?.init();
     const panel = byId('modal-controls');
+    byId('phone-show-fps').addEventListener('change', event => {
+      prefs.fps = event.target.checked ? 'on' : 'off';
+      applyPreferences();
+      try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {}
+    });
     for (const button of panel.querySelectorAll('[data-pref]')) {
       button.addEventListener('click', () => {
         prefs[button.dataset.pref] = button.value;
@@ -271,6 +305,9 @@
     setPanel('pad');
   }
 
-  global.MobileControls = { init, setPanel, readLayout, get rate() { return prefs.rate; } };
+  // WebGL is created before input handlers. Read the device preference in
+  // time for its initial GPU request, without waiting for the UI to bind.
+  readPreferences();
+  global.MobileControls = { init, setPanel, readLayout, recordFrame, resetFps, get rate() { return prefs.rate; } };
 })(window);
 

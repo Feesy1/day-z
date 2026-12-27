@@ -702,7 +702,7 @@
       if (z.type === 'firefighter' && !z.tankBreached && !isSecondary && z.hp > 0 && (isCrit || !hittingFront)) {
         z.tankBreached = 1.5;
         vfx.spawnBurst(z.x - z.facing * 26, feet - hh * 0.62, '#fb923c', 10, true);
-        vfx.addText(z.x, feet - hh - 18, langZ === 'ru' ? '🔥 БАЛЛОН ПРОБИТ!' : '🔥 TANK BREACHED!', '#fb923c', true);
+        vfx.attackText(z.x, feet - hh - 18, 'breach', langZ);
       }
 
       const bypassPot = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));

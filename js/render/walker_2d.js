@@ -184,20 +184,11 @@
     return queueFragment(puppet,sp,'ink_head_'+key,atlases[key]?.head,x,y,flip,rot,floorY);
   }
   function queueLimb(item,part) {
-    if((item.rigKey||item.type)==='firefighter' && atlases.firefighter && global.ZDPuppet._isArtRemasterOn()){
-      const atlas=atlases.firefighter;
-      if(!atlas[part]){
-        const {c,w,h,edge}=global.Firefighter2D.fragment(atlas.rig,part);
-        atlas[part]={geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,320)),edge};
-      }
-      return queueFragment(global.ZDPuppet,global.SpineWebGL,'ink_'+part+'_firefighter',atlas[part],
-        item.x,item.y,item.flipX,item.rot,item.groundY);
-    }
-    if ((item.rigKey||item.type)!=='spitter' || !atlases.spitter) return false;
-    const atlas=atlases.spitter;
-    if (!atlas[part]) atlas[part]=cutFragment(atlas.rig,part);
-    return queueFragment(global.ZDPuppet,global.SpineWebGL,'ink_'+part+'_spitter',atlas[part],
-      item.x,item.y,item.flipX,item.rot,item.groundY);
+    const key = item.rigKey || item.type;
+    if (key !== 'spitter' && key !== 'firefighter') return false;
+    if (key === 'firefighter' && !global.ZDPuppet._isArtRemasterOn()) return false;
+    return queueFragment(global.ZDPuppet, global.SpineWebGL, 'ink_' + part + '_' + key,
+      atlases[key]?.[part], item.x, item.y, item.flipX, item.rot, item.groundY);
   }
   function queueFragment(puppet,sp,id,head,x,y,flip,rot,floorY) {
     if (!head || !sp?._activeFrame || !puppet.ready) return false;
@@ -240,8 +231,17 @@
           const tex = textureFactory(rig.page, key==='firefighter' ? 1400 : 1024);
           const flash = impactFactory(tex);
           flash.side = T.FrontSide;
-          atlases[key] = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };
-          resolve(atlases[key]);
+          const atlas = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };
+          // Contours and material cutouts are fixed. Prepare them with the
+          // actor rather than forcing a pixel read on the first fatal hit.
+          for (const part of ['arm', 'leg']) {
+            if (key === 'firefighter') {
+              const { c, w, h, edge } = global.Firefighter2D.fragment(rig, part);
+              atlas[part] = { geo: new T.PlaneGeometry(w, h), mat: paintedMaterial(textureFactory(c, 320)), edge };
+            } else if (key === 'spitter') atlas[part] = cutFragment(rig, part);
+          }
+          atlases[key] = atlas;
+          resolve(atlas);
         } catch (error) {
           console.warn('Using the existing fallback for ' + key, error);
           resolve(null);
@@ -288,20 +288,37 @@
       idx.push(n, n + 2, n + 1, n + 2, n + 3, n + 1);
     }
     geo.setIndex(idx);
+    geo.userData.slots = new Array(capacity);
     return geo;
   }
   function update(geo, rig, nodes) {
+    const data = geo.userData;
+    data.paint = nodes;
+    data.pieces = rig.pieces;
+    geo.name = rig.key;
     const p = geo.attributes.position,
       uv = geo.attributes.uv;
-    let count = 0;
+    const slots = data.slots;
+    let count = 0, uvChanged = false;
     for (let i = 0; i < nodes.length; i++) {
-      const [id, x, y, a, cloth] = nodes[i];
+      const node = nodes[i], id = node[0], x = node[1], y = node[2], a = node[3], cloth = node[4];
       if (cloth) {
+        // A bend moves the vertices, but every strip still samples the
+        // same two atlas rows. A change of leg or layer invalidates the slot.
+        const rows = rig.pieces[id].rows;
         for (let j=0; j<cloth.length-2; j+=2) {
-          for (let k=0;k<4;k++) {
-            const v=cloth[j+k], index=count*4+k;
-            p.setXYZ(index, v[0], -v[1], 0);
-            uv.setXY(index, v[2]/rig.page.width, 1-v[3]/rig.page.height);
+          const row = rows[j/2], start = count * 4;
+          for (let k=0; k<4; k++) {
+            const v=cloth[j+k];
+            p.setXYZ(start+k, v[0], -v[1], 0);
+          }
+          if (slots[count] !== row) {
+            slots[count] = row;
+            uvChanged = true;
+            for (let k=0; k<4; k++) {
+              const v=cloth[j+k];
+              uv.setXY(start+k, v[2]/rig.page.width, 1-v[3]/rig.page.height);
+            }
           }
           count++;
         }
@@ -315,17 +332,19 @@
       p.setXYZ(n + 1, x + c * x1 - s * y0, -y - s * x1 - c * y0, 0);
       p.setXYZ(n + 2, x + c * x0 - s * y1, -y - s * x0 - c * y1, 0);
       p.setXYZ(n + 3, x + c * x1 - s * y1, -y - s * x1 - c * y1, 0);
+      // The order can change during an attack, hit or dismemberment.
+      // Otherwise these coordinates stay identical throughout a stride.
+      if (slots[count - 1] === rect) continue;
+      slots[count - 1] = rect;
+      uvChanged = true;
       uv.setXY(n, rect[0], rect[1]);
       uv.setXY(n + 1, rect[2], rect[1]);
       uv.setXY(n + 2, rect[0], rect[3]);
       uv.setXY(n + 3, rect[2], rect[3]);
     }
     p.needsUpdate = true;
-    uv.needsUpdate = true;
+    if (uvChanged) uv.needsUpdate = true;
     geo.setDrawRange(0, 6 * count);
-    geo.userData.paint = nodes;
-    geo.userData.pieces = rig.pieces;
-    geo.name = rig.key;
   }
   function queue(puppet, sp, o, height, rig = 'walker') {
     const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
@@ -341,9 +360,14 @@
     if (!rec) return false;
     const root = rec.root;
     const scale = height / 146;
-    const pose = global.InkMotion.sample(art.rig, o, scale);
-    if (o.actor) o.actor._paintedPose = pose;
-    update(root.geometry, art.rig, pose);
+    // A settled body can still slide. Reuse its exact local pose until the
+    // pool slot changes owner, and keep applying the world transform below.
+    if (!o.settledBody || rec.body !== o.settledBody) {
+      const pose = global.InkMotion.sample(art.rig, o, scale);
+      if (o.actor) o.actor._paintedPose = pose;
+      update(root.geometry, art.rig, pose);
+      rec.body = o.settledBody || null;
+    }
     root.material = o.useWhite ? art.flash : art.mat;
     root.renderOrder = (o.zOrder !== undefined ? 100 + o.zOrder : 120 + ++sp._drawSeq) * 30;
     root.position.set(o.x - (sp._cameraX || 0), sp.viewH - o.y - (o.riseFrac || 0) * 130 * scale, 0);

@@ -57,12 +57,12 @@
 
   // The inside tangent and the elbow point move with the actual bend.
   function linear(g, p, q, colors) {
-    const grad = g.createLinearGradient(...p, ...q);
+    const grad = g.createLinearGradient(p[0], p[1], q[0], q[1]);
     for (let [k, v] of colors) grad.addColorStop(k, v);
     return grad;
   }
   function rad(g, p, r, c1, c2) {
-    const f = g.createRadialGradient(...p, 0, ...p, r);
+    const f = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
     f.addColorStop(0, c1);
     f.addColorStop(1, c2);
     return f;
@@ -80,19 +80,24 @@
       g.stroke(p);
     }
   }
+  function move(path, p) { path.moveTo(p[0], p[1]); }
+  function lineTo(path, p) { path.lineTo(p[0], p[1]); }
+  function quad(path, a, b) { path.quadraticCurveTo(a[0], a[1], b[0], b[1]); }
+  function cubic(path, a, b, c) { path.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]); }
+
   function line(...points) {
     const p = new Path2D();
-    p.moveTo(...points[0]);
+    move(p, points[0]);
     for (let i = 1; i < points.length; ) {
       const n = points.length - i;
       if (n >= 3) {
-        p.bezierCurveTo(...points[i], ...points[i + 1], ...points[i + 2]);
+        cubic(p, points[i], points[i + 1], points[i + 2]);
         i += 3;
       } else if (n === 2) {
-        p.quadraticCurveTo(...points[i], ...points[i + 1]);
+        quad(p, points[i], points[i + 1]);
         i += 2;
       } else {
-        p.lineTo(...points[i]);
+        lineTo(p, points[i]);
         i++;
       }
     }
@@ -117,14 +122,14 @@
     const I = [x + base * inX, y + base * inY];
     const apex = ul - 32;
     const c = new Path2D();
-    c.moveTo(...U(apex, -28));
-    c.bezierCurveTo(...U(68, -36), ...U(48, -36), ...U(24, -29));
-    c.bezierCurveTo(...U(6, -26), ...U(-4, -31), ...U(-12, -25));
-    c.bezierCurveTo(...F(-20, -25), ...F(5, -30), ...F(21, -31));
-    c.bezierCurveTo(...F(50, -34), ...F(62, -20), ...F(vl + 9, -21));
-    c.lineTo(...F(vl + 9, 21));
-    c.bezierCurveTo(...F(vl - 28, 19), ...F(50, 32), ...I);
-    c.bezierCurveTo(...U(48, 38), ...U(67, 35), ...U(apex, 28));
+    move(c, U(apex, -28));
+    cubic(c, U(68, -36), U(48, -36), U(24, -29));
+    cubic(c, U(6, -26), U(-4, -31), U(-12, -25));
+    cubic(c, F(-20, -25), F(5, -30), F(21, -31));
+    cubic(c, F(50, -34), F(62, -20), F(vl + 9, -21));
+    lineTo(c, F(vl + 9, 21));
+    cubic(c, F(vl - 28, 19), F(50, 32), I);
+    cubic(c, U(48, 38), U(67, 35), U(apex, 28));
     c.closePath();
     const cast = near ? '#401c1f' : '#301921';
     g.save();
@@ -260,11 +265,11 @@
       TL = H(-27, -41),
       TR = H(39, -16);
     const p = new Path2D();
-    p.moveTo(...L);
-    p.bezierCurveTo(...A(-32, -244), ...H(-23, -10), ...TL);
-    p.lineTo(...TR);
-    p.bezierCurveTo(...H(31, 13), ...A(16, -247), ...R);
-    p.bezierCurveTo(...A(19, -195), ...A(-10, -203), ...L);
+    move(p, L);
+    cubic(p, A(-32, -244), H(-23, -10), TL);
+    lineTo(p, TR);
+    cubic(p, H(31, 13), A(16, -247), R);
+    cubic(p, A(19, -195), A(-10, -203), L);
     p.closePath();
     g.save();
     g.clip(p);
@@ -320,10 +325,8 @@
   const dark = '#100a12';
   function shape(g, src, [l, t, w, h], [px, py], [x, y], a, sx, sy = sx, clipPath = null) {
     g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.scale(sx, sy);
-    g.translate(-px, -py);
+    const c = cos(a), s = sin(a);
+    g.transform(c*sx, s*sx, -s*sy, c*sy, x-px*c*sx+py*s*sy, y-px*s*sx-py*c*sy);
     if (clipPath) g.clip(curve(clipPath));
     const [u, v] = origin[l];
     g.drawImage(paint[src], u, v, w, h, l, t, w, h);
@@ -339,7 +342,7 @@
   );
   function jointClip(g, b, r) {
     g.save();
-    g.translate(...b);
+    g.translate(b[0], b[1]);
     g.rotate(r);
     g.clip(tangent);
     g.rotate(-r);
@@ -349,7 +352,32 @@
     'M297 632 C300 621 302 608 319 607 C338 607 356 614 356 630 Q354 644 340 665 C331 680 303 680 293 663 Q286 653 297 632Z';
   const farRim =
     'M489 616 C493 606 506 598 519 600 C529 601 538 623 537 635 L530 662 Q523 678 504 668 Q492 664 492 648 Z';
+  const kneePaint = new WeakMap();
   function kneeGuard(g, b, upper, lower, near) {
+    let tones = kneePaint.get(g);
+    if (!tones) {
+      tones = {
+        cloth: grad(g, -34, -35, 12, 30, [
+          [0, '#1c161e'],
+          [0.32, '#44353b'],
+          [0.5, '#352c35'],
+          [0.73, '#251d27'],
+          [1, '#0e0b13'],
+        ]),
+        padding: grad(g, -16, -41, 18, 40, [
+          [0, '#50424a'],
+          [0.25, '#302733'],
+          [0.52, '#18131d'],
+          [1, '#100d13'],
+        ]),
+        rim: grad(g, -6, -37, -8, 24, [
+          [0, '#5d4945'],
+          [0.55, '#312833'],
+          [1, '#221a2b'],
+        ])
+      };
+      kneePaint.set(g, tones);
+    }
     const flex = clip((lower - upper) / 2.3),
       m = (upper + lower) * 0.5;
     // Hard shell pivots about the kneecap, its rim stays on the knee.
@@ -357,15 +385,9 @@
     const dir = Math.atan2(0.595 * sin(m), cos(m)) - 0.037;
     const tone = near ? 'face' : 'faceD';
     g.save();
-    g.translate(...b);
+    g.translate(b[0], b[1]);
     g.rotate(dir);
-    const cloth = grad(g, -34, -35, 12, 30, [
-      [0, '#1c161e'],
-      [0.32, '#44353b'],
-      [0.5, '#352c35'],
-      [0.73, '#251d27'],
-      [1, '#0e0b13'],
-    ]);
+    const cloth = tones.cloth;
     const seam = '#110d14';
     path(
       g,
@@ -428,12 +450,7 @@
     path(
       g,
       'M-13 -21 Q-10 -43 18 -44 C40 -44 51 -29 51 -4 C51 25 43 43 19 44 Q-12 44 -15 21Z',
-      grad(g, -16, -41, 18, 40, [
-        [0, '#50424a'],
-        [0.25, '#302733'],
-        [0.52, '#18131d'],
-        [1, '#100d13'],
-      ]),
+      tones.padding,
       seam,
       2.8
     );
@@ -441,11 +458,7 @@
     path(
       g,
       'M-12 -6 C-9 -32 -3 -41 18 -40 Q1 -36 -1 -26 L-5 0 Q-8 22 1 32 C-7 29 -15 21 -12 -6Z',
-      grad(g, -6, -37, -8, 24, [
-        [0, '#5d4945'],
-        [0.55, '#312833'],
-        [1, '#221a2b'],
-      ])
+      tones.rim
     );
     path(g, 'M-6 28 Q4 45 32 40 Q18 47 4 41Z', '#44353c89');
     path(g, 'M-8 -18 Q-7 -26 -2 -32', null, near ? '#e4b7829f' : '#97705788', 2.1);
@@ -646,14 +659,14 @@
   function weapon(g, item, img, skin, secondary = false) {
     if (!item || !img?.width) return;
     g.save();
-    g.translate(...item.start);
+    g.translate(item.start[0], item.start[1]);
     g.rotate(item.angle);
     if (!global.WeaponFX?.draw(g, item, img, skin, secondary)) g.drawImage(img, 0, 0, item.w, item.h);
     g.restore();
   }
   function eyelids(g, p, M) {
     g.save();
-    g.translate(...p);
+    g.translate(p[0], p[1]);
     g.rotate(M.tilt);
     g.scale(headSize, headSize);
     if (M.run) {
@@ -749,9 +762,17 @@
     if (!sp._weaponLoading?.[id]) sp._loadWeaponSprite(id);
     return global.WeaponsArt?.getCanvasTexture(id);
   }
+  // Rendering only reads stats. Weapon switches and upgrades invalidate them.
+  let lastWeapon, lastLevel, currentStats;
   function resolve(o, sp) {
     const id = o.player?.activeWeaponId;
-    const stats = id ? global.GameData.getWeaponStats(id) : {};
+    const level = global.SaveManager?.state?.ownedWeapons?.[id];
+    if (lastWeapon !== id || level !== lastLevel || !currentStats) {
+      lastWeapon = id;
+      lastLevel = level;
+      currentStats = id ? global.GameData.getWeaponStats(id) : {};
+    }
+    const stats = currentStats;
     const lv = stats.level || 1;
     const version = global.WeaponGallery.preload(id, lv);
     const img = version?.aspect ? version.image : fallbackModel(id, sp);

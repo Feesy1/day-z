@@ -5,7 +5,7 @@
   // ART_LIGHTING_SHADER v2 — TRUE 2.5D TANGENT-SPACE NORMAL-MAPPED COMIC SHADER
   // Non-destructive Three.js MeshBasicMaterial.onBeforeCompile enhancement:
   //   - 100% pass-through when uArtEnabled == 0 (normal levels untouched!)
-  //   - Single shared compiled GLSL program ('zd_art_lit_v2') across all puppets
+  //   - Single shared compiled GLSL program ('zd_art_lit_v3') across all puppets
   //   - True 2.5D SDF Dome + Crease Normal Map per sprite (world-space rotated
   //     automatically via modelMatrix tangent basis for flipX & limb rotation!)
   //   - Directional Half-Lambert comic shading from 3 warm orange wall lanterns,
@@ -93,7 +93,26 @@
         'uniform float uHeroLift;',
         'varying vec2 vArtScreenPos;',
         'varying vec2 vArtTanX;',
-        'varying vec2 vArtTanY;'
+        'varying vec2 vArtTanY;',
+        // A disabled or out-of-range light contributes exactly zero. In
+        // particular the third lamp never contributed a specular term.
+        `
+        vec3 artLamp(vec4 lamp, vec2 pos, vec3 normalDir, bool specular) {
+          if (lamp.w == 0.0) return vec3(0.0);
+          vec3 delta = vec3(lamp.xy - pos, 175.0);
+          float att = clamp(1.0 - length(delta.xy) / max(1.0, lamp.z), 0.0, 1.0);
+          if (att == 0.0) return vec3(0.0);
+          att = att * att * lamp.w;
+          vec3 dir = normalize(delta);
+          float diffuse = smoothstep(0.06, 0.58, dot(normalDir, dir) * 0.76 + 0.24);
+          float rim = clamp(dot(normalDir.xy, dir.xy) * 0.72 + 0.42, 0.0, 1.0);
+          float shine = 0.0;
+          if (specular) {
+            vec3 halfway = normalize(dir + vec3(0.0, 0.0, 1.0));
+            shine = pow(max(dot(normalDir, halfway), 0.0), 16.0);
+          }
+          return att * vec3(diffuse, rim, shine);
+        }`
       ].join('\n');
 
       const fragLightingBlock = [
@@ -127,60 +146,35 @@
         '  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 2.45);',
         '  vec3 V = vec3(0.0, 0.0, 1.0);',
         // --- 1. HIGH-CONTRAST DIRECTIONAL WARM KEY LIGHT FROM 3 NEAREST WALL LANTERNS ---
-        '  float warmDiff = 0.0;',
-        '  float warmSpec = 0.0;',
-        '  float warmRim  = 0.0;',
-        '  {',
-        '    vec3 d0 = vec3(uLamp0.xy - wPos, 175.0);',
-        '    float dist0 = length(d0.xy);',
-        '    float att0 = clamp(1.0 - dist0 / max(1.0, uLamp0.z), 0.0, 1.0);',
-        '    att0 = att0 * att0 * uLamp0.w;',
-        '    vec3 L0 = normalize(d0);',
-        '    float hl0 = smoothstep(0.06, 0.58, dot(N, L0) * 0.76 + 0.24);',
-        '    warmDiff += att0 * hl0;',
-        '    warmRim  += att0 * clamp(dot(N.xy, L0.xy) * 0.72 + 0.42, 0.0, 1.0);',
-        '    if (uArtQuality >= 1.5) {',
-        '      vec3 H0 = normalize(L0 + V);',
-        '      warmSpec += att0 * pow(max(dot(N, H0), 0.0), 16.0);',
-        '    }',
-        '    vec3 d1 = vec3(uLamp1.xy - wPos, 175.0);',
-        '    float dist1 = length(d1.xy);',
-        '    float att1 = clamp(1.0 - dist1 / max(1.0, uLamp1.z), 0.0, 1.0);',
-        '    att1 = att1 * att1 * uLamp1.w;',
-        '    vec3 L1 = normalize(d1);',
-        '    float hl1 = smoothstep(0.06, 0.58, dot(N, L1) * 0.76 + 0.24);',
-        '    warmDiff += att1 * hl1;',
-        '    warmRim  += att1 * clamp(dot(N.xy, L1.xy) * 0.72 + 0.42, 0.0, 1.0);',
-        '    if (uArtQuality >= 1.5) {',
-        '      vec3 H1 = normalize(L1 + V);',
-        '      warmSpec += att1 * pow(max(dot(N, H1), 0.0), 16.0);',
-        '    }',
-        '    vec3 d2 = vec3(uLamp2.xy - wPos, 175.0);',
-        '    float dist2 = length(d2.xy);',
-        '    float att2 = clamp(1.0 - dist2 / max(1.0, uLamp2.z), 0.0, 1.0);',
-        '    att2 = att2 * att2 * uLamp2.w;',
-        '    vec3 L2 = normalize(d2);',
-        '    float hl2 = smoothstep(0.06, 0.58, dot(N, L2) * 0.76 + 0.24);',
-        '    warmDiff += att2 * hl2;',
-        '    warmRim  += att2 * clamp(dot(N.xy, L2.xy) * 0.72 + 0.42, 0.0, 1.0);',
-        '  }',
-        '  warmDiff = clamp(warmDiff, 0.0, 1.35);',
-        '  warmRim  = clamp(warmRim,  0.0, 1.35);',
-        // --- 2. SUBTLE CRIMSON BACK-SPILL FROM LIVE ROTATING RED EXHAUST FAN ---
-        '  vec3 dFan = vec3(uFanLight.xy - wPos, 190.0);',
-        '  float attFan = clamp(1.0 - length(dFan.xy) / max(1.0, uFanLight.z), 0.0, 1.0);',
-        '  attFan = attFan * attFan * uFanLight.w;',
-        '  float fanRim = attFan * clamp(dot(N.xy, normalize(dFan.xy + vec2(0.001))) * 0.58 + 0.42, 0.0, 1.0);',
-        // --- 3. BLAZING DIRECTIONAL MUZZLE FLASH IMPULSE LIGHT! ---
-        '  vec3 dM = vec3(uMuzzleLight.xy - wPos, 130.0);',
-        '  float distM = length(dM.xy);',
-        '  float attM = clamp(1.0 - distM / max(1.0, uMuzzleLight.z), 0.0, 1.0);',
-        '  attM = attM * attM * uMuzzleLight.w;',
-        '  vec3 LM = normalize(dM);',
-        '  float hlM = smoothstep(0.06, 0.62, dot(N, LM) * 0.76 + 0.24);',
-        '  float flashDiff = attM * hlM;',
-        '  float flashSpec = (uArtQuality >= 1.5) ? (attM * pow(max(dot(N, normalize(LM + V)), 0.0), 14.0)) : 0.0;',
-        '  float flashRim  = attM * clamp(dot(N.xy, LM.xy) * 0.75 + 0.35, 0.0, 1.0);',
+        `
+          vec3 warm = artLamp(uLamp0, wPos, N, uArtQuality >= 1.5)
+                    + artLamp(uLamp1, wPos, N, uArtQuality >= 1.5)
+                    + artLamp(uLamp2, wPos, N, false);
+          float warmDiff = clamp(warm.x, 0.0, 1.35);
+          float warmRim  = clamp(warm.y, 0.0, 1.35);
+          float warmSpec = warm.z;
+
+          float attFan = 0.0, fanRim = 0.0;
+          if (uFanLight.w != 0.0) {
+            vec2 dFan = uFanLight.xy - wPos;
+            attFan = clamp(1.0 - length(dFan) / max(1.0, uFanLight.z), 0.0, 1.0);
+            attFan = attFan * attFan * uFanLight.w;
+            fanRim = attFan * clamp(dot(N.xy, normalize(dFan + vec2(0.001))) * 0.58 + 0.42, 0.0, 1.0);
+          }
+
+          float flashDiff = 0.0, flashSpec = 0.0, flashRim = 0.0;
+          if (uMuzzleLight.w != 0.0) {
+            vec3 dM = vec3(uMuzzleLight.xy - wPos, 130.0);
+            float attM = clamp(1.0 - length(dM.xy) / max(1.0, uMuzzleLight.z), 0.0, 1.0);
+            if (attM > 0.0) {
+              attM = attM * attM * uMuzzleLight.w;
+              vec3 LM = normalize(dM);
+              flashDiff = attM * smoothstep(0.06, 0.62, dot(N, LM) * 0.76 + 0.24);
+              if (uArtQuality >= 1.5) flashSpec = attM * pow(max(dot(N, normalize(LM + V)), 0.0), 14.0);
+              flashRim = attM * clamp(dot(N.xy, LM.xy) * 0.75 + 0.35, 0.0, 1.0);
+            }
+          }
+        `,
         // --- 4. VERTICAL 2.5D VOLUME, GROUND CONTACT AO & WET ORANGE FLOOR REFLECTION BOUNCE ---
         '  float topGrad = smoothstep(10.0, 185.0, hAboveFloor);',
         '  float contactAO = mix(0.68, 1.0, smoothstep(0.0, 22.0, hAboveFloor));',

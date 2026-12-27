@@ -3,17 +3,12 @@
 
   // Reuse the orthographic skeleton and its world transforms in WebViews without WebGL.
   // Winding, pivot, pose, draw order and the bending arm strips come from the same meshes.
-  global.createCanvasStage = function (canvas) {
-    const ctx = canvas.getContext('2d', { alpha: true });
+  global.createCanvasStage = function () {
     const parts = [];
     let dpr = 1;
     const collect = obj => {
       if (obj.isMesh && obj.material?.visible && obj.material.map?.image) parts.push(obj);
     };
-    function clear() {
-      ctx.setTransform(1,0,0,1,0,0);
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-    }
     const highlights = new WeakMap();
     function flashImage(image) {
       let lit = highlights.get(image);
@@ -29,7 +24,7 @@
       highlights.set(image, lit);
       return lit;
     }
-    function triangle(img, cols, i, point, b, c, origin) {
+    function triangle(ctx, img, cols, i, point, b, c, origin) {
       const [x,y] = origin;
       const u = c[0]-x, v = c[1]-y, s = b[0]-x, t = b[1]-y;
       if (Math.abs(u*t-v*s) < .01) return;
@@ -48,36 +43,36 @@
       ctx.drawImage(img,-i,0,cols,1);
       ctx.restore();
     }
-    function drawPart(mesh, camera) {
+    function drawPart(ctx, mesh, camera) {
       const mat = mesh.material;
       let img = mat.map.image;
       if (mat.userData?.impact && img?.width) img = flashImage(img);
       const pos = mesh.geometry.attributes.position;
       if (!img.width || !img.height || !pos?.count) return;
       const m = mesh.matrixWorld.elements;
-      ctx.setTransform(m[0]*dpr, -m[1]*dpr, m[4]*dpr, -m[5]*dpr,
-        (m[12]-camera.left)*dpr, (camera.top-m[13])*dpr);
+      const a = m[0]*dpr, b = -m[1]*dpr, c = -m[4]*dpr, d = m[5]*dpr;
+      const x0 = (m[12]-camera.left)*dpr, y0 = (camera.top-m[13])*dpr;
       ctx.globalAlpha = mat.opacity;
       const {paint,pieces}=mesh.geometry.userData;
       if (paint) {
-        ctx.scale(1,-1);
-        for (const [id,x,y,a,cloth] of paint) {
+        // Combine the camera, actor and piece transforms once. No temporary
+        // canvas stack or repeated state changes for each piece of a crowd.
+        for (let i=0; i<paint.length; i++) {
+          const node = paint[i], cloth = node[4];
           if (cloth) {
+            ctx.setTransform(a,b,c,d,x0,y0);
             global.Firefighter2D.drawCloth(ctx,img,cloth);
             continue;
           }
-          const item=pieces[id];
-          ctx.save();
-          ctx.translate(x,y);
-          ctx.rotate(a);
+          const item=pieces[node[0]], x=node[1], y=node[2], cs=Math.cos(node[3]), sn=Math.sin(node[3]);
+          ctx.setTransform(a*cs+c*sn,b*cs+d*sn,c*cs-a*sn,d*cs-b*sn,a*x+c*y+x0,b*x+d*y+y0);
           const sx=item.pageW?img.width/item.pageW:1, sy=item.pageH?img.height/item.pageH:1;
           ctx.drawImage(img,item.u*sx,item.v*sy,item.w*sx,item.h*sy,item.x0,item.y0,item.x1-item.x0,item.y1-item.y0);
-          ctx.restore();
         }
         return;
       }
       if (pos.count === 4) {
-        ctx.scale(1,-1);
+        ctx.setTransform(a,b,c,d,x0,y0);
         const src = mesh.geometry.userData.sourceRect;
         const x = pos.getX(0), y = -pos.getY(0);
         const w = pos.getX(1)-x, h = pos.getY(0)-pos.getY(2);
@@ -93,27 +88,29 @@
         return [(x*m[0] + y*m[4] + m[12] - camera.left) * dpr,
                 (camera.top - x*m[1] - y*m[5] - m[13]) * dpr];
       };
-      let a = point(0), b = point(1);
+      let prevTop = point(0), prevBottom = point(1);
       for (let i=0; i<cols; i++) {
-        const c = point(2*i+2), d = point(2*i+3);
-        triangle(img, cols, i, a, b, c, a);
-        triangle(img, cols, i, d, b, c, [b[0]+c[0]-d[0], b[1]+c[1]-d[1]]);
-        a = c;
-        b = d;
+        const top = point(2*i+2), bottom = point(2*i+3);
+        triangle(ctx, img, cols, i, prevTop, prevBottom, top, prevTop);
+        triangle(ctx, img, cols, i, bottom, prevBottom, top,
+          [prevBottom[0]+top[0]-bottom[0], prevBottom[1]+top[1]-bottom[1]]);
+        prevTop = top;
+        prevBottom = bottom;
       }
     }
     return {
       isCanvasStage: true,
-      clear,
       setPixelRatio(value) { dpr = value; },
-      setSize(w,h) { canvas.width = Math.floor(w*dpr); canvas.height = Math.floor(h*dpr); },
-      render(scene, camera) {
-        clear();
+      render(scene, camera, ctx) {
+        // The game has already drawn the floor. Paint straight onto it,
+        // without clearing and copying another full-screen RGBA surface.
         parts.length = 0;
         scene.traverseVisible(collect);
         parts.sort((a,b) => a.renderOrder-b.renderOrder);
-        for (const mesh of parts) drawPart(mesh,camera);
-        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        for (const mesh of parts) drawPart(ctx,mesh,camera);
+        ctx.restore();
       }
     };
   };

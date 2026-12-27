@@ -71,8 +71,7 @@
       const saved = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
       if (saved && PRESETS[saved]) return saved;
     } catch (_) {}
-    // Keep an unsaved device at full resolution until measured frame times
-    // call for a smaller buffer. The user can set a lower ceiling at any time.
+    // Default to the full budget. Only an explicit preset changes it.
     return 'high';
   }
 
