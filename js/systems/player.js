@@ -258,15 +258,18 @@
       }
 
       // Strictly 1-line horizontal 2D movement (left/right only, just like Zombie Diary 2!)
-      const leftHeld = !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || eng.touchState.left);
-      const rightHeld = !!(eng.keys['KeyD'] || eng.keys['ArrowRight'] || eng.touchState.right);
+      const touch = eng.touchState;
+      const touchMove = touch.left ? -1 : touch.right ? 1 : touch.moveTap || 0;
+      touch.moveTap = 0;
+      const leftHeld = !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || touchMove === -1);
+      const rightHeld = !!(eng.keys['KeyD'] || eng.keys['ArrowRight'] || touchMove === 1);
       let mx = 0;
       if (leftHeld && rightHeld) mx = eng.lastMoveDir || p.facing;
       else if (leftHeld) mx = -1;
       else if (rightHeld) mx = 1;
 
-      const touchFire = eng.touchState.fire || eng.touchState.fireTap;
-      eng.touchState.fireTap = false;
+      const touchFire = touch.fire || touch.fireTap;
+      touch.fireTap = false;
       const wantShoot = (!eng.shore || eng.shore.phase === 'fight') && !sonicPulled &&
         (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || touchFire);
       const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
@@ -290,13 +293,15 @@
         if (eng.pointerShooting) {
           const worldX = eng.pointerScreenX + eng.cameraX;
           p.facing = worldX >= p.x ? 1 : -1;
-        } else if (touchFire && eng.touchState.aim && p.dashTimer <= 0) {
-          p.facing = eng.touchState.aim;
+        } else if (touchFire && touch.aim && p.dashTimer <= 0) {
+          p.facing = touch.aim;
         } else if (mx !== 0) {
           p.facing = mx > 0 ? 1 : -1;
         }
 
-        if (eng.shore) p.facing = 1;
+        // The pier guides the player toward the next flare. Once both arrows
+        // appear, touch aiming should work exactly as in the other fights.
+        if (eng.shore && (eng.shore.phase !== 'fight' || !(touchFire || touchMove))) p.facing = 1;
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
         const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;

@@ -52,7 +52,7 @@
     if (eng.player) eng.player._prevWantShoot = false;
     Object.assign(eng.touchState, {
       left: false, right: false, up: false, down: false, fire: false,
-      aim: 0, fireTap: false
+      aim: 0, fireTap: false, moveTap: 0
     });
     fireFinger = movementFinger = null;
     fingers.clear();
@@ -71,38 +71,48 @@
   function syncFingers() {
     const eng = global.GameEngine;
     const state = eng.touchState;
+    const previous = state.left ? -1 : state.right ? 1 : 0;
     state.left = movementFinger?.direction === -1 && (!eng.shore || eng.shore.phase === 'fight');
     state.right = movementFinger?.direction === 1;
-    if (state.left || state.right) eng.lastMoveDir = movementFinger.direction;
+    if (state.left || state.right) {
+      eng.lastMoveDir = movementFinger.direction;
+      // Remember the latest turn until the simulation sees it, even when the
+      // whole tap fits between frames. A stationary thumb never queues repeats.
+      if (movementFinger.direction !== previous) state.moveTap = movementFinger.direction;
+    }
     state.fire = !!fireFinger;
     if (fireFinger) state.aim = fireFinger.direction;
     else if (!state.fireTap) state.aim = 0;
     syncVisuals();
   }
 
-  function begin(e, action) {
-    if (!canPlay() || e.button !== 0 || fingers.has(e.pointerId)) return;
+  function begin(e) {
+    if (!canPlay() || (e.pointerType === 'mouse' && e.button !== 0) || fingers.has(e.pointerId)) return;
     const eng = global.GameEngine;
-    const fire = action === 'fire';
-    if (eng.shore && eng.shore.phase !== 'fight' && action !== 'right') return;
+    const fire = e.currentTarget === buttons.fire;
+    if (fire && fireFinger) return;
+    const finger = { fire, x: e.clientX, y: e.clientY, direction: 0 };
+    if (!fire) {
+      // Capture the entire pad, including the seam and the space above/below
+      // each arrow. Switching sides never changes the fire pointer's owner.
+      const pad = buttons.pad.getBoundingClientRect();
+      finger.midpoint = pad.left + pad.width / 2;
+      finger.direction = e.clientX < finger.midpoint ? -1 : 1;
+      finger.dashDistance = Math.max(42, buttons.right.offsetHeight * .76);
+    }
+    if (eng.shore && eng.shore.phase !== 'fight' && finger.direction !== 1) return;
     e.preventDefault();
     e.stopPropagation();
     global.AudioEngine.unlock();
 
-    const finger = { fire, x: e.clientX, y: e.clientY };
     if (fire) {
-      if (fireFinger) return;
+      // Zero lets the player turn with the arrows in either press order.
+      // Only a deliberate crosshair swipe overrides movement for this burst.
       fireFinger = finger;
-      finger.direction = prefs.aim === 'independent' && !eng.shore
-        ? (movementFinger?.direction || eng.player.facing || 1) : 0;
+      finger.swipeDistance = Math.max(22, buttons.fire.offsetWidth * .28);
       // Preserve a short tap even if press and release arrive between frames.
       eng.touchState.fireTap = true;
     } else {
-      const left = buttons.left.getBoundingClientRect();
-      const right = buttons.right.getBoundingClientRect();
-      finger.midpoint = (left.right + right.left) / 2;
-      finger.direction = action === 'left' ? -1 : 1;
-      finger.dashDistance = Math.max(42, right.height * .76);
       movementFinger = finger;
     }
     fingers.set(e.pointerId, finger);
@@ -116,20 +126,26 @@
     if (!canPlay()) return reset();
     const eng = global.GameEngine;
     if (finger.fire) {
-      if (eng.shore || prefs.aim === 'movement') return;
+      if (prefs.aim === 'movement' || (eng.shore && eng.shore.phase !== 'fight')) return;
       // A reversal must cross a small dead zone. Sliding back to the middle
       // does not cancel the last deliberate direction.
       const distance = e.clientX - finger.x;
-      if (Math.abs(distance) < 22) return;
+      if (Math.abs(distance) < finger.swipeDistance || Math.abs(distance) < Math.abs(e.clientY - finger.y)) return;
       finger.direction = Math.sign(distance);
       finger.x = e.clientX;
+      finger.y = e.clientY;
     } else {
       const previous = finger.direction;
       if (e.clientX > finger.midpoint + 3) finger.direction = 1;
       else if (e.clientX < finger.midpoint - 3 && (!eng.shore || eng.shore.phase === 'fight')) finger.direction = -1;
-      if (finger.direction !== previous) finger.x = e.clientX;
-      if (!eng.firstRun && !finger.dashed && finger.y - e.clientY > finger.dashDistance &&
-          Math.abs(e.clientX - finger.x) < finger.dashDistance) {
+      if (finger.direction !== previous) {
+        // A diagonal crossing is a turn. Measure any subsequent dash from here.
+        finger.x = e.clientX;
+        finger.y = e.clientY;
+      }
+      const rise = finger.y - e.clientY;
+      if (finger === movementFinger && !eng.firstRun && !finger.dashed && rise > finger.dashDistance &&
+          Math.abs(e.clientX - finger.x) < rise * .75) {
         syncFingers();
         finger.dashed = true;
         eng.triggerDash();
@@ -147,6 +163,7 @@
       if (e.type !== 'pointerup') global.GameEngine.touchState.fireTap = false;
       fireFinger = null;
     } else if (finger === movementFinger) {
+      if (e.type !== 'pointerup') global.GameEngine.touchState.moveTap = 0;
       movementFinger = null;
       for (const other of fingers.values()) if (!other.fire) movementFinger = other;
     }
@@ -158,10 +175,10 @@
     buttons.right = byId('touch-right-btn');
     buttons.fire = byId('touch-fire-btn');
     buttons.switch = byId('touch-switch-btn');
-    for (const action of ['left', 'right', 'fire']) {
-      const button = buttons[action];
-      button.addEventListener('pointerdown', e => begin(e, action));
-      button.addEventListener('lostpointercapture', end);
+    buttons.pad = buttons.left.parentElement;
+    for (const area of [buttons.pad, buttons.fire]) {
+      area.addEventListener('pointerdown', begin);
+      area.addEventListener('lostpointercapture', end);
     }
     window.addEventListener('pointermove', move, {passive: true});
     window.addEventListener('pointerup', end);

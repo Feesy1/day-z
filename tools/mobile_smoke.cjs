@@ -44,7 +44,20 @@ module.exports = async function checkMobile(browser, url) {
     for (const phase of ['walk', 'fight', 'advance', 'fight']) {
       assert.equal(state.phase, phase);
       const selector = phase === 'fight' ? '#touch-fire-btn' : '#touch-right-btn';
-      await send('touchStart', await point(selector, 1));
+      const contact = await point(selector, 1);
+      await send('touchStart', contact);
+      if (phase === 'fight' && !state.kills) {
+        const left = await point('#touch-left-btn', 2);
+        const right = await point('#touch-right-btn', 2);
+        await send('touchStart', contact, left);
+        const turn = await tick(4);
+        assert(turn.fire && turn.facing === -1 && turn.x < state.x);
+        await send('touchMove', contact, right);
+        const restore = await tick(4);
+        assert(restore.fire && restore.facing === 1 && restore.x > turn.x);
+        await send('touchEnd', right);
+        assert((await tick(1)).fire);
+      }
       for (let i = 0; i < 80 && !state.ended && state.phase === phase; i++) state = await tick(30);
       await send('touchEnd');
     }
@@ -77,21 +90,67 @@ module.exports = async function checkMobile(browser, url) {
       GameUI.hideAllModals();
       GameUI.launchMission({ mode: 'campaign', mission: GameData.getDayMissions(4)[2] });
       GameUI.updateHud(true);
+      window.shotDirections = [];
+      EventBus.on('weapon:fired', () => window.shotDirections.push(GameEngine.player.facing));
     });
+    for (const [id, width, height] of [
+      ['touch-left-btn', 86, 78], ['touch-right-btn', 86, 78], ['touch-fire-btn', 98, 98],
+      ['btn-use-dash', 70, 70], ['btn-use-reload', 70, 70], ['btn-hud-pause', 70, 50]
+    ]) {
+      const box = await page.locator('#' + id).boundingBox();
+      assert(box && box.width >= width && box.height >= height, id + ' is too small at 844×390');
+    }
     const left = await point('#touch-left-btn', 1);
-    const start = await tick(1);
+    let previous = await tick(1);
+    // Keep the fire contact alive through slides, lifts, and a fresh tap.
     await send('touchStart', fire);
     await send('touchStart', fire, left);
-    const back = await tick(6);
-    assert(back.x < start.x && back.facing === 1 && back.back === -1 && back.mag < start.mag);
-    await send('touchMove', { ...fire, x: fire.x - 34 }, move);
-    const turn = await tick(3);
-    assert(turn.facing === -1 && turn.back === -1 && turn.fire);
+    for (const direction of [-1, 1, -1, 1]) {
+      const target = direction < 0 ? left : move;
+      await send('touchMove', { ...fire, x: fire.x - 8 }, target);
+      const turn = await tick(10);
+      assert(turn.fire && turn.facing === direction && turn.back === 1);
+      assert((turn.x - previous.x) * direction > 0 && turn.mag < previous.mag && !turn.dash);
+      previous = turn;
+    }
+    assert.deepEqual(await page.evaluate(() => [...new Set(window.shotDirections)]), [-1, 1]);
+    await send('touchEnd', move);
+    const standing = await tick(3);
+    assert(standing.fire && standing.x === previous.x);
+    // Both events can arrive between two updates on slower phones.
+    await send('touchStart', fire, left);
+    await send('touchEnd', left);
+    const quick = await tick(1);
+    assert(quick.fire && quick.facing === -1 && quick.x < standing.x);
+    assert.equal((await tick(1)).x, quick.x);
+    await send('touchStart', fire, left);
+    assert.equal((await tick(2)).facing, -1);
+    // A deliberate swipe on fire locks aim until this fire contact is released.
+    const aimed = { ...fire, x: fire.x - 36 };
+    await send('touchMove', aimed, move);
+    const back = await tick(3);
+    assert(back.facing === -1 && back.back === -1 && back.fire && !back.dash);
+    await send('touchEnd', aimed);
+    const forward = await tick(2);
+    assert(!forward.fire && forward.x > back.x && forward.facing === 1);
+    await send('touchStart', move, fire);
+    await send('touchMove', left, fire);
+    assert.equal((await tick(2)).facing, -1);
+    // Two fingers on the arrows may briefly overlap. The newest wins.
+    const other = { ...move, id: 3 };
+    await send('touchStart', left, fire, other);
+    assert.equal((await tick(2)).facing, 1);
+    await send('touchEnd', other);
+    const restored = await tick(2);
+    assert(restored.fire && restored.facing === -1);
     await send('touchEnd');
-    await tick(30);
+    const beforeCancel = await tick(30);
     await send('touchStart', fire);
+    await send('touchStart', fire, move);
     await send('touchCancel');
-    assert.equal((await tick(1)).fire, false);
+    assert.equal(await page.evaluate(() => GameEngine.touchState.moveTap), 0);
+    const canceled = await tick(1);
+    assert(!canceled.fire && canceled.x === beforeCancel.x);
     await page.tap('#touch-fire-btn');
     assert.equal((await tick(1)).fire, true);
     await tick(14);
@@ -134,12 +193,26 @@ module.exports = async function checkMobile(browser, url) {
     await page.tap('#pause-layout');
     await page.tap('[data-pref=hand][value=left]');
     await page.tap('[data-pref=size][value=large]');
+    await page.tap('[data-pref=aim][value=movement]');
     await page.tap('[data-page=video]');
     await page.tap('[data-pref=rate][value=eco]');
     await page.tap('#btn-close-controls');
     assert.equal(await page.evaluate(() => GameEngine.paused), true);
     await page.tap('#btn-resume');
     assert((await point('#touch-fire-btn', 2)).x < (await point('#touch-left-btn', 1)).x);
+    const mirroredFire = await point('#touch-fire-btn', 2);
+    const mirroredLeft = await point('#touch-left-btn', 1);
+    const mirroredRight = await point('#touch-right-btn', 1);
+    await send('touchStart', mirroredFire);
+    await send('touchStart', mirroredFire, mirroredLeft);
+    assert.equal((await tick(3)).facing, -1);
+    await send('touchMove', { ...mirroredFire, x: mirroredFire.x - 42 }, mirroredRight);
+    const mirrored = await tick(3);
+    assert(mirrored.fire && mirrored.facing === 1);
+    await send('touchStart', mirroredFire, mirroredRight, await point('#btn-hud-pause', 3));
+    await send('touchEnd');
+    assert(await page.evaluate(() => GameEngine.paused && !GameEngine.touchState.fire && !GameEngine.touchState.right));
+    await page.tap('#btn-resume');
 
     // The braking cue used to render under the weapon slots at a fixed canvas Y.
     await page.evaluate(() => {
@@ -180,10 +253,10 @@ module.exports = async function checkMobile(browser, url) {
     await page.reload();
     await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
     assert.deepEqual(await page.evaluate(() => [
-      document.body.dataset.fireHand, document.body.dataset.padSize, MobileControls.rate
-    ]), ['left', 'large', 'eco']);
+      document.body.dataset.fireHand, document.body.dataset.padSize, document.body.dataset.aim, MobileControls.rate
+    ]), ['left', 'large', 'movement', 'eco']);
     assert.deepEqual(errors, []);
-    console.log('Mobile: pier, radio, multitouch, reload, ammo, rotation, metro and preferences OK');
+    console.log('Mobile: pier, radio, target sizes, continuous fire, turns, swipe aim, reload, ammo, rotation, pause, metro and preferences OK');
   } finally {
     await page.close();
   }
