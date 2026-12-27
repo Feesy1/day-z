@@ -3,13 +3,24 @@
 
   // UI Module 2/5: In-Combat HUD, Weapon Slots, Boss Bar, Banners & Tactical Radio Queue
   const GameUI = global.GameUI = global.GameUI || {};
+  // In portrait, health and the objective share a row. A short landscape
+  // row also has to fit all four weapon slots.
+  const compactBoss = global.matchMedia?.('(max-width: 389px), (orientation: landscape) and (max-width: 559px)');
+  function killWord(n) {
+    if (n % 100 >= 11 && n % 100 <= 14) return 'убийств';
+    const digit = n % 10;
+    return digit === 1 ? 'убийство' : digit >= 2 && digit <= 4 ? 'убийства' : 'убийств';
+  }
+
   Object.assign(GameUI, {
     showRadio(sender, text, portrait) {
       const box = document.getElementById('hud-radio');
       if (!box) return;
+      if (!box.classList.contains('hidden') && this._hudEl('hud-radio-text')?.textContent === text) return;
+      // A newer call supersedes any message still waiting for a banner to clear.
+      clearTimeout(this._radioQueueTimeout);
       const now = performance.now();
       if (this._bannerVisibleUntil && now < this._bannerVisibleUntil) {
-        clearTimeout(this._radioQueueTimeout);
         const waitMs = Math.max(120, Math.ceil(this._bannerVisibleUntil - now) + 180);
         this._radioQueueTimeout = setTimeout(() => {
           if (global.GameEngine && global.GameEngine.active && !global.GameEngine.ended) {
@@ -24,6 +35,7 @@
       if (pEl && portrait) pEl.src = portrait;
       if (sEl) sEl.textContent = sender || (global.I18n.getLang() === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ');
       if (tEl) tEl.textContent = text || '';
+      this._setHudHidden('hud-onboard-bar', true);
       box.classList.remove('hidden');
       clearTimeout(this._radioTimeout);
       this._radioTimeout = setTimeout(() => box.classList.add('hidden'), 4400);
@@ -31,11 +43,12 @@
 
     showBanner(text) {
       const el = document.getElementById('hud-banner');
-      if (!el) return;
+      if (!el || (!el.classList.contains('hidden') && el.textContent === text)) return;
       const radioBox = document.getElementById('hud-radio');
       if (radioBox && !radioBox.classList.contains('hidden')) {
         radioBox.classList.add('hidden');
       }
+      this._setHudHidden('hud-onboard-bar', true);
       el.textContent = text;
       el.classList.remove('hidden');
       this._bannerVisibleUntil = performance.now() + 2000;
@@ -96,20 +109,31 @@
       this._offerTimeout = setTimeout(() => this.closeAmmoOffer(), 4000);
     },
 
-    // The active-reload window may be shorter than a throttled HUD tick.
-    updateTouchMeters(eng, p) {
+    // Give the train warning the entire caption area, including on desktop.
+    _updateBrakeHud(eng) {
       const cache = this._hudCache;
       const hud = this._hudEl('hud');
       const brake = eng.dayConfig?.type === 'subway_train' &&
         (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake') ? eng.trainBrakeState : '';
       if (cache.brake !== brake) {
         hud.dataset.brake = brake;
+        // Let existing message timers expire normally while the warning is up.
+        for (const id of ['.field-captions', 'hud-radio']) {
+          const el = this._hudEl(id);
+          if (el) el.style.visibility = brake ? 'hidden' : '';
+        }
         this._setHudTxt('phone-brake-text', brake ? global.I18n.t(brake === 'warn' ? 'phoneBrakeWarn' : 'phoneBrakeNow') : '');
         cache.brake = brake;
       }
-      if (brake === 'warn') {
+      if (this.touchVisible && brake === 'warn') {
         this._setHudWidth('brake-progress', Math.round(100 * Math.max(0, Math.min(1, eng.trainBrakeTimer / 1.45))) + '%');
       }
+    },
+
+    // The active-reload window may be shorter than a throttled HUD tick.
+    updateTouchMeters(eng, p) {
+      const cache = this._hudCache;
+      const hud = this._hudEl('hud');
       if (cache.heading !== p.facing) {
         hud.dataset.heading = p.facing < 0 ? 'left' : 'right';
         cache.heading = p.facing;
@@ -134,6 +158,25 @@
       }
     },
 
+    // Aim and turn prompts must follow the simulation even between HUD refreshes.
+    _updatePierHud(eng, p) {
+      const shells = p.activeWeaponId==='doublebarrel' ? p.mags.doublebarrel : -1;
+      const ru = global.I18n.getLang()==='ru';
+      const label = shells>=0 ? (ru ? 'ОБРЕЗ' : 'SAWED-OFF') : (ru ? 'ПРИЧАЛ 04' : 'PIER 04');
+      const short = global.Shore.hint(eng,this.touchVisible,ru);
+      const hint = short || (eng.shore.phase==='fight' ? (ru?'Держи дистанцию':'Keep your distance') :
+        eng.shore.answerAt!=null ? (ru?'Сигнал подан':'Beacon lit') :
+        (ru?'К огням  →':'To the lights  →'));
+      const hud = this._hudEl('hud').dataset;
+      if (hud.shells !== String(shells)) hud.shells = String(shells);
+      if (hud.beat !== eng.shore.beat) hud.beat = eng.shore.beat;
+      const cue = eng.shore.turn<0 ? 'turn' : eng.shore.turn>0 ? 'right' :
+        eng.shore.focus || eng.shore.ready ? 'aim' : '';
+      if (hud.cue !== cue) hud.cue = cue;
+      this._setHudTxt('hud-day-label', label);
+      this._setHudTxt('hud-objective-text', hint);
+    },
+
     updateHud(forceRebuild) {
       const eng = global.GameEngine;
       const p = eng.player;
@@ -141,9 +184,11 @@
 
       this._hudTick++;
       if (forceRebuild || !this._hudCache) this._hudCache = {};
+      this._updateBrakeHud(eng);
       if (this.touchVisible) this.updateTouchMeters(eng, p);
+      if (eng.shore) this._updatePierHud(eng, p);
       const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
-      if (!forceRebuild && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
+      if (!forceRebuild && !eng._finish && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
       if (forceRebuild) {
         this.closeAmmoOffer();
         document.body.classList.toggle('day-one', eng.dayConfig?.day === 1);
@@ -211,6 +256,9 @@
       }
 
       const lang = global.I18n.getLang();
+      const ru = lang === 'ru';
+      const missionHud = eng.mode === 'campaign' && !eng.shore && eng.biomeKey !== 'art_test';
+      let objectiveAlert = false;
       let dTxt = '';
       let oTxt = '';
       let pPct = 0;
@@ -234,86 +282,132 @@
         const artTag = artBid === 'street_night'
           ? 'ART TEST • УЛИЦА'
           : (artBid === 'factory_furnace' ? 'ART TEST • ЗАВОД' : 'ART TEST • A-3');
-        dTxt = eng.shore ? (lang === 'ru' ? 'ПРИСТАНЬ' : 'PIER') : eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
+        dTxt = eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
-          oTxt = eng.shore && eng.shore.phase !== 'fight' ? (lang === 'ru' ? 'К сигналу' : 'Reach flare') : eng.kills + ' / ' + cfg.target;
+          const label = cfg.type === 'blitz' ? (ru ? 'Орда' : 'Horde') : (ru ? 'Зомби' : 'Zombies');
+          oTxt = label + ' ' + Math.min(eng.kills, cfg.target) + '/' + cfg.target;
           pPct = Math.min(100, Math.round((eng.kills / cfg.target) * 100));
         } else if (cfg.type === 'survive' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const mm = String(Math.floor(left / 60)).padStart(2, '0');
           const ss = String(left % 60).padStart(2, '0');
-          const pfx = cfg.type === 'blackout_hold' ? '🔦 ' : (cfg.type === 'subway_train' ? '🚆 ' : '');
-          oTxt = pfx + mm + ' : ' + ss;
+          oTxt = (ru ? 'Выживи ' : 'Survive ') + mm + ':' + ss;
+          objectiveAlert = left > 0 && left <= 5;
           pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
         } else if (cfg.type === 'bio_retrieval') {
           const totalC = Math.max(1, cfg.target || 3);
-          const gotC = (global.PropsSystem && global.PropsSystem.bioCasesCollected) || 0;
-          const carrying = !!(global.PropsSystem && global.PropsSystem.carryingBioCase);
-          if (carrying) {
-            const dz = (global.PropsSystem && global.PropsSystem.bioDropZoneX) || 300;
-            const remM = Math.max(0, Math.ceil(Math.max(0, p.x - dz) / 72));
-            oTxt = (lang === 'ru' ? '◀ Сдай кейс: ' : '◀ Deliver: ') + remM + (lang === 'ru' ? ' м' : 'm');
-            pPct = Math.min(96, Math.round(((gotC + 0.6) / totalC) * 100));
+          const props = global.PropsSystem;
+          const gotC = props.bioCasesCollected || 0;
+          if (gotC >= totalC) {
+            oTxt = (ru ? 'Сдано ' : 'Delivered ') + totalC + '/' + totalC;
+            pPct = 100;
           } else {
-            const next = global.PropsSystem.bioCases?.[gotC];
-            const arrow = next && next.x < p.x ? '◀ ' : '▶ ';
-            oTxt = arrow + (lang === 'ru' ? 'Кейс ' : 'Case ') + Math.min(totalC, gotC + 1) + ' / ' + totalC;
-            pPct = Math.min(95, Math.round((gotC / totalC) * 100));
+            // Each case earns half its progress on approach and half on the return trip.
+            const next = props.bioCases?.[gotC];
+            const label = (ru ? 'Кейс ' : 'Case ') + (gotC + 1) + '/' + totalC;
+            const dropEdge = (props.bioDropZoneX || 300) + 98;
+            const leg = next ? Math.max(0, Math.min(1, (p.x - dropEdge) / Math.max(1, next.x - 76 - dropEdge))) : 0;
+            if (props.carryingBioCase) {
+              const remM = Math.max(0, Math.ceil((p.x - dropEdge) / 72));
+              dTxt = label;
+              oTxt = (ru ? '← К кругу ' : '← Deliver ') + remM + (ru ? ' м' : 'm');
+            } else {
+              oTxt = next && next.x < p.x ? '← ' + label : label + ' →';
+            }
+            const partial = props.carryingBioCase ? 1 - leg * .5 : leg * .5;
+            pPct = Math.min(99, Math.round((gotC + partial) / totalC * 100));
           }
         } else if (cfg.type === 'convoy') {
           const van = global.PropsSystem && global.PropsSystem.convoyVan;
-          const startX = 340;
+          const startX = 380;
           const goalX = (van && Number.isFinite(van.targetX)) ? van.targetX : eng.evacX;
           const totalDist = Math.max(1, goalX - startX);
-          const frac = van ? Math.max(0, Math.min(1, (van.x - startX) / totalDist)) : 0;
+          const frac = van?.delivered ? 1 : van ? Math.max(0, Math.min(1, (van.x - startX) / totalDist)) : 0;
+          dTxt = ru ? 'Фургон' : 'Van';
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 45)));
           const vPct = van ? Math.max(0, Math.ceil((van.hp / van.maxHp) * 100)) : 100;
-          if (this.touchVisible && van && !van.delivered) {
+          if (van && !van.delivered) {
+            objectiveAlert = van.needsEscort || van.blocked || vPct <= 30;
             if (van.needsEscort) {
               const label = lang === 'ru' ? 'К фургону' : 'To the van';
               dTxt = van.x > p.x ? label + ' →' : '← ' + label;
             } else if (van.blocked) {
-              dTxt = lang === 'ru' ? 'Расчисти путь' : 'Clear the road';
+              dTxt = ru ? 'Пробей путь' : 'Clear a path';
             }
           }
-          oTxt = (lang === 'ru' ? 'Конвой: ' : 'Convoy: ') + remMeters + (lang === 'ru' ? 'м • ' : 'm • ') + vPct + '%';
+          oTxt = vPct + '% · ' + remMeters + (ru ? ' м' : 'm');
           pPct = Math.round(frac * 100);
         } else if (cfg.type === 'defend') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const g = global.PropsSystem && global.PropsSystem.generator;
-          if (this.touchVisible && g && (g.x < eng.cameraX || g.x > eng.cameraX + eng.viewWidth)) {
-            const label = lang === 'ru' ? 'К генератору' : 'To generator';
-            dTxt = g.x > p.x ? label + ' →' : '← ' + label;
+          dTxt = ru ? 'Генератор' : 'Generator';
+          if (g && (g.x < eng.cameraX || g.x > eng.cameraX + eng.viewWidth)) {
+            objectiveAlert = true;
+            dTxt = g.x > p.x ? dTxt + ' →' : '← ' + dTxt;
           }
-          const pct = g ? Math.ceil((g.hp / g.maxHp) * 100) : 100;
-          oTxt = global.I18n.t('hudDefend', { sec: left, hp: pct });
+          const pct = g ? Math.max(0, Math.ceil((g.hp / g.maxHp) * 100)) : 100;
+          objectiveAlert = left > 0 && (pct <= 30 || left <= 5 || objectiveAlert);
+          oTxt = pct + '% · ' + left + (ru ? ' с' : 's');
           pPct = Math.min(100, Math.round((eng.elapsed / cfg.target) * 100));
         } else if (cfg.type === 'reach') {
           const totalDist = Math.max(1, eng.evacX - 315);
           const frac = Math.max(0, Math.min(1, (p.x - 280) / totalDist));
           const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 20)));
-          oTxt = remMeters + (lang === 'ru' ? ' м' : 'm');
+          const goal = eng.receiver ? (ru ? 'Рация ' : 'Radio ') : (ru ? 'Выход ' : 'Exit ');
+          oTxt = goal + remMeters + (ru ? ' м →' : 'm →');
           pPct = Math.round(frac * 100);
         } else if (cfg.type === 'purge_nests') {
           const totalNests = Math.max(1, cfg.target || 3);
           const nests = (global.PropsSystem && global.PropsSystem.nests) ? global.PropsSystem.nests : [];
           let destroyed = 0;
-          for (let ni = 0; ni < nests.length; ni++) if (nests[ni].destroyed) destroyed++;
-          oTxt = (lang === 'ru' ? 'Коконы: ' : 'Cocoons: ') + destroyed + ' / ' + totalNests;
+          let nearest = null;
+          for (const nest of nests) {
+            if (nest.destroyed) destroyed++;
+            else if (!nearest || Math.abs(nest.x - p.x) < Math.abs(nearest.x - p.x)) nearest = nest;
+          }
+          oTxt = (ru ? 'Коконы ' : 'Cocoons ') + destroyed + '/' + totalNests;
+          if (nearest) oTxt = nearest.x < p.x ? '← ' + oTxt : oTxt + ' →';
           pPct = Math.min(100, Math.round((destroyed / totalNests) * 100));
         } else if (cfg.type === 'hunt_elites') {
           const totalElites = Math.max(1, cfg.target || 2);
           const doneElites = eng.elitesKilled || 0;
-          oTxt = (lang === 'ru' ? 'Элита: ' : 'Elites: ') + doneElites + ' / ' + totalElites;
+          oTxt = (ru ? 'Элита ' : 'Elites ') + doneElites + '/' + totalElites;
+          let target = null;
+          for (const z of eng.zombies) {
+            if (z.isHuntTarget && (!target || Math.abs(z.x - p.x) < Math.abs(target.x - p.x))) target = z;
+          }
+          if (target) {
+            oTxt = target.x < p.x ? '← ' + oTxt : oTxt + ' →';
+          } else if (doneElites < totalElites && global.EnemySystem.huntSpawnedCount < totalElites) {
+            const wait = Math.ceil(global.EnemySystem.huntNextTimer);
+            if (wait > 0) dTxt = (ru ? 'До цели ' : 'Next in ') + wait + (ru ? ' с' : 's');
+          }
           pPct = Math.min(100, Math.round((doneElites / totalElites) * 100));
-          } else {
-          const bQuota = Math.max(1, cfg.killQuota || 45);
+        } else {
+          const bQuota = Math.max(1, Math.floor((cfg.killQuota || 45)*.45));
           const kDone = Math.min(bQuota, eng.kills || 0);
           const boss = eng.getActiveBoss();
           const bossDead = eng.bossSpawned && !boss;
-          const bossWord = lang === 'ru' ? 'БОСС' : 'BOSS';
-          oTxt = (lang === 'ru' ? 'Зомби: ' : 'Zombies: ') + kDone + '/' + bQuota + (bossDead ? (' • ✓ ' + bossWord) : (' • ' + bossWord));
-          const kFrac = kDone / bQuota;
+          if (!eng.bossSpawned) {
+            const secs = Math.ceil(Math.max(0, 16 - eng.elapsed));
+            const remaining = bQuota - kDone;
+            if (ru && compactBoss?.matches) {
+              dTxt = 'Босс · ' + secs + ' с';
+              oTxt = 'или ' + remaining + ' зомби';
+            } else if (ru) {
+              dTxt = 'БОСС ЧЕРЕЗ ' + secs + ' с';
+              oTxt = 'или ещё ' + remaining + ' ' + killWord(remaining);
+            } else {
+              dTxt = 'BOSS IN ' + secs + 's';
+              oTxt = 'or ' + remaining + (remaining === 1 ? ' more kill' : ' more kills');
+            }
+          } else if (bossDead) {
+            oTxt = ru ? 'Босс пал' : 'Boss down';
+          } else {
+            const label = ru ? 'Убей босса' : 'Kill the boss';
+            oTxt = boss.x < p.x ? '← ' + label : label + ' →';
+          }
+          const kFrac = eng.bossSpawned ? 1 : Math.max(kDone/bQuota, Math.min(1,eng.elapsed/16));
           const bFrac = bossDead ? 1 : (boss ? Math.max(0, 1 - boss.hp / boss.maxHp) : 0);
           pPct = Math.min(100, Math.round((kFrac * 0.6 + bFrac * 0.4) * 100));
         }
@@ -326,10 +420,15 @@
         this._setHudTxt('run-crates', eng.runLoot.crates);
         this._setHudTxt('run-boosts', eng.runLoot.boosts);
       }
-      this._setHudTxt('hud-day-label', dTxt);
-      this._setHudTxt('hud-objective-text', oTxt);
+      if (!eng.shore) {
+        this._setHudTxt('hud-day-label', dTxt);
+        this._setHudTxt('hud-objective-text', oTxt);
+      }
       this._setHudWidth('hud-progress-fill', pPct + '%');
-      if (this.touchVisible) this._setHudWidth('objective-progress', pPct + '%');
+      if (this.touchVisible || missionHud) this._setHudWidth('objective-progress', pPct + '%');
+      const status = missionHud ? (objectiveAlert ? 'alert' : 'active') : '';
+      const hud = this._hudEl('hud');
+      if (hud.dataset.mission !== status) hud.dataset.mission = status;
 
       const boss = eng.getActiveBoss();
       if (boss) {
@@ -479,25 +578,28 @@
         const isMob = !!(this.touchVisible || global.__IS_MOBILE_DEVICE__);
         let msg = '';
         let pulseDash = false;
-        if (eng.mode === 'campaign' && eng.dayConfig && !eng.ended && !eng.paused) {
+        const canTeach = !this._hudCache.brake && !eng._finish && !eng.ended && !eng.paused && eng.mode === 'campaign' &&
+          this._hudEl('hud-banner').classList.contains('hidden') && this._hudEl('hud-radio').classList.contains('hidden');
+        const shooting = eng.pointerShooting || eng.keys.Space || eng.keys.KeyJ || eng.touchState.fire;
+        if (canTeach && eng.dayConfig) {
           const d = eng.dayConfig.day || 1;
-          if (eng.relay && this._hudEl('hud-banner').classList.contains('hidden') &&
-              this._hudEl('hud-radio').classList.contains('hidden')) {
+          if (eng.relay) {
             msg = global.Transmissions.hint(eng);
           }
-          if (eng.shore) {
-            msg = global.Shore.hint(eng, isMob, lang === 'ru');
-          } else if (d === 1 && eng.dayConfig.type === 'reach') {
+          if (!eng.shore && d === 1 && eng.dayConfig.type === 'reach') {
             if (eng.player.x < 530) {
-              msg = lang === 'ru' ? 'Доберись до рации  →' : 'Reach the radio  →';
+              if (!shooting && eng.elapsed > .8) {
+                msg = isMob ? (ru ? 'Зажми стрелку и прицел' : 'Hold an arrow and the crosshair')
+                  : (ru ? 'D + пробел — стреляй на бегу' : 'D + Space to fire on the move');
+              }
             } else if (eng.evacX - eng.player.x < 520) {
               msg = lang === 'ru' ? 'Зайди в круг у рации  →' : 'Reach the circle by the radio  →';
-            } else if (!tut.dashDone) {
+            } else if (!tut.dashDone && eng.player.x < 1480) {
               pulseDash = true;
               msg = isMob
                 ? (lang === 'ru' ? 'Нажми молнию и проскочи сквозь толпу' : 'Tap the bolt to dash through the crowd')
                 : (lang === 'ru' ? 'Shift — рывок сквозь толпу' : 'Shift — dash through the crowd');
-            } else if (!eng.kills && eng.player.x > 1180 && eng.player.x < 2350) {
+            } else if (!shooting && !eng.kills && eng.player.x > 1180 && eng.player.x < 2350) {
               msg = isMob
                 ? (lang === 'ru' ? 'Беги вправо и удерживай прицел' : 'Move right and hold the crosshair')
                 : (lang === 'ru' ? 'Беги вправо и удерживай пробел' : 'Move right and hold Space');
@@ -508,19 +610,27 @@
               msg = isMob
                 ? (lang === 'ru' ? 'Нажми молнию для рывка к кейсу' : 'Tap the bolt to dash toward the case')
                 : (lang === 'ru' ? 'Shift — рывок к кейсу' : 'Shift to dash toward the case');
-            } else msg = global.PropsSystem.carryingBioCase
-              ? (lang === 'ru' ? '← Верни кейс в синий круг' : '← Bring the case to the blue circle')
-              : global.PropsSystem.bioCasesCollected
-                ? (lang === 'ru' ? 'Первый сдан. Найди второй кейс  →' : 'One down. Find the second case  →')
-                : (lang === 'ru' ? 'Подбери светящийся кейс  →' : 'Pick up the glowing case  →');
+            } else if (global.PropsSystem.carryingBioCase) {
+              if (eng.cameraX > global.PropsSystem.bioDropZoneX) {
+                msg = ru ? '← Верни кейс в синий круг' : '← Bring the case to the blue circle';
+              }
+            } else if (!global.PropsSystem.bioCasesCollected) {
+              msg = ru ? 'Подбери светящийся кейс  →' : 'Pick up the glowing case  →';
+            } else if (eng.player.x < 930) {
+              msg = ru ? 'Первый сдан. За вторым  →' : 'One down. Get the second case  →';
+            }
           }
         }
-        if (!msg && isMob && !eng.firstRun && !tut.swipeAim && !eng.paused && !eng.ended &&
-            document.body.dataset.aim === 'independent' && eng.mode === 'campaign' && eng.dayConfig?.day >= 2 &&
-            eng.elapsed > 5 && (eng.touchState.fire || eng.aimHintUntil) &&
-            this._hudEl('hud-boss-bar').classList.contains('hidden') &&
-            this._hudEl('hud-radio').classList.contains('hidden') &&
-            this._hudEl('hud-banner').classList.contains('hidden')) {
+        // A deliberate swipe already demonstrates this skill.
+        if (isMob && !tut.swipeAim && eng.touchState.fire && eng.touchState.aim &&
+            document.body.dataset.aim === 'independent') {
+          tut.swipeAim = true;
+          global.SaveManager.save();
+        }
+        if (canTeach && !msg && isMob && !eng.firstRun && !tut.swipeAim &&
+            document.body.dataset.aim === 'independent' && eng.dayConfig?.day >= 2 &&
+            eng.elapsed > 5 && (eng.aimHintUntil || (eng.touchState.fire && !objectiveAlert && !global.PropsSystem.carryingBioCase)) &&
+            this._hudEl('hud-boss-bar').classList.contains('hidden')) {
           if (!eng.aimHintUntil) eng.aimHintUntil = eng.elapsed + 4;
           if (eng.elapsed < eng.aimHintUntil) msg = global.I18n.t('phoneAimTip');
           else {

@@ -18,6 +18,10 @@
     bg_zd_slaughter: './assets/bg_zd_slaughter.jpg',
     bg_zd_overpass: './assets/bg_zd_overpass.jpg',
     bg_zd_docks: './assets/bg_zd_docks.jpg',
+    pier_horizon: './assets/pier_horizon.webp',
+    pier_deck: './assets/pier_deck.webp',
+    pier_props: './assets/pier_props.webp',
+    pier_wharf: './assets/pier_wharf.webp',
     bg_zd_reactor: './assets/bg_zd_reactor.jpg',
     prop_barrel: './assets/prop_barrel.png',
     prop_fuel_tank: './assets/prop_fuel_tank.png',
@@ -37,6 +41,17 @@
     fire_strip: './assets/fire_strip.png',
     portrait_alex: './assets/art_ref/ref_alex/portrait78.webp',
   };
+
+  // A loaded HTML image may still decode during the first draw. Resolve the
+  // four pier layers while the rest of the combat materials are being prepared.
+  async function decodePierImage(img) {
+    if (typeof global.createImageBitmap === 'function') {
+      try { return await global.createImageBitmap(img); }
+      catch (_) { /* Older WebViews can draw a WebP but cannot make its bitmap. */ }
+    }
+    try { await img.decode?.(); } catch (_) {}
+    return img;
+  }
 
   const WHITE_FLASH_PROPS = {
     prop_barrel: true,
@@ -163,9 +178,9 @@
       if (this._loadingKeys[key]) return;
       this._loadingKeys[key] = true;
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
+        this.images[key] = key.startsWith('pier_') ? await decodePierImage(img) : img;
         delete this._loadingKeys[key];
-        this.images[key] = img;
         if (WHITE_FLASH_PROPS[key]) {
           this.whiteCache[key] = this._makeWhiteSilhouette(img);
         } else if (key.startsWith('bg_')) {
@@ -184,7 +199,9 @@
     prepareMission(mission, biomeKey, mode = 'campaign') {
       const m = mission || {};
       const biome = global.GameData.BIOMES[biomeKey || m.biome];
-      this.ensureAssetLoaded(biome?.bg);
+      if (m.missionId==='d1_m0') {
+        for (const key of ['pier_horizon','pier_deck','pier_props','pier_wharf']) this.ensureAssetLoaded(key);
+      } else this.ensureAssetLoaded(biome?.bg);
       if (this.rawBgImages[biome?.bg]) this._getSeamlessBg(biome.bg);
       const props = {
         defend: ['prop_generator'],
@@ -210,6 +227,7 @@
       const weapons = global.SpineWebGL;
       if (weapons?._weaponLoading) {
         const equipped = new Set([...(save.equipped || []), m.trialWeapon]);
+        if (m.missionId==='d1_m0') equipped.add('doublebarrel');
         for (const id of equipped) {
           if (!id || !global.GameData.WEAPON_MAP[id]) continue;
           weapons._loadWeaponSprite(id);
@@ -250,6 +268,8 @@
       const allKeys = Object.keys(ASSET_MANIFEST);
       // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
       const keys = allKeys.filter((k) => {
+        if (k.startsWith('pier_')) return curDay===1;
+        if (firstDay && k==='bg_zd_docks') return false;
         if (firstDay && (k === 'train_car_comic' || k === 'bg_zd_overpass' || k.startsWith('prop_') && k !== 'prop_field_radio' && k !== 'prop_evac_beacon')) return false;
         if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
         if (k.startsWith('bg_')) return !!neededBgs[k];
@@ -282,8 +302,8 @@
       const p2d = new Promise((resolve) => {
         keys.forEach((key) => {
           const img = new Image();
-          img.onload = () => {
-            this.images[key] = img;
+          img.onload = async () => {
+            this.images[key] = key.startsWith('pier_') ? await decodePierImage(img) : img;
             if (WHITE_FLASH_PROPS[key]) {
               this.whiteCache[key] = this._makeWhiteSilhouette(img);
             } else if (key.startsWith('bg_')) {
@@ -316,6 +336,7 @@
           global.SpineWebGL.warmCombat(save);
         }
         this._warmAttackLabels();
+        if (firstDay) global.PierStage.preload();
         this._getArtBloodSplashSprites(false);
         if (!firstDay) this._getArtBloodSplashSprites(true);
         const firstBg = global.GameData.BIOMES[dayMissions[0]?.biome]?.bg || 'bg_zd_street';

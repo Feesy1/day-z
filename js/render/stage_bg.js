@@ -3,6 +3,77 @@
 
   // Renderer Module 2/5: Menu Key-Art, Seamless Biome Stages, Dynamic Lighting, Flashlight & Weather
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
+  // Haze colour and pools of reflected light on each painted road.
+  // Positions are fractions of one repeating background plate.
+  const lighting = {
+    suburbs:    ['#648ac0', '#ffa354', .10,.77,.86],
+    highway:    ['#4d898e', '#ffbc57', .30,.625,.91],
+    industrial: ['#499697', '#74ff82', .33,.76],
+    downtown:   ['#949acd', '#ffce7e', .426,.57],
+    slaughter:  ['#429fb9', '#ff863d', .15,.68],
+    overpass:   ['#b47262', '#ff8b38', .13,.78],
+    factory:    ['#a66649', '#ff861f', .56],
+    subway:     ['#488ba7', '#ffbe6a', .27,.73],
+    docks:      ['#559acc', '#ffb859', .052,.408],
+    quarantine: ['#63799b', '#ff4143', .467],
+    reactor:    ['#80587a', '#ff4a26', .24,.425,.8]
+  };
+  const floorLines = {docks:512,suburbs:491,industrial:523,downtown:528,
+      overpass:481,subway:484,highway:576,slaughter:501,factory:500,
+      quarantine:550,reactor:476};
+  // Composite both vertical washes into one thin strip when the layout changes.
+  function addFog(ctx,cfg,curb,h,train) {
+    const veil=document.createElement('canvas');
+    veil.width=4;veil.height=144;
+    const v=veil.getContext('2d');
+    const fog=v.createLinearGradient(0,0,0,144);
+    fog.addColorStop(0,cfg[0]+'00');
+    fog.addColorStop(.38,cfg[0]+'23');
+    fog.addColorStop(.56,cfg[0]+'45');
+    fog.addColorStop(.66,cfg[0]+'09');
+    fog.addColorStop(.72,'#07122800');
+    fog.addColorStop(1,'#030916b8');
+    v.fillStyle=fog;v.fillRect(0,0,4,144);
+    ctx.drawImage(veil,0,0,4,96,0,curb-288,4,288);
+    if (!train && h>curb) ctx.drawImage(veil,0,96,4,48,0,curb,4,h-curb+12);
+  }
+
+  let field, profile, lightScale;
+  function paintDepth(ctx,w,curb,scroll,period,cfg,train,scaleX) {
+    if (profile!==cfg || lightScale!==scaleX) {
+      lightScale=scaleX;
+      // Only the current low-resolution light map is retained. The overlap on both
+      // ends allows a light at the edge to spill onto the neighbouring tile.
+      profile=cfg;
+      field=document.createElement('canvas');
+      field.width=480; field.height=144;
+      const c=field.getContext('2d');
+      function pool(x,y,rx,ry,col,opacity) {
+        c.save();c.translate(x,y);c.scale(rx,ry);
+        const g=c.createRadialGradient(0,0,0,0,0,1);
+        g.addColorStop(0,col);g.addColorStop(.44,col+'75');g.addColorStop(1,col+'00');
+        c.globalAlpha=opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);
+        c.restore();
+      }
+      for (let i=2;i<cfg.length;i++) {
+        const x=40+400*cfg[i]*scaleX;
+        pool(x,78,39,47,cfg[1],.17);
+        pool(x,106,38,7,cfg[1],.32);
+        pool(x,114,11,26,cfg[1],.22);
+        for (let j=0;j<10;j++)
+          pool(x+Math.sin(j*5+i)*4,100+j*3,3+6*Math.cos(j*2)**2,.6,cfg[1],.46-j*.034);
+      }
+    }
+    ctx.save();
+    const span = train || global.ArtQuality?.get().reflections === 'none' ? 96 : 144;
+    for(let i=Math.floor(scroll/period)-1;i<=Math.ceil((scroll+w)/period);i++){
+      const left=Math.floor(i*period-scroll);
+      if (left> w+period*.1 || left+period*1.1<0) continue;
+      ctx.drawImage(field,0,0,480,span,left-period*.1,curb-288,period*1.2,span*3);
+    }
+    ctx.restore();
+  }
+
   Object.assign(GameRenderer, {
     renderMenuBackground(ctx, w, h, time) {
       // Clean Static Comic Key-Art Illustration for «ДЕНЬ Z» (ZERO live-battle animated characters!)
@@ -43,13 +114,18 @@
       // objects now use world units on rotation, just like actors and props.
       const eng = global.GameEngine;
       const train = eng?.dayConfig?.type === 'subway_train';
-      const floor = {docks:512,suburbs:491,industrial:523,downtown:528,
-        overpass:481,subway:484,highway:576,slaughter:501,factory:500,
-        quarantine:550,reactor:476}[eng?.biomeKey] || 506;
+      const floor = floorLines[eng?.biomeKey] || 506;
       const tileH = train ? Math.min(h,760) : 702;
       const tileW = Math.round(iw / ih * tileH);
       const drawY = Math.round(train ? (groundY - tileH*.60) : groundY - 49 - floor * tileH / 720);
-      this._stageProjection = {tileW, tileH, drawY, floorY:groundY-49};
+      const plate = this._stageProjection || (this._stageProjection = {});
+      // The seamless canvas overlaps the rightmost 6% onto the left edge.
+      // Fixtures retain their positions in the original 1280 x 720 painting.
+      plate.artWidth = tileH * 1280 / 720;
+      plate.tileW = tileW;
+      plate.tileH = tileH;
+      plate.drawY = drawY;
+      plate.floorY = groundY - 49;
       const firstTile = Math.floor(scrollX / tileW) - 1;
       const count = Math.ceil(w / tileW) + 3;
       const bottom = drawY + tileH;
@@ -83,32 +159,44 @@
       }
       if (drawY > 0 || bottom < h) {
         if (drawY > 0) {
-          const top = ctx.createLinearGradient(0,drawY - tileH*.11,0,drawY + tileH*.16);
-          top.addColorStop(0,'#091221');
-          top.addColorStop(.4,'rgba(9,18,33,.88)');
-          top.addColorStop(1,'rgba(9,18,33,0)');
-          ctx.fillStyle=top;
+          if (plate.topY !== drawY || plate.topHeight !== tileH) {
+            plate.topY = drawY;
+            plate.topHeight = tileH;
+            const top = plate.top = ctx.createLinearGradient(0,drawY - tileH*.11,0,drawY + tileH*.16);
+            top.addColorStop(0,'#091221');
+            top.addColorStop(.4,'rgba(9,18,33,.88)');
+            top.addColorStop(1,'rgba(9,18,33,0)');
+          }
+          ctx.fillStyle=plate.top;
           ctx.fillRect(-8,-8,w+16,drawY+tileH*.16+10);
         }
         if (bottom < h) {
           const start = Math.max(groundY+18,bottom - streetH*.85);
-          const shade = ctx.createLinearGradient(0,start,0,bottom+streetH-1);
-          shade.addColorStop(0,'rgba(9,18,33,0)');
-          shade.addColorStop(.5,'rgba(9,18,33,.70)');
-          shade.addColorStop(1,'#091221');
-          ctx.fillStyle=shade;
+          const end = bottom+streetH-1;
+          if (plate.start !== start || plate.end !== end) {
+            plate.start = start;
+            plate.end = end;
+            const shade = plate.shade = ctx.createLinearGradient(0,start,0,end);
+            shade.addColorStop(0,'rgba(9,18,33,0)');
+            shade.addColorStop(.5,'rgba(9,18,33,.70)');
+            shade.addColorStop(1,'#091221');
+          }
+          ctx.fillStyle=plate.shade;
           ctx.fillRect(-8,start,w+16,h-start+8);
         }
       }
 
-      if (tint && !(global.ArtRemaster && global.ArtRemaster.isActive())) {
+      const isRemBg = !!global.ArtRemaster?.isActive();
+      if (tint && !isRemBg) {
         ctx.fillStyle = tint;
         ctx.fillRect(0, 0, w, h);
       }
 
       // Subtle Atmospheric Depth Integration Pass (gentle when hand-painted remaster is active so full chiaroscuro shines!)
       const curbLine = Math.round(groundY - 49);
-      if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine) {
+      const cfg = isRemBg && lighting[eng?.biomeKey];
+      if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine ||
+          this._bgDepthProfile !== cfg || this._bgDepthTrain !== train) {
         const c = document.createElement('canvas');
         c.width = 4; c.height = Math.max(64, h);
         const g = c.getContext('2d');
@@ -120,20 +208,18 @@
         grd.addColorStop(Math.max(0.55, Math.min(0.84, (curbLine + 12) / h)), 'rgba(8, 10, 16, 0.08)');
         grd.addColorStop(1, 'rgba(4, 6, 12, 0.38)');
         g.fillStyle = grd;
+        g.globalAlpha = isRemBg ? 0.34 : 1;
         g.fillRect(0, 0, 4, h);
+        g.globalAlpha = 1;
+        if (cfg) addFog(g, cfg, curbLine, h, train);
+        this._bgDepthProfile = cfg;
+        this._bgDepthTrain = train;
         this._bgDepthGrad = c;
         this._bgDepthH = h;
         this._bgDepthCurb = curbLine;
       }
-      const isRemBg = !!(global.ArtRemaster && global.ArtRemaster.isActive());
-      if (isRemBg) {
-        ctx.save();
-        ctx.globalAlpha = 0.34;
-        ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
-        ctx.restore();
-      } else {
-        ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
-      }
+      ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
+      if (cfg) paintDepth(ctx,w,curbLine,scrollX,tileW,cfg,train,plate.artWidth / tileW);
     },
 
     _drawFlatGroundStrip(ctx, w, h, groundY, scrollX, biomeKey, time) {
@@ -458,6 +544,7 @@
     },
 
     _drawForegroundParallax(ctx, w, h, scrollX, biomeKey, isTrainMode) {
+      if (global.ArtQuality?.get().fgParallax === false) return;
       // Crisp 1.28x Comic 2.5D Foreground Depth Layer (passing low rubble/barricade silhouettes & overhead tunnel/girder accents — never obscures combat!)
       ctx.save();
       const bk = biomeKey || 'suburbs';
@@ -469,7 +556,7 @@
       ctx.fillStyle = 'rgba(6, 8, 14, 0.78)';
       ctx.strokeStyle = 'rgba(2, 4, 8, 0.92)';
       ctx.lineWidth = 2.5;
-      for (let x = off - step, k = 0; x < w + step; x += step, k++) {
+      for (let x = off - step, k = Math.floor(scrollX / step) - 1; x < w + step; x += step, k++) {
         ctx.beginPath();
         if (k % 2 === 0) {
           // Low comic sandbag / broken asphalt slab cluster
@@ -489,6 +576,26 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        if (isIndoor) {
+          // A rim of reflected light on the nearest run of conduit.
+          ctx.fillStyle='#06101b';
+          ctx.fillRect(x+48,h-18,192,20);
+          ctx.fillStyle='#344052';
+          ctx.fillRect(x+48,h-16,192,2);
+          for (let j=0;j<2;j++) {
+            const u=x+62+j*146;
+            ctx.fillStyle='#050912';ctx.fillRect(u,h-23,19,23);
+            ctx.fillStyle='#273344';ctx.fillRect(u+2,h-21,14,4);
+          }
+          ctx.fillStyle='rgba(6, 8, 14, 0.78)';
+        } else {
+          ctx.strokeStyle='#060b16';ctx.lineWidth=4;
+          ctx.beginPath();
+          ctx.moveTo(x+42,h-12);ctx.lineTo(x+55,h-39);ctx.lineTo(x+74,h-43);
+          ctx.moveTo(x+56,h-14);ctx.lineTo(x+68,h-28);
+          ctx.stroke();
+          ctx.lineWidth=2.5;ctx.strokeStyle='rgba(2, 4, 8, 0.92)';
+        }
       }
 
       // 2. Overhead 1.28x Passing Ceiling Girders / Street Powerlines at very top edge (y = 0..26) for genuine 2.5D framing!
@@ -517,24 +624,22 @@
     },
 
     _drawBlackoutShortCircuit(ctx, w, h, eng) {
-      // Motivated 1.8s Pre-Blackout Overhead Lamp Short-Circuit: strobing ceiling/street lamps, electric arcs & flickering room exposure!
+      // Let the room fade into darkness. Short pulses stay local to each lamp.
       const rem = eng.blackoutFlickerTimer || 0;
       const prog = Math.max(0, Math.min(1, 1 - rem / 1.85));
       const t = eng.time || 0;
-      const strobeWave = Math.sin(t * 54) * Math.cos(t * 23) + Math.sin(t * 89) * 0.5;
-      const lampOn = strobeWave > (-0.15 + prog * 0.45);
-
+      const reduced = !!global.VfxSystem?.reduced;
       ctx.save();
-      // 1. Erratic room darkening as grid voltage collapses
-      const dimAlpha = lampOn ? (0.12 + prog * 0.22) : (0.58 + prog * 0.28);
+      const dimAlpha = 0.72 * prog * prog * (3 - 2 * prog);
       ctx.fillStyle = 'rgba(4, 7, 16, ' + dimAlpha.toFixed(3) + ')';
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Three visible overhead lamp fixtures strobing & spitting electric short-circuit arcs!
+      // Each lamp loses power at a different point in the countdown.
       for (let i = 0; i < 3; i++) {
         const lx = w * (0.20 + i * 0.30);
         const ly = 44;
-        const thisOn = ((Math.sin(t * (48 + i * 11) + i * 2.1)) > (-0.2 + prog * 0.5));
+        const life = 0.62 + i * 0.15 - prog;
+        const thisOn = !reduced && life > 0 && Math.sin(life * 18 + i) > -0.5;
         // Lamp housing
         ctx.fillStyle = '#1e293b';
         ctx.strokeStyle = '#05070c';
@@ -583,9 +688,15 @@
         ctx.fillStyle='rgba(6,9,17,'+opacity+')';
         ctx.beginPath();ctx.ellipse(sx,sy,w,h,0,0,2*Math.PI);ctx.fill();
       };
-      const poly=(points,fill,line,width)=>{
-        ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);ctx.closePath();
+      // Repeated hazard stripes use scalar coordinates to avoid allocating
+      // five short-lived arrays for each quadrilateral in every frame.
+      const finishPoly=(fill,line,width)=>{
+        ctx.closePath();
         ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke();
+      };
+      const quad=(ax,ay,bx,by,cx,cy,dx,dy,fill,line,width)=>{
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx,cy);ctx.lineTo(dx,dy);
+        finishPoly(fill,line,width);
       };
       const stroke=(x,y,x2,y2,c,w)=>{
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);
@@ -607,10 +718,11 @@
       ctx.save();
       shade(779,380,229,29,.797);
       ctx.globalAlpha=.79;
-      poly([[534,402],[548,394],[601,395],[614,401],[603,409],[584,409],[595,402],[550,403],[542,410],[527,409]],'#ba975d','#482f26',1.8);
-      for(let i=0;i<5;i++)poly([[657+i*33,373],[679+i*33,373],[667+i*33,383],[645+i*33,383]],i%2?'#b49652':'#c6af78',ink,1.2);
+      ctx.beginPath();ctx.moveTo(534,402);ctx.lineTo(548,394);ctx.lineTo(601,395);ctx.lineTo(614,401);ctx.lineTo(603,409);ctx.lineTo(584,409);ctx.lineTo(595,402);ctx.lineTo(550,403);ctx.lineTo(542,410);ctx.lineTo(527,409);
+      finishPoly('#ba975d','#482f26',1.8);
+      for(let i=0;i<5;i++)quad(657+i*33,373,679+i*33,373,667+i*33,383,645+i*33,383,i%2?'#b49652':'#c6af78',ink,1.2);
       ctx.globalAlpha=1;
-      poly([[625,365],[824,365],[898,393],[698,392]],'#19212d',ink,2.52);
+      quad(625,365,824,365,898,393,698,392,'#19212d',ink,2.52);
       r(628,154,229,218,'#414450',ink,4);
       r(650,174,183,187,'#141b25',ink,3.75);
       const door=ctx.createLinearGradient(650,0,833,0);door.addColorStop(0,'#2d4250');door.addColorStop(.4,'#121e29');door.addColorStop(1,'#080d17');
@@ -620,12 +732,12 @@
       ctx.save();ctx.beginPath();ctx.rect(649,171,184,193);ctx.clip();ctx.translate(0,-178*open);
       for(let k=0;k<14;k++){r(648,167+14*k,188,14,k%3===0?'#384353':'#343e4c','#161f2b',1.39);stroke(651,169+14*k,831,169+14*k,'#586273',1.12)}
       ctx.font='bold 59px Oswald, sans-serif';ctx.fillStyle='#93866e';ctx.textAlign='center';ctx.fillText(day,739,292);
-      for(let i=0;i<10;i++)poly([[648+i*20,361],[658+i*20,361],[650+i*20,346],[640+i*20,346]],'#c09853',ink,1.206);
+      for(let i=0;i<10;i++)quad(648+i*20,361,658+i*20,361,650+i*20,346,640+i*20,346,'#c09853',ink,1.206);
       ctx.restore();
       for(let x of [627,829]){
       r(x,153,25,216,'#404a57',ink,2.5);
       r(x+4,165,5,199,'#5a6674',null);r(x-4,328,33,45,'#282f3e',ink,2.4);
-      for(let i=0;i<4;i++){r(x+1,231+i*16,22,10,'#191d27',null);poly([[x+2,239+16*i],[x+10,239+16*i],[x+21,232+16*i],[x+13,232+16*i]],'#ba8843')}
+      for(let i=0;i<4;i++){r(x+1,231+i*16,22,10,'#191d27',null);quad(x+2,239+16*i,x+10,239+16*i,x+21,232+16*i,x+13,232+16*i,'#ba8843')}
       }
       r(616,143,249,41,'#292e37',ink,3.71);
       r(623,149,234,28,'#192330','#906f41',1.55);
@@ -649,7 +761,7 @@
 
     _drawBlackoutFlashlight(ctx, w, h, eng) {
       const p = eng.player;
-      if (!p) return;
+      if (!p || w <= 0 || h <= 0) return;
       if (!this._darkCanvas) {
         this._darkCanvas = document.createElement('canvas');
         this._darkCtx = this._darkCanvas.getContext('2d');
@@ -660,7 +772,11 @@
         (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
         (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
       );
-      const scale = isMob ? 0.35 : 0.5;
+      // Only the soft mask changes resolution. The beam and lens stay sharp.
+      const quality = global.ArtQuality?.get().id;
+      const scale = quality === 'low' ? (isMob ? 0.25 : 0.30)
+        : quality === 'medium' ? (isMob ? 0.30 : 0.40)
+        : (isMob ? 0.35 : 0.50);
       const cw = Math.max(1, Math.ceil(w * scale));
       const ch = Math.max(1, Math.ceil(h * scale));
       if (this._darkCanvas.width !== cw || this._darkCanvas.height !== ch) {
@@ -672,7 +788,7 @@
       const isArtTest = eng.biomeKey === 'art_test';
       const darkAlpha = (isArtTest ? 0.64 : 0.89) * fade;
 
-      dc.setTransform(scale, 0, 0, scale, 0, 0);
+      dc.setTransform(cw / w, 0, 0, ch / h, 0, 0);
       dc.globalCompositeOperation = 'source-over';
       dc.clearRect(0, 0, w, h);
       dc.fillStyle = 'rgba(4, 7, 16, ' + darkAlpha.toFixed(3) + ')';
@@ -756,6 +872,7 @@
       for (let ti = 0; ti < eng.turrets.length; ti++) {
         const tx = eng.turrets[ti].x - eng.cameraX;
         const ty = eng.turrets[ti].y - 68;
+        if (tx < -130 || tx > w + 130) continue;
         const tg = dc.createRadialGradient(tx, ty, 10, tx, ty, 130);
         tg.addColorStop(0, 'rgba(0,0,0,0.88)');
         tg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -775,6 +892,7 @@
           const lx = lm.x - eng.cameraX;
           const ly = lm.y;
           const lr = Math.max(160, (lm.radius || 460) * (isArtTest ? 0.62 : 0.42));
+          if (lx < -lr || lx > w + lr) continue;
           const lg = dc.createRadialGradient(lx, ly, 16, lx, ly, lr);
           lg.addColorStop(0, isArtTest ? 'rgba(0,0,0,0.92)' : 'rgba(0,0,0,0.68)');
           lg.addColorStop(0.55, isArtTest ? 'rgba(0,0,0,0.52)' : 'rgba(0,0,0,0.34)');
@@ -858,6 +976,7 @@
         (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
         (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
       );
+      const density = global.ArtQuality?.get().particleScale ?? 1;
       ctx.save();
       if (rain) {
         // Batched single-draw-call rain pass (1 stroke() instead of 45 separate stroke() calls per frame!)
@@ -865,7 +984,8 @@
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         const step = isMob ? 2 : 1;
-        for (let i = 0; i < this._ambientParticles.length; i += step) {
+        const limit = Math.round(this._ambientParticles.length * density);
+        for (let i = 0; i < limit; i += step) {
           const p = this._ambientParticles[i];
           const x = ((p.rx * w - time * 180 * p.spd) % w + w) % w;
           const y = ((p.ry * h + time * 680 * p.spd) % h);
@@ -879,7 +999,7 @@
         if (!isMob) ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = 'rgba(255, 172, 87, 0.56)';
         ctx.beginPath();
-        const cnt = isMob ? 12 : 24;
+        const cnt = Math.round((isMob ? 12 : 24) * density);
         for (let i = 0; i < cnt; i++) {
           const p = this._ambientParticles[i];
           const x = ((p.rx * w + Math.sin(time * 1.4 + p.phase) * 40 + time * 26 * p.spd) % w + w) % w;

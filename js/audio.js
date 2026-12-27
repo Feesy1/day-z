@@ -11,6 +11,17 @@
     'kill_crit','pot_clang','armor_hit','armor_break','body_land'
   ];
 
+  // Protect shots, fatal impacts and attack warnings when a crowd fills
+  // the mix. Long acid tails can yield first; their splashes remain audible.
+  function voiceLimit(name,weapon,highPriority) {
+    if (name.startsWith('case_') || name.startsWith('step_') || name==='pick_coin') return 11;
+    if (name==='sp_acid') return 14;
+    if (name.startsWith('explosion_') || name==='armor_break' || name==='coil') return 16;
+    if (weapon || highPriority || name==='hero_hit' || name==='kill_crit' || name==='cryo_crump' ||
+        name.startsWith('zombie_kill_') || name.startsWith('zombie_slice_') || name.startsWith('sp_')) return 18;
+    return 14;
+  }
+
   function panFor(z) {
     const e=global.GameEngine;
     if (!z || !e?.viewWidth || !Number.isFinite(z.x)) return 0;
@@ -81,6 +92,203 @@
     };
   }
 
+  // Mono, 12 kHz. Bake on the first audible visit only. The water has its
+  // own noise source so creating the loop never advances the game's RNG.
+  function bakePier(audio) {
+    const sr=12000;
+    audio.buffers.pier_water=audio.ctx.createBuffer(1,8*sr,sr);
+    const d=audio.buffers.pier_water.getChannelData(0);
+    let seed=3391, swell=0, wash=0, bass=0, wave=0, foam=0;
+    for (let i=0;i<d.length;i++) {
+      // These envelopes change over seconds. Update them at 187.5 Hz.
+      if (!(i&63)) {
+        const a=i/d.length*Math.PI*2, tide=Math.sin(3*a);
+        const lap=Math.max(0,Math.sin(11*a+2*tide));
+        wave=.5+.32*tide+.18*Math.sin(5*a+1);
+        foam=wave*lap*lap*.37;
+      }
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=seed/2147483648-1;
+      bass+=.027*(n-bass);
+      swell+=.14*(n-swell);
+      wash+=.52*(n-wash);
+      const seam=Math.min(1,i/64,(d.length-1-i)/64);
+      d[i]=seam*((swell-bass)*(.32+.45*wave)+(wash-swell)*foam);
+    }
+    // Distant ferry whistle. Two slightly detuned reeds, a breathy attack
+    // and a short tail across the water. Keep upper partials for phones.
+    audio.buffers.pier_horn=audio.ctx.createBuffer(1,sr,sr);
+    const h=audio.buffers.pier_horn.getChannelData(0);
+    let ph=0;
+    for (let i=0;i<h.length;i++) {
+      const t=i/sr;
+      ph+=2*Math.PI*(173-8*Math.exp(-t*29)-6*t*t)/sr;
+      const env=Math.min(1,t/.09,(1-t)/.18)*Math.exp(-Math.max(0,t-.46)*7);
+      h[i]=env*(.23*Math.sin(ph)+.19*Math.sin(ph*2.013)+.11*Math.sin(ph*3)+.29*d[i]);
+    }
+  }
+
+  // The internal map IDs predate the prison, cemetery and lab artwork.
+  const soundscapes={
+    suburbs:    {wind:1, rustle:.23},
+    highway:    {wind:.4, clang:378},
+    industrial: {motor:112, steam:.22},
+    downtown:   {wind:.38, rain:.17},
+    slaughter:  {motor:76, clang:804},
+    overpass:   {wind:1.35, rumble:.6},
+    factory:    {motor:59, steam:.35, clang:213},
+    subway:     {rumble:1.8, clang:151},
+    docks:      {wind:.76, rain:.1, surf:1},
+    quarantine: {rain:.12, motor:89, wind:.35},
+    reactor:    {motor:146, rumble:.78, ticks:true}
+  };
+
+  // Render only the current location. Modulate filtered noise at control
+  // rate and keep low rumble centred while gusts sweep across the stereo field.
+  function bakeAmbience(ctx,profile) {
+    const {wind=0,rustle=0,motor=0,steam=0,rain=0,clang=0,rumble=0,surf=0,ticks}=profile;
+    const sr=12000, buffer=ctx.createBuffer(2,11*sr,sr);
+    const left=buffer.getChannelData(0), right=buffer.getChannelData(1);
+    let seed=48019;
+    function noise() {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/2147483648-1;
+    }
+    let low=0,mid=0,gust=0,pan=0,hiss=0,drone=0,swash=0,pulse=0;
+    const omega=2*Math.PI*motor/sr;
+    for (let i=0;i<left.length;i++) {
+      if (!(i&31)) {
+        const a=i/left.length*2*Math.PI, swell=Math.sin(2*a+.7*Math.sin(3*a));
+        gust=.58+.33*swell+.09*Math.sin(9*a);
+        pan=.47*Math.sin(3*a+.7);
+        hiss=rain+rustle*gust**3+steam*Math.max(0,Math.sin(2*a-1))**8;
+        swash=surf*Math.max(0,Math.sin(5*a+swell))**2;
+        drone=.044+.011*Math.sin(19*a+.6*swell);
+      }
+      const n=noise();
+      low+=.032*(n-low);
+      mid+=.18*(n-mid);
+      const air=(mid-low)*(.61*wind*gust+.64*swash);
+      let centre=low*(.22+rumble*(.18+gust))+.3*air;
+      if (motor) centre+=drone*(Math.sin(i*omega)+.48*Math.sin(i*omega*2.016));
+      if (ticks) pulse=n>.9993 ? .19 : pulse*.966;
+      const side=noise()*(.56*hiss+pulse);
+      const seam=Math.min(1,i/160,(left.length-1-i)/160);
+      left[i]=seam*(centre+air*(.7-pan)+side);
+      right[i]=seam*(centre+air*(.7+pan)+noise()*(.56*hiss+pulse));
+    }
+    // A loose gate or hanging chain with a faint opposite-wall reflection.
+    if (clang) for (const [at,volume] of [[1.37,.19],[1.56,.078],[6.79,.13]]) {
+      for (let i=0;i<sr*.68;i++) {
+        const t=i/sr, phase=2*Math.PI*clang*t;
+        const hit=volume*Math.min(1,i/18)*Math.exp(-10*t)*
+          (Math.sin(phase)+.43*Math.sin(phase*2.73)+.35*noise());
+        const k=Math.round(at*sr)+i;
+        left[k]+=hit;
+        right[k+427]+=hit*.49;
+      }
+    }
+    return buffer;
+  }
+
+  // A short electrical arc with a second spark and a fading coil resonance.
+  // Bake once on demand, independently of the encounter's random sequence.
+  function bakeCoil(ctx) {
+    const sr=16000, buffer=ctx.createBuffer(1,2800,sr), data=buffer.getChannelData(0);
+    let seed=4127, low=0;
+    for (let i=0;i<data.length;i++) {
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=seed/2147483648-1;
+      low+=.35*(n-low);
+      const arc=Math.exp(-56*t)+(t>.037 ? .53*Math.exp(-108*(t-.037)) : 0);
+      const ring=Math.sin(2*Math.PI*181*t)+.36*Math.sin(2*Math.PI*926*t);
+      const fade=Math.min(1,i/12,(data.length-1-i)/120);
+      data[i]=fade*(.68*arc*(n-low)+.25*ring*Math.exp(-25*t));
+    }
+    return buffer;
+  }
+
+  function bindLocations(audio,bus) {
+    let scene=null, loop=null, cachedProfile=null, ambience=null;
+    const voices=new Set();
+    function watch(src,gain,dest) {
+      const v={src,gain,level:dest===audio.gunGain?'weapons':'effects'};
+      voices.add(v);
+      src.addEventListener('ended',()=>voices.delete(v),{once:true});
+    }
+    function stop(v) {
+      voices.delete(v);
+      const t=audio.ctx.currentTime;
+      v.gain.gain.cancelScheduledValues(t);
+      v.gain.gain.setTargetAtTime(0,t,.004);
+      v.src.stop(audio.externalPaused || global.document?.hidden ? t : t+.02);
+      if (v.src===loop) loop=null;
+    }
+    function sync() {
+      const e=global.GameEngine;
+      const profile=(e?.mode==='campaign'||e?.mode==='endless') && soundscapes[e.biomeKey];
+      const playing=audio.musicMode==='combat'||audio.musicMode==='boss';
+      const next=e?.active && !e.paused && !e.ended && playing &&
+        audio.ctx?.state==='running' && audio._canPlay() ? (e.shore || profile || null) : null;
+      if (scene!==next) {
+        voices.forEach(stop);
+        scene=next;
+      }
+      if (!scene) return;
+      for (const v of voices) if (!audio.getLevel(v.level)) stop(v);
+      if (loop || !audio.getLevel('effects')) return;
+      const ctx=audio.ctx, g=ctx.createGain();
+      if (e.shore) {
+        if (!audio.buffers.pier_water) bakePier(audio);
+      } else if (profile!==cachedProfile) {
+        ambience=bakeAmbience(ctx,profile);
+        cachedProfile=profile;
+      }
+      loop=ctx.createBufferSource();
+      loop.buffer=e.shore ? audio.buffers.pier_water : ambience;
+      loop.loop=true;
+      g.gain.value=0;
+      g.gain.setTargetAtTime(e.shore ? .089 : .073,ctx.currentTime,.12);
+      loop.connect(g);
+      g.connect(audio.sfxGain);
+      loop.onended=()=>g.disconnect();
+      watch(loop,g);
+      loop.start();
+    }
+    bus.on('music:mode',sync);
+    bus.on('mission:ended',()=>voices.forEach(stop));
+    bus.on('generator:pulse',pos=>{
+      if (!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('coil',250)) return;
+      if (!audio.buffers.coil) audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.235,1,null,0,panFor(pos));
+    });
+    bus.on('pier:beat',({beat})=>{
+      sync();
+      if (!scene || !global.GameEngine?.shore || !audio.getLevel('effects')) return;
+      const fx=(id,vol,rate,pan,delay=0)=>audio._playBuf(id,vol,rate,null,audio.ctx.currentTime+delay,pan);
+      switch (beat) {
+        case 'crossfire':
+          fx('zombie_snarl_0',.56,1.08,-.74);
+          fx('step_wet_1',.39,.86,-.57,.18);
+          break;
+        case 'firstSalvo':
+          fx('case_mag',.44,.78,.13);
+          fx('body_land',.15,.88,.13,.22);
+          break;
+        case 'signal':
+        case 'second':
+          fx('gun_lock',.42,.73,beat==='signal'?-.09:.09);
+          fx('radio_in',.49,1.13,.09,.036);
+          break;
+        case 'reply':
+          fx('pier_horn',.24,1,-.38);
+          break;
+      }
+    });
+    return {sync,watch};
+  }
+
   const SFX_FILES = [
     'ui_tap', 'ui_close', 'ui_accept', 'ui_buy', 'ui_equip',
     'gun_dry', 'gun_swap', 'gun_lock', 'gun_perfect',
@@ -108,7 +316,9 @@
     grenadelauncher:['gun_grenade',.83], rpg:['gun_rocket',.84], crossbow:['gun_bow',.85],
     katana:['blade',.78], lightsaber:['saber_swing',.71],
     tesla:['gun_tesla',.77], plasma:['gun_plasma',.74], railgun:['gun_rail',.8],
-    turret:['gun_uzi',.36,1.15], mech:['gun_scar',.62,.82]
+    // The mech's two barrels fire every 72 ms. Fade its tail at 250 ms
+    // so the next impact doesn't compete with seven overlapping reports.
+    turret:['gun_uzi',.36,1.15], mech:['gun_scar',.62,.82,.25]
   });
   const heldWeapons = Object.freeze({
     flamer:['flame_loop','flame_start',.6], cryo:['cryo_loop','cryo_start',.58],
@@ -148,6 +358,7 @@
     _akTake: 0,
     _hitSeq: 0,
     _killSeq: 0,
+    _sliceSeq: 0,
     _expSeq: 0,
     _caseIndex: 0,
     _streams: {},
@@ -232,7 +443,10 @@
       bus.on('weapon:switched', (e) => {
         if (e?.perfect) return;
         this._endReload();
-        if (this._canPlay() && this._throttle('swap',90)) this._playBuf('gun_swap',.64,1,this.gunGain);
+        if (!this._canPlay() || !this._throttle('swap',90)) return;
+        if (global.GameEngine?.shore && e?.weaponId==='doublebarrel' && this.buffers.reload_break) {
+          this._playBuf('reload_break',.66,1.23,this.gunGain,this.ctx.currentTime+.09);
+        } else this._playBuf('gun_swap',.64,1,this.gunGain);
       });
       bus.on('combat:hit', (e) => this.playHit(e));
       bus.on('combat:pot_clang', () => this.playPotClang());
@@ -269,6 +483,7 @@
         if (e.victory) this.playVictory();
         else this.playDefeat();
       });
+      this._locations=bindLocations(this,bus);
     },
 
     unlock() {
@@ -396,12 +611,15 @@
       });
     },
 
-    _playBuf(name, vol, rate, dest, when, pan) {
+    _playBuf(name, vol, rate, dest, when, pan, highPriority=false, fadeEnd=0) {
       const buf = this.buffers[name];
       if (!buf || !this.ctx) return;
       const isMusic = (dest === this.musicGain);
-      const priority=dest===this.gunGain || name==='kill_crit' || name.startsWith('zombie_kill_') || name.startsWith('sp_');
-      if (!isMusic && this._activeSfxCount >= (priority ? 18 : 14)) return;
+      if (!isMusic) {
+        const weapon=dest===this.gunGain;
+        if (!this.getLevel(weapon ? 'weapons' : 'effects')) return;
+        if (this._activeSfxCount>=voiceLimit(name,weapon,highPriority)) return;
+      }
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = (rate || 1) * (name.startsWith('sp_') ? 1 : 0.96 + Math.random() * 0.08);
@@ -412,11 +630,18 @@
       if (panner) { panner.pan.value=pan; g.connect(panner); }
       (panner || g).connect(dest || this.sfxGain);
       if (!isMusic) this._activeSfxCount++;
+      if (!isMusic && global.GameEngine?.shore && !name.startsWith('ui_')) this._locations?.watch(src,g,dest);
       src.onended = () => {
         if (!isMusic) this._activeSfxCount = Math.max(0, this._activeSfxCount - 1);
         try { src.disconnect(); g.disconnect(); panner?.disconnect(); } catch (_) {}
       };
-      src.start(when || this.ctx.currentTime);
+      const at=when || this.ctx.currentTime;
+      src.start(at);
+      if (fadeEnd) {
+        g.gain.setValueAtTime(g.gain.value,at+fadeEnd*.72);
+        g.gain.linearRampToValueAtTime(0,at+fadeEnd);
+        src.stop(at+fadeEnd);
+      }
       if (name.startsWith('sp_') || name.startsWith('reload_')) return {src,gain:g,panner};
     },
 
@@ -450,6 +675,7 @@
     _checkStreams() {
       if (!this.ctx) return;
       this._syncSpitter?.();
+      this._locations?.sync();
       const now = performance.now();
       Object.keys(this._streams).forEach((k) => {
         const st = this._streams[k];
@@ -495,6 +721,7 @@
       } else {
         this.levels[key] = next;
         this._applyGains();
+        this._locations?.sync();
       }
     },
     setMuted(m) {
@@ -719,9 +946,15 @@
         this._playBuf(this.buffers[name]?name:'gun_ak47',.76,1,this.gunGain);
         return;
       }
-      const [name,vol,pitch]=shots[weaponId] || shots.pistol;
+      const [name,vol,pitch,fadeEnd]=shots[weaponId] || shots.pistol;
+      if (weaponId==='doublebarrel' && global.GameEngine?.shore) {
+        this._playBuf(name,.89,.92,this.gunGain);
+        // Single short reflection from the quay, below the direct shot.
+        this._playBuf(name,.15,.78,this.gunGain,this.ctx.currentTime+.084,-.32);
+        return;
+      }
       const blade=weaponId==='katana' || weaponId==='lightsaber';
-      this._playBuf(name,blade?(opts?.vol??vol):vol,blade?(opts?.pitch??1):(pitch||1),this.gunGain);
+      this._playBuf(name,blade?(opts?.vol??vol):vol,blade?(opts?.pitch??1):(pitch||1),this.gunGain,0,0,false,fadeEnd);
     },
 
     playCase(s) {
@@ -736,6 +969,14 @@
     playExplosion(e) {
       if (!this._canPlay() || !this._throttle('explosion',95)) return;
       this._expSeq=(this._expSeq+1)%2;
+      const drum=global.GameEngine?.shore?.drum;
+      if (drum?.exploded && drum.x===e.x) {
+        const t=this.ctx.currentTime, pan=panFor(e);
+        this._playBuf('explosion_'+this._expSeq,.78,.89,null,t,pan);
+        this._playBuf('armor_break',.25,.7,null,t+.115,pan);
+        this._playBuf('step_wet_1',.38,.67,null,t+.47,pan-.16);
+        return;
+      }
       this._playBuf('explosion_'+this._expSeq,.69,.98,null,0,panFor(e));
     },
 
@@ -814,14 +1055,27 @@
       // identical attack under it, even for multiple pellets in one frame.
       if (e.zombie?.hp <= 0 || !this._throttle('hit',46)) return;
       this._hitSeq = (this._hitSeq + 1) % 4;
-      this._playBuf('hit_flesh_' + this._hitSeq,e.isCrit ? .49 : .385,e.isCrit ? .9 : 1,null,0,pan);
+      // Leave space for the kill transients in a burst. Buckshot and
+      // sniper rounds retain a lower, heavier attack.
+      const weapon=global.GameData?.WEAPON_MAP?.[e.weaponId];
+      const punch=weapon?.pellets>1 || weapon?.isSniper;
+      const now=this.ctx.currentTime;
+      const burst=now-this._lastFleshTime<.14;
+      this._lastFleshTime=now;
+      const level=e.isCrit ? .49 : burst ? .285 : .385;
+      const rate=punch ? .83 : e.isCrit ? .9 : burst ? 1.08 : 1;
+      this._playBuf('hit_flesh_' + this._hitSeq,level,rate,null,0,pan);
     },
 
     playLanding(body) {
-      if (!this._canPlay() || !this._throttle('land',115)) return;
+      if (!this._canPlay()) return;
       const e = global.GameEngine;
       if (e && (body.x < e.cameraX-80 || body.x > e.cameraX+e.viewWidth+80)) return;
-      this._playBuf('body_land',body.bossId ? .39 : body.heavy ? .25 : .165,body.bossId ? .72 : 1,null,0,panFor(body));
+      // A falling minion must not suppress a heavier impact in the same frame.
+      const channel=body.bossId ? 'land_boss' : body.heavy ? 'land_heavy' : 'land';
+      if (!this._throttle(channel,115)) return;
+      this._playBuf('body_land',body.bossId ? .39 : body.heavy ? .25 : .165,
+        body.bossId ? .72 : 1,null,0,panFor(body),!!(body.heavy || body.bossId));
     },
 
     playZombieAmbient(type) {
@@ -856,7 +1110,7 @@
     },
 
     // 100% ORGANIC FOLEY ZOMBIE KILL SOUND (Dry Bone Crackle + Wet Flesh/Blood Splatter — ZERO Laser/Sine Sweeps!)
-    playZombieDie({zombie,deathStyle,weaponId,isCrit}) {
+    playZombieDie({zombie,deathStyle,weaponId,isCrit,combo=0}) {
       if (!this._canPlay()) return;
       const now=this.ctx.currentTime;
       // Preserve the onset of the shot. Spread up to three casualties from
@@ -871,18 +1125,29 @@
       const volume=order===0 ? .56 : order===1 ? .34 : .24;
       const pan=panFor(zombie);
       const type=zombie?.type;
-      this._killSeq=(this._killSeq+1)%5;
+      // Let the existing impacts rise with the streak, without allocating
+      // extra voices. Preserve the authored timing of the pier sequence.
+      const eng=global.GameEngine;
+      const rise=eng?.shore ? 1 : 1+.011*Math.min(10,Math.max(0,combo-1));
       if (deathStyle==='cryo') {
-        this._playBuf('cryo_crump',volume*1.35,1,null,at,pan);
+        this._playBuf('cryo_crump',volume*1.35,rise,null,at,pan);
       } else if (weaponId==='katana' || weaponId==='lightsaber' || weaponId==='chainsaw') {
-        this._playBuf('zombie_slice_'+(this._killSeq%2),volume*1.4,1,null,at,pan);
+        this._sliceSeq=1-this._sliceSeq;
+        this._playBuf('zombie_slice_'+this._sliceSeq,volume*1.4,rise,null,at,pan);
       } else {
         const heavy=zombie?.isBoss || zombie?.isMiniBoss || type==='tank';
         const swift=type==='runner' || type==='scientist';
-        const rate=(heavy ? .82 : swift ? 1.07 : 1)*(1+order*.05);
-        const special=isCrit && !order && this.buffers.kill_crit;
+        const close=!eng?.shore && Math.abs(zombie?.x-eng?.player?.x)<196;
+        const weight=heavy ? .82 : close ? .9 : swift ? 1.07 : 1;
+        const rate=Math.min(1.22,weight*rise*(1+order*.05));
+        const shot=eng?.shore?.shot;
+        const focused=weaponId==='pistol' && shot?.focused && shot.t===eng.time;
+        const special=(isCrit || focused) && !order && this.buffers.kill_crit;
+        if (!special || eng?.shore) this._killSeq=(this._killSeq+1)%5;
         const id=special ? 'kill_crit' : 'zombie_kill_'+this._killSeq;
-        this._playBuf(id,volume*(special ? 1.14 : this._killSeq===2 ? 1.24 : 1),rate,null,at,pan);
+        const blast=eng?.shore && (weaponId==='doublebarrel' || !weaponId);
+        const level=volume*(special ? 1.14 : this._killSeq===2 ? 1.24 : 1);
+        this._playBuf(id,blast ? level*.74 : level,focused ? .9 : rate,null,focused ? at+.032 : at,pan);
       }
     },
 

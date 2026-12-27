@@ -52,6 +52,11 @@
     } catch (_) { /* Private browsing can disable local storage. */ }
   }
 
+  function savePreferences() {
+    // The pad, video and haptics panels share a single storage entry.
+    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {}
+  }
+
   function applyPreferences() {
     const body = document.body;
     body.dataset.fireHand = prefs.hand;
@@ -114,17 +119,40 @@
     syncVisuals();
   }
 
+  function tapDrum(e) {
+    const eng = global.GameEngine;
+    const drum = eng.shore?.drum;
+    if (!drum || drum.exploded || eng.shore.beat !== 'drum' || eng.shore.phase !== 'fight' ||
+        e.button !== 0 || !canPlay() || fireFinger || eng.touchState.fireTap || eng.pointerShooting) return;
+
+    // The drum is 71 × 105 world units. Allow a little room around the rim.
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = (e.clientX - rect.left) * eng.viewWidth / rect.width + eng.cameraX;
+    const y = (e.clientY - rect.top) * eng.viewHeight / rect.height;
+    if (Math.abs(x - drum.x) > 46 || Math.abs(y - eng.groundY + 55) > 63) return;
+
+    // Queue one normal shot, even when the movement thumb points away.
+    e.preventDefault();
+    global.AudioEngine.unlock();
+    eng.touchState.aim = drum.x >= eng.player.x ? 1 : -1;
+    eng.touchState.fireTap = true;
+  }
+
+  function padMidpoint() {
+    const pad = buttons.pad.getBoundingClientRect();
+    return pad.left + pad.width / 2;
+  }
+
   function begin(e) {
     if (!canPlay() || (e.pointerType === 'mouse' && e.button !== 0) || fingers.has(e.pointerId)) return;
     const eng = global.GameEngine;
     const fire = e.currentTarget === buttons.fire;
-    if (fire && fireFinger) return;
     const finger = { fire, x: e.clientX, y: e.clientY, direction: 0 };
     if (!fire) {
       // Capture the entire pad, including the seam and the space above/below
       // each arrow. Switching sides never changes the fire pointer's owner.
-      const pad = buttons.pad.getBoundingClientRect();
-      finger.midpoint = pad.left + pad.width / 2;
+      finger.midpoint = padMidpoint();
       finger.direction = e.clientX < finger.midpoint ? -1 : 1;
       finger.dashDistance = Math.max(42, buttons.right.offsetHeight * .76);
     }
@@ -136,10 +164,13 @@
     if (fire) {
       // Zero lets the player turn with the arrows in either press order.
       // Only a deliberate crosshair swipe overrides movement for this burst.
-      fireFinger = finger;
+      // Overlapping thumbs keep one continuous burst. The first owns aim
+      // until lifted, and the next contact takes over without a second tap.
+      if (!fireFinger) {
+        fireFinger = finger;
+        eng.touchState.fireTap = true;
+      }
       finger.swipeDistance = Math.max(22, buttons.fire.offsetWidth * .28);
-      // Preserve a short tap even if press and release arrive between frames.
-      eng.touchState.fireTap = true;
     } else {
       movementFinger = finger;
     }
@@ -152,6 +183,8 @@
     const finger = fingers.get(e.pointerId);
     if (!finger) return;
     if (!canPlay()) return reset();
+    // With another mouse button down, releasing primary sends pointermove.
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return end(e, true);
     const eng = global.GameEngine;
     if (finger.fire) {
       if (prefs.aim === 'movement' || (eng.shore && eng.shore.phase !== 'fight')) return;
@@ -183,15 +216,23 @@
     syncFingers();
   }
 
-  function end(e) {
+  function end(e, released = e.type === 'pointerup') {
     const finger = fingers.get(e.pointerId);
     if (!finger) return;
     fingers.delete(e.pointerId);
     if (finger === fireFinger) {
-      if (e.type !== 'pointerup') global.GameEngine.touchState.fireTap = false;
       fireFinger = null;
+      for (const other of fingers.values()) {
+        if (!other.fire) continue;
+        // Changing thumbs must not turn a backpedalling hero around. A swipe
+        // made by the new thumb already carries its own direction.
+        if (!other.direction) other.direction = finger.direction;
+        fireFinger = other;
+        break;
+      }
+      if (!released && !fireFinger) global.GameEngine.touchState.fireTap = false;
     } else if (finger === movementFinger) {
-      if (e.type !== 'pointerup') global.GameEngine.touchState.moveTap = 0;
+      if (!released) global.GameEngine.touchState.moveTap = 0;
       movementFinger = null;
       for (const other of fingers.values()) if (!other.fire) movementFinger = other;
     }
@@ -209,12 +250,25 @@
       area.addEventListener('lostpointercapture', end);
     }
     window.addEventListener('pointermove', move, {passive: true});
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
     window.addEventListener('blur', reset);
     window.addEventListener('pagehide', reset);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { reset(); resetFps(); }
+    });
+    // The pier hides left and fire between encounters. A stationary thumb
+    // sends no pointermove when that happens. Keep forward and the physical
+    // trigger held, but never carry a reverse aim into the next encounter.
+    global.EventBus.on('pier:beat', () => {
+      const eng = global.GameEngine;
+      if (eng.shore?.phase !== 'advance' || !fingers.size) return;
+      for (const finger of fingers.values()) {
+        if (finger.fire || finger.direction <= 0) finger.direction = 0;
+        else movementFinger = finger;
+      }
+      if (eng.touchState.moveTap < 0) eng.touchState.moveTap = 0;
+      syncFingers();
     });
     global.resetAllInputs = reset;
     global.GameUI._fastTap(buttons.switch, () => {
@@ -238,6 +292,11 @@
   }
 
   function readLayout(zoom) {
+    // Resizing without rotating keeps captured thumbs, even when the pad moves.
+    if (movementFinger) {
+      const midpoint = padMidpoint();
+      for (const finger of fingers.values()) if (!finger.fire) finger.midpoint = midpoint;
+    }
     const hud = getComputedStyle(byId('hud'));
     const fire = getComputedStyle(byId('touch-fire-btn'));
     const scale = 1 / zoom;
@@ -278,7 +337,7 @@
     byId('phone-show-fps').addEventListener('change', event => {
       prefs.fps = event.target.checked ? 'on' : 'off';
       applyPreferences();
-      try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {}
+      savePreferences();
     });
     for (const button of panel.querySelectorAll('[data-pref]')) {
       button.addEventListener('click', () => {
@@ -286,7 +345,7 @@
         global.GameUI._playUi('tap');
         applyPreferences();
         if (button.dataset.pref === 'size') global.refreshGameViewport();
-        try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {}
+        savePreferences();
       });
     }
     for (const tab of panel.querySelectorAll('[data-page]')) {
@@ -300,7 +359,7 @@
       Object.assign(prefs, defaults);
       applyPreferences();
       global.refreshGameViewport();
-      try { localStorage.removeItem(key); } catch (_) {}
+      savePreferences();
     });
     setPanel('pad');
   }
@@ -308,6 +367,6 @@
   // WebGL is created before input handlers. Read the device preference in
   // time for its initial GPU request, without waiting for the UI to bind.
   readPreferences();
-  global.MobileControls = { init, setPanel, readLayout, recordFrame, resetFps, get rate() { return prefs.rate; } };
+  global.MobileControls = { init, tapDrum, setPanel, readLayout, recordFrame, resetFps, get rate() { return prefs.rate; } };
 })(window);
 

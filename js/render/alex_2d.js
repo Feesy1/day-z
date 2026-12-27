@@ -580,7 +580,10 @@
         const flap =
           mix(0.36, 1, M.motion) *
           (mix(11, 17, q) * a * wave(a * 4.4 + i * 1.25 + 0.3) + mix(6, 9, q) * a * wind(a * 4 + i));
-        ys.push(a * spread + wiggle + flap + (i ? 4 : -4));
+        // The knot follows the head immediately. The loose tails trail
+        // the impact and straighten again as the shoulders settle.
+        const trail = a * a * (12 * M.brace + 9 * q * sin(2 * u - 1.7 - 2 * a));
+        ys.push(a * spread + wiggle + flap + trail + (i ? 4 : -4));
         thick.push(6 + 10.3 * a + 3.1 * sin(6.5 * a));
       }
       function strip(v0, v1, dx, fill, stroke) {
@@ -789,7 +792,7 @@
       k = (scale * (o.height || 212)) / 212;
     const x = o.x + facing * k * M.muzzle[0],
       y = o.y + k * M.muzzle[1];
-    return { screenX: x - (global.SpineWebGL._cameraX || 0), screenY: y, worldX: x, worldY: y, heroX: o.x, facing, id };
+    return { screenX: x - (global.SpineWebGL._cameraX || 0), screenY: y, worldX: x, worldY: y, heroX: o.x, facing, id, pitch: M.muzzlePitch };
   }
   // The first shot can precede the next render. Resolve the equipped hand
   // immediately so a turn or an alternating burst never reuses a stale muzzle.

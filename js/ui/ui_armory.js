@@ -4,6 +4,14 @@
   // UI Module 4/5: Armory Workbench (Weapons, Training Camp, Supplies & Achievements)
   const GameUI = global.GameUI = global.GameUI || {};
   Object.assign(GameUI, {
+    // Both the workbench and the confirmation dialog use the same endgame scale.
+    _weaponMax: global.GameData.WEAPONS.reduce((max, w) => {
+      const top = global.GameData.getWeaponStats(w.id, 5);
+      max.damage = Math.max(max.damage, top.damage * (top.pellets || 1));
+      max.fireRate = Math.max(max.fireRate, top.fireRate);
+      return max;
+    }, { damage: 1, fireRate: 1 }),
+
     _openArmoryOnTab(tabName) {
       if (this.currentScreen !== 'armory') {
         this._prevScreenBeforeArmory = this.currentScreen === 'menu' ? 'menu' : 'journal';
@@ -64,33 +72,62 @@
           list.scrollLeft = scrollX;
         }
         container.dataset.weapon = this.selectedWeaponId;
-        if (this.touchVisible) {
-          const selected = list.querySelector('.selected-row');
-          if (selected && (prevWeapon !== this.selectedWeaponId || !oldList)) {
-            const rect = selected.getBoundingClientRect();
-            const view = list.getBoundingClientRect();
-            if (rect.left < view.left) list.scrollLeft += rect.left - view.left;
-            if (rect.right > view.right) list.scrollLeft += rect.right - view.right;
-            if (rect.top < view.top) list.scrollTop += rect.top - view.top;
-            if (rect.bottom > view.bottom) list.scrollTop += rect.bottom - view.bottom;
-          }
-          if (prevWeapon === this.selectedWeaponId) container.querySelector('.zd-shop-detail').scrollTop = detailTop;
+        const selected = list.querySelector('.selected-row');
+        if (selected && (prevWeapon !== this.selectedWeaponId || prevFilter !== this.weaponFilter || !oldList)) {
+          const rect = selected.getBoundingClientRect();
+          const view = list.getBoundingClientRect();
+          if (rect.left < view.left) list.scrollLeft += rect.left - view.left;
+          if (rect.right > view.right) list.scrollLeft += rect.right - view.right;
+          if (rect.top < view.top) list.scrollTop += rect.top - view.top;
+          if (rect.bottom > view.bottom) list.scrollTop += rect.bottom - view.bottom;
         }
+        if (prevWeapon === this.selectedWeaponId) container.querySelector('.zd-shop-detail').scrollTop = detailTop;
       }
       else if (this.armoryTab === 'upgrades') this._renderUpgradesTab(container);
       else if (this.armoryTab === 'achieve') this._renderAchieveTab(container);
     },
 
+    _weaponCritPct(stats, hero = global.SaveManager.getHeroStats()) {
+      return Math.min(100, Math.round((hero.critChance + (stats.bonusCrit || 0)) * 100));
+    },
+
+    _armoryAmmoHtml(stats, next, hero, owned, lang) {
+      if (stats.infiniteAmmo) return '';
+      const ru = lang === 'ru';
+      // The save counts all rounds, including those already loaded.
+      const total = global.SaveManager.state.ammo[stats.id] || 0;
+      const rounds = owned ? total : Math.max(total, stats.startAmmo || stats.magSize * 4);
+      const amount = (owned ? '' : (ru ? 'При покупке ' : 'On purchase ')) + '×' + rounds;
+      const tank = stats.isMelee || stats.isFlame || stats.isCryo;
+      const mag = (tank ? (ru ? 'Бак ' : 'Tank ') : (ru ? 'Маг. ' : 'Mag ')) +
+        stats.magSize + (next && next.magSize !== stats.magSize ? '→' + next.magSize : '');
+      const seconds = global.WeaponSystem.reloadDuration(stats, hero);
+      const reload = (ru ? 'Перезарядка ' : 'Reload ') +
+        seconds.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 }) + (ru ? ' с' : 's');
+      return '<div class="zd-ammo-strip">' +
+        '<span class="zd-ammo-count">' + this._icons.bullets + '<span>' +
+          amount + (owned ? ' · ' + mag : '') +
+          '<br><small>' + (owned ? '' : mag + ' · ') + reload + '</small></span></span>' +
+        (owned ? '<div id="zd-ammo-btn-slot"></div>' : '') + '</div>';
+    },
+
     _buildSegmentsHtml(val, maxVal, nextVal) {
-      const filled = Math.max(1, Math.min(10, Math.round((val / maxVal) * 10)));
-      let nextFilled = filled;
-      if (nextVal !== null && nextVal !== undefined && nextVal > val) {
-        nextFilled = Math.min(10, Math.max(filled + 1, Math.round((nextVal / maxVal) * 10)));
-      }
-      let html = '<div class="zd-seg-bar">';
+      // Partial segments preserve the actual gain even when both levels share one tick.
+      const filled = 10 * val / maxVal;
+      const nextFilled = nextVal > val ? 10 * nextVal / maxVal : filled;
+      const portion = (cls, size) => '<span class="zd-seg ' + cls +
+        '" style="position:absolute;inset:0 auto 0 0;transform:none;width:' +
+        (100 * Math.min(1, size)).toFixed(2) + '%"></span>';
+      let html = '<div class="zd-seg-bar" aria-hidden="true">';
       for (let i = 0; i < 10; i++) {
-        const cls = i < filled ? 'zd-seg filled' : (i < nextFilled ? 'zd-seg next-up' : 'zd-seg');
-        html += '<span class="' + cls + '"></span>';
+        if (filled >= i + 1) html += '<span class="zd-seg filled"></span>';
+        else if (nextFilled <= i) html += '<span class="zd-seg"></span>';
+        else {
+          html += '<span class="zd-seg" style="position:relative">';
+          if (nextFilled > filled) html += portion('next-up', nextFilled - i);
+          if (filled > i) html += portion('filled', filled - i);
+          html += '</span>';
+        }
       }
       return html + '</div>';
     },
@@ -212,9 +249,18 @@
 
       const dmgVal = w.pellets > 1 ? stats.damage * w.pellets : stats.damage;
       const dmgNxt = nxtStats ? (w.pellets > 1 ? nxtStats.damage * w.pellets : nxtStats.damage) : null;
-      const critPct = Math.round((0.08 + (stats.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
-      const ammoStr = w.infiniteAmmo ? global.I18n.t('infinite') : ('×' + (s.ammo[w.id] || 0));
-      const perkStr = (lang === 'ru' ? stats.perkLabelRu : stats.perkLabelEn)?.replace(/^(🔒|⚡)\s*/u, '') || '';
+      const hero = global.SaveManager.getHeroStats();
+      const critPct = this._weaponCritPct(stats, hero);
+      const critNxt = nxtStats ? this._weaponCritPct(nxtStats, hero) : null;
+      let perkStr = (lang === 'ru' ? stats.perkLabelRu : stats.perkLabelEn)?.replace(/^(🔒|⚡)\s*/u, '') || '';
+      if (w.id === 'pistol') {
+        perkStr = perkStr.replace('50%', this._weaponCritPct(global.GameData.getWeaponStats(w.id, 5), hero) + '%');
+      }
+      const statRow = (cls, label, value, max, next, unit = '') =>
+        '<div class="zd-seg-row" style="grid-template-columns:17% minmax(0,1fr) minmax(22%,max-content)">' +
+        '<span class="zd-seg-label ' + cls + '">' + global.I18n.t(label) + '</span>' +
+        this._buildSegmentsHtml(value, max, next) + '<b class="zd-seg-val">' +
+        value + (next > value ? '→' + next : '') + unit + '</b></div>';
 
       const modLabels = (global.WeaponsArt && global.WeaponsArt.getModLabels) ? global.WeaponsArt.getModLabels(w.id, lang) : [];
       const modsHtml = modLabels.length
@@ -240,15 +286,12 @@
         modsHtml +
         '<p class="zd-detail-desc">' + (w.desc[lang] || w.desc.ru) + '</p>' +
         '<div class="zd-seg-stats">' +
-          '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgVal, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgVal + (dmgNxt ? ('→' + dmgNxt) : '') + '</b></div>' +
-          '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(stats.fireRate, 15, nxtStats ? nxtStats.fireRate : null) + '<b class="zd-seg-val">' + stats.fireRate + '</b></div>' +
-          '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, null) + '<b class="zd-seg-val">' + critPct + '%</b></div>' +
+          statRow('lbl-pwr', 'statDmg', dmgVal, this._weaponMax.damage, dmgNxt) +
+          statRow('lbl-rate', 'statRate', stats.fireRate, this._weaponMax.fireRate, nxtStats?.fireRate) +
+          statRow('lbl-crit', 'statCrit', critPct, 100, critNxt, '%') +
           (perkStr ? ('<div class="' + perkClass + '">' + perkStr + '</div>') : '') +
         '</div>' +
-        '<div class="zd-ammo-strip">' +
-          '<span class="zd-ammo-count">' + this._icons.bullets + ' ' + ammoStr + '</span>' +
-          '<div id="zd-ammo-btn-slot"></div>' +
-        '</div>' +
+        this._armoryAmmoHtml(stats, nxtStats, hero, ownedLv > 0, lang) +
         '<div class="zd-detail-actions" id="zd-detail-actions"></div>' +
         '<div class="zd-loadout-4" id="zd-loadout-4"></div>';
 
@@ -308,7 +351,8 @@
         if (ownedLv < 5) {
           const upBtn = document.createElement('button');
           upBtn.className = 'btn zd-btn zd-btn-amber full-width';
-          upBtn.textContent = (lang === 'ru' ? 'УЛУЧШИТЬ ($' : 'UPGRADE ($') + stats.upgradeCost + ')';
+          upBtn.textContent = (lang === 'ru' ? 'До ур. ' : 'To lv. ') + (ownedLv + 1) + ' · $' + stats.upgradeCost;
+          upBtn.setAttribute('aria-label', global.I18n.t('btnUpgrade', { p: stats.upgradeCost }));
           upBtn.addEventListener('click', () => {
             this._playUi('tap');
             this.openUpgradeModal(w.id);
@@ -324,6 +368,7 @@
         sq.className = 'zd-slot-sq' + (wid ? ' filled-sq' : '');
         if (wid) {
           const ew = global.GameData.WEAPON_MAP[wid];
+          if (wid === w.id) sq.style.boxShadow = 'inset 0 0 0 2px var(--signal)';
           const reserveTxt = ew.infiniteAmmo ? '∞' : ('×' + (s.ammo[wid] || 0));
           sq.innerHTML =
             '<span class="sq-ammo-tag">' + reserveTxt + '</span>' +
@@ -359,7 +404,7 @@
       tryWeapon.className = 'wt-shop';
       tryWeapon.textContent = lang === 'ru' ? 'ТЕСТ' : 'TEST';
       tryWeapon.setAttribute('aria-haspopup','dialog');
-      tryWeapon.addEventListener('click', () => global.WeaponTest.open(w.id, ownedLv || 5));
+      tryWeapon.addEventListener('click', () => global.WeaponTest.open(w.id, ownedLv || 1));
       preview.appendChild(tryWeapon);
       global.WeaponPreview.attach(preview, w.id, ownedLv || 1);
     },
@@ -450,6 +495,8 @@
       const dogLv = s.cyberDogLevel || 1;
       const dogUpgCost = global.SaveManager.getCyberDogUpgradePrice();
       const pack = global.SaveManager.supplyPack();
+      const packTotal = pack.items.reduce((sum, item) => sum + item.ammoPackSize, 0);
+      const saving = pack.separate - pack.price;
       const extraCards = [
         {
           id: 'cyberDog', img: './assets/companion_dog.webp',
@@ -462,7 +509,8 @@
         {
           id: 'ammoPack', svg: this._icons.ammoPack,
           name: global.I18n.t('supplyAmmoPackName'),
-          desc: (lang === 'ru' ? 'По пачке для каждого предмета · ' : 'One refill per item · ') + pack.items.length + (lang === 'ru' ? ' шт. По отдельности $' : ' items. Separately $') + pack.separate,
+          desc: (lang === 'ru' ? 'По пачке на оружие · Боезапас +' : 'One pack per weapon · Ammo +') + packTotal +
+            (saving > 0 ? (lang === 'ru' ? ' · Экономия $' : ' · Save $') + saving : ''),
           ownedForever: false, price: pack.price
         }
       ];

@@ -74,19 +74,59 @@ async function check(browser, url, canvas) {
   await page.click('#btn-resume');
   if (canvas) assert.equal(await page.isVisible('#touch-fire-btn'), false);
 
-  const firstDay = await page.evaluate(() => {
+  // Idle time must neither start combat nor clear the pier. After walking
+  // into the first encounter, doing nothing must lead to a real defeat.
+  const idle = await page.evaluate(() => {
     const e = GameEngine;
     AudioEngine.setMuted(true);
-    for (let i=0; i<300; i++) e.update(1/30);
-    if (e.zombies.length || e.shore.phase !== 'walk') throw Error('Premature encounter');
-    for (let i=0; i<1800 && !e.ended; i++) {
-      e.keys.KeyD = e.shore.phase !== 'fight';
-      e.keys.Space = !e.keys.KeyD;
+    for (let i=0; i<1800; i++) e.update(1/30);
+    if (e.ended || e.zombies.length || e.shore.phase !== 'walk' || e.player.x !== e.shore.start)
+      throw Error('The pier advanced without input');
+    for (let i=0; i<2700 && !e.ended; i++) {
+      e.keys.KeyD = e.shore.phase === 'walk';
       e.update(1/30);
     }
-    return [e.kills,SaveManager.isPinCleared('d1_m0')];
+    return [e.ended,GameUI.lastResult?.victory,e.kills,e.shore.shots,SaveManager.isPinCleared('d1_m0'),SaveManager.state.unlockedDay];
   });
-  assert.deepEqual(firstDay,[7,true]);
+  assert.deepEqual(idle,[true,false,0,0,false,1]);
+  const tip = page.locator('#defeat-coach-tip');
+  assert(await tip.isVisible());
+  assert.doesNotMatch(await tip.innerText(), /бочк|drum|barrel/i);
+  await page.click('#btn-def-retry');
+  await page.waitForFunction(() => GameEngine.shore?.phase === 'walk' && !GameEngine.ended);
+
+  const firstDay = await page.evaluate(() => {
+    const e = GameEngine, s = e.shore, p = e.player, save = SaveManager.state;
+    if (p.hp !== p.maxHp || p.x !== s.start || e.kills || s.shots || s.drum || e.zombies.length)
+      throw Error('Pier retry retained state from the failed run');
+    const inventory = () => JSON.stringify([save.ownedWeapons,save.equipped,save.lastWeaponId,save.ammo]);
+    const before = inventory(), shells = [];
+    let rearShot = false;
+    const off = EventBus.on('weapon:fired', ({weaponId}) => {
+      if (weaponId === 'doublebarrel') shells.push(s.beat);
+      if (s.beat === 'crossfire' && p.facing === -1) rearShot = true;
+    });
+    for (let i=0; i<1800 && !e.ended; i++) {
+      const z = e.zombies[0], dx = z ? Math.abs(z.x-p.x) : Infinity;
+      const drum = s.beat === 'drum' && !s.drum.exploded;
+      const shotgun = p.activeWeaponId === 'doublebarrel';
+      e.keys.KeyA = !!z?.rear && p.facing !== -1;
+      e.keys.KeyD = !z?.rear && (drum ? p.x < s.drum.x-303 : dx > (shotgun ? 340 : 262));
+      e.keys.Space = s.phase === 'fight' && (drum ? s.ready :
+        dx < (shotgun ? 172 : 196) && e.time-s.lastShot > .61);
+      e.update(1/30);
+    }
+    off();
+    return {
+      kills:e.kills, cleared:SaveManager.isPinCleared('d1_m0'), rank:GameUI.lastResult?.rank,
+      rearShot, barrel:s.barrelKills, shells, reply:s.reply,
+      weapon:p.activeWeaponId, inventoryKept:inventory() === before, day:save.unlockedDay
+    };
+  });
+  assert.deepEqual(firstDay,{
+    kills:16, cleared:true, rank:'S', rearShot:true, barrel:4,
+    shells:['firstSalvo','lastStand'], reply:true, weapon:'pistol', inventoryKept:true, day:1
+  });
   await page.click('#btn-vic-next');
   const nextDay = await page.evaluate(() => {
     const e = GameEngine;
@@ -496,7 +536,11 @@ function verifyEndlessCombat() {
   ps.openCrate(crate,e);
   ps.openCrate(crate,e);
   ps.spawnBuffDrop(p.x,p.y,'power');
+  p.hp = p.maxHp;
   ps.spawnBuffDrop(p.x,p.y,'heal');
+  ps.update(.01,e);
+  if (e.runLoot.medkits!==1 || !ps.buffDrops.some(b=>b.kind==='heal')) throw Error('Full health consumed heal');
+  p.hp -= 10;
   ps.update(.01,e);
   cs._collectPickup({type:'coin',value:42,x:p.x,y:p.y},e);
   GameUI.updateHud(true);

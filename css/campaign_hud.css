@@ -1,0 +1,32 @@
+/* Campaign objectives share the same progress track on desktop and touch. */
+#hud:is([data-mission=active],[data-mission=alert]) .zd-obj-val {
+  font-variant-numeric: tabular-nums;
+}
+body:not(.touch-ui) #hud:is([data-mission=active],[data-mission=alert]) .zd-objective-row {
+  border-bottom: 0;
+  padding-bottom: 11px;
+  min-width: 154px;
+}
+body:not(.touch-ui) #hud:is([data-mission=active],[data-mission=alert]) .objective-track {
+  display: block;
+  position: absolute;
+  inset: auto 5% 0;
+  height: 4px;
+  background: #ffffff30;
+}
+body:not(.touch-ui) #hud #objective-progress {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+  transition: width .16s linear;
+}
+#hud[data-mission=alert] #hud-day-label,
+#hud[data-mission=alert] #hud-objective-text {
+  color: #ffb078;
+}
+#hud[data-mission=alert] .objective-track #objective-progress {
+  background: #ff8653;
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .objective-track #objective-progress { transition: none }
+}

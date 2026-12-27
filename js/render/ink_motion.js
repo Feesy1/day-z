@@ -17,22 +17,37 @@
   const gait = {
     spitter: [0.59, 1.42, 7.3, .78, .022],
     worker: [0.565, 1.6, 8.0, 1.23, 0.014],
-    runner: [0.417, 2.615, 19.5, 1.42, 0.024],
-    leaper: [0.406, 2.27, 20.5, 1.42, 0.022],
-    scientist: [0.576, 1.485, 7.0, 1.12, 0.012],
-    bucket: [0.584, 1.27, 6.5, 1.26, 0.013],
-    exploder: [0.551, 1.13, 6.8, 1.17, 0.015],
+    runner: [0.417, 2.723, 19.5, 1.42, 0.024],
+    leaper: [0.406, 2.107, 20.5, 1.42, 0.022],
+    scientist: [0.576, 0.946, 7.0, 1.12, 0.012],
+    bucket: [0.584, 1.294, 6.5, 1.26, 0.013],
+    exploder: [0.551, 0.957, 6.8, 1.17, 0.015],
   };
+
+  // Bias the weight transfer above the planted foot. Keep the ankle clock
+  // independent of torso inertia and of the delayed knee compression on hit.
+  const carriage = {
+    worker:    { pitch: -.016, list: .046, recoil: 1,    delay: .078, yieldY: 1.65 },
+    scientist: { pitch: -.045, list: -.032, recoil: 1.13, delay: .071, yieldY: 1.12 },
+    runner:    { pitch: -.057, list: .013, recoil: 1.14, delay: .059, yieldY: 2.45 },
+    leaper:    { pitch: -.028, list: -.02, recoil: 1.04, delay: .067, yieldY: 2.85 },
+    bucket:    { pitch: .009,  list: .035, recoil: .76,  delay: .096, yieldY: 2.18 },
+    exploder:  { pitch: .032,  list: -.045, recoil: .69,  delay: .102, yieldY: 2.65 },
+    spitter:   { pitch: 0,     list: 0,    recoil: 1,    delay: .078, yieldY: 0 },
+  };
+
+  function carriageFor(key, armored) {
+    return carriage[key === 'bucket' && armored === false ? 'worker' : key];
+  }
 
   // Cubic positions with velocities expressed per swing, not per frame.
   function curve(t, start, end, x0, x1, v0, v1) {
     const u = clamp((t - start) / (end - start));
     return mix(x0, x1, u * u * (3 - 2 * u)) + (end - start) * u * (1 - u) * (v0 * (1 - u) - v1 * u);
   }
-  function footprint(rig, leg, i, q, move, limp, air) {
+  function footprint(rig, leg, i, q, move, limp, air, speed) {
     const [stance, , clearance] = gait[rig.key];
-    const fast = rig.fast,
-      speed = rig.stride;
+    const fast = rig.fast;
     const heel = fast ? 0.395 : 0.438,
       toe = fast ? -0.69 : -0.507;
     const center = rig.home[0] + leg.hip[0];
@@ -70,7 +85,8 @@
           ? mix(leg.footH(toe), height, smooth(0, crest, t))
           : mix(height, leg.footH(heel), smooth(crest, 1, t));
       lift = max(0, up - leg.footH(r));
-      if (limp) lift *= fast ? 0.17 : 0.38;
+      // Keep the remaining boot close to the road during a hobble.
+      if (limp) lift *= rig.key === 'spitter' ? .38 : fast ? .13 : .2;
     }
     const rest = (rig.key==='spitter' ? (i ? -15 : 14) : (i ? 12 : -14)) + rig.home[0];
     x = mix(rest, center + x + (fast ? 0.8 : 1.45), move);
@@ -112,11 +128,15 @@
     const [, bob, , swing, roll] = gait[key];
     const seed = o.phaseSeed || 0,
       time = o.time || 0;
+    // Vary cadence without foot sliding. The stance travels exactly the
+    // distance used by the phase clock, including on short strides.
+    const style = key === 'spitter' ? 0 : sin(seed * 3);
+    const stride = rig.stride * (1 + style * (fast ? .032 : .048));
     const u = cycle(
-      o.walkDistance == null ? (o.stridePhase || 0) / tau : o.walkDistance / (rig.stride * scale) + seed / tau
+      o.walkDistance == null ? (o.stridePhase || 0) / tau : o.walkDistance / (stride * scale) + seed / tau
     );
     const w = u * tau,
-      breath = sin(time * 2.7 + seed),
+      breath = sin(time * (2.7 + .28*style) + seed),
       a = o.attackLunge > 0 ? 1 - clamp(o.attackLunge) : 0;
     const leap = key === 'leaper',
       run = key === 'runner';
@@ -148,33 +168,46 @@
     const load = leap ? duck * (1 - air) : 0;
     const wind = pulse(0, 0.264, 0.51, a);
     const reach = spitter ? pulse(.29,.585,.97,a) : pulse(0.25, 0.58, 1, a);
-    const hit = clamp(o.flinch || 0) * (z?.flinchTimer > 0 ? smooth(0, 0.042, 0.17 - z.flinchTimer) : 1);
+    const age = z?.flinchTimer > 0 ? .17 - z.flinchTimer : .17;
+    const hit = clamp(o.flinch || 0) * (z?.flinchTimer > 0 ? smooth(spitter ? 0 : -.01, spitter ? .042 : .027, age) : 1);
     const direct = (o.hitDir || o.flipX || 1) * (o.flipX || 1);
-    const kick = direct * hit * (2 - hit);
-    // Preserve the original wound poses. The spitter uses the same
-    // parts on the body and in the detached-piece pass.
-    const worker = key === 'worker';
+    // The torso takes the impulse first. Neck and arms follow through
+    // while the centre of mass returns over the supporting boot.
+    const carriagePose = carriageFor(key, o.hasArmor);
+    const compression = spitter ? 0 : (z?.flinchWeight || 0) * pulse(.03, carriagePose.delay, .17, age);
+    const follow = direct * compression;
+    const kick = direct * hit * (2 - hit) * carriagePose.recoil - .17*follow;
+    // The renderer masks both wound flags when reduced effects are on.
+    const detachable = key === 'worker' || spitter;
     const limp = !!o.legCrippled;
     const blend = clamp(o.moveBlend ?? (o.moving ? 1 : 0));
     const move = smooth(0, 1, blend) * (1 - smooth(0, 0.51, a));
     const idle = 1 - move;
+    const sway = style * move * sin(w-.38) * (1-air);
+    const travel = move * (1-air) * (1-load) * (1-urge) * (1-reach);
+    const list = carriagePose.list * travel * sin(w - .65);
+    // A wounded scientist breaks into a sprint even with reduced effects.
+    // The shoulders lean into the new pace as the flinch wears off.
+    const rush = key === 'scientist' && o.enraged ? travel * smooth(.035, .15, age) : 0;
     const cycleHeight = cos(2 * w + (fast ? 0.86 : 0.22));
     const H = rig.home;
     let x = H[0] + move * (0.44 * sin(w - 0.4) + 0.28 * sin(2 * w)) + 2.45 * wind - 5.8 * reach + 3.4 * kick;
     let y =
       H[1] +
-      move * (-bob * cycleHeight + 0.35 * sin(w)) +
+      move * (-bob * cycleHeight + 0.35 * sin(w)) + .66*sway +
       idle * (0.45 * breath - 0.58) +
       2 * wind +
       3.1 * reach +
       urge * 3 +
       load * 10 +
-      landing * 7 -
+      landing * 7 +
+      18 * list + carriagePose.yieldY * compression * (1-air) + 1.65*rush -
       air * 3;
     if (limp) y += 2 + 2.6 * move * sin(w + 0.5);
     // Spine and head rotate about anatomical anchors while their volume stays fixed.
     let lean =
-      roll * move * sin(2 * w + 0.21) +
+      carriagePose.pitch * travel + list - .087*rush +
+      roll * move * sin(2 * w + 0.21) + .032*sway + .015*style*idle +
       idle * (0.006 * breath + 0.046) +
       0.093 * wind -
       0.258 * reach +
@@ -202,15 +235,16 @@
       const [rx, ry] = rotate(p[0], p[1], angle);
       return [x + rx, y + ry];
     }
-    const swingPhase = 0.5 - 0.5 * cos(w - 0.085);
+    const swingPhase = 0.5 - 0.5 * cos(w - 0.085 - .16*style);
     function sleeve(i) {
-      if ((worker || spitter) && o.armLost && i) return;
+      if (detachable && o.armLost && i) return;
       const front = !!i;
       const p = rig.shoulders[i];
       const sx = (front ? 1 : -1) * move * swingPhase;
       const [ax, ay] = local([p[0] - sx * (fast ? 2.45 : 2.12), p[1] + sx * 0.9]);
       let r = front ? mix(0.42, swing * swingPhase, move) : mix(-0.58, -swing * 0.95 * swingPhase, move);
       r += idle * 0.037 * sin(time * 2.7 + seed - 0.68) + move * 0.037 * sin(2 * w - 0.61);
+      r += rush * (front ? .24 : .13) * (.5 - cos(w));
       r = mix(r, front ? -0.24 : -0.94, wind);
       r = mix(r, front ? 1.98 : 0.88, reach);
       r = mix(r, front ? -0.31 : -1.14, load);
@@ -230,14 +264,14 @@
         r += (high ? (front?.73:.45) : (front?-.26:.26)) * fill;
         r += (front ? -.43 : high ? -.56 : -.15)*send + .29*vent;
       }
-      r -= 0.27 * kick;
+      r -= 0.27 * kick + (front ? .22 : .14)*follow;
       put('sleeve' + i, ax, ay, lean + r);
     }
     const legs = [];
     function leg(i) {
       const part = rig.legs[i],
         q = cycle(u + (i ? 0 : 0.5));
-      const ankle = footprint(rig, part, i, q, move, limp, air);
+      const ankle = footprint(rig, part, i, q, move, limp, air, stride);
       if (spitter && z?.brace && z.brace.distance===(o.walkDistance || 0)) {
         const f=z.brace.feet[i];
         const settle=smooth(0,f.planted?.13:.192,time-z.brace.time);
@@ -277,7 +311,7 @@
       );
       const l = solveLeg(part, hip, ankle);
       legs.push({ ...l, ankle });
-      const showShin = !(worker || spitter) || !limp || !i;
+      const showShin = !detachable || !limp || !i;
       const front = key !== 'worker' && key !== 'scientist';
       if (showShin) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
       if (!front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
@@ -310,7 +344,7 @@
       const tilt =
         0.011 * move * sin(2 * w - 1.11) +
         0.011 * idle * sin(time * 2.7 + seed - 1.2) +
-        kick * 0.063 -
+        kick * 0.063 + .137*follow + .027*sway - .52*list -
         0.033 * wind +
         0.047 * reach;
       const [cx, cy] = local([rig.eye[0] + 5, rig.eye[1] + 19]);
@@ -320,6 +354,10 @@
     nodes.legs = legs;
     nodes.hip = [x, y];
     nodes.phase = u;
+    // Only the worker and spitter have separate live wound artwork.
+    // Other rigs keep the injured limb until the fall.
+    nodes.detachable = detachable;
+    nodes.wounded = detachable && (!!o.armLost || limp);
     return nodes;
   }
   // Compute a resting pose once for each side, using the contact outlines
@@ -396,17 +434,32 @@
       tip = smooth(0, 1.14, t) / smooth(0, 1.14, 1);
     const hx = spine[1] + side * (rig.key==='spitter'?28:34) * off,
       hy = spine[2];
-    const target = rest(rig, side, rig.key === 'bucket' && o.hasArmor === false ? 'bare' : 'head');
-    const back = mix(spine[3], target.angle, tip) + side * 0.098 * pulse(0, 0.21, 0.56, t);
+    const headId = rig.key === 'bucket' && o.hasArmor === false ? 'bare' : 'head';
+    const target = rest(rig, side, headId);
+    // The shoulder recoils before the hips drop. Fold the airborne knee
+    // first and leave the planted leg trailing until the body rolls over.
+    const spitter = rig.key === 'spitter';
+    const rearRaised = !o.legCrippled && from.legs[0].ankle.lift > from.legs[1].ankle.lift;
+    const stagger = spitter ? 0 : rearRaised ? 1 : -1;
+    // The fall clock accelerates toward the floor. Start the impulse early
+    // enough to read on a short shotgun throw, then let the neck catch up.
+    const recoil = spitter ? 0 : carriageFor(rig.key, o.hasArmor).recoil;
+    const strike = recoil * pulse(0, .045, .34, t);
+    const drag = recoil * pulse(.027, .155, .48, t);
+    const back = mix(spine[3], target.angle, tip) + side * (
+      .098*pulse(0,.21,.56,t) + .164*strike
+    );
     const nodes = [];
     let low = -1e6;
     const chains = rig.legs.map((l, i) => {
       const leg = from.legs[i];
-      const ln = rig.key==='spitter' ? smooth(.09,.92,t) : smooth(0.04, 1, t);
+      const ln = spitter ? smooth(.09,.92,t) : smooth(0.04, 1, t);
       const goal = target.legs[i];
-      const fold=rig.key==='spitter'?.23:.46;
-      const upper = mix(leg.upper, goal.upper, ln) + fold * pulse(0, 0.45, 1, t);
-      const lower = mix(leg.lower, goal.lower, ln) - fold * pulse(0, 0.5, 1, t);
+      const leading = stagger * (i ? -1 : 1);
+      const fold = spitter ? .23 : .46 + .12*leading;
+      const buckle = drag * (.075 + .048*leading);
+      const upper = mix(leg.upper, goal.upper, ln) + fold * pulse(0, 0.45, 1, t) + buckle;
+      const lower = mix(leg.lower, goal.lower, ln) - fold * pulse(0, 0.5, 1, t) - buckle;
       const x = hx + mix(leg.x - spine[1], goal.hx, ln),
         y = hy + mix(leg.y - spine[2], goal.hy, ln);
       const kx = x - l.a * sin(upper),
@@ -419,11 +472,14 @@
         shoe: [dx, dy, mix(leg.ankle.r, goal.shoe, ln) - l.pitch],
       };
     });
-    for (const [id, X, Y, A] of from) {
+    for (const [paint, X, Y, A] of from) {
+      // The fatal shot can knock off a helmet or limb between two draws.
+      // Keep the old transform but apply the new equipment and wound state.
+      const id = paint === 'head' ? headId : paint;
       if (
         (o.headless && (id === 'head' || id === 'bare' || id === 'jaw' || id === 'drop')) ||
-        ((rig.key === 'worker' || rig.key === 'spitter') &&
-          ((o.armLost && id === 'sleeve1') || (o.legCrippled && (id === 'shin1' || id === 'shoe1'))))
+        (o.armLost && id === 'sleeve1') ||
+        (o.legCrippled && (id === 'shin1' || id === 'shoe1'))
       )
         continue;
       let x, y, a;
@@ -440,20 +496,33 @@
           const [sx, sy] = rotate(goal[0], goal[1], back);
           x = mix(x, hx + sx, tip);
           y = mix(y, hy + sy, tip);
-          a = mix(A, target.arms[i], smooth(0, 1, t)) + (i ? -0.33 : 0.25) * sin(PI * t);
+          const lag = abs(stagger) * (i ? .115 : .055);
+          a = mix(A, target.arms[i], smooth(lag, 1, t)) + (i ? -0.33 : 0.25) * sin(PI * t);
+          a += side * (i ? .32 : .18) * strike;
         }
         if (id === 'head' || id === 'bare') {
           const [dx, dy] = rotate(rig.eye[0], rig.eye[1], back);
           x = mix(x, hx + dx, off);
           y = mix(y, hy + dy, off);
           a = mix(a, back, off);
+          if (strike || drag) {
+            // Rotate around the neck, not the eye used to register the art.
+            const neck = side * (.153*drag - .084*strike);
+            const [px, py] = rotate(-5, -19, a);
+            const [rx, ry] = rotate(-5, -19, a + neck);
+            x += rx - px;
+            y += ry - py;
+            a += neck;
+          }
         }
         if (id === 'jaw' || id === 'drop') {
           if (id === 'drop' && t > .32) continue;
           const head = nodes.find(p => p[0] === 'head');
           if (!head) continue;
           const [dx,dy] = rotate(...(id === 'jaw' ? rig.chin : rig.lips), head[3]);
-          x = head[1]+dx; y = head[2]+dy;
+          const attach = id === 'drop' ? smooth(0, .12, t) : 1;
+          x = mix(x, head[1] + dx, attach);
+          y = mix(y, head[2] + dy, attach);
           a = mix(a,head[3],off);
         }
         if (id === 'waist') a = mix(A, target.angle, off);
@@ -468,7 +537,11 @@
   function sample(rig, o, scale = 1) {
     if (rig.key === 'firefighter') return global.Firefighter2D.sample(rig, o, scale);
     if (o.fall == null) return standing(rig, o, scale);
-    return collapse(rig, o, o.previous || standing(rig, o, scale));
+    // A fatal hit can occur on the first update after resuming with reduced
+    // effects. The last painted pose may still be missing an arm or boot.
+    const from = o.previous;
+    const restore = from?.wounded && !o.armLost && !o.legCrippled;
+    return collapse(rig, o, from && !restore ? from : standing(rig, o, scale));
   }
   global.InkMotion = { sample };
 })(window);

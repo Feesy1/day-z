@@ -29,6 +29,15 @@
     arr.pop();
   }
 
+  let reduced = false;
+
+  function reduceCorpse(corpse) {
+    corpse.decapitated = corpse.splitHalf = corpse.legCrippled = false;
+    corpse.deathStyle = 'normal';
+    corpse.life = Math.min(1.38, corpse.life);
+    corpse.maxLife = corpse.life;
+  }
+
   const VfxSystem = {
     // Shared with the preloader so emoji fonts and outlines are rasterised
     // before an attack, including the first time a special enemy appears.
@@ -69,8 +78,32 @@
     explosions: [],
     flyingCoins: [],
 
+    get reduced() { return reduced; },
+    set reduced(value) {
+      if (reduced === !!value) return;
+      reduced = !!value;
+      if (global.GameEngine) global.GameEngine.screenSplatter = 0;
+      if (!reduced) return;
+
+      // Switching in the pause menu must stop existing trails immediately.
+      // Keep loose armour and the physics of bodies still knocking enemies over.
+      this.flyingHeads.length = this.flyingArms.length = this.flyingLegs.length = 0;
+      this.bloodBursts.length = 0;
+      this.gibs = this.gibs.filter(g => g.kind !== 'meat');
+      this.particles = this.particles.filter(p => !p.isBlood);
+      this.decals = this.decals.filter(d => d.kind === 'scorch');
+      for (let i = 0; i < this.corpses.length; i++) {
+        const c = this.corpses[i];
+        // Settled poses are cached by body identity. Discard the old silhouette.
+        if (c.decapitated || c.splitHalf || c.legCrippled) {
+          this.corpses[i] = { ...c, lastPaintedPose: null };
+        }
+        reduceCorpse(this.corpses[i]);
+      }
+    },
+
     reset() {
-      this.reduced = !!global.SaveManager?.state.reducedEffects;
+      reduced = !!global.SaveManager?.state.reducedEffects;
       this.particles = [];
       this.decals = [];
       this.gibs = [];
@@ -140,7 +173,7 @@
     },
 
     // Instant Zombie Bullet-Entry Wound Decal + Directional Arterial Splash!
-    addImpactDecal(x, y, dir, bloodColor, isCrit, hitArmor, hitPot, finisher = false) {
+    addImpactDecal(x, y, dir, bloodColor, isCrit, hitArmor, hitPot, finisher = false, targetId = null) {
       const spikes = [];
       const n = hitArmor || hitPot ? (finisher ? 8 : 5) : 0;
       for (let i = 0; i < n; i++) {
@@ -153,7 +186,19 @@
           rad: (finisher ? 2.2 : 1.45)*(.65+Math.random()*.42)
         });
       }
+      // Rapid fire refreshes a single contact per enemy and material. Keep
+      // the metal spray visible when a later pellet reaches the body.
+      if (targetId != null) {
+        for (let i=this.impactDecals.length-1; i>=0; i--) {
+          const prev=this.impactDecals[i];
+          if (prev.targetId !== targetId || prev.isArmor !== !!(hitArmor || hitPot) || prev.dir !== dir) continue;
+          if (!prev.finisher && (!prev.isCrit || isCrit || finisher)) this.impactDecals.splice(i,1);
+          break;
+        }
+      }
+      const duration = finisher ? .158 : hitArmor || hitPot ? .135 : .108;
       this.impactDecals.push({
+        targetId,
         x: x,
         y: y,
         dir: dir || 1,
@@ -162,11 +207,23 @@
         isCrit: !!isCrit,
         color: hitPot ? '#fef08a' : (hitArmor ? '#60a5fa' : (bloodColor || '#dc1424')),
         spikes, finisher,
-        life: finisher ? .158 : .108,
-        maxLife: finisher ? .158 : .108
+        life: duration, maxLife: duration
       });
       if (this.impactDecals.length > MAX_IMPACTS) this.impactDecals.shift();
       return this.impactDecals[this.impactDecals.length - 1];
+    },
+
+    // A later pellet can break armour or finish the target. Upgrade the
+    // existing contact in place without another burst or random draws.
+    promoteImpact(mark, crit, finisher) {
+      mark.isCrit ||= crit;
+      if (!finisher || mark.finisher) return;
+      mark.finisher = true;
+      mark.life = mark.maxLife = .158;
+      for (const spike of mark.spikes) {
+        spike.len *= 58/38;
+        spike.rad *= 2.2/1.45;
+      }
     },
 
     // Compact arterial burst that keeps zombies & bosses clearly readable (never lingers as floating red circles!)
@@ -378,15 +435,10 @@
     },
     addDashGhost(x, y) { this.dashGhosts.push({ x: x, y: y, alpha: 0.75 }); },
 
-    addCorpse(corpse) {
-      if (this.reduced) {
-        corpse.decapitated = corpse.splitHalf = false;
-        corpse.deathStyle = 'normal';
-        corpse.life = Math.min(1.38,corpse.life);
-        corpse.maxLife = corpse.life;
-      }
+    addCorpse(corpse, deferTrim = false) {
+      if (this.reduced) reduceCorpse(corpse);
       this.corpses.push(corpse);
-      if (this.corpses.length > MAX_CORPSES) this.corpses.shift();
+      if (!deferTrim && this.corpses.length > MAX_CORPSES) this.corpses.shift();
     },
 
     spawnBurst(x, y, color, count, additive) {
@@ -490,7 +542,7 @@
     },
 
     // Rich Multi-Layer Comic Explosion (Blinding Core Star + Billowing Inked Fireballs + Smoke Plumes + Hot Shrapnel!)
-    spawnExplosion(x, y, radius, color) {
+    spawnExplosion(x, y, radius, color, pierDrum = false) {
       const r = Math.max(70, Math.min(240, radius || 150));
       const isPlasma = !!(color && (color.indexOf('c084') !== -1 || color.indexOf('a855') !== -1 || color.indexOf('e879') !== -1));
       const puffs = [];
@@ -506,10 +558,19 @@
           rad: r * (i === 0 ? 0.36 : (0.20 + Math.random() * 0.14)),
           delay: i === 0 ? 0 : (Math.random() * 0.045)
         });
+        if (pierDrum) {
+          const pf = puffs[i];
+          pf.rad *= .55;
+          pf.ox *= .62;
+          pf.oy = Math.min(0, pf.oy*.68);
+          pf.vx *= .55;
+          pf.vy -= 74;
+        }
       }
       this.explosions.push({
         x: x, y: y, radius: r,
         color: color || '#f97316',
+        pierDrum, puffs: pierDrum ? puffs : null,
         isPlasma: isPlasma,
         seed: Math.random() * 6.28,
         life: 0.54, maxLife: 0.54
@@ -551,6 +612,7 @@
           const prev = this.texts[i];
           if (prev.kind === kind && prev.life > 0.22 && Math.abs(prev.x - x) < 180) {
             if (amount !== null && prev.amount !== null && mergeOpts.format) {
+              if (kind === 'hurt') { prev.x = x; prev.y = y; }
               prev.amount += amount;
               prev.text = mergeOpts.format(prev.amount);
               prev.life = prev.maxLife;
@@ -700,7 +762,15 @@
         }
         c.life -= dt;
         if (c.life > 0) {
-          c.x += c.vx * dt;
+          const arc = c.pierThrow;
+          const contactX = (arc ? arc.contactX : c.x) + c.vx * dt;
+          if (arc) {
+            // Keep the original domino simulation independent of the visible
+            // throw. The body slides the last few pixels after ground contact.
+            arc.contactX = contactX;
+            const t = Math.min(1,c.age/c.fallTime);
+            c.x = arc.start + arc.travel*t*(2-t);
+          } else c.x = contactX;
           c.vx *= Math.pow(c.dominoActive ? 0.08 : 0.03, dt);
           c.angle += (c.targetAngle - c.angle) * Math.min(1, dt * 12);
           if (c.dominoActive && liveZombies && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3) {
@@ -708,7 +778,7 @@
               const oz = liveZombies[zi];
               if (!oz || oz._dead || oz.hp <= 0 || oz.isBoss) continue;
               if (c.dominoHitIds && c.dominoHitIds[oz.uid]) continue;
-              if (Math.abs(oz.x - c.x) < 62) {
+              if (Math.abs(oz.x - contactX) < 62) {
                 if (!c.dominoHitIds) c.dominoHitIds = {};
                 c.dominoHitIds[oz.uid] = true;
                 c.dominoHits = (c.dominoHits || 0) + 1;
@@ -719,7 +789,7 @@
                   this.addText(oz.x, oz.y - oz.height - 20, global.I18n.getLang() === 'ru' ? 'ДОМИНО!' : 'DOMINO!', '#fb923c', true);
                 }
                 if (global.CombatSystem && global.GameEngine) {
-                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true }, global.GameEngine);
+                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true, pierVolley: c.pierVolley }, global.GameEngine);
                 }
                 if (c.dominoHits >= 3) break;
               }
@@ -729,6 +799,23 @@
         }
       }
       this.corpses.length = cw;
+      // Domino kills append bodies during the loop above. Trim afterwards,
+      // preserving moving hits and the boss landing even on the mobile cap.
+      if (cw > MAX_CORPSES) {
+        let excess = cw - MAX_CORPSES;
+        for (let pass = 0; excess && pass < 3; pass++) {
+          let write = 0;
+          for (let read = 0; read < cw; read++) {
+            const c = this.corpses[read];
+            const active = c.dominoActive && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3;
+            const priority = c.bossId && !c.landed ? 2 : active ? 1 : 0;
+            if (excess && priority <= pass) excess--;
+            else this.corpses[write++] = c;
+          }
+          cw = write;
+        }
+        this.corpses.length = cw;
+      }
 
       const updateLimb = (list) => {
         for (let i = list.length - 1; i >= 0; i--) {

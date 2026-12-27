@@ -4,6 +4,7 @@
   // Renderer Module 4/5: Decals, Shells, Gore Bursts, Projectiles, Beams, Slashes, Particles & Combat Texts
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   const signals = global.CombatSignals;
+  const reducedEffects = () => global.VfxSystem?.reduced ?? global.SaveManager?.state?.reducedEffects;
   Object.assign(GameRenderer, {
     _isArtVfx(eng) {
       const e = eng || global.GameEngine;
@@ -12,7 +13,47 @@
       return !!(global.ArtRemaster && global.ArtRemaster.isActive(e));
     },
 
-    _getArtBloodSplashSprites(acid) {
+    // In reduced mode a few tapered ink strokes carry the direction of the
+    // hit. Their dark edge reads against daylight without additive light.
+    _getInkImpacts(acid) {
+      const cache = acid ? '_acidInkImpacts' : '_inkImpacts';
+      if (this[cache]) return this[cache];
+      const list = [];
+      for (let i=0; i<2; i++) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 72;
+        const g = c.getContext('2d');
+        g.strokeStyle = acid ? '#1d3016' : '#35151b';
+        g.lineWidth = 4;
+        g.lineJoin = 'round';
+        g.fillStyle = acid ? '#95c343' : '#c53a30';
+        g.beginPath();
+        g.moveTo(8,40);
+        g.quadraticCurveTo(3,30,19,29);
+        g.quadraticCurveTo(40,27,99,21+i*14);
+        g.quadraticCurveTo(49,33+i*7,29,39);
+        g.quadraticCurveTo(13,46,8,40);
+        g.stroke(); g.fill();
+        g.beginPath();
+        g.ellipse(69,49,10,5,.42,0,Math.PI*2);
+        g.stroke(); g.fill();
+        g.beginPath();
+        g.ellipse(114,17+i*17,8,4,-.23,0,Math.PI*2);
+        g.stroke(); g.fill();
+        g.fillStyle = acid ? '#dbf585' : '#ffb578';
+        g.beginPath();
+        g.moveTo(24,22);
+        g.quadraticCurveTo(39,10,78-i*24,5);
+        g.lineTo(39,22);
+        g.lineTo(24,22);
+        g.stroke(); g.fill();
+        list.push(c);
+      }
+      return this[cache] = list;
+    },
+
+    _getArtBloodSplashSprites(acid, reduced = reducedEffects()) {
+      if (reduced) return this._getInkImpacts(acid);
       const cache = acid ? '_acidSplashes' : '_artBloodSplashes';
       if (this[cache]) return this[cache];
       // 4 pre-baked organic hand-inked crimson blood splatter clouds (1 drawImage per bullet instead of 88 Canvas2D calls + RadialGradient GC!)
@@ -124,9 +165,10 @@
       ctx.save();
       const gy = eng.groundY || 600;
       const isArt = this._isArtVfx(eng);
+      const reduced = reducedEffects();
       for (let i = 0; i < eng.decals.length; i++) {
         const d = eng.decals[i];
-        if (d.kind === 'wallSplat') continue;
+        if (d.kind === 'wallSplat' || (reduced && (d.kind === 'splat' || d.kind === 'miniDrop'))) continue;
         if (d.x + d.r < camL || d.x - d.r > camR) continue;
         const dy = Math.max(gy - 2, Math.min(gy + 16, d.y));
         ctx.globalAlpha = Math.min(0.92, d.life / 3);
@@ -237,8 +279,11 @@
         (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
       );
       let usedAdditive = false;
+      const reduced = reducedEffects();
+      let isArtP;
       for (let i = 0; i < eng.particles.length; i++) {
         const p = eng.particles[i];
+        if (reduced && p.isBlood) continue;
         if (p.x + p.size * 2 < camL || p.x - p.size * 2 > camR) continue;
         const alpha = Math.max(0, p.life / p.maxLife);
         const wantAdd = !!(p.additive && !isMob);
@@ -256,7 +301,7 @@
           this._smokeLobe(ctx,p.x,p.y,r*.78,i);
           ctx.fill();
         } else if (p.isBlood) {
-          const isArtP = this._isArtVfx(eng);
+          isArtP ??= this._isArtVfx(eng);
           const r = Math.max(isArtP ? 1.1 : 1.8, p.size * (isArtP ? (0.16 + alpha * 0.22) : (0.45 + alpha * 0.55)));
           if (isMob) {
             ctx.fillStyle = p.color || '#dc1424';
@@ -264,30 +309,29 @@
             ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            const ang = Math.atan2(p.vy || 0, p.vx || 1);
+            const ang = Math.atan2(p.vy || 0, p.vx || 0);
             const spd = Math.hypot(p.vx || 0, p.vy || 0);
             const stretch = Math.min(isArtP ? 1.95 : 2.4, 1.0 + spd / (isArtP ? 360 : 280));
             const ry = r * (isArtP ? 0.56 : 0.68);
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(ang);
             ctx.fillStyle = '#240206';
             ctx.beginPath();
-            ctx.ellipse(0, 0, r * stretch + (isArtP ? 0.45 : 0.9), ry + (isArtP ? 0.45 : 0.9), 0, 0, Math.PI * 2);
+            ctx.ellipse(p.x, p.y, r * stretch + (isArtP ? 0.45 : 0.9), ry + (isArtP ? 0.45 : 0.9), ang, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = isArtP ? (p.color || '#8c0814') : (p.color || '#dc1424');
             ctx.beginPath();
-            ctx.ellipse(0, 0, r * stretch, ry, 0, 0, Math.PI * 2);
+            ctx.ellipse(p.x, p.y, r * stretch, ry, ang, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
           }
         } else if (p.shard) {
-          const r = p.size*.52*alpha;
+          // Keep the shard's width perpendicular to its flight. Diagonal
+          // ricochets used to collapse to a line on one side of the player.
+          const k = p.size*.62*alpha / Math.max(1,Math.sqrt(p.vx*p.vx+p.vy*p.vy));
+          const nx = -p.vy*k, ny = p.vx*k;
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.moveTo(p.x-r,p.y-r);
+          ctx.moveTo(p.x-nx,p.y-ny);
           ctx.lineTo(p.x-p.vx*.039,p.y-p.vy*.039);
-          ctx.lineTo(p.x+r,p.y+r);
+          ctx.lineTo(p.x+nx,p.y+ny);
           ctx.lineTo(p.x+p.vx*.008,p.y+p.vy*.008);
           ctx.fill();
         } else if (p.muzzleSmoke) {
@@ -363,7 +407,7 @@
         const ft = eng.texts[i];
         const layout = eng.touchLayout;
         if (ft.x < camL || ft.x > camR ||
-            (layout && (ft.x < eng.cameraX - 24 || ft.x > eng.cameraX + eng.viewWidth + 24))) continue;
+            (ft.x < eng.cameraX - 24 || ft.x > eng.cameraX + eng.viewWidth + 24)) continue;
         const a = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
         // In Art_Test_Location, style numeric hit popups like the bold golden-amber comic '99' in the reference!
         const isNumHit = ft.kind !== 'hurt' && isArtTxt && /^-\d+$/.test(String(ft.text || ''));
@@ -375,8 +419,8 @@
         const dw = stamp.width * scale;
         const dh = stamp.height * scale;
         ctx.globalAlpha = a;
-        const minX = layout ? eng.cameraX + layout.left : camL;
-        const maxX = layout ? eng.cameraX + eng.viewWidth - layout.right : camR;
+        const minX = eng.cameraX + (layout?.left || 0);
+        const maxX = eng.cameraX + eng.viewWidth - (layout?.right || 0);
         const textX = Math.max(minX + 6, Math.min(maxX-dw-6,ft.x-dw*.5));
         const textY = Math.max(layout ? layout.textTop : eng.viewHeight*.14,ft.y - dh * .78);
         ctx.drawImage(stamp, textX, textY, dw, dh);
@@ -594,16 +638,37 @@
       ctx.restore();
     },
 
+    // Weight nearby contacts by their remaining life, so the footprint
+    // opens up smoothly as a volley disperses.
+    _impactOverlap(hit) {
+      const marks = global.VfxSystem?.impactDecals;
+      if (!marks || marks.length < 2) return 0;
+      let overlap = 0;
+      for (let i=0; i<marks.length; i++) {
+        const other = marks[i];
+        if (other === hit) continue;
+        const dx = (other.x-hit.x)/102;
+        if (Math.abs(dx) >= 1) continue;
+        const dy = (other.y-hit.y)/72;
+        const proximity = 1-dx*dx-dy*dy;
+        if (proximity > 0) overlap += proximity * other.life/other.maxLife;
+        if (overlap >= 1) return 1;
+      }
+      return overlap;
+    },
+
     _drawImpactDecal(ctx, imp) {
       const a = Math.min(1,Math.max(0,imp.life/imp.maxLife));
       const t = 1-a;
+      const reduced = reducedEffects();
       ctx.save();
       ctx.translate(imp.x,imp.y);
+      const overlap = this._impactOverlap(imp);
       if (imp.isArmor) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = a;
         const glow = this._getGlowSprite?.(imp.isPot ? '255, 164, 65' : '142, 209, 250');
-        const size = (imp.finisher ? 53 : 33)*a;
+        const size = (imp.finisher ? 53 : 33)*a*(1-.36*overlap)*(reduced ? .72 : 1);
         if (glow) ctx.drawImage(glow,-size,-size,2*size,2*size);
         ctx.fillStyle = imp.isPot ? '#ffe19f' : '#c5eaff';
         ctx.beginPath();
@@ -621,16 +686,24 @@
       } else {
         const acid = imp.color?.includes('84cc16');
         const big = imp.finisher || imp.isCrit;
-        const size = (big ? 121 : 82)*(.75+Math.sqrt(t)*.86);
-        const sprays = this._getArtBloodSplashSprites(acid);
+        // A kill pushes through the target. Glancing hits stay compact.
+        const reach = 1-a*a;
+        const span = (imp.finisher ? 122 : big ? 102 : 80)*(1-.24*overlap);
+        const width = span*(reduced ? .34+.31*reach : .73+.91*reach);
+        const height = width*((reduced ? .48+.14*reach : .55+.33*reach)-.13*overlap);
+        const offset = (imp.finisher ? 30 : big ? 21 : 13)*reach*(1-.36*overlap);
+        const sprays = this._getArtBloodSplashSprites(acid, reduced);
         const sprite = sprays[Math.abs(Math.floor(imp.x*13+imp.y*7))%sprays.length];
         ctx.scale(imp.dir,1);
-        ctx.globalAlpha = Math.min(1,a*1.35);
-        ctx.drawImage(sprite,-size*.5+t*(big?27:13),-size*.45-t*9,size,size*.90);
+        ctx.globalAlpha = Math.min(1,a*1.35)*(1-overlap*(imp.finisher ? .13 : .34));
+        // The compact strokes start at the left edge, the spray in the centre.
+        const x = reduced ? offset*.6-width*.05 : offset-width*.5;
+        ctx.drawImage(sprite,x,-height*.5-13*t+17*t*t,width,height);
       }
       // A tiny tapered contact glint lasts only through the actual strike.
       if (a>.54) {
-        ctx.globalAlpha = (a-.54)*2;
+        if (imp.isArmor) ctx.scale(imp.dir,1);
+        ctx.globalAlpha = (a-.54)*2*(1-overlap*.25);
         ctx.fillStyle = imp.isArmor ? '#fffbe3' : '#ffdbc0';
         const k = (imp.finisher || imp.isCrit ? 1.42 : 1)*a;
         ctx.scale(k,k);
@@ -644,19 +717,22 @@
     },
 
     _drawBloodBurst(ctx, bb) {
+      if (reducedEffects()) return;
       const a = Math.max(0,bb.life/bb.maxLife);
       const sprays = this._getArtBloodSplashSprites(bb.color?.includes('84cc16'));
       const sprite = sprays[Math.abs(Math.floor(bb.x+bb.y))%sprays.length];
       const size = Math.max(38,bb.radius*(2.1+(1-a)*1.57));
       ctx.save();
-      ctx.translate(bb.x+bb.dir*(1-a)*12,bb.y-5);
-      ctx.scale(bb.dir,1);
-      ctx.globalAlpha = Math.min(.86,a*1.24);
+      const overlap = this._impactOverlap(bb);
+      ctx.translate(bb.x+bb.dir*(1-a*a)*15,bb.y-5);
+      ctx.scale(bb.dir*(1-.2*overlap),.83-.22*overlap);
+      ctx.globalAlpha = Math.min(.86,a*1.24)*(1-.4*overlap);
       ctx.drawImage(sprite,-size*.5,-size*.5,size,size);
       ctx.restore();
     },
 
     _drawComicGib(ctx, gb) {
+      if (gb.kind === 'meat' && reducedEffects()) return;
       ctx.save();
       ctx.translate(gb.x, gb.y);
       ctx.rotate(gb.rot);
@@ -799,31 +875,34 @@
     },
 
     _drawHitStar(ctx, hs) {
-      const a = Math.max(0, hs.life / hs.maxLife);
+      // Body-to-body contact: leave the middle open to show the second
+      // zombie taking the weight. The marks scatter and thin over 100 ms.
+      const a = Math.max(0, Math.min(1, hs.life / hs.maxLife));
+      const spread = hs.size * (.32 + .95 * (1-a*a));
+      const inner = spread * (1 - .81*a);
+      const radius = hs.size * .092 * a;
       ctx.save();
       ctx.translate(hs.x, hs.y);
-      ctx.rotate(hs.rot);
-      ctx.scale(0.75 + (1 - a) * 0.5, 0.75 + (1 - a) * 0.5);
-      ctx.globalAlpha = a;
-      const spikes = 7;
-      const outerR = hs.size;
-      const innerR = hs.size * 0.42;
-      ctx.fillStyle = hs.color || '#fde047';
-      ctx.strokeStyle = '#ea580c';
-      ctx.lineWidth = 2.5;
+      ctx.rotate((hs.rot - Math.PI)*.085);
+      ctx.globalAlpha = Math.min(1,a*1.35);
+      ctx.fillStyle = hs.color || '#ffd98a';
+      ctx.strokeStyle = '#573021';
+      ctx.lineWidth = 1.4*a;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      for (let i = 0; i < spikes * 2; i++) {
-        const r = i % 2 === 0 ? outerR : innerR;
-        const ang = (i * Math.PI) / spikes;
-        if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
-        else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      for (let side=-1; side<=1; side+=2) {
+        const slope = .56 + side*.18;
+        ctx.moveTo(side*inner, -inner*slope-radius);
+        ctx.lineTo(side*spread, -spread*slope);
+        ctx.lineTo(side*inner, -inner*slope+radius);
+        ctx.closePath();
+        const reach = .65 + side*.22;
+        ctx.moveTo(side*inner*reach, inner*.72-radius);
+        ctx.lineTo(side*spread*reach, spread*.72);
+        ctx.lineTo(side*(inner*reach-radius), inner*.72+radius);
+        ctx.closePath();
       }
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, innerR * 0.65, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.stroke(); ctx.fill();
       ctx.restore();
     },
 
@@ -1468,11 +1547,48 @@
       ctx.restore();
     },
 
+    // Two small cached sprites share a mottled contour. A puff can cool
+    // from flame to smoke in place without a hard colour or shape change.
+    _pierPlumeSprites() {
+      if (this._pierPlume) return this._pierPlume;
+      const sheet = document.createElement('canvas');
+      const size = 80;
+      sheet.width = size*2; sheet.height = size;
+      const ctx = sheet.getContext('2d');
+      const pixels = ctx.createImageData(sheet.width,size), data = pixels.data;
+      const noise = new Float32Array(size*size);
+      let seed = 1207;
+      for (let i=0;i<noise.length;i++) {
+        seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+        noise[i] = seed/4294967296-.5;
+      }
+      for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+        const u=x/size*2-1, v=y/size*2-1;
+        let grain = 0;
+        for (let s=16;s>=2;s/=2) {
+          const i = Math.floor(y/s)*size+Math.floor(x/s);
+          const a=(x%s)/s, b=(y%s)/s;
+          grain += ((noise[i]*(1-a)+noise[i+1]*a)*(1-b) +
+            (noise[i+size]*(1-a)+noise[i+size+1]*a)*b)*Math.sqrt(s)*.17;
+        }
+        const d = 1-u*u-v*v;
+        const mass = Math.max(0,Math.min(1,d*(1+grain)-.28));
+        const j=(sheet.width*y+x)*4, k=j+size*4;
+        const heat = Math.max(0, mass+v*.27);
+        data[j]=255; data[j+1]=60+215*heat; data[j+2]=12+172*heat*heat;
+        data[j+3]=mass*550;
+        data[k]=37+grain*35; data[k+1]=32+grain*26; data[k+2]=38+grain*24;
+        data[k+3]=mass*330;
+      }
+      ctx.putImageData(pixels,0,0);
+      return this._pierPlume = sheet;
+    },
+
     _drawExplosion(ctx, ex) {
       const elapsed = ex.maxLife - ex.life;
       const t = Math.max(0, Math.min(1, elapsed / ex.maxLife));
       const inv = 1 - t;
-      const r = ex.radius || 150;
+      const r = (ex.radius || 150)*(ex.pierDrum ? .69 : 1);
       const isP = !!ex.isPlasma;
       const isArtEx = this._isArtVfx();
       // Dynamic real-time explosion flash illuminates all nearby characters & wet floor!
@@ -1491,8 +1607,9 @@
         ctx.lineCap = 'round';
         const ea = Math.max(0, 1 - t / 0.72);
         ctx.globalAlpha = ea * 0.92;
-        for (let em = 0; em < 16; em++) {
-          const ang = (em / 16) * Math.PI * 2 + (ex.seed || 0) * 0.7;
+        const rays = ex.pierDrum ? 7 : 16;
+        for (let em = 0; em < rays; em++) {
+          const ang = (em / rays) * Math.PI * 2 + (ex.seed || 0) * 0.7;
           const d0 = r * (0.25 + t * 0.95) * (0.7 + (em % 3) * 0.22);
           const d1 = d0 + (16 + (em % 4) * 7) * ea;
           ctx.beginPath();
@@ -1525,6 +1642,7 @@
 
       // 3. Billowing Multi-Layered Inked Comic Fireballs -> Cooling Charcoal Smoke Clouds!
       const puffs = ex.puffs || [];
+      const plume = ex.pierDrum ? this._pierPlumeSprites() : null;
       for (let i = 0; i < puffs.length; i++) {
         const pf = puffs[i];
         const pt = Math.max(0, Math.min(1, (elapsed - pf.delay) / (ex.maxLife - pf.delay)));
@@ -1534,6 +1652,22 @@
         const px = pf.ox * (0.45 + pt * 0.95) + pf.vx * elapsed * 0.65;
         const py = pf.oy * (0.55 + pt * 0.85) + pf.vy * elapsed * 0.85;
         const alpha = pt < 0.12 ? (pt / 0.12) : Math.max(0, 1 - Math.pow((pt - 0.12) / 0.88, 1.55));
+
+        if (plume) {
+          const size=plume.height, fire=Math.max(0,1-pt/.57);
+          ctx.save();
+          ctx.translate(px,py);
+          ctx.rotate(Math.sin(i*7.8)*.8+pt*(i%2 ? .6 : -.6));
+          ctx.globalAlpha=alpha*(1-fire)*.88;
+          ctx.drawImage(plume,size,0,size,size,-pr*1.35,-pr*1.8,pr*2.7,pr*3);
+          if (fire>0) {
+            const w=pr*(.81+fire*.67);
+            ctx.globalAlpha=Math.min(1,fire*1.9);
+            ctx.drawImage(plume,0,0,size,size,-w,-w*1.2,w*2,w*2.4);
+          }
+          ctx.restore();
+          continue;
+        }
 
         ctx.save();
         ctx.globalAlpha = alpha * (pt < .32 ? .89 : .58);
@@ -1566,7 +1700,13 @@
       }
 
       // 4. Jagged Blinding Core Detonation Star-Flash (First 0.16s!)
-      if (t < 0.28) {
+      if (ex.pierDrum && t<.46) {
+        ctx.save();
+        ctx.globalCompositeOperation='lighter';
+        signals.glow(ctx,0,-12,r*1.56,r*1.45,'#ff7628',1-t/.46);
+        signals.glow(ctx,0,-3,r*.97,r*.78,'#fff6b8',1-t/.32);
+        ctx.restore();
+      } else if (!ex.pierDrum && t < 0.28) {
         const ft = 1 - t / 0.28;
         const spikes = 10;
         const outerR = r * (0.58 + (1 - ft) * 0.42);

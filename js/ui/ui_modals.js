@@ -515,11 +515,12 @@
       const nxt = global.GameData.getWeaponStats(wid, lv + 1);
       const dmgCur = w.pellets > 1 ? cur.damage * w.pellets : cur.damage;
       const dmgNxt = w.pellets > 1 ? nxt.damage * w.pellets : nxt.damage;
-      const critPct = Math.round((0.08 + (cur.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
-      const critNxt = Math.round((0.08 + (nxt.bonusCrit || 0) + (w.pierce > 2 ? 0.08 : 0)) * 100);
+      const critPct = this._weaponCritPct(cur);
+      const critNxt = this._weaponCritPct(nxt);
       const lvWord = global.I18n.t('lvlShort');
       const mod = global.WeaponsArt.getModLabels(wid,lang)[lv-1];
-      const evolution = (lang === 'ru' ? nxt.perkLabelRu : nxt.perkLabelEn).replace(/^[^:]*:\s*/, '');
+      let evolution = (lang === 'ru' ? nxt.perkLabelRu : nxt.perkLabelEn).replace(/^[^:]*:\s*/, '');
+      if (wid === 'pistol' && lv === 4) evolution = evolution.replace('50%', critNxt + '%');
       const perkTxt = lvWord + (lv + 1) + ' · ' + (lv === 4 ? (mod ? mod + ' · ' : '') + evolution :
         mod || ((lang === 'ru' ? 'Урон +' : 'Damage +') + (dmgNxt - dmgCur)));
 
@@ -529,9 +530,9 @@
       global.WeaponPreview.attach(document.getElementById('upg-art-before'),wid,lv);
       global.WeaponPreview.attach(document.getElementById('upg-art-after'),wid,lv+1);
       document.getElementById('upg-modal-bars').innerHTML =
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, 440, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, 15, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + (cur.fireRate !== nxt.fireRate ? '→' + nxt.fireRate : '') + '</b></div>' +
-        '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 55, critNxt) + '<b class="zd-seg-val">' + critPct + (critNxt > critPct ? ('→' + critNxt) : '') + '%</b></div>' +
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-pwr">' + global.I18n.t('statDmg') + '</span>' + this._buildSegmentsHtml(dmgCur, this._weaponMax.damage, dmgNxt) + '<b class="zd-seg-val">' + dmgCur + '→' + dmgNxt + '</b></div>' +
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-rate">' + global.I18n.t('statRate') + '</span>' + this._buildSegmentsHtml(cur.fireRate, this._weaponMax.fireRate, nxt.fireRate) + '<b class="zd-seg-val">' + cur.fireRate + (cur.fireRate !== nxt.fireRate ? '→' + nxt.fireRate : '') + '</b></div>' +
+        '<div class="zd-seg-row"><span class="zd-seg-label lbl-crit">' + global.I18n.t('statCrit') + '</span>' + this._buildSegmentsHtml(critPct, 100, critNxt) + '<b class="zd-seg-val">' + critPct + (critNxt > critPct ? ('→' + critNxt) : '') + '%</b></div>' +
         (perkTxt ? ('<div class="zd-upg-perk-line">' + perkTxt + '</div>') : '');
       document.getElementById('upg-modal-cost').textContent = '$' + cur.upgradeCost;
       const btn = document.getElementById('btn-confirm-upgrade');
@@ -620,13 +621,57 @@
       if (!el) return;
       const start = performance.now();
       const dur = 480;
+      const result = this.lastResult;
+      el.textContent = (prefix || '') + '0' + (suffix || '');
       const step = (now) => {
-        const frac = Math.min(1, (now - start) / dur);
+        if (result !== this.lastResult || (result?.doubled && el.id === 'vic-total')) return;
+        const frac = Math.min(1, Math.max(0, (now - start) / dur));
         const val = Math.round(target * (1 - Math.pow(1 - frac, 3)));
         el.textContent = (prefix || '') + val + (suffix || '');
         if (frac < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
+    },
+
+    _pierDefeatTip(eng) {
+      const s = eng.shore;
+      switch (s.beat) {
+        case 'drum':
+          if (!s.drum.exploded)
+            return ['Дай толпе собраться у бочки и выстрели в неё издалека.', 'Let the crowd reach the barrel, then shoot it from a safe distance.'];
+          return ['После взрыва отступи и добей выживших из пистолета.', 'After the blast, back up and finish off the survivors with your pistol.'];
+        case 'crossfire':
+          if (eng.zombies.some(z => z.rear))
+            return ['Развернись влево и первым сними бегуна за спиной.', 'Turn left and shoot the runner behind you first.'];
+          return ['Убив бегуна слева, сразу развернись вправо и стреляй.', 'Once the runner on the left falls, turn right and fire.'];
+        case 'firstSalvo':
+        case 'lastStand':
+          if (eng.player.mags.doublebarrel > 0)
+            return ['Подпусти толпу ближе. Один выстрел из обреза заденет сразу нескольких.', 'Let the crowd get close. One shotgun blast can hit several enemies.'];
+          return ['Когда обрез опустеет, отступай и стреляй из пистолета.', 'When the shotgun runs dry, back up and fire your pistol.'];
+        case 'rush':
+          return ['Сначала стреляй в бегуна. Отступай, пока целишься в следующего.', 'Shoot the runner first. Back up as you line up the next shot.'];
+        default:
+          return ['Подпусти зомби ближе и стреляй по сигналу на экране.', 'Let the zombie come closer and fire when the prompt appears.'];
+      }
+    },
+
+    _bossDefeatTip(eng) {
+      if (!eng.bossSpawned) return [
+        'Доживи до появления босса. Уничтожишь его — бой закончится.',
+        'Survive until the boss arrives. Take it down to finish the fight.'
+      ];
+      return {
+        juggernaut: ['Уйди рывком от удара молота и сразу стреляй в ответ.', 'Dash past the hammer slam and fire back immediately.'],
+        butcher: ['Пройди рывком сквозь крюк. Мясник откроется для контрудара.', 'Dash through the hook to expose the Butcher, then fire.'],
+        fire_chief: ['Бригадир защищён от огня. Стреляй издалека и обходи пламя.', 'The Chief resists fire. Shoot from a distance and avoid the flames.'],
+        matriarch: ['Разбей оба кокона до того, как из них вылезут зомби.', 'Shoot both cocoons before the zombies hatch.'],
+        warden: ['Пока горит электрощит, уходи от молнии. Стреляй, когда щит погаснет.', 'Dodge the lightning while the volt shield is up. Fire when it fades.'],
+        general_z: ['Как только у генерала останется половина здоровья, жди двойного рывка.', 'At half health the General dashes twice. Watch for the return dash.'],
+        alpha_butcher: ['Тесак возвращается. Следи за ним и после первого броска.', 'The cleaver comes back. Watch for it on the return flight.'],
+        colossus: ['Щит реактора пробивают критические попадания и тяжёлое оружие.', 'Critical hits and heavy weapons break the reactor shield.'],
+        overlord: ['Пока Бегемот заряжает луч, проскочи ему за спину.', 'Dash behind the Behemoth while its beam charges.']
+      }[eng.dayConfig.bossId];
     },
 
     showMissionResult(res) {
@@ -645,21 +690,31 @@
           if (next) global.GameRenderer.prepareMission(next);
         }
         const isGrandFinale = !!(res.day === 30 && (res.allCleared || res.wasBoss));
-        if (res.dayAdvanced || res.allCleared || isGrandFinale) {
-          this._pendingStoryDay = res.day;
-        }
+        this._pendingStoryDay = res.missionId !== 'd1_m0' && (res.dayAdvanced || res.allCleared || isGrandFinale) ? res.day : 0;
+        const run = global.GameEngine.shore;
+        const pierScore = document.getElementById('pier-score');
+        pierScore.textContent = run ? (lang==='ru'
+          ? ('В упор ×'+run.focusKills+'    Бочкой ×'+run.barrelKills+'    За залп ×'+run.bestVolley)
+          : ('Close ×'+run.focusKills+'    Barrel ×'+run.barrelKills+'    Best blast ×'+run.bestVolley)) : '';
+        const bossId = res.wasBoss && global.GameEngine.dayConfig?.bossId;
+        const bossName = bossId && global.GameData.THREAT_DOSSIERS[bossId]?.name[lang]?.replace(/^[^:]*:\s*/, '');
         const titleEl = document.getElementById('victory-title');
         if (titleEl) {
           if (res.missionId === 'd1_m0') {
-            titleEl.textContent = lang === 'ru' ? 'Пристань свободна. Впереди рация.' : 'Pier secured. Find the radio.';
+            titleEl.textContent = lang === 'ru' ? 'На том берегу кто-то жив. Найди рацию.' : 'Someone is alive across the river. Find the radio.';
           } else if (isGrandFinale) {
             titleEl.textContent = lang === 'ru' ? 'ФИНАЛ! БЕГЕМОТ Z-0 ПОВЕРЖЕН!' : 'FINALE! BEHEMOTH Z-0 DEFEATED!';
+          } else if (bossName) {
+            titleEl.textContent = lang === 'ru'
+              ? ('День ' + res.day + ' · ' + bossName + (bossId === 'matriarch' ? ' повержена!' : ' повержен!'))
+              : ('Day ' + res.day + ' · ' + bossName + ' defeated!');
           } else if (res.dayAdvanced || res.allCleared) {
             titleEl.textContent = (lang === 'ru' ? ('День ' + res.day + ' завершён.') : ('DAY ' + res.day + ' COMPLETE!'));
           } else if (stageSt) {
+            const stageNumber = Number.isInteger(res.missionSlot) ? res.missionSlot + 1 : stageSt.clearedCount;
             titleEl.textContent = (lang === 'ru'
-              ? ('ДЕНЬ ' + res.day + ' • ЭТАП ' + stageSt.clearedCount + ' ИЗ ' + stageSt.total + ' ПРОЙДЕН!')
-              : ('DAY ' + res.day + ' • STAGE ' + stageSt.clearedCount + '/' + stageSt.total + ' CLEARED!'));
+              ? ('ДЕНЬ ' + res.day + ' • ЭТАП ' + stageNumber + ' ИЗ ' + stageSt.total + ' ПРОЙДЕН!')
+              : ('DAY ' + res.day + ' • STAGE ' + stageNumber + '/' + stageSt.total + ' CLEARED!'));
           }
         }
         const nextLbl = document.getElementById('btn-vic-next-lbl');
@@ -698,7 +753,7 @@
         const bonusEl = document.getElementById('vic-bonus');
         const hpBonEl = document.getElementById('vic-hp-bonus');
         lootEl.hidden = !res.loot;
-        lootEl.textContent = (lang === 'ru' ? 'Серии +$' : 'Combos +$') + (res.loot || 0);
+        lootEl.textContent = (lang === 'ru' ? 'Добыча +$' : 'Loot +$') + (res.loot || 0);
         if (bonusEl) bonusEl.textContent = '$' + (res.bonus || 0);
         hpBonEl.hidden = !res.hpBonus;
         hpBonEl.textContent = (lang === 'ru' ? 'Здоровье +$' : 'Health +$') + (res.hpBonus || 0);
@@ -723,22 +778,27 @@
         document.getElementById('modal-victory').classList.remove('hidden');
         document.querySelector('#modal-victory .result-scroll').scrollTop = 0;
 
-        // Gentle one-time onboarding nudge to upgrade starter Pistol once player has >= $550!
+        // Keep the one-time hint in sync with the current pistol upgrade price.
         const st = global.SaveManager.state;
         const tut = st.tutorialsDone || (st.tutorialsDone = {});
         document.querySelector('#modal-victory .vic-vendor-note')?.remove();
-        if (res.day >= 2 && !tut.firstUpgradeHint && st.coins >= 550 && (st.ownedWeapons.pistol || 1) === 1) {
+        const firstPrice = global.GameData.getWeaponStats('pistol', 1).upgradeCost;
+        if (res.day >= 2 && !tut.firstUpgradeHint && st.coins >= firstPrice && (st.ownedWeapons.pistol || 1) === 1) {
           tut.firstUpgradeHint = true;
           global.SaveManager.save();
           const note = document.createElement('p');
           note.className='vic-vendor-note';
-          note.textContent=lang==='ru'?'Первое улучшение в магазине стоит $550.':'Your first shop upgrade costs $550.';
+          note.textContent = lang === 'ru'
+            ? 'Улучши пистолет в магазине за $' + firstPrice + '.'
+            : 'Upgrade your pistol in the shop for $' + firstPrice + '.';
           document.querySelector('#modal-victory .result-scroll')?.appendChild(note);
         }
 
         // Request Yandex Games player review once after defeating a Boss on Day 3+
         if (res.wasBoss && (res.day || 0) >= 3 && global.YandexSDK && global.YandexSDK.requestReviewIfEligible) {
           setTimeout(() => {
+            if (this.lastResult !== res || document.hidden || global.YandexSDK.adActive ||
+                document.getElementById('modal-victory').classList.contains('hidden')) return;
             global.YandexSDK.requestReviewIfEligible();
           }, 900);
         }
@@ -779,6 +839,10 @@
           if (res.mode !== 'training') {
             const e = global.GameEngine;
             const tips = {
+              boss: e.dayConfig?.type === 'boss' ? this._bossDefeatTip(e) : null,
+              subway_train: ['При торможении зомби летят слева. Береги рывок до удара тормозов.', 'Braking flings zombies from the left. Save your dash for the jolt.'],
+              blackout_hold: ['В темноте чаще оглядывайся, чтобы заметить врагов за спиной.', 'In the dark, turn often to spot enemies behind you.'],
+              hunt_elites: ['Для победы нужны только элитные цели. Расчисти себе линию огня.', 'Only elite kills count. Clear a line of fire to your target.'],
               bio_retrieval: ['Верни образец к маяку слева. Ищи знак доставки.', 'Return each sample to the drop marker on the left.'],
               convoy: ['Держись рядом с фургоном. В одиночку он остановится.', 'Stay close to the van or it will stop.'],
               reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],
@@ -786,7 +850,7 @@
               purge_nests: ['Разрушай коконы, пока из них не вышло подкрепление.', 'Break the cocoons before reinforcements hatch.']
             };
             const tip = e.shore
-              ? ['Удерживай огонь, пока пристань не опустеет.', 'Keep firing until the pier is clear.']
+              ? this._pierDefeatTip(e)
               : tips[e.dayConfig?.type] || ['Оставь место для отхода. Рывок помогает вырваться из окружения.', 'Leave room to retreat. Dash to escape a crowd.'];
             coachEl.textContent = tip[lang === 'ru' ? 0 : 1];
             coachEl.classList.remove('hidden');

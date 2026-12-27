@@ -3,11 +3,13 @@
 
   // Reuse the orthographic skeleton and its world transforms in WebViews without WebGL.
   // Winding, pivot, pose, draw order and the bending arm strips come from the same meshes.
-  global.createCanvasStage = function () {
+  global.createCanvasStage = function (reflection = false) {
     const parts = [];
     let dpr = 1;
     const collect = obj => {
-      if (obj.isMesh && obj.material?.visible && obj.material.map?.image) parts.push(obj);
+      if (!obj.isMesh || !obj.material?.visible || !obj.material.map?.image) return;
+      if (reflection && !obj.geometry.userData.paint && obj.geometry.attributes.position?.count !== 4) return;
+      parts.push(obj);
     };
     const highlights = new WeakMap();
     function flashImage(image) {
@@ -46,7 +48,7 @@
     function drawPart(ctx, mesh, camera) {
       const mat = mesh.material;
       let img = mat.map.image;
-      if (mat.userData?.impact && img?.width) img = flashImage(img);
+      if (!reflection && mat.userData?.impact && img?.width) img = flashImage(img);
       const pos = mesh.geometry.attributes.position;
       if (!img.width || !img.height || !pos?.count) return;
       const m = mesh.matrixWorld.elements;

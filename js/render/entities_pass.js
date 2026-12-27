@@ -280,7 +280,7 @@
             const fSpr = this._getGlowSprite ? this._getGlowSprite('249, 115, 22') : null;
             if (fSpr) {
               ctx.globalCompositeOperation = 'lighter';
-              ctx.globalAlpha = 0.48 + Math.sin(time * 24) * 0.14;
+              ctx.globalAlpha = 0.25 + Math.sin(time * 24) * 0.08;
               ctx.drawImage(fSpr, p.x - 58, p.y - 156, 116, 132);
             }
             ctx.globalCompositeOperation = 'source-over';
@@ -379,86 +379,94 @@
           }
         }
 
-        if (p.muzzleFlash > 0 && (!activeW || !activeW.isMelee)) {
-          // Warm ambient muzzle light bloom via cached sprite (0 gradient allocs!)
-          const mx = p.inMech ? (p.x + p.facing * 144) : (gunTipX + p.facing * 6);
-          const my = p.inMech ? (p.y - jumpOff - 134 - hop) : gunTipY;
-          const isArt = !!(eng && (eng.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(eng))));
-          const alexFlash = isArt && !p.inMech && (global.SaveManager?.state?.selectedSurvivor || 'alex') === 'alex';
-          const flashScale = !alexFlash ? 1 : (p.activeWeaponId === 'uzi' || p.activeWeaponId === 'mp5' ? .48 : .68);
-          const glowR = (p.inMech ? 68 : (isArt ? 54 : 34)) * flashScale;
-          const mSpr = this._getGlowSprite ? this._getGlowSprite('253, 224, 71') : null;
-          if (mSpr) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = alexFlash ? Math.min(.68, p.muzzleFlash * 12) : isArt ? .78 : .68;
-            ctx.drawImage(mSpr, mx - glowR, my - glowR, glowR * 2, glowR * 2);
-            ctx.restore();
+        if (p.muzzleFlash > 0 && (p.inMech || (!activeW?.isMelee && p.activeWeaponId !== 'crossbow'))) {
+          const mx = p.inMech ? p.x + p.facing * 144 : gunTipX;
+          const my = p.inMech ? p.y - jumpOff - 134 - hop : gunTipY;
+          const id = p.inMech ? 'mech' : p.activeWeaponId;
+          const cold = !p.inMech && (activeW?.category === 'ENERGY' || activeW?.isCryo);
+          const stream = id === 'flamer' || id === 'cryo';
+          const scatter = activeW?.category === 'SHOTGUN';
+          const fast = activeW?.category === 'SMG' || id === 'minigun';
+          const reduced = global.VfxSystem.reduced;
+          const life = Math.min(1, p.muzzleFlash / (stream ? .04 : p.inMech ? .06 : .075));
+          const age = 1 - life;
+          const plasma = id === 'plasma';
+          const sprite = this._getGlowSprite?.(plasma ? '212, 85, 247' : cold ? '56, 200, 255' : '255, 168, 48');
+          // Keep the hit visible even if a runner has crossed the barrel.
+          let room = 96;
+          if (!p.inMech) {
+            for (let i = 0; i < eng.zombies.length; i++) {
+              const z = eng.zombies[i];
+              if ((z.x - p.x) * p.facing <= 0) continue;
+              room = Math.min(room, (z.x - mx) * p.facing - z.width * .45);
+              if (room <= 10) break;
+            }
           }
-          // Reference-style multi-ray fiery starburst muzzle blast with sparks (ZERO flat geometric arrow!)
-          if (isArt && !p.inMech) {
-            const mf = Math.min(1, p.muzzleFlash * 11);
-            const fLen = 88 * (0.76 + mf * 0.36);
-            ctx.save();
-            ctx.translate(mx - p.facing * 5, my);
-            ctx.scale(p.facing * flashScale, flashScale);
-            if (alexFlash && p._lowAim) ctx.rotate(global.AlexMotion.lowAim(p, p.activeWeaponId));
-            ctx.globalCompositeOperation = 'lighter';
-            // 1. Soft fiery orange gas bloom around barrel tip
-            if (mSpr) {
-              ctx.globalAlpha = 0.58 * mf;
-              ctx.drawImage(mSpr, -16, -42, 92, 84);
-            }
-            // 2. 11 jagged asymmetric fiery orange-gold flame rays (hand-painted starburst silhouette!)
-            const rayAngles = [-0.88, -0.58, -0.34, -0.17, -0.05, 0.0, 0.06, 0.18, 0.36, 0.62, 0.90];
-            const rayLens   = [ 0.38,  0.62,  0.54,  0.86,  1.06, 1.24, 0.98, 0.80, 0.52, 0.58, 0.36];
-            ctx.globalAlpha = alexFlash ? Math.min(.92, mf * 1.5) : .92;
-            ctx.fillStyle = 'rgba(255, 112, 18, 0.88)';
-            for (let ri = 0; ri < rayAngles.length; ri++) {
-              const a = rayAngles[ri];
-              const L = fLen * rayLens[ri];
-              const wBase = (ri === 5 ? 6.5 : 4.2);
-              ctx.save();
-              ctx.rotate(a);
-              ctx.beginPath();
-              ctx.moveTo(-2, -wBase);
-              ctx.lineTo(L * 0.45, -wBase * 0.55);
-              ctx.lineTo(L, 0);
-              ctx.lineTo(L * 0.45, wBase * 0.55);
-              ctx.lineTo(-2, wBase);
-              ctx.closePath();
-              ctx.fill();
-              ctx.restore();
-            }
-            // 3. Hot golden-yellow inner star streaks
-            ctx.fillStyle = 'rgba(255, 226, 92, 0.95)';
-            for (let ri = 1; ri < rayAngles.length - 1; ri++) {
-              const a = rayAngles[ri] * 0.82;
-              const L = fLen * rayLens[ri] * 0.72;
-              ctx.save();
-              ctx.rotate(a);
-              ctx.beginPath();
-              ctx.moveTo(0, -3.2);
-              ctx.lineTo(L, 0);
-              ctx.lineTo(0, 3.2);
-              ctx.closePath();
-              ctx.fill();
-              ctx.restore();
-            }
-            // 4. White-hot incandescent ignition core + flying spark embers + tracer streak!
-            ctx.fillStyle = 'rgba(255, 254, 242, 0.98)';
+          const clear = Math.max(.3, Math.min(1, room / 55));
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.scale(p.facing, 1);
+          if (m3d?.pitch != null) ctx.rotate(m3d.pitch);
+          else if (!p.inMech && p._lowAim && global.AlexMotion) ctx.rotate(global.AlexMotion.lowAim(p, id));
+          ctx.globalCompositeOperation = 'lighter';
+          const power = (reduced ? .55 : 1) * Math.min(1, life * 1.4) * clear;
+          if (sprite) {
+            const r = (p.inMech ? 68 : fast ? 24 : scatter ? 44 : 33) * (.8 + .2 * life);
+            ctx.globalAlpha = power * (stream ? .57 : .43);
+            ctx.drawImage(sprite, -r * .72, -r * .78, r * 2.2, r * 1.56);
+          }
+          if (!p.inMech && !stream && (eng.biomeKey === 'art_test' || isRemHero)) {
+            // One stable silhouette per shot. The gas contracts as the embers fly out.
+            const shot = p.kickPhase || 0;
+            const variation = Math.sin(shot * 2.4);
+            const reach = fast ? 34 : id === 'pistol' ? 42 : id === 'sniper' || cold ? 78 : scatter ? 52 : 62;
+            const width = scatter ? 25 : cold ? 8 : fast ? 9 : id === 'deagle' ? 19 : 14;
+            const length = Math.min(Math.max(10, room), reach * (1 + .1 * variation) * (.36 + .64 * life));
+            const h = width * (.55 + .45 * life) * Math.sqrt(clear);
+            ctx.scale(length, shot % 2 ? h : -h);
+            ctx.globalAlpha = power * .78;
+            ctx.fillStyle = plasma ? '#bf49ee' : cold ? '#219bff' : '#ff6310';
             ctx.beginPath();
-            ctx.ellipse(10, 0, 16, 6.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillRect(10, -1.4, fLen * 0.65, 2.8);
-            // Hot sparks spraying forward out of the muzzle
-            ctx.fillStyle = 'rgba(255, 210, 96, 0.92)';
-            const sparks = [[fLen * 0.72, -16, 12], [fLen * 0.95, 11, 14], [fLen * 1.18, -6, 10], [fLen * 1.42, 3, 18]];
-            for (let si = 0; si < sparks.length; si++) {
-              ctx.fillRect(sparks[si][0], sparks[si][1], sparks[si][2], 2.0);
+            ctx.moveTo(0, -.11);
+            if (cold) {
+              ctx.lineTo(.11, -1.18);
+              ctx.lineTo(.15, -.27);
+              ctx.lineTo(1, 0);
+              ctx.lineTo(.15, .27);
+              ctx.lineTo(.11, 1.18);
+            } else {
+              // Fire escapes the top and bottom vents as narrow, uneven jets.
+              ctx.lineTo(.12, -1);
+              ctx.lineTo(.095, -.24);
+              ctx.lineTo(.43 - .1 * variation, -.86);
+              ctx.lineTo(.19, -.19);
+              ctx.lineTo(.72 + .12 * variation, -.44);
+              ctx.lineTo(.34, -.095);
+              ctx.lineTo(1, 0);
+              ctx.lineTo(.29, .12);
+              ctx.lineTo(.63 - .11 * variation, .53);
+              ctx.lineTo(.16, .21);
+              ctx.lineTo(.28 + .07 * variation, .89);
+              ctx.lineTo(.08, .27);
+              ctx.lineTo(-.04, .62);
             }
-            ctx.restore();
+            ctx.lineTo(0, .11);
+            ctx.fill();
+            ctx.globalAlpha = power;
+            ctx.fillStyle = plasma ? '#ffd9ff' : cold ? '#bcffff' : '#fff3af';
+            ctx.beginPath();
+            ctx.moveTo(0, -.14);
+            ctx.quadraticCurveTo(.12, -.3, .81, 0);
+            ctx.quadraticCurveTo(.12, .3, 0, .14);
+            ctx.fill();
+            if (!reduced && room >= reach) {
+              ctx.fillStyle = plasma ? '#eb9fff' : cold ? '#8eeaff' : '#ffca50';
+              const flight = (reach / length) * (.39 + .49 * age);
+              ctx.fillRect(flight, -.56 - age * .73, .13, .1);
+              ctx.fillRect(flight * .81, .7 + age * .54, .09, .1);
+            }
           }
+          ctx.restore();
         }
 
         if (p.inMech) {
@@ -1247,6 +1255,23 @@
         ctx.restore();
       }
 
+      const age = time - (gen.pulseAt ?? -1);
+      if (age >= 0 && age < .38) {
+        ctx.save();
+        ctx.globalAlpha *= (1 - age / .38) * (global.VfxSystem.reduced ? .46 : .85);
+        ctx.strokeStyle = '#8ffaff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 62 + 220 * Math.sqrt(age / .38), 9 + age * 45, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#09111d';
+      ctx.fillRect(-62, -173, 124, 8);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i < gen.charge ? (gen.charge === 5 ? '#f5ffff' : '#56e8ff') : '#294355';
+        ctx.fillRect(-60 + i * 24, -172, 22, 5);
+      }
       const frac = Math.max(0, gen.hp / gen.maxHp);
       ctx.fillStyle = 'rgba(9, 12, 20, 0.90)';
       ctx.fillRect(-62, -186, 124, 13);
@@ -1567,18 +1592,25 @@
       ctx.translate(dropX, gy);
       const pulse = 0.55 + Math.sin(time * (ready ? 8.5 : 4.0)) * 0.25;
 
-      signals.ground(ctx,0,4,92,ready ? .74+.16*pulse : .2,time,ready?signals.mint:signals.frost);
-      if (ready) signals.embers(ctx,0,0,signals.mint,time,66);
+      signals.ground(ctx,0,4,92,ready ? .74+.16*pulse : .2,time,signals.frost);
+      if (ready) signals.embers(ctx,0,0,signals.frost,time,66);
 
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       const txt = ready
-        ? (lang === 'ru' ? '★ СДАЙ БИО-КЕЙС СЮДА!' : '★ DELIVER CASE HERE!')
+        ? (lang === 'ru' ? 'СДАЙ КЕЙС ЗДЕСЬ' : 'DELIVER CASE HERE')
         : ((lang === 'ru' ? 'ТОЧКА СБОРА (' : 'DROP ZONE (') + collected + '/' + total + ')');
       ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
       const pw = Math.max(152, ctx.measureText(txt).width + 22);
       const py = -175 + Math.sin(time * 5) * 4;
-      ctx.fillStyle = ready ? 'rgba(20, 83, 45, 0.95)' : 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = ready ? '#4ade80' : '#38bdf8';
+      // Keep only the label inside the viewport. The beacon stays at the drop point.
+      const transform = ctx.getTransform();
+      if (transform.a > 0) {
+        const inset = (pw * 0.5 + 12) * transform.a;
+        const center = Math.max(inset, Math.min(ctx.canvas.width - inset, transform.e));
+        ctx.translate((center - transform.e) / transform.a, 0);
+      }
+      ctx.fillStyle = ready ? 'rgba(12, 57, 110, 0.95)' : 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = ready ? '#93ddff' : '#38bdf8';
       ctx.lineWidth = 2.2;
       this._roundRectPath(ctx, -pw * 0.5, py, pw, 24, 7);
       ctx.fill(); ctx.stroke();

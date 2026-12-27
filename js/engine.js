@@ -1,6 +1,19 @@
 (function (global) {
   'use strict';
 
+  // Brief the player on one counter when a new boss enters the campaign.
+  const bossRadio = {
+    juggernaut: { ru: 'Уходи от двойного тарана. После второго он выдохнется.', en: 'Dodge both charges. He tires after the second.' },
+    butcher: { ru: 'Мясник поймал на крюк? Рывок порвёт цепь.', en: 'Hooked by the Butcher? Dash to break the chain.' },
+    fire_chief: { ru: 'После тарана стреляй в баллон за спиной Бригадира.', en: 'After the charge, shoot the tank on his back.' },
+    matriarch: { ru: 'Кислотный дождь идёт слева направо. Прорвись рывком влево.', en: 'Acid rain sweeps right. Dash left through it.' },
+    warden: { ru: 'Щит заискрил? Заходи Карателю за спину.', en: 'When the shield sparks, get behind the Warden.' },
+    general_z: { ru: 'По приказу Генерала вся стая ускорится. Прореди её заранее.', en: 'The General speeds up his pack. Thin it out early.' },
+    alpha_butcher: { ru: 'Держись подальше от вихря. Как остановится, бей.', en: 'Stay clear of the whirlwind. Fire when he stops.' },
+    colossus: { ru: 'Бей по щиту реактора из тяжёлого оружия.', en: 'Heavy shots and critical hits break the gold reactor shield.' },
+    overlord: { ru: 'Ядро светится? Уходи за спину Бегемота, пока он заряжает луч.', en: 'Core glowing? Get behind the Behemoth before the beam fires.' }
+  };
+
   const GameEngine = {
     active: false,
     paused: false,
@@ -233,6 +246,8 @@
         : this.worldWidth - 180;
 
       this.active = true;
+      // Resize the projection once at the cut, keeping all three canvases at native resolution.
+      if (this.shore || this.dayConfig?.missionId === 'd1_m0') global.refreshGameViewport?.();
       this.paused = false;
       this.ended = false;
       this._finish = null;
@@ -242,6 +257,7 @@
       this.time = 0;
       this.elapsed = 0;
       this.hitstop = 0;
+      this._lastKillBeat = -1;
       this.kills = 0;
       this.nestsDestroyed = 0;
       this.bioCasesCollected = 0;
@@ -274,7 +290,7 @@
       this._radioEvents = [];
       this.mechCharge = 0;
       this.revivedOnce = false;
-      this.shakeTime = 0;
+      this.shakeTime = this.shakeMag = 0;
       this.hurtFlash = 0;
       this.screenSplatter = 0;
       this.prologueBossArrivedAt = 0;
@@ -292,9 +308,10 @@
       } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
         this.player.x = 340;
       }
-      if (global.PropsSystem) global.PropsSystem.setupForMission(this);
       this.cameraX = this.player.x - this.viewWidth * 0.45;
       global.Shore.init(this);
+      // The companion must spawn relative to the final mission start.
+      if (global.PropsSystem) global.PropsSystem.setupForMission(this);
       global.Transmissions.setup(this);
       this._prologueShellCd = 2.4;
       this.keys = {};
@@ -353,35 +370,36 @@
           const twObj = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon];
           const twName = twObj.name[lang] || twObj.name.ru;
           global.EventBus.emit('mission:banner', {
-            text: (lang === 'ru' ? '★ БЕСПЛАТНЫЙ ТЕСТ НА МИССИЮ: ' : '★ FREE MISSION TRIAL: ') + twName.toUpperCase() + '!'
+            text: (lang === 'ru' ? 'На пробу • ' : 'Trial • ') + twName
           });
-          this._radioEvents.push({
-            t: 0.65,
-            s: lang === 'ru' ? 'ОРУЖИЕ' : 'WEAPONS',
-            m: global.GameUI.touchVisible || global.__IS_MOBILE_DEVICE__
-              ? (lang === 'ru' ? 'Для смены оружия нажми на его значок вверху.' : 'Tap an icon at the top to switch gear.')
-              : (lang === 'ru' ? 'Сменить оружие можно клавишами 1–4.' : 'Use 1–4 to switch gear.'),
-            p: './assets/radio.svg'
-          });
+          // Teach switching on the first trial only. Later trials retain the weapon label.
+          if (this.dayConfig.missionId === 'd2_m1' && this.player.equipped.length > 1) {
+            this._radioEvents.push({
+              t: 2.25,
+              s: lang === 'ru' ? 'ОРУЖИЕ' : 'WEAPONS',
+              m: isTouch || global.__IS_MOBILE_DEVICE__
+                ? (lang === 'ru' ? 'Нажми на значок оружия вверху, чтобы сменить его.' : 'Tap a weapon at the top to switch.')
+                : (lang === 'ru' ? 'Смена оружия — клавиши 1–4.' : 'Switch weapons with 1–4.'),
+              p: './assets/radio.svg'
+            });
+          }
         } else if (this.dayConfig.day !== 2 || this.dayConfig.type !== 'bio_retrieval') {
           const ttlObj = this.dayConfig && this.dayConfig.title;
           const ttlStr = ttlObj ? (ttlObj[lang] || ttlObj.ru || '') : '';
           global.EventBus.emit('mission:banner', {
             text: this.biomeKey === 'art_test'
               ? (ttlStr || 'ART_TEST_LOCATION')
-              : (global.I18n.t('dayPrefix') + ' ' + this.dayConfig.day + (ttlStr ? (' — ' + ttlStr) : ''))
+              : (ttlStr || global.I18n.t('dayPrefix') + ' ' + this.dayConfig.day)
           });
         }
 
         // Tactical Radio Callout + Sudden Power-Grid Blackout Event!
         const mType = this.dayConfig.type;
-        if (mType === 'blackout_hold') {
+        // Blackouts already announce the flashlight and double combo when the lamps fail.
+        if (mType === 'defend' && this.dayConfig.day === 4) {
           this._radioEvents.push({
-            t: 2.35,
-            s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
-            m: lang === 'ru'
-              ? 'Подстанция мертва! Держи луч наствольного фонаря по фронту — в темноте комбо ×2!'
-              : 'Grid is dead! Keep your gun-light aimed ahead — double combo in the dark!',
+            t: 3, s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
+            m: lang === 'ru' ? 'Пять убийств у генератора зарядят катушку. Разряд отбросит орду.' : 'Five kills near the generator charge its coil. The pulse knocks the horde back.',
             p: './assets/radio.svg'
           });
         } else if (mType === 'convoy') {
@@ -389,7 +407,7 @@
             t: 2.35,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
-              ? 'Бронефургон с вакциной пошёл! Расчищай зомби перед тараном, чтобы конвой не встал!'
+              ? 'Держись рядом с фургоном. Расчисти ему дорогу!'
               : 'Armored van rolling! Clear zombies in front of the ram plow to keep it moving!',
             p: './assets/radio.svg'
           });
@@ -407,7 +425,7 @@
             t: 2.1,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
-              ? 'Забирай био-кейсы ПО ОДНОМУ: отнеси первый контейнер назад к точке сбора, и откроется следующий ещё глубже!'
+              ? 'Верни кейс в синий круг. Следующий ищи дальше по дороге.'
               : 'Extract bio-cases ONE BY ONE: deliver the first case back left to unlock the next deeper beacon!',
             p: './assets/radio.svg'
           });
@@ -416,17 +434,16 @@
             t: 1.8,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: this.touchLayout ? global.I18n.t('phoneBrakeRadio') : lang === 'ru'
-              ? 'Состав набрал ход, но автоматика может резко ударить по тормозам! При сигнале жми [SHIFT / ⚡] в тайминг — иначе зомби слева сметут тебя по инерции!'
-              : 'Train is at full speed, but emergency brakes can slam any moment! Hit [SHIFT / ⚡] on cue to dodge zombies flung forward by inertia!',
+              ? 'При торможении зомби полетят слева. На красный сигнал жми Shift.'
+              : 'When the train brakes, zombies fly in from the left. Press Shift on red.',
             p: './assets/radio.svg'
           });
-        } else if (mType === 'boss') {
-          this._radioEvents.push({
+        } else if (mType === 'boss' && this.dayConfig.isDebut) {
+          const cue = bossRadio[this.dayConfig.bossId];
+          if (cue) this._radioEvents.push({
             t: 2.35,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
-            m: lang === 'ru'
-              ? 'Фиксируем вожака сектора! Проряди свиту — скоро выйдет главный мутант!'
-              : 'Sector alpha signature detected! Thin the pack — the boss is emerging!',
+            m: cue[lang] || cue.ru,
             p: './assets/radio.svg'
           });
         }
@@ -442,6 +459,12 @@
     stopMission() {
       if (this.player) global.SaveManager.save();
       this.active = false;
+      if (this.shore) {
+        this.shore = null;
+        this.firstRun = false;
+        document.body.dataset.lesson = '';
+        global.refreshGameViewport?.();
+      }
       this.paused = false;
       this.pointerShooting = false;
       this.keys = {};
@@ -509,19 +532,22 @@
 
     selectWeaponSlot(idx) { global.WeaponSystem.selectSlot(this, idx); },
     cycleWeapon(dir) { global.WeaponSystem.cycle(this, dir); },
-    triggerReload() { if (this.firstRun || this._finish) return; global.WeaponSystem.triggerReload(this); },
-    triggerDash() { if (this.firstRun || this._finish) return false; return global.PlayerSystem.triggerDash(this); },
+    triggerReload() { if (this.shore || this._finish) return; global.WeaponSystem.triggerReload(this); },
+    triggerDash() { if (this.shore || this._finish) return false; return global.PlayerSystem.triggerDash(this); },
     triggerJump() {},
     getActiveBoss() { return global.EnemySystem.getActiveBoss(); },
 
     addShake(mag, time) {
-      this.shakeMag = Math.max(this.shakeMag, mag);
+      // A stream of small hits must not renew an earlier explosion.
+      if (this.shakeTime > 0 && mag < this.shakeMag) return;
+      this.shakeMag = mag;
       this.shakeTime = Math.max(this.shakeTime, time);
     },
 
     update(dt) {
       if (!this.active || this.paused || this.ended) return;
-      const step = Math.min(dt, 0.05);
+      const slow = this.shore && this.time < this.shore.slowUntil && !global.VfxSystem.reduced;
+      const step = Math.min(dt, 0.05) * (slow && !this.hitstop ? .59 : 1);
 
       if (this._finish) {
         this._advanceFinish(step);
@@ -529,7 +555,7 @@
       }
 
       if (this.hitstop > 0) {
-        this.hitstop -= step;
+        this.hitstop = Math.max(0, this.hitstop - step);
         if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - step);
         return;
       }
@@ -574,15 +600,8 @@
           }
           const lang = global.I18n.getLang();
           global.EventBus.emit('mission:banner', {
-            text: lang === 'ru' ? '⚡ ЛАМПЫ ЛОПНУЛИ — ФОНАРЬ АКТИВЕН (КОМБО ×2)!' : '⚡ LAMPS BLOWN — GUN-LIGHT ACTIVE (×2 COMBO)!'
+            text: lang === 'ru' ? '⚡ ФОНАРЬ ВКЛЮЧЁН · КОМБО ×2' : '⚡ LIGHT ON · COMBO ×2'
           });
-          if (this.blackoutTimer < 9000) {
-            global.EventBus.emit('mission:radio', {
-              sender: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
-              text: lang === 'ru' ? 'Замкнуло линию освещения — лампы разлетелись! Свети наствольным фонарём, комбо ×2!' : 'Overhead lamps just shorted out! Sweep with your gun-light — double combo active!',
-              portrait: './assets/radio.svg'
-            });
-          }
         }
       }
       if (this._radioEvents && this._radioEvents.length) {
@@ -649,6 +668,7 @@
       global.PlayerSystem.update(step, this);
       if (this._finish || this.ended) return;
       global.WeaponSystem.updateTurrets(step, this);
+      if (this.dayConfig?.type === 'defend') this._updateCoil(global.PropsSystem.generator);
       global.EnemySystem.update(step, this);
       if (this._finish || this.ended) return;
       global.CombatSystem.update(step, this);
@@ -668,16 +688,47 @@
       global.Transmissions.update(this,step);
       this._checkMissionObjective();
 
+      if (this.shore) {
+        global.Shore.camera(this,step);
+        this.onHudUpdate?.(false);
+        return;
+      }
       const screenX = this.player.x - this.cameraX;
       const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'convoy');
       const leftMargin = this.viewWidth * (forwardPush ? 0.24 : 0.28);
-      const rightMargin = this.viewWidth * (this.shore ? .34 : forwardPush ? .40 : .68);
+      const rightMargin = this.viewWidth * (forwardPush ? .40 : .68);
       let desiredCam = this.cameraX;
       if (screenX < leftMargin) desiredCam = this.player.x - leftMargin;
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
       this.cameraX += (desiredCam - this.cameraX) * (1 - Math.exp(-step * 10));
 
       if (this.onHudUpdate) this.onHudUpdate(false);
+    },
+
+    // Hold a full charge until a threat enters the inner perimeter.
+    _updateCoil(gen) {
+      if (!gen || gen.hp <= 0 || gen.charge !== 5 || this.time < (gen.coilReadyAt || 0)) return;
+      const targets = this.zombies.filter(z => z.hp > 0 && !z._dead && !z.isBoss &&
+        !z.isMiniBoss && Math.abs(z.x - gen.x) < 280);
+      if (!targets.some(z => Math.abs(z.x - gen.x) < 160)) return;
+      gen.charge = 0;
+      gen.coilReadyAt = this.time + 4;
+      gen.pulseAt = this.time;
+      gen.hp = Math.min(gen.maxHp, gen.hp + Math.ceil(gen.maxHp * .025));
+      global.EventBus.emit('generator:pulse', { x: gen.x });
+      targets.sort((a,b) => Math.abs(a.x-gen.x) - Math.abs(b.x-gen.x));
+      for (let i = 0; i < targets.length; i++) {
+        const z = targets[i], dx = z.x - gen.x;
+        z.stagger = Math.max(z.stagger || 0, .38);
+        z.vx = (dx < 0 ? -1 : 1) * 425;
+        z._feralDash = false;
+        if (i < 5) global.VfxSystem.spawnLightning([
+          { x: gen.x, y: gen.y - 128 },
+          { x: gen.x + dx * .32, y: gen.y - 78 - i * 6 },
+          { x: gen.x + dx * .68, y: gen.y - 112 + i * 4 },
+          { x: z.x, y: z.y - 48 }
+        ], .16);
+      }
     },
 
     _updateSubwayTrainBraking(step) {
@@ -798,7 +849,10 @@
     // movement and secondary hits before handing off to the result screen.
     _finishOnContact(victory) {
       if (this.ended || this._finish) return;
-      const last = this.corpses[this.corpses.length-1];
+      // A piercing round can kill another zombie after the boss in the same frame.
+      const bossWin = victory && this.dayConfig?.type === 'boss';
+      const last = (bossWin && this.corpses.find(c => c.bossId)) || this.corpses[this.corpses.length-1];
+      if (bossWin) this.player.invuln = 0;
       const seconds = victory
         ? (last ? (last.fallTime || .47) + .09 - (last.age || 0) : 0)
         : .58;
@@ -833,6 +887,10 @@
     _checkMissionObjective() {
       if (this.mode !== 'campaign' || !this.dayConfig) return;
       const cfg = this.dayConfig;
+      if (this.shore) {
+        if (this.shore.answerAt != null && this.time-this.shore.answerAt >= 2.65) this._finishOnContact(true);
+        return;
+      }
       if (cfg.type === 'kills' && this.kills >= cfg.target) {
         if (!this._victoryBannerShown) {
           this._victoryBannerShown = true;
@@ -850,7 +908,7 @@
       else if (cfg.type === 'convoy' && global.PropsSystem && global.PropsSystem.convoyVan && global.PropsSystem.convoyVan.delivered) this._finishOnContact(true);
       else if (cfg.type === 'bio_retrieval' && global.PropsSystem && global.PropsSystem.bioCasesDelivered) this._finishOnContact(true);
       else if (cfg.type === 'subway_train' && this.elapsed >= cfg.target) this._finishOnContact(true);
-      else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss() && this.kills >= (cfg.killQuota || 1)) this._finishOnContact(true);
+      else if (cfg.type === 'boss' && this.bossSpawned && !this.getActiveBoss()) this._finishOnContact(true);
     },
 
     triggerPrologueCataclysm() {
@@ -932,7 +990,8 @@
       if (victory) {
         const hpRatio = this.player.hp / this.player.maxHp;
         const stars = hpRatio >= 0.7 ? 3 : (hpRatio >= 0.35 ? 2 : 1);
-        const rank = hpRatio >= 0.85 ? 'S' : (hpRatio >= 0.55 ? 'A' : (hpRatio >= 0.25 ? 'B' : 'C'));
+        const sharp = !this.shore || (this.shore.focusKills > 0 && this.shore.barrelKills >= 3 && this.shore.bestVolley >= 3);
+        const rank = hpRatio >= 0.85 && sharp ? 'S' : (hpRatio >= 0.55 ? 'A' : (hpRatio >= 0.25 ? 'B' : 'C'));
         const rankGemBonus = (rank === 'S' && this.dayConfig && this.dayConfig.type === 'boss') ? 1 : 0;
         const shoreBonus = this.firstRun && !global.SaveManager.state.prologueDone;
         const bonus = (this.dayConfig ? this.dayConfig.reward : 0) + (shoreBonus ? 1500 : 0);
@@ -993,6 +1052,20 @@
       global.SaveManager.recordDefeat(this.kills, salvaged, this.mode === 'endless' ? this.endlessWave : 0);
     }
   };
+
+  // Player bullets resolve before hostile projectiles. Protect a completed
+  // objective until the end-of-tick check, after loot and corpses are recorded.
+  global.EventBus.on('enemy:killed', ({ zombie }) => {
+    const eng = GameEngine;
+    if (eng.dayConfig?.type === 'defend' && eng.mode === 'campaign' && !eng.ended && !eng._finish) {
+      const gen = global.PropsSystem.generator;
+      if (gen && gen.hp > 0 && Math.abs(zombie.x - gen.x) <= 375)
+        gen.charge = Math.min(5, (gen.charge || 0) + 1);
+    }
+    if (!zombie.isBoss || eng.mode !== 'campaign' || eng.dayConfig?.type !== 'boss' ||
+        !eng.bossSpawned || eng.ended || eng._finish || eng.player.hp <= 0) return;
+    eng.player.invuln = Math.max(eng.player.invuln || 0, .1);
+  });
 
   global.GameEngine = GameEngine;
 })(window);

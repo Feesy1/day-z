@@ -48,9 +48,9 @@
       accentColor: [0.30, 0.68, 0.96],
       wetAlpha: 0.26,
       lamps: [
-        { nx: 0.155, ny: 0.285, radius: 540, rayAngle:  0.34, rayAlpha: 0.18, seed: 1.2 },
-        { nx: 0.485, ny: 0.345, radius: 520, rayAngle:  0.08, rayAlpha: 0.14, seed: 2.9 },
-        { nx: 0.845, ny: 0.300, radius: 540, rayAngle: -0.28, rayAlpha: 0.18, seed: 4.6 }
+        { nx: 0.052, ny: 0.610, radius: 540, rayAngle:  0.34, rayAlpha: 0.18, seed: 1.2 },
+        { nx: 0.408, ny: 0.256, radius: 520, rayAngle:  0.08, rayAlpha: 0.14, seed: 2.9 },
+        { nx: 0.361, ny: 0.610, radius: 540, rayAngle: -0.28, rayAlpha: 0.18, seed: 4.6 }
       ],
       accent: { nx: 0.52, ny: 0.24, radius: 460, intensity: 0.36 }
     },
@@ -60,11 +60,12 @@
       accentColor: [0.98, 0.32, 0.14],
       wetAlpha: 0.22,
       lamps: [
-        { nx: 0.185, ny: 0.460, radius: 560, rayAngle:  0.38, rayAlpha: 0.16, seed: 1.7 },
-        { nx: 0.520, ny: 0.380, radius: 580, rayAngle:  0.06, rayAlpha: 0.18, seed: 3.3 },
-        { nx: 0.845, ny: 0.440, radius: 540, rayAngle: -0.30, rayAlpha: 0.16, seed: 5.1 }
+        { nx: 0.126, ny: 0.312, radius: 560, rayAngle:  0.38, rayAlpha: 0.16, seed: 1.7 },
+        { nx: 0.408, ny: 0.312, radius: 580, rayAngle:  0.06, rayAlpha: 0.18, seed: 3.3 },
+        { nx: 0.646, ny: 0.312, radius: 540, rayAngle: -0.16, rayAlpha: 0.16, seed: 2.8 },
+        { nx: 0.915, ny: 0.312, radius: 540, rayAngle: -0.30, rayAlpha: 0.16, seed: 5.1 }
       ],
-      accent: { nx: 0.520, ny: 0.480, radius: 480, intensity: 0.68 }
+      accent: { nx: 0.820, ny: 0.480, radius: 480, intensity: 0.68 }
     },
     industrial: {
       coolAmbient: [0.45, 0.65, 0.82],
@@ -72,11 +73,11 @@
       accentColor: [0.34, 0.94, 0.46],
       wetAlpha: 0.25,
       lamps: [
-        { nx: 0.135, ny: 0.235, radius: 520, rayAngle:  0.30, rayAlpha: 0.16, seed: 1.5 },
-        { nx: 0.500, ny: 0.215, radius: 540, rayAngle:  0.00, rayAlpha: 0.15, seed: 2.8 },
-        { nx: 0.865, ny: 0.235, radius: 520, rayAngle: -0.28, rayAlpha: 0.16, seed: 4.4 }
+        { nx: 0.159, ny: 0.300, radius: 520, rayAngle:  0.30, rayAlpha: 0.16, seed: 1.5 },
+        { nx: 0.490, ny: 0.181, radius: 540, rayAngle:  0.00, rayAlpha: 0.15, seed: 2.8 },
+        { nx: 0.881, ny: 0.300, radius: 520, rayAngle: -0.28, rayAlpha: 0.16, seed: 4.4 }
       ],
-      accent: { nx: 0.360, ny: 0.460, radius: 500, intensity: 0.72 }
+      accent: { nx: 0.333, ny: 0.460, radius: 500, intensity: 0.72 }
     },
     downtown: {
       coolAmbient: [0.45, 0.58, 0.88],
@@ -84,9 +85,10 @@
       accentColor: [0.42, 0.78, 0.98],
       wetAlpha: 0.24,
       lamps: [
-        { nx: 0.155, ny: 0.360, radius: 520, rayAngle:  0.36, rayAlpha: 0.18, seed: 1.3 },
-        { nx: 0.500, ny: 0.380, radius: 520, rayAngle:  0.05, rayAlpha: 0.15, seed: 3.0 },
-        { nx: 0.845, ny: 0.360, radius: 520, rayAngle: -0.34, rayAlpha: 0.18, seed: 4.7 }
+        { nx: 0.155, ny: 0.435, radius: 520, rayAngle:  0.36, rayAlpha: 0.18, seed: 1.3 },
+        { nx: 0.427, ny: 0.319, radius: 520, rayAngle:  0.05, rayAlpha: 0.15, seed: 3.0 },
+        { nx: 0.573, ny: 0.319, radius: 520, rayAngle: -0.05, rayAlpha: 0.15, seed: 2.2 },
+        { nx: 0.920, ny: 0.435, radius: 520, rayAngle: -0.34, rayAlpha: 0.18, seed: 4.7 }
       ],
       accent: { nx: 0.500, ny: 0.220, radius: 480, intensity: 0.32 }
     },
@@ -108,9 +110,9 @@
       accentColor: [0.28, 0.72, 0.96],
       wetAlpha: 0.26,
       lamps: [
-        { nx: 0.245, ny: 0.275, radius: 540, rayAngle:  0.36, rayAlpha: 0.20, seed: 1.6 },
+        { nx: 0.272, ny: 0.275, radius: 540, rayAngle:  0.36, rayAlpha: 0.20, seed: 1.6 },
         { nx: 0.500, ny: 0.160, radius: 500, rayAngle:  0.00, rayAlpha: 0.11, seed: 2.9 },
-        { nx: 0.745, ny: 0.275, radius: 540, rayAngle: -0.34, rayAlpha: 0.20, seed: 4.8 }
+        { nx: 0.728, ny: 0.275, radius: 540, rayAngle: -0.34, rayAlpha: 0.20, seed: 4.8 }
       ],
       accent: { nx: 0.505, ny: 0.460, radius: 440, intensity: 0.58 }
     },
@@ -144,11 +146,11 @@
       accentColor: [0.98, 0.20, 0.18],
       wetAlpha: 0.26,
       lamps: [
-        { nx: 0.180, ny: 0.300, radius: 480, rayAngle:  0.26, rayAlpha: 0.12, seed: 1.3 },
-        { nx: 0.610, ny: 0.420, radius: 560, rayAngle: -0.20, rayAlpha: 0.18, seed: 2.7 },
+        { nx: 0.467, ny: 0.378, radius: 480, rayAngle:  0.26, rayAlpha: 0.12, seed: 1.3 },
+        { nx: 0.640, ny: 0.392, radius: 560, rayAngle: -0.20, rayAlpha: 0.18, seed: 2.7 },
         { nx: 0.695, ny: 0.255, radius: 540, rayAngle: -0.34, rayAlpha: 0.18, seed: 4.5 }
       ],
-      accent: { nx: 0.465, ny: 0.420, radius: 480, intensity: 0.78 }
+      accent: { nx: 0.467, ny: 0.378, radius: 480, intensity: 0.78 }
     },
     reactor: {
       coolAmbient: [0.42, 0.56, 0.82],
@@ -180,6 +182,7 @@
       { x: 0, y: 0, radius: 520, intensity: 0 },
       { x: 0, y: 0, radius: 520, intensity: 0 }
     ],
+    _accentCache: {},
     _raySpr: null,
     _glowOrange: null,
     _motes: null,
@@ -383,12 +386,13 @@
       const t = eng.time || 0;
       const dt = Math.max(0.001, Math.min(0.05, t - this._lastTime));
       this._lastTime = t;
-      const q = global.ArtQuality ? global.ArtQuality.get() : { shaderLevel: 2, rays: true, reflections: true, particles: true, dynamicMuzzleLight: true };
+      const q = global.ArtQuality?.get() ?? { godRays: true, reflections: 'full', dynamicMuzzleLight: true };
       const isMob = !!global.__IS_MOBILE_DEVICE__;
 
       // Compute exact seamless tile geometry matching _drawSeamlessBg (1280x720 -> scaled to h)
       const plate = global.GameRenderer._stageProjection;
       const tileW = plate?.tileW || Math.ceil(1280 / 720 * h);
+      const artWidth = plate?.artWidth || tileW;
       const mapY = ny => (plate?.drawY || 0) + ny * (plate?.tileH || h);
       const camX = eng.cameraX || 0;
       const scrollX = bgScrollX ?? camX;
@@ -408,7 +412,13 @@
       // Collect visible lamps in world space + draw subtle soft lamp halos & feathered cones!
       const firstTile = Math.floor(scrollX / tileW) - 1;
       const lastTile = Math.floor((scrollX + w) / tileW) + 1;
-      const allLamps = [];
+      // The material and blackout mask share the same three nearest lights.
+      // Insert directly into those slots instead of sorting every repeated tile.
+      const lamps = this._lampsCache;
+      for (let i = 0; i < lamps.length; i++) {
+        lamps[i].dist = Infinity;
+        lamps[i].intensity = 0;
+      }
       let bestAccent = null;
       let bestAccentDist = 1e9;
 
@@ -420,32 +430,39 @@
         const tileWorldX = camX + tileScreenX;
 
         if (cfg.accent) {
-          const ax = tileWorldX + cfg.accent.nx * tileW;
+          const ax = tileWorldX + cfg.accent.nx * artWidth;
           const ad = Math.abs(ax - heroX);
           if (ad < bestAccentDist) {
             bestAccentDist = ad;
-            bestAccent = {
-              x: ax,
-              y: mapY(cfg.accent.ny),
-              radius: cfg.accent.radius,
-              intensity: cfg.accent.intensity * (0.90 + Math.sin(t * 3.8 + ti) * 0.10)
-            };
+            bestAccent = this._accentCache;
+            bestAccent.x = ax;
+            bestAccent.y = mapY(cfg.accent.ny);
+            bestAccent.radius = cfg.accent.radius;
+            bestAccent.intensity = cfg.accent.intensity * (0.90 + Math.sin(t * 3.8 + ti) * 0.10);
           }
         }
 
         for (let li = 0; li < cfg.lamps.length; li++) {
           const lm = cfg.lamps[li];
-          const sx = tileScreenX + lm.nx * tileW;
+          const sx = tileScreenX + lm.nx * artWidth;
           const sy = mapY(lm.ny);
           const wx = camX + sx;
           const flick = 0.90 + Math.sin(t * 4.4 + lm.seed + ti * 1.7) * 0.06 + Math.sin(t * 11.3 + lm.seed) * 0.04;
-          allLamps.push({
-            x: wx,
-            y: sy,
-            radius: lm.radius || 520,
-            intensity: 0.92 * flick,
-            dist: Math.abs(wx - heroX)
-          });
+          const dist = Math.abs(wx - heroX);
+          if (dist < lamps[2].dist) {
+            const slot = lamps[2];
+            let j = 2;
+            while (j > 0 && dist < lamps[j - 1].dist) {
+              lamps[j] = lamps[j - 1];
+              j--;
+            }
+            lamps[j] = slot;
+            slot.x = wx;
+            slot.y = sy;
+            slot.dist = dist;
+            slot.radius = lm.radius || 520;
+            slot.intensity = 0.92 * flick;
+          }
 
           if (sx < -260 || sx > w + 260) continue;
 
@@ -454,8 +471,8 @@
           ctx.globalAlpha = 0.24 * flick;
           ctx.drawImage(this._glowOrange, sx - hr, sy - hr, hr * 2, hr * 2);
 
-          // Delicate feathered volumetric light cone (desktop / high quality only)
-          if (q.rays && !isMob && lm.rayAlpha > 0) {
+          // Delicate feathered volumetric light cone (desktop, medium and high quality)
+          if (q.godRays && !isMob && lm.rayAlpha > 0) {
             ctx.save();
             ctx.translate(sx, sy);
             ctx.rotate(lm.rayAngle || 0);
@@ -467,7 +484,7 @@
           }
 
           // Subtle warm puddle shimmer reflection on wet road (skip on train deck!)
-          if (q.reflections && !isTrainMode && !isMob) {
+          if (q.reflections !== 'none' && !isTrainMode && !isMob) {
             const py = Math.min(h - 24, groundY + 18);
             ctx.globalAlpha = (cfg.wetAlpha || 0.24) * 0.45 * flick;
             ctx.drawImage(this._glowOrange, sx - 90, py - 24, 180, 48);
@@ -476,7 +493,7 @@
       }
 
       // Live gunfire golden reflection splash right onto the wet pavement below hero!
-      if (this._muzzleFloor > 0.04 && !isTrainMode) {
+      if (q.reflections !== 'none' && this._muzzleFloor > 0.04 && !isTrainMode) {
         const msx = this._muzzleX - camX;
         const mpy = Math.min(h - 18, groundY + 14);
         const mr = 145 + this._muzzleFloor * 75;
@@ -485,20 +502,6 @@
       }
 
       ctx.restore();
-
-      // Sort nearest 3 lamps around player & feed directly into 2.5D normal-mapped comic shader!
-      allLamps.sort((a, b) => a.dist - b.dist);
-      for (let i = 0; i < 3; i++) {
-        const src = allLamps[i];
-        if (src) {
-          this._lampsCache[i].x = src.x;
-          this._lampsCache[i].y = src.y;
-          this._lampsCache[i].radius = src.radius;
-          this._lampsCache[i].intensity = src.intensity;
-        } else {
-          this._lampsCache[i].intensity = 0;
-        }
-      }
 
       if (global.ArtLighting && global.ArtLighting.uniforms) {
         const U = global.ArtLighting.uniforms;
@@ -517,9 +520,9 @@
 
     renderCampaignForegroundOverlay(oc, w, h, eng, isTrainMode) {
       if (!this.isActive(eng) || !eng || eng.biomeKey === 'art_test') return;
-      const q = global.ArtQuality ? global.ArtQuality.get() : { particles: true };
-      const isMob = !!global.__IS_MOBILE_DEVICE__;
-      if (!q.particles || isMob || !this._motes) return;
+      const q = global.ArtQuality?.get();
+      if (global.__IS_MOBILE_DEVICE__ || global.VfxSystem?.reduced || !this._motes || q?.fgParallax === false) return;
+      const count = Math.min(q?.maxDust ?? 24, Math.round(this._motes.length * (q?.particleScale ?? 1)));
 
       const t = eng.time || 0;
       const camX = eng.cameraX || 0;
@@ -529,16 +532,14 @@
 
       oc.save();
       oc.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < this._motes.length; i++) {
+      oc.fillStyle = isBio ? '#86efac' : isCold ? '#bae6fd' : '#ffce80';
+      const opacity = oc.globalAlpha;
+      for (let i = 0; i < count; i++) {
         const m = this._motes[i];
         const mx = (((m.nx * w - camX * 0.14 + t * 18 * m.spd * 20) % w) + w) % w;
         const my = m.ny * h + Math.sin(t * 1.4 + m.ph) * 14;
         const a = 0.14 + Math.sin(t * 2.2 + m.ph) * 0.10;
-        oc.fillStyle = isBio
-          ? ('rgba(134, 239, 172, ' + a.toFixed(3) + ')')
-          : (isCold
-            ? ('rgba(186, 230, 253, ' + a.toFixed(3) + ')')
-            : ('rgba(255, 206, 128, ' + a.toFixed(3) + ')'));
+        oc.globalAlpha = opacity * a;
         oc.beginPath();
         oc.arc(mx, my, m.r, 0, Math.PI * 2);
         oc.fill();

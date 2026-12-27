@@ -13,7 +13,7 @@
     image,
     frame,
     resume,
-    busy = false;
+    pendingFight = null;
 
   function equip(save) {
     save.ownedWeapons[id] = level;
@@ -65,14 +65,14 @@
     img.src = gallery.selectedArt(id, level);
   }
   async function fight() {
-    if (busy) return;
-    busy = true;
-    const gun = id,
-      lv = level;
-    const item = gallery.preload(gun, lv, true);
+    if (pendingFight) return;
+    const request = { id, level };
+    pendingFight = request;
+    const item = gallery.preload(id, level, true);
     await item.ready;
-    busy = false;
-    if (!dialog.open || gun !== id || lv !== level) return;
+    if (pendingFight !== request) return;
+    pendingFight = null;
+    if (!dialog.open || request.id !== id || request.level !== level) return;
     if (item.failed) {
       select();
       return;
@@ -169,6 +169,8 @@
   function open(weapon, initialLevel) {
     if (!dialog || dialog.lang !== global.I18n.getLang()) build();
     if (dialog.open) return;
+    // Reopening the same weapon may reuse a preload, never the previous click.
+    pendingFight = null;
     if (!original) {
       returnTo = global.GameUI.currentScreen === 'armory' ? 'armory' : 'menu';
       if (weapon && gallery.mount(weapon, initialLevel)) {

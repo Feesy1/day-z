@@ -109,9 +109,11 @@
       if (eng.active && !eng.paused && !eng.ended && !eng._finish && eng.elapsed > 1) global.GameUI.openPause();
     }
     const wv = computeWorldViewport(viewW, viewH);
-    worldZoom = wv.zoom;
-    worldW = wv.w;
-    worldH = wv.h;
+    const pier = eng.active && eng.dayConfig?.missionId === 'd1_m0';
+    const scale = pier ? Math.max(1, Math.min(1.48, wv.h / (isMobileFast()?409:458), wv.w/745)) : 1;
+    worldZoom = wv.zoom*scale;
+    worldW = wv.w/scale;
+    worldH = wv.h/scale;
     global.__WORLD_ZOOM__ = worldZoom;
     resizeBuffers();
     eng.setViewport(worldW, worldH, !!global.GameUI?.touchVisible);
@@ -214,6 +216,13 @@
         }
       }
 
+      // Keep short presses across a render interval or a shot stop. The
+      // simulation consumes these flags once, even if keyup arrived first.
+      if (!e.repeat) {
+        if (e.code === 'Space' || e.code === 'KeyJ') eng.keys.fireTap = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') eng.keys.moveTap = -1;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') eng.keys.moveTap = 1;
+      }
       eng.keys[e.code] = true;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') eng.lastMoveDir = -1;
       else if (e.code === 'KeyD' || e.code === 'ArrowRight') eng.lastMoveDir = 1;
@@ -264,6 +273,7 @@
       }
       if (!eng.active || eng.paused || eng.ended) return;
       if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        global.MobileControls.tapDrum(e);
         if (!global.GameUI.touchVisible) {
           global.GameUI.touchVisible = true;
           global.GameUI.syncTouchVisibility();
@@ -272,21 +282,25 @@
       }
       if (e.button === 0) {
         eng.pointerShooting = true;
+        eng.keys.pointerTap = true;
         eng.pointerScreenX = e.clientX / (worldZoom || 1);
       }
     });
 
+    const releaseMouse = (e) => {
+      if (e.type==='mouseup' ? e.button!==0 : e.pointerType!=='mouse') return;
+      if (global.JaegerProto) global.JaegerProto.pointerFire = false;
+      global.GameEngine.pointerShooting = false;
+      if (e.type==='pointercancel') global.GameEngine.keys.pointerTap = false;
+    };
     window.addEventListener('pointermove', (e) => {
       if (global.GameEngine.pointerShooting && e.pointerType === 'mouse') {
+        if (!(e.buttons & 1)) return releaseMouse(e);
         global.GameEngine.pointerScreenX = e.clientX / (worldZoom || 1);
       }
     });
-
-    const releaseMouse = (e) => {
-      if (e.pointerType !== 'mouse') return;
-      if (global.JaegerProto) global.JaegerProto.pointerFire = false;
-      global.GameEngine.pointerShooting = false;
-    };
+    // With another button held pointerup waits for the last release.
+    window.addEventListener('mouseup', releaseMouse);
     window.addEventListener('pointerup', releaseMouse);
     window.addEventListener('pointercancel', releaseMouse);
   }

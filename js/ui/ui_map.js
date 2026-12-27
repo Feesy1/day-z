@@ -28,12 +28,47 @@
       return (stg && stg.activeMission) ? [stg.activeMission] : [];
     },
 
+    _renderBriefStory(m, lang, lowWeapon) {
+      const story = m.story[lang] || m.story.ru || '';
+      const lines = story.split('\n').map(line => line.trim()).filter(Boolean);
+      const objective = document.getElementById('brief-objective-pill');
+      if (objective) {
+        const task = lines.length > 1 ? lines[lines.length - 1] : '';
+        objective.textContent = task.replace(/^(ЗАДАНИЕ|MISSION):\s*/i, '');
+        objective.classList.toggle('hidden', !task);
+      }
+
+      const desc = document.getElementById('brief-story-text');
+      if (!desc) return;
+      if (lowWeapon) {
+        const reserve = global.SaveManager.state.ammo[lowWeapon.id] || 0;
+        const warning = lang === 'ru'
+          ? (reserve ? 'Малый запас (' + reserve + ')' : 'Запас исчерпан') + '. Пополни в магазине оружия.'
+          : (reserve ? 'Low ammo (' + reserve + ')' : 'Out of ammo') + '. Restock in the shop.';
+        desc.textContent = (lowWeapon.name[lang] || lowWeapon.name.ru) + ' · ' + warning;
+      } else {
+        desc.textContent = (lines[0] || '').replace(/^(ЭТАП|STAGE) \d+:\s*/i, '');
+      }
+      desc.classList.toggle('hidden', !desc.textContent);
+    },
+
     _populateRecommendCard(preferredRec) {
       const s = global.SaveManager.state;
       const lang = global.I18n.getLang();
+      // Buying a weapon or ammunition here can change the starting reserve.
+      const m = this.activeBriefMission;
+      const id = s.lastWeaponId;
+      // The pier always starts with the pistol. Loaned weapons have their own reserve.
+      const weapon = m?.story && !m.trialWeapon && m.missionId !== 'd1_m0' && s.equipped.includes(id)
+        ? global.GameData.getWeaponStats(id) : null;
+      const lowAmmo = weapon && !weapon.infiniteAmmo && (s.ammo[id] || 0) < 3 * weapon.magSize;
+      if (m?.story) this._renderBriefStory(m, lang, lowAmmo ? weapon : null);
       let chosen = null;
 
-      if (preferredRec && preferredRec.kind === 'weapon' && global.GameData.WEAPON_MAP[preferredRec.id] && !s.ownedWeapons[preferredRec.id] && global.GameData.WEAPON_MAP[preferredRec.id].currency !== 'crate') {
+      // Keep the offer stable after a refill so a second tap cannot buy a different item.
+      if (lowAmmo || preferredRec?.kind === 'supply') {
+        chosen = { kind: 'supply', id: 'ammoPack' };
+      } else if (preferredRec && preferredRec.kind === 'weapon' && global.GameData.WEAPON_MAP[preferredRec.id] && !s.ownedWeapons[preferredRec.id] && global.GameData.WEAPON_MAP[preferredRec.id].currency !== 'crate') {
         chosen = preferredRec;
       } else {
         const order = ['deagle', 'uzi', 'katana', 'doublebarrel', 'mp5', 'ak47', 'm4laser', 'spas12', 'scar', 'flamer', 'sniper', 'minigun', 'rpg'];
@@ -85,6 +120,12 @@
       document.getElementById('toast').classList.add('hidden');
       const lang = global.I18n.getLang();
       this.activeBriefMission = m;
+      // The mission strip is also available while browsing an earlier district.
+      if (this.currentScreen === 'journal' && m.chapterId && this.mapChapterId !== m.chapterId &&
+          m.day === global.SaveManager.state.unlockedDay) {
+        this.mapChapterId = m.chapterId;
+        this.renderCityMap();
+      }
       const biome = global.GameData.BIOMES[m.biome] || global.GameData.BIOMES.suburbs;
       const stgTitles = global.GameData.STAGE_TITLES[m.biome] || { ru: 'КРОВАВАЯ УЛИЦА', en: 'THE BLOOD STREET' };
       const locName = stgTitles[lang] || stgTitles.ru;
@@ -102,26 +143,6 @@
       }
       const storyHeading = m.storyTitle ? (m.storyTitle[lang] || m.storyTitle.ru) : locName;
       document.getElementById('brief-stage-title').textContent = storyHeading;
-
-      // Split mission objective cleanly into a high-visibility pill + ultra-concise 1-line flavor (no wall of text!)
-      const rawStory = (m.story && (m.story[lang] || m.story.ru)) || '';
-      const lines = rawStory.split('\n').map((s) => s.trim()).filter(Boolean);
-      const objPill = document.getElementById('brief-objective-pill');
-      const descEl = document.getElementById('brief-story-text');
-      const objLine = lines.length > 1 ? lines[lines.length - 1] : '';
-      if (objPill) {
-        if (objLine) {
-          objPill.textContent = objLine.replace(/^(ЗАДАНИЕ|MISSION):\s*/i,'');
-          objPill.classList.remove('hidden');
-        } else {
-          objPill.classList.add('hidden');
-        }
-      }
-      if (descEl) {
-        const shortFlavor = (lines[0] || '').replace(/^(ЭТАП|STAGE) \d+:\s*/i,'');
-        descEl.textContent = shortFlavor;
-        descEl.classList.toggle('hidden', !shortFlavor);
-      }
 
       // Visual Illustrated Free Weapon Trial Card (shows real gun art instead of dry text!)
       const trialBanner = document.getElementById('brief-trial-banner');
@@ -189,6 +210,8 @@
     openTrainingBriefing() {
       const lang = global.I18n.getLang();
       this.activeBriefMission = { mode: 'training' };
+      document.getElementById('brief-loc-badge')?.classList.add('hidden');
+      document.getElementById('brief-story-text').classList.remove('hidden');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) objPill.classList.add('hidden');
       const trialBanner = document.getElementById('brief-trial-banner');
@@ -199,10 +222,10 @@
       document.getElementById('brief-time-lbl').textContent = '';
       const trPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl('./assets/bg_zd_street.jpg') : './assets/bg_zd_street.jpg?v=v51';
       this._setImgNoFlash(document.getElementById('brief-stage-img'), trPrev);
-      document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'КРОВАВАЯ УЛИЦА • ФАРМ' : 'THE BLOOD STREET';
+      document.getElementById('brief-stage-title').textContent = global.GameData.STAGE_TITLES.suburbs[lang];
       document.getElementById('brief-story-text').textContent = lang === 'ru'
-        ? 'Свободный тир для заработка: уничтожай волны зомби на широкой улице и забирай все выбитые монеты себе!'
-        : 'Open money-farming run: eliminate zombies and keep 100% of every coin you collect!';
+        ? 'Тренируйся на волнах зомби. Все собранные монеты останутся у тебя.'
+        : 'Practice against waves of zombies and keep every coin you collect.';
       document.getElementById('brief-reward-row').classList.add('hidden');
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'START! →';
 
@@ -218,12 +241,16 @@
       const chap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : { biomes: ['suburbs'] };
       const previewBiome = global.GameData.BIOMES[chap.biomes[0]] || global.GameData.BIOMES.suburbs;
       this.activeBriefMission = { mode: 'endless' };
+      const location = document.getElementById('brief-loc-badge');
+      if (location) {
+        location.textContent = lang === 'ru' ? 'СЛУЧАЙНАЯ ЛОКАЦИЯ' : 'RANDOM LOCATION';
+        location.classList.remove('hidden');
+      }
+      document.getElementById('brief-story-text').classList.remove('hidden');
       const objPill = document.getElementById('brief-objective-pill');
       if (objPill) {
-        objPill.textContent = lang === 'ru'
-          ? ('★ РЕКОРД ВЫЖИВАНИЯ: ВОЛНА ' + (s.bestEndlessWave || 0))
-          : ('★ BEST ENDLESS RECORD: WAVE ' + (s.bestEndlessWave || 0));
-        objPill.classList.remove('hidden');
+        objPill.textContent = (lang === 'ru' ? '★ ЛУЧШАЯ ВОЛНА ' : '★ BEST WAVE ') + (s.bestEndlessWave || 0);
+        objPill.classList.toggle('hidden', !s.bestEndlessWave);
       }
       const trialBanner = document.getElementById('brief-trial-banner');
       if (trialBanner) { trialBanner.innerHTML = ''; trialBanner.classList.add('hidden'); }
@@ -236,8 +263,8 @@
       this._setImgNoFlash(document.getElementById('brief-stage-img'), endPrev);
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'ВЫЖИВАНИЕ • ВОЛНЫ ОРДЫ' : 'ENDLESS HORDE WAVES';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
-        ? 'Бесконечный штурм по всем открытым улицам города! С каждой волной орда сильнее, выходят мини-боссы и боссы, а всё собранное золото остаётся у тебя.'
-        : 'Endless wave survival across your unlocked city districts! Survive escalating waves, mini-bosses, and keep all earned cash.';
+        ? 'С каждой волной орда сильнее. Держись как можно дольше. Все собранные монеты останутся у тебя.'
+        : 'Each wave gets tougher. Hold out as long as you can and keep every coin you collect.';
       document.getElementById('brief-reward-row').classList.add('hidden');
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'SURVIVE! →';
 
@@ -259,7 +286,8 @@
         ? global.GameData.getChapterForDay(dayNum)
         : { id: 1, minDay: 1, maxDay: 8, trainingPos: { x: 0.44, y: 0.50 }, endlessPos: { x: 0.56, y: 0.50 } };
 
-      if (!this.mapChapterId || this.mapChapterId > curChap.id) {
+      const newDay = s.seenRadarDay !== dayNum && !!global.WorldMapRenderer?.triggerRadarSweep;
+      if (!this.mapChapterId || this.mapChapterId > curChap.id || newDay) {
         this.mapChapterId = curChap.id;
       }
       if (global.WorldMapRenderer) {
@@ -267,13 +295,14 @@
       }
 
       // Trigger Emerald-Green Holographic Radar Scan whenever a new Day is unveiled on the Map!
-      if (s.seenRadarDay !== dayNum && global.WorldMapRenderer && global.WorldMapRenderer.triggerRadarSweep) {
+      if (newDay) {
         s.seenRadarDay = dayNum;
         global.SaveManager.save();
         global.WorldMapRenderer.triggerRadarSweep();
       }
 
       // Render Compact Bottom-Center City Region Switcher (District I / II / III — never covers top map!)
+      const districtNumbers = ['I', 'II', 'III'];
       const compactNames = {
         1: { ru: 'I • Старый город', en: 'I • Old Town' },
         2: { ru: 'II • Промзона', en: 'II • Foundry' },
@@ -293,16 +322,14 @@
           btn.textContent = unlocked
             ? cname
             : ('🔒 ' + cname + (lang === 'ru' ? (' (Д' + ch.minDay + ')') : (' (D' + ch.minDay + ')')));
-          btn.setAttribute('aria-label',btn.textContent);
-          btn.dataset.region = ['I','II','III'][ch.id-1];
+          btn.setAttribute('aria-label', btn.textContent);
+          btn.setAttribute('aria-pressed', String(ch.id === this.mapChapterId));
+          btn.dataset.region = districtNumbers[ch.id - 1];
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!unlocked) {
               this._playUi('close');
-              const msg = ch.id === 2
-                ? (lang === 'ru' ? 'Откроется на 9-й день: Сталелитейный завод и Заброшенное метро!' : 'Unlocks on Day 9: Molten Foundry & Subway!')
-                : (lang === 'ru' ? 'Откроется на 19-й день: Военный порт и Био-купол карантина!' : 'Unlocks on Day 19: Military Port & Bio-Dome!');
-              this.showToast(msg);
+              this.showToast(cname + (lang === 'ru' ? ' откроется на ' + ch.minDay + '-й день' : ' unlocks on day ' + ch.minDay));
               return;
             }
             this._playUi('tap');
@@ -323,7 +350,10 @@
       const stageSt = global.SaveManager.getDayStageState
         ? global.SaveManager.getDayStageState(dayNum)
         : { all: [], total: 0, activeIdx: 0, activeMission: null, clearedCount: 0 };
-      const allDayMissions = stageSt.all;
+      const ru = lang === 'ru';
+      const replay = dayNum === global.GameData.DAYS.length && s.dayStars?.[dayNum] > 0;
+      const stageName = replay ? (ru ? 'Повтор' : 'Replay') : (ru ? 'Этап' : 'Stage');
+      const stage = stageName + ' ' + (stageSt.activeIdx + 1) + '/' + stageSt.total;
       if (this.touchVisible && stageSt.activeMission && this.mapChapterId === curChap.id) {
         global.GameRenderer.prepareMission(stageSt.activeMission);
       }
@@ -331,34 +361,29 @@
       const hintEl = document.getElementById('wmap-tasks-hint');
       if (hintEl) {
         hintEl.disabled = !stageSt.activeMission;
-        if (this.touchVisible && stageSt.activeMission) {
-          const mission = stageSt.activeMission;
-          const info = document.createElement('span');
-          const chapter = document.createElement('small');
-          const title = document.createElement('strong');
-          const action = document.createElement('b');
-          chapter.textContent = (lang === 'ru' ? 'День ' : 'Day ') + dayNum +
-            (lang === 'ru' ? '  ·  Этап ' : '  ·  Stage ') + (stageSt.activeIdx + 1) + '/' + stageSt.total;
-          if (this.mapChapterId !== curChap.id) chapter.textContent += '  ·  ' + compactNames[curChap.id][lang];
-          title.textContent = mission.storyTitle?.[lang] || mission.storyTitle?.ru || global.GameData.STAGE_TITLES[mission.biome]?.[lang] || '';
-          action.textContent = lang === 'ru' ? 'К заданию →' : 'Briefing →';
-          info.append(chapter, title);
-          hintEl.replaceChildren(info, action);
-        } else if (this.mapChapterId !== curChap.id) {
-          hintEl.textContent = lang === 'ru'
-            ? ('Просмотр открытого района • Текущие сюжетные задания ждут в Районе ' + curChap.id + ' (День ' + dayNum + ')')
-            : ('Viewing sector • Current Day ' + dayNum + ' missions are in Sector ' + curChap.id);
-        } else if (stageSt.activeMission) {
-          const curTitle = stageSt.activeMission.storyTitle
-            ? (stageSt.activeMission.storyTitle[lang] || stageSt.activeMission.storyTitle.ru)
-            : '';
-          hintEl.textContent = lang === 'ru'
-            ? ('ДЕНЬ ' + dayNum + ' • ЭТАП ' + (stageSt.activeIdx + 1) + ' ИЗ ' + stageSt.total + '   /   ' + curTitle)
-            : ('DAY ' + dayNum + ' • STAGE ' + (stageSt.activeIdx + 1) + '/' + stageSt.total + '   /   ' + curTitle);
+        const mission = stageSt.activeMission;
+        const day = (ru ? 'День ' : 'Day ') + dayNum + '/' + global.GameData.DAYS.length;
+        if (mission) {
+          const region = this.mapChapterId === curChap.id ? ''
+            : this.touchVisible ? (ru ? 'Район ' : 'Sector ') + districtNumbers[curChap.id - 1]
+            : compactNames[curChap.id][lang];
+          const progress = [day, stage, region].filter(Boolean).join(' · ');
+          const name = mission.storyTitle?.[lang] || mission.storyTitle?.ru || global.GameData.STAGE_TITLES[mission.biome]?.[lang] || '';
+          if (this.touchVisible) {
+            const info = document.createElement('span');
+            const chapter = document.createElement('small');
+            const title = document.createElement('strong');
+            const action = document.createElement('b');
+            chapter.textContent = progress;
+            title.textContent = name;
+            action.textContent = ru ? 'К заданию →' : 'Briefing →';
+            info.append(chapter, title);
+            hintEl.replaceChildren(info, action);
+          } else {
+            hintEl.textContent = progress.toUpperCase() + '   /   ' + name + ' →';
+          }
         } else {
-          hintEl.textContent = lang === 'ru'
-            ? ('ДЕНЬ ' + dayNum + ' • Все этапы пройдены!')
-            : ('DAY ' + dayNum + ' • All stages cleared!');
+          hintEl.textContent = day.toUpperCase() + (ru ? ' · Все этапы пройдены!' : ' · All stages cleared!');
         }
       }
 
@@ -379,7 +404,7 @@
           : { x: m.mapX * vw, y: m.mapY * vh };
 
         let pinVariant = 'zd-pin-red';
-        let subText = lang === 'ru' ? 'ЗАЧИСТКА' : 'CLEAR';
+        let subText = (lang === 'ru' ? 'ЗАЧИСТКА ×' : 'CLEAR ×') + m.target;
         if (m.type === 'boss') {
 
           pinVariant = 'zd-pin-red zd-pin-boss';
@@ -387,7 +412,7 @@
         } else if (m.type === 'reach') {
 
           pinVariant = 'zd-pin-evac';
-          subText = (lang === 'ru' ? 'ПРОРЫВ ' : 'EVAC ') + (m.meters || 40) + (lang === 'ru' ? 'М' : 'M');
+          subText = (ru ? 'ПРОРЫВ ' : 'PUSH ') + m.meters + (ru ? ' М' : ' M');
         } else if (m.type === 'survive' || m.type === 'defend') {
 
           pinVariant = 'zd-pin-defend';
@@ -403,26 +428,29 @@
         } else if (m.type === 'convoy') {
 
           pinVariant = 'zd-pin-evac';
-          subText = (lang === 'ru' ? 'КОНВОЙ ' : 'CONVOY ') + (m.meters || 45) + (lang === 'ru' ? 'М' : 'M');
+          subText = (ru ? 'КОНВОЙ ' : 'CONVOY ') + m.meters + (ru ? ' М' : ' M');
         } else if (m.type === 'blackout_hold') {
 
           pinVariant = 'zd-pin-defend';
-          subText = lang === 'ru' ? 'ЗАТМЕНИЕ' : 'BLACKOUT';
+          subText = ru ? 'ТЕМНОТА' : 'BLACKOUT';
         } else if (m.type === 'blitz') {
 
           pinVariant = 'zd-pin-red';
-          subText = lang === 'ru' ? 'ШТУРМ ОРДЫ' : 'BLITZ';
+          subText = (lang === 'ru' ? 'ШТУРМ ×' : 'BLITZ ×') + m.target;
         } else if (m.type === 'bio_retrieval') {
 
           pinVariant = 'zd-pin-evac';
-          subText = (lang === 'ru' ? 'ВАКЦИНА ×' : 'VACCINE ×') + (m.target || 3);
+          subText = (ru ? 'КЕЙСЫ ×' : 'CASES ×') + m.target;
         } else if (m.type === 'subway_train') {
 
           pinVariant = 'zd-pin-defend';
-          subText = lang === 'ru' ? 'ПОЕЗД МЕТРО' : 'METRO TRAIN';
+          subText = lang === 'ru' ? 'МЕТРО' : 'METRO';
+        }
+        if (['survive', 'defend', 'blackout_hold', 'subway_train'].includes(m.type)) {
+          subText += ' ' + m.target + (lang === 'ru' ? ' С' : 'S');
         }
 
-        const stepLbl = '<span class="zd-pin-step-badge">' + (lang === 'ru' ? ('ЭТАП ' + (idx + 1) + '/' + allDayMissions.length) : ('STAGE ' + (idx + 1) + '/' + allDayMissions.length)) + '</span>';
+        const stepLbl = '<span class="zd-pin-step-badge">' + stage.toUpperCase() + '</span>';
         const trialTag = m.trialWeapon
           ? ('<span class="zd-pin-trial-tag">' + (lang === 'ru' ? 'ИСПЫТАНИЕ' : 'TRIAL') + '</span>')
           : '';
@@ -432,7 +460,8 @@
         pin.dataset.missionId = m.missionId;
         pin.dataset.missionSlot = String(idx);
         pin.dataset.pinState = 'current';
-        pin.setAttribute('aria-label', [m.storyTitle?.[lang], subText].filter(Boolean).join(' · '));
+        pin.setAttribute('aria-current', 'step');
+        pin.setAttribute('aria-label', [m.storyTitle?.[lang], stage, subText].filter(Boolean).join(' · '));
         pin.className = 'zd-map-pin ' + pinVariant + ' zd-pin-current';
         pin.style.left = Math.round(pos.x) + 'px';
         pin.style.top = Math.round(pos.y) + 'px';

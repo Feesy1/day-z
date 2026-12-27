@@ -241,6 +241,12 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   box-shadow:inset 0 -4px 0 #02091444;opacity:1;
 }
 .touch-ui #app #hud #btn-use-dash {border-color:#79f4d0aa;background:#0e2729db}
+/* Keep secondary actions in place. Restore full contrast for prompts,
+   cooldowns, train hazards and direct interaction. */
+.touch-ui:not([data-lesson]:not([data-lesson=""])) #app #hud:not([data-brake=warn],[data-brake=brake])
+  :is(#btn-use-dash,#touch-switch-btn):not(:active,:focus-visible,.pressed,.onboard-pulse,.dash-cooling) {
+  opacity:.68;
+}
 .touch-ui #hud #btn-use-dash::before {inset:9% 27% 23%}
 .touch-ui #app #hud #touch-switch-btn::before {font:600 calc(var(--small-key)*.56)/1 Arial}
 .touch-ui #app #hud #btn-use-reload::before {

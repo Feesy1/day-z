@@ -27,29 +27,45 @@
     },
 
     update(dt, eng) {
+      // A lethal hit starts the finish animation before the results screen.
+      // Collecting a medkit in that interval would invalidate the revive.
+      if (eng._finish || eng.ended) return;
       this._updateBullets(dt, eng);
+      if (eng._finish || eng.ended) return;
       this._updateEnemyProjectiles(dt, eng);
+      if (eng._finish || eng.ended) return;
       this._updateGrenades(dt, eng);
+      if (eng._finish || eng.ended) return;
       this._updatePickups(dt, eng);
       this._updateToxicClouds(dt, eng);
+      if (eng._finish || eng.ended) return;
       this._updateBioCocoons(dt, eng);
       this._updateSkyStrikes(dt, eng);
+      if (eng._finish || eng.ended) return;
       this._updateBossBeams(dt, eng);
     },
 
     _updateBullets(dt, eng) {
       const vfx = global.VfxSystem;
+      const props = global.PropsSystem;
       const zombies = global.EnemySystem.zombies;
       for (let i = this.bullets.length - 1; i >= 0; i--) {
         const b = this.bullets[i];
-        const prevX = (b.prevX !== undefined) ? b.prevX : b.x;
-        const prevY = b.y;
-        const mx = b.vx * dt;
-        const my = b.vy * dt;
-        b.x += mx;
-        b.y += my;
+        // The first sweep starts at the hero, even when the muzzle has
+        // already cleared a target. Only flight past the muzzle costs range.
+        const prevX = b.prevX ?? b.x, prevY = b.y;
+        const dir = b.vx >= 0 ? 1 : -1;
+        const dx = b.vx * dt, dy = b.vy * dt;
+        const distance = Math.hypot(dx, dy);
+        const toWall = dir > 0 ? eng.worldWidth - 10 - b.x : b.x - 10;
+        const fraction = Math.max(0, Math.min(1,
+          distance ? b.distLeft / distance : 1,
+          dx ? toWall / Math.abs(dx) : 1));
+        const expired = b.distLeft <= distance || toWall <= Math.abs(dx);
+        b.x = Math.min(eng.worldWidth - 10, Math.max(10, b.x + dx * fraction));
+        b.y += dy * fraction;
         b.prevX = b.x;
-        const stepDist = Math.hypot(mx, my);
+        const stepDist = distance * fraction;
         b.distLeft -= stepDist;
 
         if (b.isRocket && Math.random() > 0.25) {
@@ -64,148 +80,107 @@
           }
         }
 
-        let remove = b.distLeft <= 0 || b.x < 10 || b.x > eng.worldWidth - 10;
-        const segMinX = Math.min(prevX, b.x);
-        const segMaxX = Math.max(prevX, b.x);
-
-        if (!remove && global.PropsSystem) {
-          // 1. Shootable Exploding Fuel Barrels (Supply Crates are walk-pickup ONLY — bullets NEVER stop on crates!)
-          const barrels = global.PropsSystem.barrels;
-          for (let k = barrels.length - 1; k >= 0; k--) {
-            if (k >= barrels.length) k = barrels.length - 1;
-            if (k < 0) break;
-            const bar = barrels[k];
-            if (!bar || bar.exploded) continue;
-            if (segMaxX >= bar.x - 40 && segMinX <= bar.x + 40 && Math.abs(b.y - (bar.y - 48)) < 120) {
-              global.PropsSystem.damageBarrel(bar, b.damage, eng);
-              if (b.isRocket || b.isPlasma) {
-                this.triggerExplosion(bar.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
-              }
-              remove = true;
-              break;
-            }
-          }
-          // 1b. Interactive Street Hazards (pass-through once triggered so active Alarm Cars & Shock Puddles NEVER block bullets!)
-          if (!remove && global.PropsSystem.streetHazards && global.PropsSystem.streetHazards.length) {
-            const hazards = global.PropsSystem.streetHazards;
-            for (let k = hazards.length - 1; k >= 0; k--) {
-              const hz = hazards[k];
-              if (!hz || hz.triggered || hz.exploded) continue;
-              if (segMaxX >= hz.x - 115 && segMinX <= hz.x + 115 && Math.abs(b.y - (hz.y - 78)) < 145) {
-                global.PropsSystem.damageStreetHazard(hz, b.damage, eng);
-                if (b.isRocket || b.isPlasma) {
-                  this.triggerExplosion(hz.x, hz.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
-                }
-                remove = true;
-                break;
-              }
-            }
-          }
-          // 2. Shootable Viral Bio-Cocoons ('purge_nests' missions!)
-          if (!remove && global.PropsSystem.nests && global.PropsSystem.nests.length) {
-            const nests = global.PropsSystem.nests;
-            for (let k = nests.length - 1; k >= 0; k--) {
-              const ns = nests[k];
-              if (!ns || ns.destroyed) continue;
-              if (segMaxX >= ns.x - 56 && segMinX <= ns.x + 56 && Math.abs(b.y - (ns.y - 68)) < 135) {
-                global.PropsSystem.damageNest(ns, b.damage, eng);
-                if (b.isRocket || b.isPlasma) {
-                  this.triggerExplosion(ns.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
-                  remove = true;
-                } else {
-                  b.pierceLeft--;
-                  if (b.pierceLeft <= 0) remove = true;
-                }
-                break;
-              }
-            }
-          }
+        // Scan the final partial step too. Props and actors compete on the
+        // same segment, so a barrel behind a shield cannot steal its hit.
+        const targets = [];
+        const pX = eng.player?.x ?? prevX;
+        const span = (b.x - prevX) * dir;
+        const consider = (kind, ref, halfW, centerY, tolerance) => {
+          const along = (ref.x - prevX) * dir;
+          if (along < -halfW || along > span + halfW) return;
+          const center = (ref.x - pX) * dir;
+          const rearLimit = kind === 'zombie' ? -48 : kind === 'barrel' || kind === 'hazard' ? -36 : -46;
+          if (center < rearLimit) return;
+          const t = span > 0 ? Math.max(0, (along - halfW) / span) : 0;
+          const y = prevY + (b.y - prevY) * t;
+          if (Math.abs(y - centerY) >= tolerance) return;
+          targets.push({ kind, ref, center, edge: Math.max(-24, center - halfW), y });
+        };
+        // Supply crates are walk pickups. Triggered hazards are transparent.
+        for (const bar of props?.barrels || []) {
+          if (bar && !bar.exploded) consider('barrel', bar, 35, bar.y - 48, 120);
         }
-        // 2b. Shootable Matriarch Live Bio-Cocoons (destroy before 4s hatch!)
-        if (!remove && this.bioCocoons.length) {
-          for (let k = this.bioCocoons.length - 1; k >= 0; k--) {
-            const cc = this.bioCocoons[k];
-            if (!cc || cc.hp <= 0) continue;
-            if (segMaxX >= cc.x - 38 && segMinX <= cc.x + 38 && Math.abs(b.y - (cc.y - 42)) < 98) {
-              cc.hp -= b.damage;
-              cc.hitFlash = 0.08;
-              vfx.spawnBurst(cc.x, cc.y - 36, '#84cc16', 6, true);
-              if (cc.hp <= 0) {
-                vfx.spawnRing(cc.x, cc.y - 32, 62, '#a3e635');
-                const langC = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-                vfx.addText(cc.x, cc.y - 96, langC === 'ru' ? '💥 КОКОН РАЗБИТ!' : '💥 COCOON CRUSHED!', '#a3e635', true);
-                this.bioCocoons.splice(k, 1);
-              }
-              b.pierceLeft--;
-              if (b.pierceLeft <= 0) remove = true;
-              break;
-            }
-          }
+        for (const hz of props?.streetHazards || []) {
+          if (hz && !hz.triggered && !hz.exploded) consider('hazard', hz, 115, hz.y - 78, 145);
         }
+        for (const ns of props?.nests || []) {
+          if (ns && !ns.destroyed && !b.hitProps?.has(ns)) consider('nest', ns, 56, ns.y - 68, 135);
+        }
+        for (const cc of this.bioCocoons) {
+          if (cc && cc.hp > 0 && !b.hitProps?.has(cc)) consider('cocoon', cc, 38, cc.y - 42, 98);
+        }
+        for (const z of zombies) {
+          if (!z || z._dead || z.hp <= 0 || b.hitIds[z.uid]) continue;
+          if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
+          if (z.backLeapAir > 0 && z.y - z.jumpZ < Math.min(prevY, b.y) - 8) continue;
+          // Use the same leading edge for contact, ordering and hitscan.
+          // Otherwise a wide boss takes the round first only at high FPS.
+          consider('zombie', z, Math.min(34, z.width * .24), z.y - z.height * .45,
+            Math.max(z.height * .88, 122));
+        }
+        if (targets.length > 1) targets.sort((a, c) => a.edge - c.edge || a.center - c.center);
 
-        if (!remove) {
-          // Continuous swept segment hit-test sorted strictly by forward distance from hero!
-          const bDir = b.vx >= 0 ? 1 : -1;
-          const pX = eng.player ? eng.player.x : prevX;
-          let candidates = [];
-          for (let j = zombies.length - 1; j >= 0; j--) {
-            const z = zombies[j];
-            if (!z || z._dead || z.hp <= 0) continue;
-            if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
-            if (b.hitIds[z.uid]) continue;
-            if (z.backLeapAir>0 && z.y-z.jumpZ<Math.min(prevY,b.y)-8) continue;
-            if ((z.x - pX) * bDir < -48) continue;
-            const halfW = Math.min(82, z.width * 0.50);
-            const hitTol = Math.max(z.height * 0.88, 122);
-            if (segMaxX >= z.x - halfW && segMinX <= z.x + halfW && Math.abs(b.y - (z.y - z.height * 0.45)) < hitTol) {
-              candidates.push(z);
-            }
-          }
-          if (candidates.length > 1) {
-            candidates.sort((a, c) => ((a.x - pX) * bDir) - ((c.x - pX) * bDir));
-          }
-          for (let ci = 0; ci < candidates.length; ci++) {
-            const z = candidates[ci];
-            if (!z || z._dead || z.hp <= 0) continue;
-            b.hitIds[z.uid] = true;
-            if (b.isRocket || b.isPlasma) {
-              this.triggerExplosion(z.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
-              remove = true;
-              break;
+        const warhead = b.isRocket || b.isPlasma;
+        let stopped = false;
+        for (const {kind, ref, y} of targets) {
+          // A previous contact may have detonated a barrel or cleared a
+          // neighbouring target in this very sweep.
+          if (kind === 'barrel') {
+            if (ref.exploded) continue;
+            props.damageBarrel(ref, b.damage, eng);
+            stopped = true;
+          } else if (kind === 'hazard') {
+            if (ref.triggered || ref.exploded) continue;
+            props.damageStreetHazard(ref, b.damage, eng);
+            stopped = true;
+          } else if (kind === 'nest' || kind === 'cocoon') {
+            if (ref.destroyed || ref.hp <= 0) continue;
+            // Slow projectiles may overlap the same object for many frames.
+            (b.hitProps ||= new Set()).add(ref);
+            if (kind === 'nest') {
+              props.damageNest(ref, b.damage, eng);
             } else {
-              const bHitDir = b.vx >= 0 ? 1 : -1;
-              const shieldBlocksBullet = !!(z.hasShield && z.armor > 0 && bHitDir !== z.facing && !(z.exposedTimer > 0) && !b.isFlame);
-              this.damageZombie(z, b.damage, b.knockback, bHitDir, false, { ...b, _hitY: b.y }, eng);
+              ref.hp -= b.damage;
+              ref.hitFlash = .08;
+              vfx.spawnBurst(ref.x, ref.y - 36, '#84cc16', 6, true);
+              if (ref.hp <= 0) {
+                vfx.spawnRing(ref.x, ref.y - 32, 62, '#a3e635');
+                const ru = !global.I18n?.getLang || global.I18n.getLang() === 'ru';
+                vfx.addText(ref.x, ref.y - 96, ru ? '💥 КОКОН РАЗБИТ!' : '💥 COCOON CRUSHED!', '#a3e635', true);
+                const index = this.bioCocoons.indexOf(ref);
+                if (index >= 0) this.bioCocoons.splice(index, 1);
+              }
+            }
+          } else {
+            const z = ref;
+            if (z._dead || z.hp <= 0) continue;
+            b.hitIds[z.uid] = true;
+            if (!warhead) {
+              stopped = !!(z.hasShield && z.armor > 0 && dir !== z.facing && !(z.exposedTimer > 0) && !b.isFlame);
+              this.damageZombie(z, b.damage, b.knockback, dir, false, { ...b, _hitY:y }, eng);
               if (b.isSniperBullet && vfx.spawnMachRing) {
-                const point = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : {x:z.x, y:b.y};
+                const point = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : {x:z.x, y};
                 vfx.spawnMachRing(point.x, point.y);
               }
               if (b.isCrossbow) {
-                this.triggerExplosion(z.x, b.y, b.splashRadius || 95, Math.round(b.damage * 0.58), false, '#fb923c', b, eng);
-              }
-              if ((b.weaponId === 'shotgun' || b.weaponId === 'spas12' || b.weaponId === 'doublebarrel') && Math.abs(z.x - eng.player.x) < 175) {
-                eng.hitstop = Math.max(eng.hitstop, 0.02);
-              }
-              if (shieldBlocksBullet) {
-                b.pierceLeft = 0;
-                remove = true;
-                break;
-              }
-              b.pierceLeft -= 1;
-              if (b.pierceLeft <= 0) {
-                remove = true;
-                break;
+                const blastDamage = Math.round(b.damage * (b.evoExplosiveBolt ? .8 : .58));
+                this.triggerExplosion(z.x, y, b.splashRadius || 95, blastDamage, false, '#fb923c', b, eng);
               }
             }
           }
-        }
-
-        if (remove) {
-          if ((b.isRocket || b.isPlasma) && b.distLeft <= 0) {
-            this.triggerExplosion(b.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
+          if (warhead) {
+            this.triggerExplosion(ref.x, y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
+            stopped = true;
           }
-          this.bullets.splice(i, 1);
+          if (stopped || --b.pierceLeft <= 0) {
+            stopped = true;
+            break;
+          }
         }
+        if (expired && !stopped && warhead) {
+          this.triggerExplosion(b.x, b.y, b.splashRadius, b.damage, false, b.isPlasma ? '#c084fc' : '#f97316', b, eng);
+        }
+        if (stopped || expired) this.bullets.splice(i, 1);
       }
     },
 
@@ -462,11 +437,14 @@
       const vfx = global.VfxSystem;
       for (let i = this.grenades.length - 1; i >= 0; i--) {
         const g = this.grenades[i];
-        g.vy += 940 * dt;
-        g.x += g.vx * dt;
-        g.y += g.vy * dt;
-        g.rot += 10 * dt;
-        g.fuse -= dt;
+        // Use the exact ballistic displacement and stop at the fuse time.
+        // Otherwise short cluster arcs land a frame farther on slower devices.
+        const step = Math.min(dt, Math.max(0, g.fuse));
+        g.x += g.vx * step;
+        g.y += (g.vy + 470 * step) * step;
+        g.vy += 940 * step;
+        g.rot += 10 * step;
+        g.fuse -= step;
 
         if (g.fromLauncher && Math.random() < 0.45) {
           vfx.spawnSmoke(g.x, g.y, 5);
@@ -499,9 +477,24 @@
           g.vx *= 0.65;
           if (g.fromLauncher) g.fuse = Math.min(g.fuse, 0.24);
         }
-        if (detonate || g.fuse <= 0 || g.x < 10 || g.x > eng.worldWidth - 10) {
-          this.triggerExplosion(g.x, g.y - 12, g.radius, g.damage, false, '#f97316', { isExplosive: true, bossMult: g.bossMult || 1 }, eng);
+        if (detonate || g.fuse <= 1e-8 || g.x < 10 || g.x > eng.worldWidth - 10) {
+          this.triggerExplosion(g.x, g.y - 12, g.radius, g.damage, false, '#f97316',
+            { isExplosive:true, isSubmunition:g.isSubmunition, bossMult:g.bossMult || 1 }, eng);
           this.grenades.splice(i, 1);
+          // The evolved launcher splits once. Timed fuses let the two
+          // bomblets clear the point of impact before they burst.
+          for (let k = 0; k < (g.evoClusterCount || 0); k++) {
+            const side = k % 2 ? 1 : -1;
+            const fuse = .42 + .08*k;
+            const x = Math.max(12, Math.min(eng.worldWidth - 12, g.x));
+            const endX = Math.max(12, Math.min(eng.worldWidth - 12, x + side*g.radius*.8));
+            const y = g.y - 12;
+            this.grenades.push({
+              x, y, groundY:g.groundY, fuse, rot:0, isSubmunition:true,
+              vx:(endX-x)/fuse, vy:(g.groundY-6-y)/fuse - 470*fuse,
+              radius:g.radius*.42, damage:Math.round(g.damage*.28), bossMult:g.bossMult
+            });
+          }
         }
       }
     },
@@ -509,11 +502,13 @@
     triggerExplosion(x, y, radius, damage, hurtPlayer, ringColor, source, eng) {
       const vfx = global.VfxSystem;
       const zombies = global.EnemySystem.zombies;
+      const pierDrum = !!(eng.shore && source?.isBarrel);
+      if (pierDrum) source = { ...source, blastX:x, blastRadius:radius };
       global.EventBus.emit('combat:explosion', { x: x, y: y, radius: radius });
       eng.addShake(Math.min(16, radius * 0.075), 0.30);
-      eng.hitstop = 0.032;
+      eng.hitstop = Math.max(eng.hitstop || 0, source?.isSubmunition ? .012 : .032);
       if (vfx.spawnExplosion) {
-        vfx.spawnExplosion(x, y, radius, ringColor || '#f97316');
+        vfx.spawnExplosion(x, y, radius, ringColor || '#f97316', pierDrum);
       } else {
         vfx.spawnRing(x, y, radius, ringColor || '#f97316');
         vfx.spawnBurst(x, y, ringColor || '#fb923c', 12, true);
@@ -613,18 +608,14 @@
       const bonusCrit = source && source.bonusCrit ? source.bonusCrit : 0;
       const isCrit = !isSecondary && Math.random() < (stats.critChance + bonusCrit);
       let dmg = source?.spitAcid ? rawDamage : Math.round(rawDamage * stats.damageMult * furyMult * boostMult * bossMult * armorEvoMult * (isCrit ? stats.critMult : 1));
-      // Lv.5 Evolution Hooks: M4A1 crit ammo refund, AK-47 25% incendiary burn, Crossbow explosive bolt!
+      // Lv.5 Evolution Hooks: M4A1 crit ammo refund and AK-47 incendiary rounds. Bolts detonate after direct contact.
       if (isCrit && source && source.evoCritRefund && eng.player && source.id) {
-        const curM = eng.player.mags[source.id] || 0;
-        if (curM < (source.magSize || 36)) eng.player.mags[source.id] = curM + 1;
+        global.WeaponSystem.refundRound(eng.player, source.id, source);
       }
       if (!isSecondary && source && source.evoBurnChance && Math.random() < source.evoBurnChance && !z.immuneFlame) {
         z.burnTimer = Math.max(z.burnTimer || 0, 2.2);
         z.burnDps = Math.max(z.burnDps || 0, Math.round(rawDamage * 0.45));
         vfx.spawnBurst(z.x, feet - hh * 0.55, '#fb923c', 5, true);
-      }
-      if (!isSecondary && source && source.evoExplosiveBolt) {
-        this.triggerExplosion(z.x, z.y - z.height * 0.5, 92, Math.round(rawDamage * 0.55), false, '#fb923c', { isExplosive: true }, eng);
       }
       let hitArmor = false;
       let hitPot = false;
@@ -720,7 +711,7 @@
           z.armor = Math.max(0, z.armor - chipped);
           dmg = 2;
           vfx.spawnBurst(z.x, feet - hh * 0.86, '#fef08a', 9, true);
-          if (!z._lastDingAt || (eng.time - z._lastDingAt) > 0.42) {
+          if (z.armor > 0 && (z._lastDingAt == null || eng.time - z._lastDingAt > 0.42)) {
             z._lastDingAt = eng.time;
             vfx.addText(z.x, feet - hh - 14, langZ === 'ru' ? 'ДИНЬ!' : 'RICOCHET!', '#fde047', false);
           }
@@ -833,9 +824,8 @@
         vfx.addText(z.x, feet - hh - 18, global.I18n.getLang() === 'ru' ? 'ЯРОСТЬ!' : 'ENRAGE!', '#ff3b4a', true);
       }
 
-      // Multi-Stage Progressive Live Dismemberment when Zombie survives hits!
-      // Stage 1 (<= 82% HP on heavy/blade weapons or <= 68% HP on any weapon): Sever Front Arm -> 1-Armed Shambler!
-      // Stage 2 (<= 44% HP): Shatter/Sever Lower Leg -> Hobbling Limping Cripple!
+      // Some painted rigs retain a full silhouette until they fall. Apply
+      // the wound now but release the matching fragment only at collapse.
       if (!z.isBoss && !z.isMiniBoss && z.type !== 'hound_z' && z.hp > 0) {
         const wid0 = source ? (source.id || source.weaponId || '') : '';
         const heavyLimber = !!(isCrit || (source && (source.isMelee || source.isExplosive || source.isSniper || wid0 === 'deagle' || wid0 === 'shotgun' || wid0 === 'doublebarrel' || wid0 === 'spas12' || wid0 === 'ak47' || wid0 === 'm4laser' || wid0 === 'scar')));
@@ -844,7 +834,8 @@
           z.armLost = true;
           z.woundStage = Math.max(z.woundStage || 0, 1);
           if (!z.enraged) z.speed = Math.max(46, z.speed * 0.84);
-          vfx.spawnFlyingArm({
+          if (z._paintedPose?.detachable === false) z._deferArm = true;
+          else vfx.spawnFlyingArm({
             rigKey: z.type, type: z.type, x: z.x + z.facing * 20, y: feet - hh * 0.46,
             ...global.Firefighter2D?.fragmentPose(z,'arm'),
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
@@ -855,7 +846,8 @@
         if (!z.legCrippled && z.hp <= z.maxHp * 0.44) {
           z.legCrippled = true;
           z.woundStage = Math.max(z.woundStage || 0, 2);
-          vfx.spawnFlyingLeg({
+          if (z._paintedPose?.detachable === false) z._deferLeg = true;
+          else vfx.spawnFlyingLeg({
             rigKey: z.type, type: z.type, x: z.x - z.facing * 8, y: feet - hh * 0.22,
             ...global.Firefighter2D?.fragmentPose(z,'leg'),
             groundY: (eng.groundY || eng.laneBottom) + 6, dir: dir || 1,
@@ -883,16 +875,23 @@
         // One readable contact per target and surface in a volley. All
         // pellets still apply independent damage, armour loss and knockback.
         if (repeat && z._pelletMark) {
-          z._pelletMark.finisher ||= broken || z.hp<=0;
-          z._pelletMark.isCrit ||= isCrit;
+          vfx.promoteImpact(z._pelletMark, isCrit, broken || z.hp<=0);
         } else {
-          const mark = vfx.addImpactDecal(hitX,hitY,z.hitDir,z.blood,isCrit,hitArmor,hitPot,broken || z.hp<=0);
+          const mark = vfx.addImpactDecal(hitX,hitY,z.hitDir,z.blood,isCrit,hitArmor,hitPot,broken || z.hp<=0,eng.shore ? null : z.uid);
           if (pellet) {
             z._pelletTime=eng.time;
             z._pelletArmor=hitArmor;
             z._pelletMark=mark;
           }
         }
+      }
+
+      // Riot and reactor shields already announce their own break.
+      if (!eng.shore && broken && !oldShield && !z.shieldLost && z.hp > 0 && !isSecondary && vfx.texts.length < 5) {
+        const label = hitPot
+          ? (langZ === 'ru' ? 'КАСКА СБИТА!' : 'HELMET OFF!')
+          : (langZ === 'ru' ? 'БРОНЯ ПРОБИТА!' : 'ARMOR BROKEN!');
+        vfx.addText(z.x, feet - hh - 14, label, hitPot ? '#fde047' : '#7dd3fc', true);
       }
 
       if (hitPot || hitArmor) {
@@ -926,7 +925,7 @@
       }
 
       // Throttled comic CRIT ×2! callout (prevents pellet/rapid-fire text clouds from hiding enemy animations!)
-      if (isCrit && (!z._lastCritAt || (eng.time - z._lastCritAt) > 0.34) && vfx.texts.length < 5) {
+      if (!eng.shore && isCrit && (!z._lastCritAt || (eng.time - z._lastCritAt) > 0.34) && vfx.texts.length < 5) {
         z._lastCritAt = eng.time;
         const critLbl = global.I18n.t('critPopup');
         vfx.addText(
@@ -939,10 +938,15 @@
         );
       }
 
-      if (z.hp <= 0) this.killZombie(z, dir, eng, isCrit, source);
+      if (z.hp <= 0) {
+        const direct = !eng.shore && !isSecondary && !source?.isMelee && Number.isFinite(source?._hitY);
+        // Keep the entire shotgun volley centred on its first visible contact.
+        const contactY = repeat && z._pelletMark ? z._pelletMark.y : hitY;
+        this.killZombie(z, dir, eng, isCrit, source, direct ? contactY : null);
+      }
     },
 
-    killZombie(z, dir, eng, wasCrit, source) {
+    killZombie(z, dir, eng, wasCrit, source, contactY = null) {
       if (!z || z._dead) return;
       z._dead = true;
       const hh = global.ZDPuppet?.visualHeight(z) ?? z.height;
@@ -953,6 +957,15 @@
       if (idx !== -1) zombies.splice(idx, 1);
 
       eng.kills += 1;
+      // Only pellets and bodies launched by those pellets carry this shot.
+      const volley = source?.pierVolley;
+      if (volley && eng.shore) {
+        volley.count++;
+        eng.shore.bestVolley = Math.max(eng.shore.bestVolley, volley.count);
+        if (eng.shore.shot === volley && eng.shore.impact?.t === volley.t) {
+          eng.shore.impact.count = volley.count;
+        }
+      }
       if (z.isHuntTarget) {
         eng.elitesKilled = (eng.elitesKilled || 0) + 1;
         global.EventBus.emit('mission:banner', {
@@ -979,26 +992,19 @@
       eng.comboTimer = 4.0;
 
       // Killstreak Combo Cash Bonuses (rewarded in BOTH Campaign & Endless!)
-      const streakMap = {
-        5:  { key: 'streakSpree',   cash: 35 },
-        12: { key: 'streakDom',     cash: 60 },
-        20: { key: 'streakMega',    cash: 95 },
-        30: { key: 'streakUnstop',  cash: 140 },
-        45: { key: 'streakGodlike', cash: 200 }
-      };
+      const streakMap = { 5:35, 12:60, 20:95, 30:140, 45:200 };
       // During a blackout a +2 kill can cross a bonus without landing on it.
       const rewardAt = streakMap[eng.combo] ? eng.combo : comboStep===2 ? eng.combo-1 : 0;
-      if (!eng.firstRun && streakMap[rewardAt]) {
-        const st = streakMap[rewardAt];
+      const cash = streakMap[rewardAt];
+      if (!eng.shore && cash) {
         eng.furyTimer = 5.5;
-        eng.lootCash += st.cash;
-        const callout = global.I18n.t(st.key);
-        global.EventBus.emit('mission:banner', { text: callout + ' ' + global.I18n.t('cashGain', { n: st.cash }) });
+        eng.lootCash += cash;
+        // Keep the banner channel free for hazards such as the train braking.
         vfx.addText(
           z.x, feet - hh - 34,
-          global.I18n.t('comboCashPopup', { n: st.cash }),
+          global.I18n.t('comboCashPopup', { n: cash }),
           '#facc15', true,
-          { kind: 'comboCash', amount: st.cash, format: (v) => global.I18n.t('comboCashPopup', { n: v }) }
+          { kind: 'comboCash', amount: cash, format: (v) => global.I18n.t('comboCashPopup', { n: v }) }
         );
         vfx.addFlyingCoin(z.x - eng.cameraX, feet - hh * 0.5, false);
       }
@@ -1047,7 +1053,7 @@
         const floorG = (eng.groundY || eng.laneBottom) + 8;
 
         // Huge Zombie Diary crimson arterial burst right on neck/torso!
-        vfx.addBloodBurst(z.x, feet - hh * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
+        vfx.addBloodBurst(z.x, contactY ?? feet - hh * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
 
         if (decap) {
           vfx.spawnFlyingHead({
@@ -1064,8 +1070,9 @@
           });
         }
         let armLost = !!z.armLost, legLost = !!z.legCrippled;
-        if (!vfx.reduced && !z.isBoss && z.type !== 'hound_z' && (heavyBlast || wasCrit || Math.random() < .55)) {
-          if (!z.armLost) {
+        if (!vfx.reduced && !z.isBoss && z.type !== 'hound_z') {
+          const sever = heavyBlast || wasCrit || Math.random() < .55;
+          if (z._deferArm || (sever && !armLost)) {
             armLost = true;
             vfx.spawnFlyingArm({
               rigKey: rigKey, type: rigKey,
@@ -1075,7 +1082,7 @@
               height: z.height, flipX: -z.facing, blood: z.blood
             });
           }
-          if (!legLost && (heavyBlast || Math.random() < .48)) {
+          if (z._deferLeg || (sever && !legLost && (heavyBlast || Math.random() < .48))) {
             legLost = true;
             vfx.spawnFlyingLeg({
               rigKey: rigKey, type: rigKey,
@@ -1092,7 +1099,7 @@
         const dominoEligible = !z.isBoss && distFromHero < 285
           && (shotgunOrBlast || isBladeSplit || (source && source.isCrossbow));
         const punch = shotgunOrBlast || source?.isSniper || isBladeSplit ? 1 : wasCrit ? .82 : heavyBlast ? .58 : .25;
-        vfx.addCorpse({
+        const corpse = {
           heavy: punch >= .82,
           lift: z.isBoss || z.isMiniBoss ? 0 : Math.max(0,punch-.4)*25,
           jumpZ: z.jumpZ || 0,
@@ -1118,13 +1125,76 @@
           facing: z.facing,
           vx: (dir || 1) * (z.isBoss ? 49 : (dominoEligible ? 310 : 82+punch*108)),
           dominoActive: dominoEligible,
+          pierVolley: volley,
           dominoDir: dir || 1,
           dominoDmg: Math.max(26, Math.round(z.maxHp * 0.44)),
           dominoHits: 0,
           angle: 0,
           targetAngle: (dir || 1) * 1.48,
           life: 9.5, maxLife: 9.5
-        });
+        };
+        const pierDomino = !!(eng.shore && source?.isDomino);
+        if (eng.shore && !z.isBoss && !z.isMiniBoss && (source?.isBarrel || wid === 'doublebarrel' || source?.pierFocus || pierDomino)) {
+          // A close pistol shot tips a walker off balance. The first bodies
+          // caught in a blast lift higher; glancing hits send them skidding.
+          const drum = source.isBarrel;
+          const range = drum ? Math.abs(z.x-source.blastX)/source.blastRadius : distFromHero/460;
+          const near = 1-Math.min(1,range);
+          let travel = 35 + near*14;
+          corpse.fallTime = pierDomino ? .36 : .44;
+          corpse.lift = 5;
+          if (drum || wid === 'doublebarrel') {
+            const index = eng.kills - (eng.shore.shot?.kills ?? eng.kills-1) - 1;
+            corpse.fallTime = .335 + near*.18 + Math.max(0,3-index)*.04;
+            const airTime = corpse.fallTime * .82;
+            corpse.lift = Math.max(3, 170*airTime*airTime-9);
+            // Near the drum most of the impulse is vertical. At the edge
+            // the pressure spreads out along the boards.
+            travel = drum ? 36 + 25*Math.sin(Math.PI*near) + 10*(1-near) : 69 + 29*near;
+          }
+          corpse.pierThrow = {start:z.x, travel:corpse.fallDir*travel, contactX:z.x};
+        }
+        // A close kill opens a small gap in a packed line. Only the next
+        // ordinary enemy flinches. No extra damage or chain of free kills.
+        if (!eng.shore && eng.mode==='campaign' && !z.isBoss && !z.isMiniBoss &&
+            !source?.isDomino && !source?.isBarrel && (global.GameData.WEAPON_MAP?.[wid] || shotgunOrBlast)) {
+          const close = distFromHero < 196;
+          const weight = shotgunOrBlast ? 1 : source?.isSniper ? .88 : wasCrit ? .72 : close ? .58 : .24;
+          corpse.fallTime = .57 - weight*.14 + .027*Math.sin(z.x);
+          corpse.lift = weight*(close ? 18 : 10);
+          let travel = 21+weight*(close?82:55);
+          if (contactY != null) {
+            // A high hit tips the torso over the heels. A low hit sweeps the
+            // legs out. Only the drawn arc changes, never the domino contact.
+            const high = Math.max(0, Math.min(1, ((feet-contactY)/hh-.3)*2));
+            const kick = Math.min(1, (source.knockback || 95)/300);
+            const force = Math.min(1, kick*.77 + (wasCrit ? .28 : 0) + (close ? .18 : 0));
+            const scatter = shotgunOrBlast && !source.isSniper;
+            travel = 15 + force*(scatter ? 95 : source.isSniper ? 90 : 75) - high*9;
+            corpse.fallTime = .59 - .105*force - .09*high + .018*Math.sin(z.x);
+            corpse.lift = force*(scatter ? 25 : source.isSniper ? 7 : 12)*(1-.42*high);
+          }
+          corpse.pierThrow = {start:z.x, contactX:z.x, travel:corpse.fallDir*travel};
+          if (close && !dominoEligible) {
+            let next, gap=94;
+            for (const other of zombies) {
+              const d=(other.x-z.x)*corpse.fallDir;
+              if (d>=0 && d<gap && !other._dead) { gap=d; next=other; }
+            }
+            if (next && !next.isBoss && !next.isMiniBoss && !next.armor) {
+              next.vx=corpse.fallDir*146;
+              next.stagger=Math.max(next.stagger||0,.13);
+              next.recoilV=corpse.fallDir*110;
+            }
+          }
+          if ((close || weight>.7) && eng.time-(eng._lastKillBeat??-1)>.38) {
+            eng._lastKillBeat=eng.time;
+            eng.hitstop=Math.max(eng.hitstop,weight > .8 ? .036 : .019);
+          }
+        }
+        // Domino hits and their secondary explosions append bodies while
+        // VFX compacts this list. Trim once at the end of that update.
+        vfx.addCorpse(corpse, true);
       }
       if (isChainsaw) {
         vfx.spawnBloodSpray(z.x, feet - hh * 0.5, dir || 1, '#dc1424', 12, 1.1);
@@ -1138,7 +1208,7 @@
       }
 
       // Visceral blood spray + organic floor blood pool ONLY on ground plane (NEVER mid-air wallSplat circles!)
-      vfx.spawnBloodSpray(z.x, feet - hh * 0.56, dir || 1, z.blood, z.isBoss ? 16 : wasCrit ? 14 : 9, wasCrit ? 1.35 : 1.08);
+      vfx.spawnBloodSpray(z.x, contactY ?? feet - hh * 0.56, dir || 1, z.blood, z.isBoss ? 16 : wasCrit ? 14 : 9, wasCrit ? 1.35 : 1.08);
       vfx.spawnGibs(z.x, feet - hh * 0.58, z.blood, z.isBoss ? 5 : 2, dir, eng.laneTop, eng.laneBottom);
       const poolCol = (z.type === 'spitter') ? 'rgba(132, 204, 22, 0.85)' : 'rgba(195, 10, 22, 0.94)';
       vfx.addDecal(z.x + (dir || 1) * 18, z.y + 6, z.isBoss ? 115 : 72, 'splat', poolCol);
@@ -1151,7 +1221,8 @@
       if (source && source.evoFrostShatter && (z.freezeTimer || 0) > 0) {
         vfx.spawnRing(z.x, z.y - z.height * 0.45, 95, '#38bdf8');
         vfx.spawnBurst(z.x, z.y - z.height * 0.45, '#bae6fd', 10, true);
-        const zs = global.EnemySystem.zombies;
+        // A lethal shard removes its victim immediately.
+        const zs = global.EnemySystem.zombies.slice();
         for (let k = 0; k < zs.length; k++) {
           const oz = zs[k];
           if (oz && oz !== z && !oz._dead && oz.hp > 0 && Math.abs(oz.x - z.x) <= 95) {
@@ -1174,7 +1245,7 @@
       // Award hero XP quietly (ZERO gem drops from zombies during combat!)
       global.SaveManager.addXp(z.isBoss ? 90 : 8);
 
-      if ((z.isBoss || Math.random() < 0.12) && eng.player.hp < eng.player.maxHp * 0.90) {
+      if (!eng.shore && (z.isBoss || Math.random() < 0.12) && eng.player.hp < eng.player.maxHp * 0.90) {
         this.pickups.push({ type: 'medkit', x: z.x - 18, y: z.y, life: 16 });
       }
     },
@@ -1227,10 +1298,11 @@
           const found = eng.player.equipped.find((id) => !global.GameData.WEAPON_MAP[id].infiniteAmmo);
           if (found) tid = found;
         }
-        const w = global.GameData.WEAPON_MAP[tid];
+        const w = global.GameData.getWeaponStats(tid);
         if (w && !w.infiniteAmmo) {
           const add = Math.max(w.magSize, Math.round(w.ammoPackSize * 0.45));
-          save.state.ammo[tid] = (save.state.ammo[tid] || 0) + add;
+          const stock = eng.player.trialAmmo?.[tid] !== undefined ? eng.player.trialAmmo : save.state.ammo;
+          stock[tid] = (stock[tid] || 0) + add;
           vfx.addText(eng.player.x, eng.player.y - 236, global.I18n.t('ammoGain', { n: add }), '#a3e635', false, {
             kind: 'ammo', amount: add, format: (v) => global.I18n.t('ammoGain', { n: v })
           });

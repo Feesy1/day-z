@@ -1,6 +1,34 @@
 (function (global) {
   'use strict';
 
+  // Signed delays combine direction and timing. Each base pattern totals
+  // 5.82 times spawnRate, preserving the mean interval across two cycles.
+  // Each variation keeps the same number of attackers on each side.
+  // Routes favour the destination. A single pursuer can interrupt the column.
+  const approach = [
+    [ .61, .74, 1.65, -1.02, -.55, 1.25 ],
+    [ .65, 1.53, -.75, .64, .70, -1.55 ],
+    [ .73, -.68, 1.48, .67, -.72, 1.54 ]
+  ];
+  // Defence starts with two trios, then introduces a rear guard and pincers.
+  const hold = [
+    [ .60, .65, 1.66, -.60, -.65, -1.66 ],
+    [ .61, .72, -1.58, .72, -.61, -1.58 ],
+    [ .73, -.74, -1.44, .74, .73, -1.44 ]
+  ];
+  const assault = [
+    [ .58, .54, -1.52, -.80, -.68, 1.70 ],
+    [ .69, -.71, 1.51, -.69, .71, -1.51 ],
+    [ .63, -.65, -1.63, -.63, .65, 1.63 ]
+  ];
+  // Keep the escort predictable so a boss's own attacks take priority.
+  const escort = [[ .86, 1.38, -.67, -.86, -1.38, .67 ]];
+  const rhythms = {
+    reach: approach, convoy: approach, bio_retrieval: approach, purge_nests: approach,
+    defend: hold, blackout_hold: hold, subway_train: hold, survive: hold,
+    boss: escort, hunt_elites: escort, kills: assault, blitz: assault
+  };
+
   const EnemySystem = {
     zombies: [],
     screamerPullRange: 270 * .85,
@@ -17,6 +45,7 @@
       this.spawnTimer = 0.45;
       this.day1Spawned = 0;
       this.labPatrol = 0;
+      this.waveBeat = 0;
       this.initialBurstDone = false;
       this._prologueSwarmInit = false;
       this.lastSpawnByType = {};
@@ -26,6 +55,7 @@
       this.surgeTriggered = false;
       this.surgeActiveTimer = 0;
       this.surgeSpawnCd = 0;
+      this.surgeBeat = 0;
       this.huntSpawnedCount = 0;
       this.huntNextTimer = 3.2;
     },
@@ -33,11 +63,12 @@
     update(dt, eng) {
       this._updateSpawning(dt, eng);
       this._updateZombies(dt, eng);
+      if (eng.shore) global.Shore.separate(eng);
     },
 
     // Weighted Specialist Spawn Picker: keeps fodder (walker/runner) at ~75% and prevents Bucket-Head / Tank spam!
-    _pickWeightedZombie(pool, nowElapsed) {
-      if (!pool || !pool.length) return 'walker';
+    _pickWeightedZombie(pool, nowElapsed, cfg, rush = false) {
+      if (!pool || !pool.length) return cfg ? null : 'walker';
       const counts = {};
       for (let i = 0; i < this.zombies.length; i++) {
         const t = this.zombies[i].type;
@@ -53,6 +84,8 @@
       let totalW = 0;
       for (let i = 0; i < unique.length; i++) {
         const id = unique[i];
+        // The briefing's featured enemy gets a single, deliberate entrance.
+        if (cfg?.featuredEnemy === id && !this._featuredEnemySpawned) continue;
         const def = global.GameData.ZOMBIES[id];
         if (!def) continue;
         const maxSim = def.maxSimultaneous !== undefined ? def.maxSimultaneous : 10;
@@ -60,12 +93,12 @@
         const lastT = this.lastSpawnByType[id] !== undefined ? this.lastSpawnByType[id] : -999;
         if ((counts[id] || 0) >= maxSim) continue;
         if ((nowElapsed - lastT) < minGap) continue;
-        const w = def.spawnWeight || 4.0;
+        const w = (def.spawnWeight || 4.0) * (rush && def.speed >= 150 ? 5 : 1);
         eligible.push({ id: id, w: w });
         totalW += w;
       }
 
-      if (!eligible.length) return 'walker';
+      if (!eligible.length) return cfg ? null : 'walker';
       let r = Math.random() * totalW;
       for (let i = 0; i < eligible.length; i++) {
         r -= eligible[i].w;
@@ -77,6 +110,47 @@
       const chosen = eligible[eligible.length - 1].id;
       this.lastSpawnByType[chosen] = nowElapsed;
       return chosen;
+    },
+
+    _campaignWave(eng, cfg, slots) {
+      const patterns = rhythms[cfg.type] || assault;
+      const beat = this.waveBeat;
+      const cycle = Math.floor(beat / patterns[0].length);
+      const unlocked = Math.min(patterns.length, cfg.day >= 10 ? 3 : cfg.day >= 4 ? 2 : 1);
+      const rhythm = patterns[(cycle + cfg.day) % unlocked];
+      const delay = rhythm[beat % rhythm.length];
+      // On the return trip, put patrols between the carrier and the drop.
+      const reverse = patterns === approach
+        ? cfg.type === 'bio_retrieval' && global.PropsSystem?.carryingBioCase
+        : patterns !== hold && cycle % 2;
+      const side = Math.sign(delay) * (reverse ? -1 : 1);
+      const lead = this._pickWeightedZombie(cfg.pool, eng.elapsed, cfg);
+      if (!lead) {
+        this.spawnTimer = .15;
+        return;
+      }
+      this.waveBeat++;
+      this.spawnZombie(lead, cfg.hpScale, eng, side, 135);
+
+      // A specialist brings a walker, never a second specialist. During
+      // the surge, reinforcements already enter from both sides in pairs.
+      const chance = cfg.day >= 12 ? .45 : cfg.day >= 5 ? .30 : cfg.day >= 3 ? .14 : 0;
+      if (slots > 1 && this.surgeActiveTimer <= 0 && Math.random() < chance) {
+        const pool = lead === 'walker' && cfg.pool.includes('runner') ? ['runner', 'walker'] : ['walker'];
+        const escortId = this._pickWeightedZombie(pool, eng.elapsed, cfg);
+        if (escortId) this.spawnZombie(escortId, cfg.hpScale, eng, side, escortId === 'runner' ? 270 : 220);
+      }
+      this.spawnTimer = cfg.spawnRate * Math.abs(delay);
+      // Pool time from the four long breaks in two cycles. Preserve the
+      // short attack beats and total duration, even in the fastest blitz.
+      if (Math.abs(delay) >= 1.25) {
+        const second = cycle + 1 - cycle % 2;
+        const restIndex = patterns === escort ? 4 : 5;
+        const rest = patterns[(second + cfg.day) % unlocked][restIndex];
+        const extra = Math.max(0, 1.22 - cfg.spawnRate * Math.abs(rest));
+        const reload = cycle === second && beat % rhythm.length === restIndex;
+        this.spawnTimer += reload ? extra : -extra / 3;
+      }
     },
 
     _updateSpawning(dt, eng) {
@@ -103,8 +177,9 @@
       }
       // The relay route has fixed encounters, with a quiet stretch for learning dash.
       if (eng.dayConfig?.missionId === 'd1_m1') {
-        const patrols = [[480,1140,'walker'],[830,1430,'walker'],[1120,1800,'walker'],
-          [1440,2080,'walker'],[1770,2440,'walker'],[1970,2590,'walker'],[2270,2910,'walker']];
+        // Scout, two groups separated by clear running space, then a sentry.
+        const patrols = [[480,1140,'walker'],[850,1510,'walker'],[925,1650,'walker'],
+          [1480,2130,'walker'],[1590,2270,'walker'],[1740,2430,'walker'],[2270,2910,'walker']];
         const next = patrols[this.day1Spawned];
         if (next && eng.player.x >= next[0]) {
           this.spawnZombieAt(next[1], next[2], .88, eng);
@@ -133,6 +208,7 @@
         if (!this._featuredEnemySpawned && cfg.featuredEnemy && global.GameData.ZOMBIES[cfg.featuredEnemy] && eng.elapsed >= 2.2) {
           this._featuredEnemySpawned = true;
           this.spawnZombie(cfg.featuredEnemy, cfg.hpScale, eng, 1, 135);
+          this.lastSpawnByType[cfg.featuredEnemy] = eng.elapsed;
         }
 
         // 1. Dedicated Sector Boss Spawn (enters once ~45% of the zombie horde quota is cleared or after 16s!)
@@ -140,8 +216,8 @@
         if (cfg.type === 'boss' && !eng.bossSpawned && (eng.kills >= Math.floor(bossQuota * 0.45) || eng.elapsed >= 16.0)) {
           eng.bossSpawned = true;
           this.spawnBoss(cfg.bossId, cfg.hpScale, eng);
+          this.spawnTimer = Math.max(this.spawnTimer, 2.4);
           global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
-          global.EventBus.emit('enemy:boss_spawned', { bossId: cfg.bossId });
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
 
@@ -174,7 +250,17 @@
           }
         }
 
-        // 3b. Mid-Mission 14-Second Tactical Surge + Spec-Ops Overdrive Weapon Crate!
+        const isMobSpawn = !!(
+          global.__IS_MOBILE_DEVICE__ ||
+          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
+          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
+        );
+        const effMaxAlive = isMobSpawn ? Math.min(cfg.maxAlive, 16) : cfg.maxAlive;
+
+        const quota = cfg.type === 'kills' || cfg.type === 'blitz' ? cfg.target - eng.kills : Infinity;
+        const surgeCap = Math.min(effMaxAlive + 5, quota);
+
+        // 3b. Mid-Mission Tactical Surge + Spec-Ops Overdrive Weapon Crate!
         if (cfg.allowSurge && !this.surgeTriggered) {
           const surgeReady = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * 0.42))
             || ((cfg.type === 'reach' || cfg.type === 'convoy') && eng.player.x >= eng.worldWidth * 0.36)
@@ -194,35 +280,34 @@
         if (this.surgeActiveTimer > 0) {
           this.surgeActiveTimer -= dt;
           this.surgeSpawnCd -= dt;
-          if (this.surgeSpawnCd <= 0 && this.zombies.length < cfg.maxAlive + 5) {
+          if (this.surgeSpawnCd <= 0 && this.zombies.length < surgeCap) {
             this.surgeSpawnCd = 1.25;
-            const surgePool = cfg.day >= 4 ? ['runner', 'hound_z', 'raider', 'firefighter'] : ['walker', 'runner', 'raider'];
-            const s1 = surgePool[Math.floor(Math.random() * surgePool.length)];
-            const s2 = surgePool[Math.floor(Math.random() * surgePool.length)];
-            this.spawnZombie(s1, cfg.hpScale, eng, 1, 130);
-            if (this.zombies.length < cfg.maxAlive + 5) {
-              this.spawnZombie(s2, cfg.hpScale, eng, -1, 155);
+            // Alternate the fast flank. The slower counterattack leaves
+            // time to turn around, and respects the mission's enemy roster.
+            const side = this.surgeBeat++ % 2 ? -1 : 1;
+            const lead = this._pickWeightedZombie(cfg.pool, eng.elapsed, cfg, true);
+            if (lead) this.spawnZombie(lead, cfg.hpScale, eng, side, 130);
+            if (lead && this.zombies.length < surgeCap) {
+              const tail = this._pickWeightedZombie(['walker'], eng.elapsed, cfg);
+              if (tail) this.spawnZombie(tail, cfg.hpScale, eng, -side, 155);
             }
           }
         }
 
-        const isMobSpawn = !!(
-          global.__IS_MOBILE_DEVICE__ ||
-          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
-          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
-        );
-        const effMaxAlive = isMobSpawn ? Math.min(cfg.maxAlive, 16) : cfg.maxAlive;
-
         let rem = 999;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
-          rem = cfg.target - eng.kills - this.zombies.length;
+          rem = quota - this.zombies.length;
         } else if (cfg.type === 'boss') {
           let aliveFodder = 0;
           for (let zi = 0; zi < this.zombies.length; zi++) {
             if (!this.zombies[zi].isBoss) aliveFodder++;
           }
-          const bossDead = eng.bossSpawned && !this.getActiveBoss();
-          rem = Math.max(bossDead ? 0 : 4, bossQuota - eng.kills - aliveFodder);
+          // Once the boss arrives, leave a clear line of fire for counters.
+          // Phase attacks can still summon their own scripted reinforcements.
+          const boss = this.getActiveBoss();
+          if (!eng.bossSpawned) rem = bossQuota - eng.kills - aliveFodder;
+          else if (!boss || boss.exposedTimer > 0 || boss.exhaustedTimer > 0) rem = 0;
+          else rem = (boss.phase2Triggered ? 2 : 4) - aliveFodder;
         }
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0 && this.zombies.length < effMaxAlive && rem > 0) {
@@ -233,15 +318,7 @@
             this.spawnZombie('walker', cfg.hpScale, eng, side, 130 + Math.random() * 60);
             this.spawnTimer = (n % 2 === 1) ? (1.05 + Math.random() * 0.30) : (1.95 + Math.random() * 0.40);
           } else {
-            const tid = this._pickWeightedZombie(cfg.pool, eng.elapsed);
-            this.spawnZombie(tid, cfg.hpScale, eng, null);
-            // Coordinated pack spawning so zombies arrive in real waves to match street hazards & domino blasts!
-            const packChance = cfg.day >= 12 ? 0.45 : (cfg.day >= 5 ? 0.30 : (cfg.day >= 3 ? 0.14 : 0.0));
-            if (rem > 1 && this.zombies.length < effMaxAlive && Math.random() < packChance) {
-              const tid2 = this._pickWeightedZombie(cfg.pool, eng.elapsed);
-              this.spawnZombie(tid2, cfg.hpScale, eng, null, 185 + Math.random() * 85);
-            }
-            this.spawnTimer = cfg.spawnRate * (0.80 + Math.random() * 0.34);
+            this._campaignWave(eng, cfg, Math.min(rem, effMaxAlive - this.zombies.length));
           }
         }
       } else if (eng.mode === 'prologue') {
@@ -291,7 +368,6 @@
           global.EventBus.emit('mission:banner', {
             text: global.I18n.getLang() === 'ru' ? '⚠ ОБЪЕКТ Z-0: БЕГЕМОТ ПРОРВАЛ БЛОКАДУ!' : '⚠ PROJECT Z-0: BEHEMOTH BREACHED!'
           });
-          global.EventBus.emit('enemy:boss_spawned', { bossId: 'colossus' });
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
         this.spawnTimer -= dt;
@@ -338,7 +414,6 @@
           const bId = bl[Math.floor((w / 5 - 1)) % bl.length];
           this.spawnBoss(bId, hpScale * 0.85, eng);
           global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
-          global.EventBus.emit('enemy:boss_spawned', { bossId: bId });
           global.EventBus.emit('music:mode', { mode: 'boss' });
         } else if (w >= 3 && w % 3 === 0 && !eng.bossSpawned) {
           eng.bossSpawned = true;
@@ -2022,7 +2097,7 @@
                 combat.enemyProjectiles.push({
                   x: z.x + z.facing * 42, y: z.y - 115, groundY: p.y,
                   vx: z.facing * (260 + k * 85), vy: -155 - k * 25,
-                  damage: Math.round(z.damage * 0.72), radius: 11, life: 2.6
+                  damage: Math.round(z.damage * 0.46), radius: 11, life: 2.6
                 });
               }
             } else {

@@ -158,9 +158,11 @@
     const bite = o.attackLunge > 0 ? 1 - o.attackLunge : 0;
     const pull = windowed(bite, 0, .225, .455);
     // EnemySystem resolves the bite 58% of the way through its attack.
-    const spring = windowed(bite, .23, .575, 1);
-    const air = smooth((o.jumpZ || 0) / 34);
+    const spring = smooth((bite - .23) / .345) * smooth((1 - bite) / .35);
     const flight = clamp(.5 - (o.jumpVz || 0) / 580);
+    // Ease out of the running stride on takeoff. Keep the legs extended
+    // longer on descent, until the front paws are close to the ground.
+    const air = smooth((o.jumpZ || 0) / (ally ? 34 : mix(34, 28, smooth((flight - .18) / .35))));
     const flinch = o.flinch || 0;
     const push = 3.4 * pull - 8.6 * spring + flinch * 4;
     const pitch = mix(sin(t - .3) * run, 3.6 * (flight - .5), air);
@@ -187,11 +189,46 @@
       arch: run * (1.1 + 1.55 * sin(t - 1.15)) + pull * 2.2
     };
     if (!ally) {
-      // Keep the muzzle level while running. Leave a small gap for the
-      // interlocking fangs when the bite closes.
-      p.jaw = max(.022,p.jaw - .026*run);
-      p.ears += .055*run*sin(2*t-.61);
+      // Gather the spine as hind feet pass under the ribs, then stretch
+      // between the last push and the first forefoot strike. Keep the
+      // planted pads on the original distance clock throughout.
+      const gallop = run * (1 - air);
+      const gather = gallop * cos(t - .4 * tau);
+      chest[0] += 1.15 * gather;
+      hip[0] -= 1.35 * gather;
+      p.arch += 2.3 * gather;
+      // The muzzle leads the jump. The haunches tuck and ears follow
+      // as the front feet reach down. Let the neck take up the stride.
+      const drive = air * windowed(flight, 0, .4, .86);
+      const brace = air * smooth((flight - .52) / .31);
+      head[0] -= 2.6 * drive - 1.35 * brace;
+      head[1] += 1.7 * brace - .72 * heave;
+      head[2] += .075 * drive - .105 * brace;
+      p.arch += 2.8 * brace - 1.4 * drive;
+      p.tail += .16 * gallop * sin(2*t - 1.9) - .25 * drive;
+      p.ears += .105 * gallop * sin(2*t - .61) + .21 * drive - .14 * brace;
+      // A low pounce can carry the hound right up against its target.
+      // Brace through the ribs instead of biting straight through it.
+      // The target is released at contact, so retain the last reach for
+      // the recovery only, without steering the attack after the hit.
+      if (bite) {
+        const actor = o.actor;
+        const target = actor?._swingTarget;
+        p.closeBite = target ? clamp((61 - Math.abs(target.x - actor.x)) / 25)
+          : actor?._paintedPose?.closeBite || 0;
+        const braceBite = p.closeBite * spring;
+        chest[0] += 10.5 * braceBite;
+        hip[0] += 4.5 * braceBite;
+        head[0] += 16.5 * braceBite;
+        head[2] += .15 * braceBite;
+        p.arch += 2.4 * braceBite;
+      }
+      const snarl = (.24 * drive + .11 * brace) * (1 - spring);
+      p.jaw = max(.022, p.jaw - .026*run + snarl + .052 * gallop * sin(2*t - .85));
     }
+    // Hold the teeth together across the first damage frame, even when
+    // a 50 ms simulation step lands beyond the exact 58% bite marker.
+    if (bite) p.jaw = mix(p.jaw, .032, smooth((bite - .48) / .1) * smooth((.86 - bite) / .16));
     p.legs = [limb(p, false, false, ally), limb(p, true, false, ally),
       limb(p, false, true, ally), limb(p, true, true, ally)];
     return p;

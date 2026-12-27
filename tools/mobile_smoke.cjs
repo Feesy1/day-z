@@ -25,7 +25,10 @@ module.exports = async function checkMobile(browser, url) {
     return {
       x: p.x, facing: p.facing, back: p.animDir, fire: p._prevWantShoot,
       mag: p.mags[p.activeWeaponId], dash: p.dashCdTimer, reload: p.reloading,
-      phase: e.shore?.phase, ended: e.ended, kills: e.kills
+      shots: e.shore?.shots,
+      phase: e.shore?.phase, beat: e.shore?.beat, ready: e.shore?.ready,
+      rear: !!e.zombies[0]?.rear, distance: e.zombies.length ? Math.abs(e.zombies[0].x - p.x) : Infinity,
+      weapon: p.activeWeaponId, ended: e.ended, kills: e.kills
     };
   }, n);
   try {
@@ -81,28 +84,89 @@ module.exports = async function checkMobile(browser, url) {
     assert.equal(state.phase, 'walk');
     // Finish the pier with actual contacts. The fire button is disabled
     // while walking and a finger must not migrate between tasks.
-    for (const phase of ['walk', 'fight', 'advance', 'fight']) {
-      assert.equal(state.phase, phase);
+    let retried = false;
+    for (let step = 0; step < 30 && !state.ended; step++) {
+      const { phase, beat } = state;
+      if (phase === 'signal') {
+        state = await tick(240);
+        break;
+      }
+      if (beat === 'drum') {
+        for (let i = 0; i < 80 && !state.ready; i++) state = await tick(6);
+        assert(state.ready, 'The crowd never reached the drum');
+        if (!retried) {
+          // Down and up both arrive before the next simulation frame.
+          const drum = await page.evaluate(() => {
+            const e = GameEngine, rect = document.getElementById('game-canvas').getBoundingClientRect();
+            return {
+              x: rect.left + (e.shore.drum.x - e.cameraX) * rect.width / e.viewWidth,
+              y: rect.top + (e.groundY - 55) * rect.height / e.viewHeight
+            };
+          });
+          const shots = state.shots;
+          await page.touchscreen.tap(drum.x, drum.y);
+          state = await tick(45);
+          assert.equal(state.shots, shots + 1, 'Expected exactly one shot per drum tap');
+          assert.equal(state.beat, 'wreck');
+          assert(await page.evaluate(() => GameEngine.shore.barrelKills === 4));
+          continue;
+        }
+      }
+      if (beat === 'crossfire' && !retried) {
+        assert(state.rear);
+        state = await tick(5400);
+        assert(state.ended && !await page.evaluate(() => SaveManager.isPinCleared('d1_m0')));
+        const tip = await page.locator('#defeat-coach-tip').innerText();
+        assert.doesNotMatch(tip, /бочк|drum|barrel/i);
+        assert.match(tip, /сзади|спин|лев|развер|behind|rear|left|turn/i);
+        await page.tap('#btn-def-retry');
+        state = await tick(30);
+        assert.deepEqual([state.phase, state.shots, state.kills, state.fire], ['walk', 0, 0, false]);
+        assert(await page.evaluate(() => {
+          const e = GameEngine, s = e.shore;
+          return e.player.x === s.start && e.player.hp === e.player.maxHp && !s.drum && !s.barrelKills;
+        }));
+        retried = true;
+        continue;
+      }
+      if (beat === 'firstSalvo' || beat === 'lastStand') {
+        assert.equal(state.weapon, 'doublebarrel');
+        for (let i = 0; i < 80 && state.distance > 170; i++) state = await tick(6);
+        assert(state.distance <= 170, 'The shotgun wave never reached Alex');
+      }
       const selector = phase === 'fight' ? '#touch-fire-btn' : '#touch-right-btn';
       const contact = await point(selector, 1);
       await send('touchStart', contact);
-      if (phase === 'fight' && !state.kills) {
+      if (beat === 'contact' || beat === 'crossfire') {
         const left = await point('#touch-left-btn', 2);
         const right = await point('#touch-right-btn', 2);
         await send('touchStart', contact, left);
-        const turn = await tick(4);
-        assert(turn.fire && turn.facing === -1 && turn.x < state.x);
+        const beforeTurn = state;
+        state = await tick(4);
+        assert(state.fire && state.facing === -1 && state.x < beforeTurn.x);
+        if (beat === 'crossfire') {
+          assert(beforeTurn.rear, 'Missing runner behind Alex');
+          for (let i = 0; i < 40 && state.rear; i++) state = await tick(6);
+          assert(!state.rear && state.fire && state.facing === -1);
+          // Wait out hitstop before checking movement in the other direction.
+          state = await tick(6);
+        }
         await send('touchMove', contact, right);
         const restore = await tick(4);
-        assert(restore.fire && restore.facing === 1 && restore.x > turn.x);
+        assert(restore.fire && restore.facing === 1 && restore.x > state.x);
         await send('touchEnd', right);
         assert((await tick(1)).fire);
       }
-      for (let i = 0; i < 80 && !state.ended && state.phase === phase; i++) state = await tick(30);
+      for (let i = 0; i < 80 && !state.ended && state.beat === beat; i++) state = await tick(12);
       await send('touchEnd');
+      assert.notEqual(state.beat, beat, 'Stuck on the pier at ' + beat);
     }
     assert.equal(state.ended, true);
-    assert.equal(state.kills, 7);
+    assert(retried);
+    assert.equal(state.kills, 16);
+    assert.equal(state.weapon, 'pistol');
+    assert(await page.evaluate(() => GameEngine.shore.reply && GameEngine.shore.barrelKills === 4 &&
+      GameEngine.shore.bestVolley >= 3 && SaveManager.isPinCleared('d1_m0')));
     await page.tap('#btn-vic-next');
     const move = await point('#touch-right-btn', 1);
     const fire = await point('#touch-fire-btn', 2);

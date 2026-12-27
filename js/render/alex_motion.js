@@ -142,16 +142,47 @@
   }
   const pr = ([x, y, z = 0]) => [x - 0.275 * z, y + 0.078 * (z - 47)];
   const at = (a, b, r) => a.map((v, i) => mix(v, b[i], r));
+  // Weapon and shoulder settle at different times during the 179 ms kick.
+  // Both rendering and the shot socket sample these curves without a clock.
+  const recoilArm = [[0,0,6],[.18,.97,0],[.36,.71,-2.5],[.71,-.085,0],[1,0,0]];
+  const recoilBody = [[0,0,0],[.30,1,0],[.79,-.055,0],[1,0,0]];
+  const strongKick = /^(sniper|spas12|shotgun|doublebarrel|rpg|grenadelauncher|railgun|deagle)$/;
+  // Arm impulse and shoulder load. A rotary barrel pushes continuously,
+  // while a heavy rifle kicks sharply and settles between shots.
+  const automatic = {
+    uzi: [.84, .46], mp5: [.69, .43], ak47: [1.22, 1.04], scar: [1.28, 1.15],
+    m4laser: [.91, .76], m249: [.87, .91], minigun: [.46, .74],
+  };
+
+  // PlayerSystem advances the pose before firing. Preserve each unfinished
+  // impulse so the next shot cannot snap a moving shoulder back to rest.
+  function rememberKick(state, p, dt) {
+    const id = p.activeWeaponId;
+    const pulses = state.pulses || (state.pulses = []);
+    if (state.weapon !== id || !p.shotKickAnim) pulses.length = 0;
+    state.weapon = id;
+    if (!automatic[id] || !p.shotKickAnim) return;
+    for (let i = 0; i < pulses.length; i++) pulses[i] -= dt * 5.6;
+    while (pulses.length && pulses[pulses.length - 1] <= 0) pulses.pop();
+    if (state.phase !== p.kickPhase || !pulses.length) pulses.unshift(p.shotKickAnim);
+    state.phase = p.kickPhase;
+  }
   function solve(cycle, state) {
     const { q, move, breath, down, attack, air, dash, back: reverse, hit, feet } = state;
     const p = frac(cycle),
       t = p * tau;
     const k = (a, b) => mix(a, b, q),
       fast = cos((p - k(0.113, 0.182)) * 2 * tau);
-    const hipH =
-      mix(348 + 2 * breath, k(347, 331) - k(11.6, 17) * fast, move) - 146 * down - 15 * attack - 10 * air - 33 * dash;
+    // Load the stance leg before pushing forward. Keep both boot targets
+    // fixed and let the existing knee solver absorb the extra compression.
+    const load = q * (1-air) * (1-dash) * (1-reverse);
+    const compression = load * (.5 + .5 * fast) ** 2;
+    const driveX = -7 * compression * sin(2*t - 1.45);
+    const strideH = mix(348 + 2 * breath, k(347, 331) - k(11.6, 17) * fast, move);
+    const hipH = mix(strideH, 301 + 14 * state.flight - 14 * state.land, dash)
+      - 146 * down - 15 * attack - 10 * air - 9 * compression;
     const depth = move * k(11, 6) * cos(t - k(1.55, 1));
-    const center = [-34 * down + 19 * attack, -hipH, depth];
+    const center = [-34 * down + 19 * attack + driveX, -hipH, depth + 7 * compression * cos(t - 1)];
     const lean =
       mix(
         0.046 + 0.007 * breath,
@@ -160,9 +191,9 @@
       ) +
       0.29 * down +
       0.14 * attack +
-      0.135 * dash -
+      (0.157 - .092 * state.land) * dash -
       0.105 * reverse -
-      0.014 * hit;
+      0.014 * hit + 0.031 * compression - 0.042 * state.brace;
     const bank = move * k(0.032, 0.048) * sin(t - 0.46);
     const waist = add(center, rot(0, -29, lean, 0));
     const hipRot = move * k(12, 15) * cos(t + 0.15);
@@ -170,12 +201,12 @@
     const sway = move * k(-10, -6) * sin(t - 0.17);
     const back = (x, y, z = 0) => add(waist, rot(x, y, lean, z + sway));
     const neck = back(-13, -268);
-    const head = add(neck, [k(4, 9), 6 + move * k(1.15, 1.8) * sin(t * 2 - 0.5), -2]);
+    const head = add(neck, [k(4, 9), 6 - 6 * compression + 3 * state.brace + move * k(1.15, 1.8) * sin(t * 2 - 0.5), -2]);
     const tilt =
       mix(-0.037 - 0.01 * breath, k(-0.029, 0.01) + k(0.021, 0.033) * sin(t * 2 - 0.36) + 0.012 * sin(t + 0.6), move) +
       0.46 * down +
       0.019 * attack -
-      0.028 * hit;
+      0.028 * hit - 0.022 * state.brace;
 
     let legs = [],
       arms = [];
@@ -243,13 +274,29 @@
     x = clip(x);
     return x * x * (3 - 2 * x);
   };
+  const reloadFraction = p => clip(1 - p.reloadTimer / max(.01, p.reloadTotal));
+
   function advance(p, dx, dt) {
     const moving = abs(p.vx) > 15 && !p.jumpZ;
     const direction = p.animDir || 1;
     const state = p._alexMotion || (p._alexMotion = { cycle: 0.5, pace: 0, speed: 0, dash: 0 });
+    // Active reload can complete halfway through reaching for the magazine.
+    // Finish that reach visually without delaying or redirecting the shot.
+    if (p.reloading) {
+      state.reload = reloadFraction(p);
+      state.release = 0;
+    } else if (state.reload) {
+      state.release += dt;
+      if (state.release >= .24 || state.weapon !== p.activeWeaponId) state.reload = 0;
+    }
+    rememberKick(state, p, dt);
     const from = state.cycle;
     const dash = (p.dashTimer > 0 || abs(p.vx) > 950) && moving;
-    state.dash += (Number(dash) - state.dash) * min(1, dt * 22);
+    // Ease into a long stride, then let the leading heel take the load.
+    // The leg keeps its momentum if a wall cuts the dash short.
+    if (dash && !state.dash) state.lunge = 0;
+    state.dash = clip(state.dash + (dash ? dt / .118 : -dt / .145));
+    if (state.dash) state.lunge = min(1, (state.lunge || 0) + dt / .21);
     state.speed = clip(state.speed + (moving ? dt * 6 : -dt * 8));
     if (!moving) return 0;
     // Walk when retreating or slowed. Accelerate over the first stride.
@@ -297,7 +344,12 @@
     const move = (motion > 0.995 ? 1 : motion < 0.005 ? 0 : motion) * (1 - down);
     const pace = state?.pace ?? ((o.animDir || 1) < 0 ? 0 : 1);
     const q = move * pace;
-    const dash = state?.dash || 0;
+    // The final kill stops player updates, but the movement blend still
+    // decays. Settle both feet even when the last shot lands mid-dash.
+    const dash = smooth(min(state?.dash || 0, 2 * motion)) * (1 - down);
+    const lunge = state?.lunge ?? 1;
+    const flight = dash ? sin(PI * smooth(lunge)) : 0;
+    const land = smooth((lunge - .67) / .33);
     const breath = sin(time * 2.7) * (1 - move) * (1 - down);
     const attack = p.meleeSwing ? sin(PI * clip(p.meleeSwing)) : 0;
     const hit = o.hurt ? 1 : 0;
@@ -312,9 +364,10 @@
         h = raw.h * move;
       if (air > 0 || dash > 0) {
         const k = max(air, dash);
-        x = mix(x, forward ? 134 : -174, k);
-        a = mix(a, forward ? -0.1 : 1.04, k);
-        h = mix(h, forward ? air * 74 : air * 101 + dash * 28, k);
+        const reach = smooth(lunge / .78);
+        x = mix(x, forward ? 104 + 48 * reach : -169 - 20 * flight, k);
+        a = mix(a, forward ? -.07 - .16 * flight : .88 + .33 * flight, k);
+        h = mix(h, forward ? air * 74 + 31 * flight : air * 101 + dash * (21 + 19 * flight), k);
       }
       if (down > 0) {
         x = mix(x, forward ? 118 : -178, down);
@@ -332,7 +385,35 @@
         roll: roll(a),
       };
     };
-    const M = solve(cycle, { q, move, breath, down, attack, air, dash, back, hit, feet });
+    const kick = clip(p.shotKickAnim || 0);
+    const auto = automatic[p.activeWeaponId];
+    let arm = kick ? spline(1-kick, recoilArm) : 0;
+    let body = kick ? spline(1-kick, recoilBody) : 0;
+    let opposite = 0;
+    if (kick && auto) {
+      if (state && state.weapon === p.activeWeaponId) {
+        const first = state.phase === p.kickPhase ? 1 : 0;
+        // The finish animation can decay the shot without advancing gait.
+        const decay = first ? state.pulses[0] - kick : 0;
+        for (let i = first; i < state.pulses.length; i++) {
+          const remaining = state.pulses[i] - decay;
+          if (remaining <= 0) break;
+          const impulse = spline(1-remaining, recoilArm);
+          if ((i-first) % 2 === 0) opposite += impulse;
+          else arm += impulse;
+          body += spline(1-remaining, recoilBody);
+        }
+      }
+      arm *= auto[0];
+      opposite *= auto[0];
+    }
+    const brace = kick && p.shotIdleTimer > 0 && !p.meleeSwing
+      ? min(1.45, body * (auto ? auto[1] : strongKick.test(p.activeWeaponId) ? 1.35 : .72)) * (1-down)
+      : 0;
+    const M = solve(cycle, { q, move, breath, down, attack, air, dash, flight, land, back, hit, feet, brace });
+    M.brace = brace;
+    M.armKick = arm;
+    M.oppositeKick = opposite;
     M.motion = move;
     M.drift = time * 2.1;
     M.blink = down > 0.65 || o.hurt || (!move && (time + 0.8) % 3.4 < 0.09);
@@ -437,17 +518,25 @@
       run = M.q;
     const idle = sin(t * 2.7) * (1 - carry);
     const beat = sin(2 * M.t - 0.74) * carry;
-    const reload = p.reloading ? clip(1 - p.reloadTimer / max(0.01, p.reloadTotal)) : 0;
-    const lift = smooth(reload / 0.27) * smooth((1 - reload) / 0.24);
-    const rack = sin(PI * clip((reload - 0.67) / 0.19));
-    const aim = (p.muzzleFlash > 0 ? 1 : smooth((p.shotIdleTimer || 0) / 0.2)) * (1 - lift) * (1 - down);
+    const state = p._alexMotion;
+    const recovering = !p.reloading && state && state.weapon === id && state.reload > 0;
+    const reload = p.reloading ? reloadFraction(p) : recovering ? state.reload : 0;
+    const reach = recovering ? (1 - smooth(state.release / .135)) * (1 - smooth(down / .65)) : 1;
+    const ready = smooth(reload / .34) * (recovering ? 1 - smooth((state.release - .06) / .18) : 1);
+    // Bring the barrel back in line as the new magazine comes up. A quick
+    // reload may fire immediately while the support hand is still returning.
+    const handleWeight = recovering && (p.muzzleFlash > 0 || p.shotKickAnim > 0) ? 0 : reach;
+    const lift = smooth(reload / .21) * (1 - .68 * smooth((reload - .21) / .15))
+      * smooth((1 - reload) / .18) * handleWeight;
+    const rack = sin(PI * smooth((reload - .67) / .19)) * handleWeight;
+    const aim = (p.muzzleFlash > 0 ? 1 : max(ready, smooth((p.shotIdleTimer || 0) / .2))) * (1 - lift) * (1 - down);
     const dip = lowAim(p, id) * aim;
-    const recoil = clip(p.shotKickAnim || 0);
-    const kick = sin(PI * (1 - recoil ** 3)) * recoil;
+    const recoilWeight = (1-lift) * (1-down);
+    const kick = (M.armKick + M.oppositeKick) * recoilWeight;
     const blade = id === 'katana' || id === 'lightsaber';
     const dual = (id === 'uzi' || id === 'mp5') && stats.dualWield;
     const side = (p.kickPhase || 0) % 2 === 1 ? 0 : 1;
-    const big = /^(sniper|spas12|shotgun|doublebarrel|rpg|grenadelauncher|railgun|deagle)$/.test(id);
+    const big = strongKick.test(id);
     const pump = sin(PI * clip(((p.pumpCycleAnim || 0) - 0.12) / 0.7));
     const bolt = sin(PI * clip(((p.boltCycleAnim || 0) - 0.1) / 0.7));
     M.dual = !!dual;
@@ -472,7 +561,8 @@
       // a burst only the firing arm absorbs the main part of the recoil.
       for (const a of M.arms) {
         const n = a.near;
-        const pulse = kick * ((n ? 1 : 0) === side ? 1 : 0.13);
+        const own = (n ? 1 : 0) === side;
+        const pulse = recoilWeight * (own ? M.armKick + .13 * M.oppositeKick : M.oppositeKick + .13 * M.armKick);
         const k = clip(aim + lift + down);
         if (k > 0) {
           // Let the shoulders rotate in depth as the guns rise. The upper
@@ -498,8 +588,8 @@
       const jolt = kick * (big ? 1.52 : 1);
       let u = (sidearm ? 0.89 : id === 'uzi' ? 1.17 : heavy ? 1.46 : 1.31) + 0.115 * carry + 0.055 * near.drive;
       let b = 0.048 + 0.073 * run + 0.022 * beat + 0.016 * idle;
-      u = mix(u, sidearm ? 0.57 : id === 'uzi' ? 0.92 : heavy ? 1.22 : 1.12, aim) + jolt * 0.067;
-      b = mix(b, -0.085 - 0.016 * beat, aim) - jolt * (sidearm ? 0.108 : 0.038);
+      u = mix(u, sidearm ? 0.57 : id === 'uzi' ? 0.92 : heavy ? 1.22 : 1.12, aim) + jolt * 0.093;
+      b = mix(b, -0.085 - 0.016 * beat, aim) - jolt * (sidearm ? 0.135 : 0.061);
       if (high) u += 0.05;
       if (id === 'rpg') u -= 0.33;
       if (id === 'chainsaw') b = 0.024 + 0.046 * sin(t * 38) * aim;
@@ -549,6 +639,7 @@
     }
     const front = gun ? gun.tip : muzzle(near);
     M.muzzle = dual && side === 0 ? (M.second ? M.second.tip : muzzle(far)) : front;
+    M.muzzlePitch = dual && side === 0 ? far.pitch : near.pitch;
     if (dual || blade) return;
 
     const base = pr(near.wrist);
@@ -557,7 +648,9 @@
     let palm = gun ? gun.support : place(base, 116, -32, angle);
     const pistol = id === 'pistol' || id === 'deagle';
     if (pistol) palm = place(handle, 12, 23, angle);
-    if (reload > 0 || bolt > 0) {
+    const cycling = id === 'sniper' && !p.reloading && bolt > 0;
+    if (cycling) palm = at(palm, place(handle, 35 - 27 * bolt, -22, angle), bolt);
+    if (reload > 0 && reach > 0) {
       const mag = place(handle, pistol ? 0 : 48, pistol ? 30 : 37, angle);
       const belt = place(pr(M.waist), 41, 5, M.lean);
       const latch = place(handle, 55 - 28 * rack, -27, angle);
@@ -571,15 +664,13 @@
         [0.85, latch],
         [1, palm],
       ];
-      if (reload > 0) {
-        const i = stages.findIndex(row => row[0] >= reload);
-        const [t0, l] = stages[i - 1],
-          [t1, r] = stages[i];
-        palm = at(l, r, smooth((reload - t0) / (t1 - t0)));
-      } else if (id === 'sniper') palm = at(palm, place(handle, 35 - 27 * bolt, -22, angle), bolt);
+      const i = stages.findIndex(row => row[0] >= reload);
+      const [t0, l] = stages[i - 1],
+        [t1, r] = stages[i];
+      palm = at(palm, at(l, r, smooth((reload - t0) / (t1 - t0))), reach);
     }
     support(far, palm, angle);
-    far.wrap = !pistol && reload === 0;
+    far.wrap = !pistol && (!reload || reach < .05) && (!cycling || bolt < .06);
   }
 
   global.AlexMotion = { advance, posture, equip, lowAim, pr, scale, mix, clip, bootPin, bootScale, gait };

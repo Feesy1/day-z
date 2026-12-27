@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
   const {sin,cos,hypot,min,max,abs,PI}=Math, tau=2*PI;
-  const {glow,embers}=global.CombatSignals;
+  const {glow,embers,ground,toxin}=global.CombatSignals;
   const ink='#192613', edge='#4e7808', green='#84be05', lime='#c8ed14', light='#ecff64', spec='#ffffd2';
   const sat=t=>max(0,min(1,t));
   const fract=x=>x-Math.floor(x);
@@ -69,7 +69,16 @@
   // stays continuous even as the leading droplet rounds the apex.
   function flight(g,e) {
     const t=e.time;
-    const speed=hypot(e.vx,e.vy),s=e.lob?1:.73;
+    const speed=max(.001,hypot(e.vx,e.vy)),s=e.lob?1:.73;
+    // Only the high arc leaves a pool. Keep its full damage width visible
+    // while the two highlights sweep towards the fixed landing point.
+    if(e.lob){
+      const u=sat(t/e.duration);
+      ground(g,e.targetX,e.groundY+2,e.reach,u,t,toxin);
+      // A moving reflection converges with the warning as the drop falls.
+      const near=1-sat((e.groundY-e.y)/195);
+      glow(g,e.x,e.groundY+2,74-34*near,16-7*near,light,.12+.56*near*near);
+    }
     const length=min(t,.211,(55*s+6)/max(1,speed));
     const gravity=4*e.arc/(e.duration*e.duration);
     const rad=s*(6.1+8.8*ease(t/.082));
@@ -82,7 +91,7 @@
       const pts=[];
       for(let i=0;i<=samples;i++){
         const u=i/samples,b=length*u;
-        const dy=e.vy-2*gravity*b,d=hypot(e.vx,dy);
+        const dy=e.vy-2*gravity*b,d=max(.001,hypot(e.vx,dy));
         const w=(sin(9*u-21*t)*3.6+sin(21*u-35*t)*2.3)*s*u;
         const x=-e.vx*b-w*dy/d,y=-e.vy*b+gravity*b*b+w*e.vx/d+5*u*u;
         const R=rad*(.8*Math.exp(-3.2*u)+.19*(1-u)+.12*sin(u*16-t*20)*sin(PI*u)+.044*sin(27*u-19*t)*sin(PI*u));
@@ -136,7 +145,12 @@
     const body=g.createLinearGradient(0,-1.03,0,1.06);
     body.addColorStop(0,'#eaff45');body.addColorStop(.28,'#bde60d');
     body.addColorStop(.64,'#94cf04');body.addColorStop(1,'#477308');
-    finish(g,body,ink,2.9/rad);
+    finish(g,body,ink,(e.lob?3.2:4.2)/rad);
+    // Keep a bright leading edge on the faster, thinner chest shot.
+    if(!e.lob){
+      const glint=.5+.5*sin(18*t);
+      line(g,.79,-.56,1.19,-.12,.91,.38,.14+.05*glint,spec);
+    }
     dot(g,.07,-.12,.8,.67,'#c7eb09',.17);
     dot(g,.34,-.23,.47,.44,'#e6fb30');
     dot(g,-.62,-.09,.61,.3,lime,-.13);
@@ -238,7 +252,18 @@
     g.globalAlpha=alpha;
     glow(g,0,2,211,69,'#99f313',.58);
     glow(g,12,8,128,63,'#baff05',.41);
-    g.drawImage(surface(Math.floor(abs(p.x)*.039)%3),-82*reach,-31*depth,164*reach,64*depth);
+    // Impact damages the full width immediately. A thin wet film spans
+    // this footprint while the thicker centre spreads out over it.
+    const film=surface(Math.floor(abs(p.x)*.039)%3);
+    if(reach<1){
+      g.globalAlpha=.81*(1-reach);
+      g.drawImage(film,-82,-10,164,21);
+    }
+    // Vapour and glow can die away early, but the liquid still hurts
+    // until the final simulation tick, even on a last-second crossing.
+    g.globalAlpha=.42+.58*alpha;
+    g.drawImage(film,-82*reach,-31*depth,164*reach,64*depth);
+    g.globalAlpha=alpha;
     if(t>.06){
       g.globalCompositeOperation='lighter';
       glow(g,0,2,124,39,'#97df07',.11+.045*sin(t*6));

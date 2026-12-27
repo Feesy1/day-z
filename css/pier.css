@@ -1,0 +1,152 @@
+/* Pier Four. Keep the centre clear of copy and preserve the touch targets
+   set by mobile.css, including the player's handedness and button scale. */
+.pier-shells, #pier-score { display:none }
+body[data-lesson]:not([data-lesson=""]) #app #hud {
+  background:linear-gradient(180deg,#06152654,transparent 23%,transparent 77%,#020b175c);
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud :is(.zd-portrait-hex,.zd-mini-segments,
+  .zd-obj-icon,.zd-brain-ico,.objective-track,#hud-weapons,#phone-ammo,.field-captions) {
+  display:none!important;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud .zd-hero-row {
+  background:none;box-shadow:none;border:0;padding:0;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud .zd-hud-top {
+  width:100%;position:relative;
+}
+body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud .zd-currency-row {
+  width:100%;min-width:92px;gap:4px;
+}
+body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) {
+  flex:1;height:44px;
+}
+body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) svg {
+  width:22px;height:22px;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud .zd-objective-row {
+  position:absolute;inset:0 0 auto auto;transform:none;
+  width:max-content;max-width:min(60vw,490px);min-height:0;min-width:0;
+  color:#fff9de;background:linear-gradient(100deg,#08101bec,#08121eb8);
+  padding:clamp(7px,1.8vh,14px) clamp(13px,1.8vw,22px) clamp(8px,2.4vh,16px) clamp(20px,3vw,34px);
+  border:0;border-right:3px solid #ffc361;border-radius:0;
+  clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);
+  box-shadow:none;text-shadow:none;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud .zd-obj-meta {
+  display:grid;grid-template-columns:1fr auto;align-items:center;
+  text-align:right;justify-items:end;row-gap:4px;column-gap:0;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud #hud-day-label {
+  display:block;color:#ffcb78;font:900 clamp(10px,2.6vh,14px)/1.15 var(--font-ui);
+  text-align:right;letter-spacing:.13em;text-shadow:none;white-space:nowrap;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud #hud-objective-text {
+  grid-column:1/-1;white-space:normal;overflow:visible;text-align:right;
+  font:800 clamp(14px,4.2vh,23px)/1.16 var(--font-ui);text-transform:none;
+  letter-spacing:0;text-shadow:0 1px 1px #000;color:#fff4d8;
+}
+body[data-lesson]:not([data-lesson=""]) #app #hud:is([data-cue=aim],[data-cue=turn],[data-cue=right]) #hud-objective-text {
+  color:#ffca68;
+}
+body[data-lesson]:not([data-lesson=""]) #hud:is([data-shells="0"],[data-shells="1"],[data-shells="2"]) .pier-shells {
+  display:flex;gap:4px;margin-left:8px;
+}
+/* Flat fills avoid a cold raster stall when the shotgun appears. */
+.pier-shells i {
+  display:block;box-sizing:border-box;width:.68em;height:1.55em;
+  font-size:clamp(11px,3.2vh,16px);background:#de4327;
+  border-top:2px solid #ff9a54;border-bottom:5px solid #ffc65b;
+}
+[data-shells="0"] .pier-shells i,[data-shells="1"] .pier-shells i:last-child {opacity:.25}
+body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) {
+  background:#0614229e;border-color:#fff1d131;color:#fff0d6;box-shadow:none;
+}
+body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#touch-right-btn,#touch-left-btn,#touch-fire-btn) {
+  --signal:#fff2cf;background:#07172785;border:1.5px solid #faedd394;
+  box-shadow:inset 0 0 13px #050d19a3;color:#ffecc9;
+}
+body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#touch-left-btn,#touch-right-btn,#touch-fire-btn).pressed {
+  --signal:#ffdb90;background:#633710c4;border-color:#ffd781;box-shadow:inset 0 0 14px #f8762569;
+}
+body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud .zd-arrow-btn.pressed::before {
+  border-color:#ffda8b;
+}
+body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud #touch-fire-btn::before {
+  border-color:var(--signal);background:radial-gradient(var(--signal) 12%,transparent 16%);
+}
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=aim] #touch-fire-btn,
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=turn] #touch-left-btn,
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=right] #touch-right-btn,
+body.touch-ui[data-lesson=walk] #app #hud #touch-right-btn {
+  border-color:#ffcb6d;box-shadow:inset 0 0 0 2px #ffb84e44,0 0 13px #ff9a3244;
+}
+@media (max-width:519px) {
+  body[data-lesson]:not([data-lesson=""]) #app #hud .zd-objective-row {
+    grid-column:1/-1;max-width:min(60vw,100% - max(112px,30vw + 8px));padding:8px 11px 9px 18px;
+  }
+  body[data-lesson]:not([data-lesson=""]) #app #hud #hud-objective-text {
+    font-size:clamp(14px,min(4.5vw,4.2vh),18px);
+  }
+}
+@media (orientation:landscape) and (max-height:320px) {
+  body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud .zd-move-arrows {align-items:end}
+}
+body[data-lesson=signal] #app #hud .zd-hud-bottom {visibility:hidden}
+body[data-lesson=signal] #app #hud .zd-objective-row {border-right-color:#6bfddc}
+body[data-lesson=signal] #app #hud #hud-day-label {color:#81ffdd}
+/* Keep the beacon reply visible until the report actually opens. */
+body[data-lesson=signal] #app:has(#modal-victory:not(.hidden)) #hud {display:none}
+body[data-lesson=signal] #app #modal-victory {
+  background:linear-gradient(90deg,#10131d20,#05101c99);backdrop-filter:none;
+}
+body[data-lesson=signal] #app #modal-victory .field-report {
+  grid-template-columns:minmax(0,1fr);grid-template-rows:0 minmax(0,1fr) auto;
+  width:min(46vw,560px);margin:0 2vw 0 auto;--pad:clamp(9px,2.6vh,22px);
+  max-height:calc(100vh - var(--edge-t,8px) - var(--edge-b,8px));
+}
+body[data-lesson=signal] #app #modal-victory .report-print {
+  grid-row:1;min-height:0;overflow:visible;background:none;border:0;
+}
+body[data-lesson=signal] #app #modal-victory .report-print :is(#vic-hero-canvas, .report-rank span:first-child),
+body[data-lesson=signal] #app #modal-victory .report-print::before {display:none!important}
+body[data-lesson=signal] #app #modal-victory .report-rank {
+  inset:-6px -4px auto auto;transform:rotate(4deg);font-size:clamp(12px,min(2.85vh,3.8vw),17px);
+  padding:2px 7px;z-index:3;gap:4px;
+}
+body[data-lesson=signal] #app #modal-victory .report-heading {
+  font-size:clamp(15px,min(4vw - 9px,5.3vh),33px);padding-right:70px;
+}
+body[data-lesson=signal] #app #modal-victory .report-stats {margin:1.5vh 0;padding:1.3vh 0}
+body[data-lesson=signal] #app #modal-victory #pier-score {
+  display:block;white-space:pre-wrap;color:#213744;margin-top:.7em;
+  font:800 clamp(11px,2.9vh,16px)/1.45 var(--font-ui);
+}
+body[data-lesson=signal] #app #modal-victory #victory-title {font-size:clamp(13px,3.5vh,20px);text-wrap:pretty}
+body[data-lesson=signal] #app #modal-victory .report-reward {font-size:clamp(15px,3.7vh,24px)}
+@media (orientation:portrait), (max-width:599px) {
+  body[data-lesson=signal] #app #modal-victory .field-report {
+    width:min(100%,474px);margin:auto;--pad:clamp(9px,min(3.2vw,2.6vh),22px);
+  }
+  body[data-lesson=signal] #app #modal-victory .report-heading {font-size:clamp(16px,min(5vw,4.8vh),26px)}
+  body[data-lesson=signal] #app #modal-victory #victory-title {font-size:clamp(13px,min(4.5vw,3.5vh),20px)}
+  body[data-lesson=signal] #app #modal-victory #pier-score {font-size:clamp(11px,min(3.7vw,2.9vh),16px)}
+  body[data-lesson=signal] #app #modal-victory .report-reward {font-size:clamp(15px,min(5vw,3.7vh),24px)}
+}
+@media (orientation:portrait) and (min-height:540px) {
+  body[data-lesson=signal] #app #modal-victory .field-report {margin-top:max(0px,25vh - 185px)}
+}
+@media (max-height:300px) {
+  body[data-lesson=signal] #app #modal-victory .field-report {--pad:6px}
+  body[data-lesson=signal] #app #modal-victory #victory-title {margin-top:3px!important}
+  body[data-lesson=signal] #app #modal-victory #pier-score {margin-top:3px}
+  body[data-lesson=signal] #app #modal-victory .report-stats {margin:3px 0;padding:2px 0}
+  body[data-lesson=signal] #app #modal-victory .report-stats b {font-size:18px}
+  body[data-lesson=signal] #app #modal-victory .report-stats span {margin-top:0}
+}
+@media (max-height:255px) {
+  body[data-lesson=signal] #app #modal-victory .field-report {padding-block:3px;--pad:4px}
+  body[data-lesson=signal] #app #modal-victory .report-rank {top:-5px;padding-block:0}
+  body[data-lesson=signal] #app #modal-victory .report-stats {margin-block:2px;padding-block:1px}
+  body[data-lesson=signal] #app #modal-victory #victory-title {line-height:1.15}
+  body[data-lesson=signal] #app #modal-victory #pier-score {line-height:1.2}
+}

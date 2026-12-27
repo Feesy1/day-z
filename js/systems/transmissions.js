@@ -2,29 +2,108 @@
   'use strict';
   // Optional story thread. Missed broadcasts follow the player to the next suitable arena.
   const calls = [
-    ['Четвёртый причал','Pier four','Здесь Лида, диспетчер паромной. У меня в будке одиннадцать человек. Самому младшему сегодня шесть. Кто-нибудь слышит?', 'Lida, ferry dispatch. Eleven people in my booth. The youngest turned six today. Is anyone out there?'],
-    ['Бумажный флот','Paper fleet','У именинника есть план. Он складывает из билетов кораблики и спускает их на воду. На каждом я пишу наш адрес.', 'The birthday boy has a plan. He folds boats out of ferry tickets and floats them downriver. I write our address on each one.'],
-    ['Два огонька','Two lights','Напротив нас дважды моргнул фонарь. Мы ответили. Теперь на том берегу каждую ночь горит свет.', 'A lamp blinked twice across the river. We blinked back. Now that shore lights up every night.'],
-    ['Дежурный','Night shift','Это Грач с литейной. Поймал ваш кораблик у водозабора. У нас есть старый буксир. Дайте мне пару дней.', 'Rook at the foundry. Caught your paper boat in the intake. We have an old tug. Give me a couple of days.'],
-    ['Пуск','Ignition','Движок завёлся. Заодно проснулся весь цех. Будем спускаться по течению в тишине, на последней миле заведёмся снова.', 'The engine works. Woke the whole foundry, too. We’ll drift down in silence and restart for the last mile.'],
-    ['Белая простыня','White sheet','Лида, на пристани всё затянуло дымом. Вывеси что-нибудь белое, когда услышишь три коротких гудка.', 'Lida, the pier is buried in smoke. Hang out something white when you hear three short blasts.'],
-    ['Три гудка','Three blasts','Слышу вас! У нас только красная штора. Вон она, на крыше. Держитесь правее, под водой обломки моста.', 'I hear you! All we have is a red curtain. Look on the roof. Keep right, the bridge wreckage is just below the surface.'],
-    ['Перекличка','Roll call','Все на борту. Пересчитала трижды. Теперь у нас двенадцать пассажиров. На палубе обнаружился рыжий кот.', 'Everyone aboard. I counted three times. Twelve passengers now. We found a ginger cat on deck.'],
-    ['Обратный рейс','Return trip','Паромная снова в эфире. Если видите на воде бумажный кораблик, зажгите два огонька. Мы за вами вернёмся.', 'Ferry dispatch is back on air. If you see a paper boat, turn on two lights. We’ll come back for you.']
+    {
+      day: 4, title: ['Четвёртый причал', 'Pier four'],
+      brief: ['Это Лида с паромной. Нас одиннадцать. Кто-нибудь слышит?', 'Lida at the ferry. Eleven of us here. Anyone out there?'],
+      full: ['Здесь Лида, диспетчер паромной. У меня в будке одиннадцать человек. Самому младшему сегодня шесть. Кто-нибудь слышит?',
+        'Lida, ferry dispatch. Eleven people in my booth. The youngest turned six today. Is anyone out there?']
+    },
+    {
+      day: 6, title: ['Бумажный флот', 'Paper fleet'],
+      brief: ['Спускаем на воду кораблики. На каждом наш адрес.', 'We’re floating paper boats. Our address is on each one.'],
+      full: ['У именинника есть план. Он складывает из билетов кораблики и спускает их на воду. На каждом я пишу наш адрес.',
+        'The birthday boy has a plan. He folds boats out of ferry tickets and floats them downriver. I write our address on each one.']
+    },
+    {
+      day: 8, title: ['Два огонька', 'Two lights'],
+      brief: ['Мы видели ваши два огонька. Теперь вы не одни.', 'We saw your two lights. You’re not alone anymore.'],
+      full: ['Напротив нас дважды моргнул фонарь. Мы ответили. Теперь на том берегу каждую ночь горит свет.',
+        'A lamp blinked twice across the river. We blinked back. Now that shore lights up every night.']
+    },
+    {
+      day: 9, title: ['Дежурный', 'Night shift'],
+      brief: ['Это Грач. Поймал ваш кораблик. У нас есть буксир.', 'Rook here. Found your paper boat. We’ve got a tug.'],
+      full: ['Это Грач с литейной. Поймал ваш кораблик у водозабора. У нас есть старый буксир. Дайте мне пару дней.',
+        'Rook at the foundry. Caught your paper boat in the intake. We have an old tug. Give me a couple of days.']
+    },
+    {
+      day: 13, title: ['Пуск', 'Ignition'],
+      brief: ['Мотор завёлся. До пристани пойдём по течению.', 'Engine’s running. We’ll drift down to the pier.'],
+      full: ['Движок завёлся. Заодно проснулся весь цех. Будем спускаться по течению в тишине, на последней миле заведёмся снова.',
+        'The engine works. Woke the whole foundry, too. We’ll drift down in silence and restart for the last mile.']
+    },
+    {
+      day: 16, title: ['Белая простыня', 'White sheet'],
+      brief: ['Лида, после трёх гудков вывеси что-нибудь белое.', 'Lida, hang out something white after three blasts.'],
+      full: ['Лида, на пристани всё затянуло дымом. Вывеси что-нибудь белое, когда услышишь три коротких гудка.',
+        'Lida, the pier is buried in smoke. Hang out something white when you hear three short blasts.']
+    },
+    {
+      day: 19, title: ['Три гудка', 'Three blasts'],
+      brief: ['Слышу вас! Ищите красную штору на крыше.', 'I hear you! Look for a red curtain on the roof.'],
+      full: ['Слышу вас! У нас только красная штора. Вон она, на крыше. Держитесь правее, под водой обломки моста.',
+        'I hear you! All we have is a red curtain. Look on the roof. Keep right, the bridge wreckage is just below the surface.']
+    },
+    {
+      day: 23, title: ['Перекличка', 'Roll call'],
+      brief: ['Все на борту. Нас теперь двенадцать, если считать кота.', 'All aboard. Twelve of us now, counting the cat.'],
+      full: ['Все на борту. Пересчитала трижды. Теперь у нас двенадцать пассажиров. На палубе обнаружился рыжий кот.',
+        'Everyone aboard. I counted three times. Twelve passengers now. We found a ginger cat on deck.']
+    },
+    {
+      day: 28, title: ['Обратный рейс', 'Return trip'],
+      brief: ['Зажгите два огонька. Мы за вами вернёмся.', 'Turn on two lights. We’ll come back for you.'],
+      full: ['Паромная снова в эфире. Если видите на воде бумажный кораблик, зажгите два огонька. Мы за вами вернёмся.',
+        'Ferry dispatch is back on air. If you see a paper boat, turn on two lights. We’ll come back for you.']
+    }
   ];
-  const limit = day => day < 3 ? 0 : day < 9 ? 3 : day < 19 ? 6 : calls.length;
+  const eligible = cfg => !['boss', 'subway_train', 'convoy'].includes(cfg.type);
   const count = () => Math.min(calls.length, Math.max(0, Math.floor(Number(global.SaveManager.state.signals) || 0)));
   const russian = () => global.I18n.getLang() === 'ru';
   const channel = n => 'FM  ' + (94.1 + n*.4).toFixed(1);
   const range = 108;
   const seconds = 2.4;
+  const approach = range + 68;
+  function underPressure(e) {
+    const x = e.player.x;
+    return e.hurtFlash > 0 || e.player.burnTimer > 0 ||
+      e.zombies?.some(z => z && !z._dead && z.hp > 0 &&
+        (Math.abs(z.x-x) < 225 || (z.spit && Math.abs(z.spit.x-x) < 100))) ||
+      e.enemyProjectiles?.some(p => p && (Math.abs(p.x-x) < 225 || Math.abs(p.targetX-x) < 100));
+  }
+
+  function visible(id) {
+    const node = global.document?.getElementById(id);
+    return node && !node.classList.contains('hidden');
+  }
+
+  // Require continuous silence. A tactical call may be queued just behind a banner.
+  function broadcast(e, r, dt) {
+    if (!r.pending) return;
+    if (underPressure(e) || e.blackoutFlickerTimer > 0 ||
+        (e._scheduledBlackoutAt > 0 && e._scheduledBlackoutAt <= e.elapsed + 4.5) ||
+        e._radioEvents?.some(ev => ev.t <= e.elapsed + 4.5) ||
+        visible('hud-banner') || visible('hud-radio')) {
+      r.quiet = 0;
+      return;
+    }
+    r.quiet += dt;
+    if (r.quiet < .5) return;
+    r.pending = false;
+    const call = calls[r.index], lang = russian() ? 0 : 1;
+    global.EventBus.emit('mission:radio', {
+      sender:channel(r.index) + '  /  ' + call.title[lang],
+      text:call.brief[lang], portrait:'./assets/prop_field_radio.webp'
+    });
+  }
+
   function setup(e) {
     e.relay = null;
     e.receiver = e.dayConfig?.missionId === 'd1_m1' ? { x:e.evacX, progress:0, goal:true } : null;
     const cfg = e.dayConfig;
     if (!cfg || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
     const n = count();
-    if (n >= limit(cfg.day) || ['boss','subway_train','convoy'].includes(cfg.type)) return;
+    if (!calls[n] || cfg.day < calls[n].day || !eligible(cfg)) return;
     const dir = cfg.type === 'defend' ? -1 : 1;
     const objects = [...e.barrels, ...e.streetHazards, ...e.nests, ...e.bioCases];
     let x = e.player.x + dir * 365;
@@ -32,7 +111,22 @@
       if (!objects.some(obj => Math.abs(obj.x-x) < (obj.kind ? 245 : 130))) break;
       x += dir*100;
     }
-    e.relay = { index:n, x, progress:0, received:false, tuned:false };
+    e.relay = { index:n, x, progress:0, received:false, tuned:false,
+      near:false, away:0, arrowLeft:2.2, dwell:0, dangerHold:0 };
+  }
+
+  function boatSide(e, x) {
+    const side = e.player.x < x ? 1 : -1;
+    // The folded ticket lands 68 px away and needs another 27 px for its bow.
+    const blocked = (obj, halfWidth) => {
+      const gap = side * (obj.x - x);
+      return gap > 0 && gap < halfWidth + 100;
+    };
+    const occupied = e.nests.some(n => !n.destroyed && blocked(n, 111)) ||
+      e.streetHazards.some(h => !h.exploded && blocked(h, h.kind === 'alarm_car' ? 180 : 96)) ||
+      e.bioCases.some(c => !c.collected && blocked(c, 38)) ||
+      e.barrels.some(b => !b.exploded && blocked(b, 31));
+    return occupied ? -side : side;
   }
 
   function update(e, dt) {
@@ -46,18 +140,39 @@
         global.AudioEngine.playRelay(false);
       }
     }
-    if (!r || r.received || e.ended || e.player.hp <= 0) return;
-    const inside = Math.abs(e.player.x-r.x) <= range;
-    if (!inside) {
+    if (!r || e.ended || e.player.hp <= 0) return;
+    if (r.received) return broadcast(e, r, dt);
+    const distance = Math.abs(e.player.x-r.x);
+    // Let Alex hover at the edge without flashing the arrow or retriggering the chime.
+    if (distance <= approach) r.near = true;
+    if (r.near && distance > approach + 32) {
+      r.near = false;
+      r.arrowLeft = 0;
+    }
+    if (r.near) {
+      r.away = 0;
+      r.arrowLeft = Math.max(0, r.arrowLeft - dt);
+      r.dangerHold = underPressure(e) ? .65 : Math.max(0, r.dangerHold - dt);
+    } else {
+      r.away += dt;
+    }
+    if (distance > range) {
+      r.dwell = 0;
       r.progress = Math.max(0, r.progress - dt*.12);
-      r.tuned = false;
+      if (r.away >= 2.5 && !r.progress) {
+        r.tuned = false;
+        r.arrowLeft = 2.2;
+      }
       return;
     }
     if (!r.tuned) global.AudioEngine.playRelay(false);
     r.tuned = true;
+    r.dwell += dt;
     r.progress = Math.min(1,r.progress+dt/seconds);
     if (r.progress < 1) return;
     r.received = true;
+    r.receivedAt = e.time;
+    r.boatDir = boatSide(e, r.x);
     global.SaveManager.state.signals = r.index+1;
     const hp = Math.min(e.player.maxHp-e.player.hp,Math.ceil(e.player.maxHp*.18));
     e.player.hp += hp;
@@ -66,10 +181,8 @@
     global.VfxSystem.spawnRing(r.x,e.groundY-40,136,'#81f5ce');
     const text = '+1 ◆' + (hp ? '   +' + hp + (russian()?' ОЗ':' HP') : '');
     global.VfxSystem.addText(r.x,e.groundY-162,text,'#96ffdf',true);
-    global.EventBus.emit('mission:radio', {
-      sender:channel(r.index) + '  /  ' + calls[r.index][russian()?0:1],
-      text:calls[r.index][russian()?2:3], portrait:'./assets/prop_field_radio.webp'
-    });
+    r.pending = true;
+    r.quiet = 0;
   }
 
   // A folded ferry ticket on the pier foreshadows Lida's first transmission.
@@ -102,16 +215,16 @@
 
   function hint(e) {
     const r = e.relay;
-    if (!r || r.received) return '';
+    if (!r || r.received || !r.near || r.dangerHold > 0) return '';
     const delta = r.x - e.player.x;
-    if (Math.abs(delta) > range + 68) return '';
     if (Math.abs(delta) > range) {
+      if (r.tuned || !r.arrowLeft) return '';
       const text = russian() ? 'К рации' : 'Radio';
       return delta < 0 ? '←  ' + text : text + '  →';
     }
-    const left = Math.ceil((1 - r.progress) * seconds * 10) / 10;
-    return channel(r.index) + (russian() ? '  ·  Оставайся рядом ' + left.toFixed(1).replace('.', ',') + ' с'
-      : '  ·  Stay close for ' + left.toFixed(1) + ' s');
+    if (r.dwell < .15) return '';
+    const left = Math.ceil((1 - r.progress) * seconds);
+    return (russian() ? 'Оставайся у рации · ' + left + ' с' : 'Stay by the radio · ' + left + ' s');
   }
 
   // The receiver sits slightly upstage of the walking line. Only its dial
@@ -122,13 +235,7 @@
     const near = r.goal ? 1 : Math.max(0, Math.min(1, (252 - distance) / 120));
     const wave = .5 + .5 * Math.sin(e.time * 3.8);
     const x = -39, y = -92, w = 78, h = 84;
-    const circle = (rx, ry, fill) => {
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.ellipse(0, -6, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    if (img && !global.GameData.BIOMES[e.biomeKey]?.indoor) {
+    if (img && !global.GameData.BIOMES[e.biomeKey]?.indoor && global.ArtQuality?.get().reflections === 'full') {
       // Broken, compressed reflection of the wooden box on wet asphalt.
       ctx.save();
       ctx.translate(0, -8);
@@ -142,8 +249,9 @@
       ctx.drawImage(img, x + 1, -h, w, h);
       ctx.restore();
     }
-    circle(54, 8, '#03071257');
-    circle(40, 5, '#060a10c4');
+    const shadow = global.GameRenderer._getSoftShadowSprite();
+    ctx.drawImage(shadow, -62, -16, 124, 20);
+    ctx.drawImage(shadow, -43, -11, 86, 10);
     if (active && near > 0) {
       ctx.save();
       ctx.globalAlpha = near;
@@ -184,16 +292,27 @@
   }
 
   function draw(ctx,e) {
-    if (e.shore) {
-      const px = e.shore.start + 148;
-      if (px > e.cameraX-65) paperBoat(ctx,px,e.groundY+43,e.time,true);
-    }
     const r = e.relay || e.receiver;
     if (!r || Math.abs(r.x-e.cameraX-e.viewWidth/2)>e.viewWidth/2+160) return;
     ctx.save();
     ctx.translate(r.x, e.groundY);
     fieldRadio(ctx, e, r, Math.abs(e.player.x - r.x));
-    if (r.received) paperBoat(ctx, 55, 0, e.time, false);
+    if (r.received) {
+      // The ticket slips off the receiver on the side away from Alex's boots.
+      const u = Math.min(1, (e.time - r.receivedAt) / .72);
+      const x = r.boatDir * (68 - 46 * (1-u) ** 2);
+      const y = -68 * (1-u*u);
+      ctx.save();
+      ctx.globalAlpha *= .18 + .82 * u*u;
+      ctx.drawImage(global.GameRenderer._getSoftShadowSprite(), x-31, -5, 62, 11);
+      ctx.restore();
+      ctx.translate(x, y);
+      if (u < 1) {
+        ctx.globalAlpha *= Math.min(1, u * 7);
+        ctx.rotate(r.boatDir * .22 * Math.sin(u*Math.PI*3));
+      }
+      paperBoat(ctx, 0, 0, e.time, false);
+    }
     ctx.restore();
   }
 
@@ -202,6 +321,18 @@
     const n=count(), day=global.SaveManager.state.unlockedDay;
     b.classList.toggle('hidden',day<3);
     b.querySelector('span').textContent=(russian()?'Эфир ':'Radio ')+ n + ' / ' + calls.length;
+  }
+
+  function nextSignal(n, day, ru) {
+    if (!calls[n]) return ru ? 'Все записи собраны' : 'All recordings found';
+    const lastDay = global.GameData.DAYS.length;
+    for (let d = Math.max(day, calls[n].day); d <= lastDay; d++) {
+      const m = global.SaveManager.getRemainingDayMissions(d).find(eligible);
+      if (m) return ru ? 'Рация · день ' + d + ', этап ' + (m.slot + 1)
+                       : 'Radio · day ' + d + ', stage ' + (m.slot + 1);
+    }
+    // The final day resets after the boss. Skipped calls remain collectible there.
+    return ru ? 'Рация появится при повторе дня ' + lastDay : 'Replay day ' + lastDay + ' for the radio';
   }
 
   function open() {
@@ -215,15 +346,15 @@
     const show = i => {
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       panel.querySelector('small').textContent=channel(i);
-      panel.querySelector('h3').textContent=calls[i][ru?0:1];
-      panel.querySelector('p').textContent=calls[i][ru?2:3];
+      panel.querySelector('h3').textContent=calls[i].title[ru?0:1];
+      panel.querySelector('p').textContent=calls[i].full[ru?0:1];
       panel.querySelector('footer').textContent=ru?'Сигнал записан   +1 ◆':'Signal recorded   +1 ◆';
       global.AudioEngine.playRelay(false);
     };
     calls.forEach((entry,i)=>{
       const b=document.createElement('button');
       b.type='button';
-      b.textContent=String(i+1).padStart(2,'0')+'   '+(i<n?entry[ru?0:1]:channel(i));
+      b.textContent=String(i+1).padStart(2,'0')+'   '+(i<n?entry.title[ru?0:1]:channel(i));
       b.disabled=i>=n;
       b.addEventListener('click',()=>show(i));
       list.appendChild(b);buttons.push(b);
@@ -235,12 +366,9 @@
       panel.querySelector('p').textContent=ru?'Найди приёмник на ящике. У него светится зелёная шкала. Оставайся в круге до конца записи.':'Find the radio on a crate with a glowing green dial. Stay in the circle until the recording ends.';
       panel.querySelector('footer').textContent=ru?'Каждая запись даёт 1 ◆ и лечит до 18% здоровья.':'Each recording grants 1 ◆ and heals up to 18% health.';
     }
-    modal.querySelector('aside').textContent=n===calls.length
-      ? (ru?'Все записи собраны':'All recordings found')
-      : n>=limit(day) ? ((ru?'Следующий сигнал в день ':'Next signal on day ')+(n<6?9:19))
-      : (ru?'Подойди к приёмнику, чтобы увидеть круг':'Move closer to the radio to see the circle');
+    modal.querySelector('aside').textContent = nextSignal(n, day, ru);
     modal.classList.remove('hidden');
     buttons[Math.max(0,n-1)].scrollIntoView({block:'nearest'});
   }
-  global.Transmissions = {setup,update,draw,refresh,open,hint};
+  global.Transmissions = {setup,update,draw,refresh,open,hint,paperBoat};
 })(window);

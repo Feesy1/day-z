@@ -22,42 +22,66 @@
       return mags;
     },
 
+    // Both the trial and the owned ammo pool include the rounds in the magazine.
+    _ammoPool(p, wid) {
+      return p.trialAmmo?.[wid] !== undefined ? p.trialAmmo : global.SaveManager.state.ammo;
+    },
+
     _getReserve(p, wid, ws) {
       if (ws.infiniteAmmo) return 9999;
-      if (p.trialAmmo && p.trialAmmo[wid] !== undefined) return p.trialAmmo[wid];
-      return global.SaveManager.state.ammo[wid] || 0;
+      return this._ammoPool(p, wid)[wid] || 0;
     },
 
     _consumeOneAmmo(p, wid, ws) {
       if (ws.infiniteAmmo) return;
-      if (p.trialAmmo && p.trialAmmo[wid] !== undefined) {
-        p.trialAmmo[wid] = Math.max(0, p.trialAmmo[wid] - 1);
-      } else {
-        const st = global.SaveManager.state;
-        st.ammo[wid] = Math.max(0, (st.ammo[wid] || 0) - 1);
-      }
+      const pool = this._ammoPool(p, wid);
+      pool[wid] = Math.max(0, (pool[wid] || 0) - 1);
+    },
+
+    refundRound(p, wid, ws) {
+      if (p.inMech || p.overdriveTimer > 0 || ws.infiniteAmmo || !(p.mags[wid] < ws.magSize)) return;
+      const pool = this._ammoPool(p, wid);
+      p.mags[wid] += 1;
+      pool[wid] = (pool[wid] || 0) + 1;
     },
 
     selectSlot(eng, index) {
       const p = eng.player;
       if (!p || p.inMech || p.overdriveTimer > 0 || index < 0 || index >= p.equipped.length) return;
       if (p.slotIndex === index && p.activeWeaponId === p.equipped[index]) return;
+      const wid = p.equipped[index];
+      if (wid !== p.trialWeapon && global.SaveManager?.state.ownedWeapons[wid]) {
+        global.SaveManager.state.lastWeaponId = wid;
+        global.SaveManager.save();
+      }
+      this._switchWeapon(eng, index, wid);
+    },
+
+    _switchWeapon(eng, index, wid) {
+      const p = eng.player;
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       p.slotIndex = index;
-      p.activeWeaponId = p.equipped[index];
+      p.activeWeaponId = wid;
       p.overchargeRounds = 0;
       p.meleeSwing = 0;
       p.meleeStrikePending = false;
       p.meleeSecondStrikePending = false;
       p.meleeComboStep = 0;
       p.meleeComboTimer = 0;
-      if (p.activeWeaponId && p.activeWeaponId !== p.trialWeapon && global.SaveManager && global.SaveManager.state.ownedWeapons[p.activeWeaponId]) {
-        global.SaveManager.state.lastWeaponId = p.activeWeaponId;
-        global.SaveManager.save();
-      }
+      // The new weapon must not inherit the previous muzzle flash, pump or spin.
+      p.muzzleFlash = p.recoilOffset = p.shotKickAnim = p.barrelHeat = 0;
+      p.pumpCycleAnim = p.boltCycleAnim = p.gunSpinTimer = p.handSwapTimer = 0;
+      p.shotStanceShots = p.shotStanceIdx = p.shotHandSide = p._burstStreak = 0;
+      p._pendingPostBurstSpin = false;
+      p._lowAim = null;
       p.reloading = false;
+      p.reloadTimer = 0;
+      p._activeReloadTried = false;
       p.fireCooldown = 0.08;
       global.EventBus.emit('weapon:switched', { slotIndex: index, weaponId: p.activeWeaponId });
+      // Returning to an empty gun after cancelling its reload needs no extra trigger pull.
+      const ws = global.GameData.WEAPON_MAP[wid];
+      if (!ws.noReload && !p.mags[wid] && this._getReserve(p, wid, ws) > 0) this.triggerReload(eng);
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
 
@@ -65,7 +89,11 @@
       const p = eng.player;
       if (!p || p.inMech || p.overdriveTimer > 0 || p.equipped.length <= 1) return;
       const len = p.equipped.length;
-      this.selectSlot(eng, (p.slotIndex + dir + len) % len);
+      this.selectSlot(eng, p.slotIndex < 0 ? (dir > 0 ? 0 : len - 1) : (p.slotIndex + dir + len) % len);
+    },
+
+    reloadDuration(ws, stats) {
+      return ws.noReload || (ws.isMelee && ws.infiniteAmmo) ? 0 : Math.max(0.36, ws.reloadTime * stats.reloadMult);
     },
 
     inReloadWindow(p) {
@@ -89,6 +117,16 @@
       return false;
     },
 
+    _dryFire(eng, wid) {
+      const p = eng.player;
+      if (p._dryWeapon !== wid || eng.time >= p._dryTextUntil) {
+        p._dryWeapon = wid;
+        p._dryTextUntil = eng.time + 1.4;
+        global.VfxSystem.addText(p.x, p.y - 235, global.I18n.t('noAmmo'), '#ff6b77', false);
+      }
+      global.EventBus.emit('weapon:dry', { weaponId: wid });
+    },
+
     triggerReload(eng) {
       const p = eng.player;
       if (!p || p.inMech || p.overdriveTimer > 0 || eng.paused || eng.ended) return;
@@ -98,21 +136,21 @@
       }
       const wid = p.activeWeaponId;
       const ws = global.GameData.getWeaponStats(wid);
-      if (ws.noReload || (ws.isMelee && ws.infiniteAmmo)) return;
+      const duration = this.reloadDuration(ws, p.stats);
+      if (!duration) return;
       const curMag = p.mags[wid] || 0;
       if (curMag >= ws.magSize) return;
       const totalAvail = this._getReserve(p, wid, ws);
       const reserve = ws.infiniteAmmo ? 999 : Math.max(0, totalAvail - curMag);
       if (!ws.infiniteAmmo && reserve <= 0) {
-        global.VfxSystem.addText(p.x, p.y - 235, global.I18n.t('noAmmo'), '#ff6b77', false);
-        global.EventBus.emit('weapon:dry', { weaponId: wid });
+        this._dryFire(eng, wid);
         return;
       }
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       p.reloading = true;
       p._activeReloadTried = false;
       p.overchargeRounds = 0;
-      p.reloadTotal = Math.max(0.36, ws.reloadTime * p.stats.reloadMult);
+      p.reloadTotal = duration;
       p.reloadTimer = p.reloadTotal;
       if (!ws.isMelee && wid !== 'rpg' && wid !== 'crossbow') {
         if (wid === 'shotgun' || wid === 'doublebarrel' || wid === 'spas12') {
@@ -175,16 +213,16 @@
       const targetMag = ws.infiniteAmmo ? ws.magSize : Math.min(ws.magSize, wasPerfect ? Math.max(ws.magSize, totalAvail) : totalAvail);
       const addedRounds = Math.max(0, targetMag - prevMag);
       p.mags[wid] = targetMag;
+      // Reload upgrades and active reload can beat a slow gun's cooldown.
+      // Fire the first round on time without skipping cadence on a top-up.
+      if (prevMag === 0 && targetMag > 0) p.fireCooldown = 0;
       global.EventBus.emit('weapon:ready',{weaponId:wid,perfect:!!wasPerfect && targetMag>0});
 
       if (wasPerfect && targetMag > 0) {
         // Active Reload Sweet-Spot: instant 0s reload + SAVES AMMO (refunds loaded rounds to reserve, NO damage inflation!)
         if (!ws.infiniteAmmo && addedRounds > 0) {
-          if (p.trialAmmo && p.trialAmmo[wid] !== undefined) {
-            p.trialAmmo[wid] += addedRounds;
-          } else if (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ammo) {
-            global.SaveManager.state.ammo[wid] = (global.SaveManager.state.ammo[wid] || 0) + addedRounds;
-          }
+          const pool = this._ammoPool(p, wid);
+          pool[wid] = (pool[wid] || 0) + addedRounds;
         }
         global.VfxSystem.spawnRing(p.x, p.y - 105, 95, '#38bdf8');
         global.VfxSystem.spawnBurst(p.x + p.facing * 24, p.y - 110, '#fde047', 10, true);
@@ -253,20 +291,32 @@
       const ws = global.GameData.getWeaponStats(wid);
 
       const isOverdrive = !!(p.overdriveTimer > 0 && p.overdriveWeapon === wid);
+      if (p.slotIndex === -1 && wid === 'pistol' && !isOverdrive) {
+        const previous = p.equipped[p._backupSlot];
+        if (previous && this._getReserve(p, previous, global.GameData.WEAPON_MAP[previous]) > 0) {
+          this._switchWeapon(eng, p._backupSlot, previous);
+          return;
+        }
+      }
       if (!isOverdrive && !ws.noReload && (!ws.isMelee || !ws.infiniteAmmo)) {
         if ((p.mags[wid] || 0) <= 0) {
           if (ws.infiniteAmmo || this._getReserve(p, wid, ws) > 0) {
             this.triggerReload(eng);
           } else {
             p.fireCooldown = 0.35;
-            global.EventBus.emit('weapon:dry', { weaponId: wid });
-            vfx.addText(p.x, p.y - 235, global.I18n.t('noAmmo'), '#ff6b77', false);
+            this._dryFire(eng, wid);
             const fallbackIdx = p.equipped.findIndex((id) => global.GameData.WEAPON_MAP[id].infiniteAmmo);
-            if (fallbackIdx !== -1 && fallbackIdx !== p.slotIndex) this.selectSlot(eng, fallbackIdx);
+            if (fallbackIdx !== -1) {
+              this.selectSlot(eng, fallbackIdx);
+            } else if (!eng.shore && p.equipped.every(id => !this._getReserve(p, id, global.GameData.WEAPON_MAP[id]))) {
+              // Keep all slots intact for purchases and resupply, even with four empty guns.
+              p._backupSlot = p.slotIndex;
+              this._switchWeapon(eng, -1, 'pistol');
+            }
           }
           return;
         }
-        const freeShot = !!(ws.evoFreeAmmoChance && Math.random() < ws.evoFreeAmmoChance);
+        const freeShot = !eng.shore && !!(ws.evoFreeAmmoChance && Math.random() < ws.evoFreeAmmoChance);
         if (!freeShot) {
           p.mags[wid] -= 1;
           this._consumeOneAmmo(p, wid, ws);
@@ -274,10 +324,10 @@
       }
 
       const isOvercharged = false;
-      const shotDmg = ws.damage;
-      const shotKb = ws.knockback;
-      const shotPierce = ws.pierce || 1;
-      const shotSource = ws;
+      const shotSource = eng.shore ? global.Shore.prepareShot(eng,ws) : ws;
+      const shotDmg = shotSource.damage;
+      const shotKb = shotSource.knockback;
+      const shotPierce = shotSource.pierce || 1;
 
       p.fireCooldown = 1 / ws.fireRate;
       p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;
@@ -398,6 +448,7 @@
           radius: ws.splashRadius || 175,
           damage: shotDmg,
           bossMult: ws.bossMult || 1.35,
+          evoClusterCount: ws.evoClusterCount,
           fromLauncher: true
         });
       } else if (ws.isTesla) {
@@ -424,7 +475,7 @@
           life: isRail ? 0.50 : 0.24,
           maxLife: isRail ? 0.50 : 0.24
         });
-        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, effRange, shotDmg, isRail ? 10 : 8, shotKb, shotSource, eng);
+        this._resolveInstantRay(p.x, muzzleX, muzzleY, p.facing, effRange, shotDmg, shotPierce, shotKb, shotSource, eng);
       } else if (ws.isSniper) {
         // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
         // (ZERO blue/cyan sci-fi laser beam!)
@@ -506,6 +557,8 @@
               isCrossbow: !!ws.isCrossbow,
               isFlame: !!ws.isFlame,
               isCryo: !!ws.isCryo,
+              evoFrostShatter: ws.evoFrostShatter,
+              evoExplosiveBolt: ws.evoExplosiveBolt,
               isSniper: false,
               isPlasma: !!ws.isPlasma,
               isOvercharged: isOvercharged,
@@ -522,7 +575,8 @@
         }
       }
 
-      if (!isOverdrive && !ws.noReload && !ws.isMelee && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
+      if (eng.shore) global.Shore.afterShot(eng);
+      if (!isOverdrive && !ws.noReload && p.mags[wid] <= 0 && this._getReserve(p, wid, ws) > 0) {
         this.triggerReload(eng);
       }
     },
@@ -673,35 +727,41 @@
       }
     },
 
-    // True Point-Blank-Safe Hitscan Raycast (starts behind shooter's torso & NEVER gets blocked by supply crates!)
+    // Measure both enemies and props from the torso to their near edge.
+    // Allow a slight overlap at point blank, then break ties by centre.
     _resolveInstantRay(bodyX, muzzleX, startY, dir, maxRange, damage, pierce, knockback, source, eng, traceY = null) {
       const combat = global.CombatSystem;
       const zombies = global.EnemySystem.zombies;
       const targets = [];
-      const originX = bodyX - dir * 56;
-      const reachX = Math.abs(muzzleX - originX) + maxRange;
+      const reachX = (muzzleX - bodyX) * dir + maxRange;
 
       if (global.PropsSystem) {
         const bars = global.PropsSystem.barrels;
         for (let i = 0; i < bars.length; i++) {
           const bar = bars[i];
           if (!bar || bar.exploded) continue;
-          const fwd = (bar.x - originX) * dir;
-          if (fwd >= 20 && fwd <= reachX) targets.push({ kind: 'barrel', dist: fwd, ref: bar });
+          const centerDist = (bar.x - bodyX) * dir;
+          if (centerDist >= -36 && centerDist <= reachX) {
+            targets.push({ kind: 'barrel', dist: Math.max(-24, centerDist - 35), centerDist, ref: bar });
+          }
         }
         const hazards = global.PropsSystem.streetHazards || [];
         for (let i = 0; i < hazards.length; i++) {
           const hz = hazards[i];
           if (!hz || hz.triggered || hz.exploded) continue;
-          const fwd = (hz.x - originX) * dir;
-          if (fwd >= 20 && fwd <= reachX) targets.push({ kind: 'hazard', dist: fwd, ref: hz });
+          const centerDist = (hz.x - bodyX) * dir;
+          if (centerDist >= -36 && centerDist <= reachX) {
+            targets.push({ kind: 'hazard', dist: Math.max(-24, centerDist - 115), centerDist, ref: hz });
+          }
         }
         const nests = global.PropsSystem.nests || [];
         for (let i = 0; i < nests.length; i++) {
           const ns = nests[i];
           if (!ns || ns.destroyed) continue;
-          const fwd = (ns.x - originX) * dir;
-          if (fwd >= 10 && fwd <= reachX) targets.push({ kind: 'nest', dist: fwd, ref: ns });
+          const centerDist = (ns.x - bodyX) * dir;
+          if (centerDist >= -48 && centerDist <= reachX) {
+            targets.push({ kind: 'nest', dist: Math.max(-24, centerDist - 56), centerDist, ref: ns });
+          }
         }
         // NOTE: Supply crates are intentionally NOT in targets so bullets NEVER hit crates instead of zombies!
       }
@@ -709,14 +769,20 @@
         for (let i = 0; i < combat.bioCocoons.length; i++) {
           const cc = combat.bioCocoons[i];
           if (!cc || cc.hp <= 0) continue;
-          const fwd = (cc.x - originX) * dir;
-          if (fwd >= 10 && fwd <= reachX) targets.push({ kind: 'cocoon', dist: fwd, ref: cc });
+          const centerDist = (cc.x - bodyX) * dir;
+          if (centerDist >= -48 && centerDist <= reachX) {
+            targets.push({ kind: 'cocoon', dist: Math.max(-24, centerDist - 38), centerDist, ref: cc });
+          }
         }
       }
 
       for (let i = 0; i < zombies.length; i++) {
         const z = zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
+        if (eng.shore) {
+          if (z.x > eng.cameraX + eng.viewWidth - 32) continue;
+          if (source?.id === 'doublebarrel' && Math.abs(z.x-bodyX)>367) continue;
+        }
         if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
         if (z.backLeapAir>0 && z.y-z.jumpZ<startY-8) continue;
         const signedFromBody = (z.x - bodyX) * dir;
@@ -727,7 +793,7 @@
         }
       }
 
-      targets.sort((a, b) => (a.dist - b.dist) || ((a.centerDist || a.dist) - (b.centerDist || b.dist)));
+      targets.sort((a, b) => (a.dist - b.dist) || (a.centerDist - b.centerDist));
 
       if (traceY != null) {
         // Use the first actual hit, including props and shields. Lowering
@@ -796,7 +862,8 @@
           if (!z || z._dead || z.hp <= 0) continue;
           // Intact Riot Shield blocks ALL piercing rounds from passing through to zombies behind him!
           const shieldBlocksPierce = !!(z.hasShield && z.armor > 0 && dir !== z.facing && !(z.exposedTimer > 0));
-          const hitY = Math.max(z.y - z.height * 0.86, Math.min(z.y - z.height * 0.24, startY));
+          if (eng.shore?.shot) eng.shore.shot.impactX = z.x;
+          const hitY = source?.pierFocus ? z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.78 : Math.max(z.y - z.height * 0.86, Math.min(z.y - z.height * 0.24, startY));
           combat.damageZombie(z, damage, knockback, dir, false, Object.assign({}, source, { _hitY: hitY }), eng);
           const wid = source ? (source.id || source.weaponId) : '';
           if ((wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') && Math.abs(z.x - bodyX) < 185) {

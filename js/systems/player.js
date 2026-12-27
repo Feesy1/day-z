@@ -7,7 +7,7 @@
       const heroStats = save.getHeroStats();
       const surv = save.getSelectedSurvivor();
       let equipped = save.state.equipped.slice(0, 4);
-      if (eng.dayConfig?.missionId === 'd1_m0' && !save.isPinCleared('d1_m0')) equipped = ['pistol'];
+      if (eng.dayConfig?.missionId === 'd1_m0') equipped = ['pistol'];
 
       // EPIC ZERO-HOUR PROLOGUE ("ПАДЕНИЕ БЛОКПОСТА"): massive bridge siege + Heavy Arsenal + inevitable Behemoth Z-0 showdown!
       if (eng.mode === 'prologue') {
@@ -259,7 +259,8 @@
 
       // Strictly 1-line horizontal 2D movement (left/right only, just like Zombie Diary 2!)
       const touch = eng.touchState;
-      const touchMove = touch.left ? -1 : touch.right ? 1 : touch.moveTap || 0;
+      const touchMove = touch.left ? -1 : touch.right ? 1 : touch.moveTap || eng.keys.moveTap || 0;
+      eng.keys.moveTap = 0;
       touch.moveTap = 0;
       const leftHeld = !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || touchMove === -1);
       const rightHeld = !!(eng.keys['KeyD'] || eng.keys['ArrowRight'] || touchMove === 1);
@@ -268,12 +269,16 @@
       else if (leftHeld) mx = -1;
       else if (rightHeld) mx = 1;
 
+      const tapped = touch.fireTap || eng.keys.fireTap || eng.keys.pointerTap;
       const touchFire = touch.fire || touch.fireTap;
-      touch.fireTap = false;
-      const wantShoot = (!eng.shore || eng.shore.phase === 'fight') && !sonicPulled &&
-        (eng.pointerShooting || eng.keys['Space'] || eng.keys['KeyJ'] || touchFire);
-      const fireJustPressed = !!(wantShoot && !p._prevWantShoot);
-      p._prevWantShoot = !!wantShoot;
+      const mouseFire = eng.pointerShooting || eng.keys.pointerTap;
+      const keyFire = eng.keys['Space'] || eng.keys['KeyJ'] || eng.keys.fireTap;
+      touch.fireTap = eng.keys.fireTap = eng.keys.pointerTap = false;
+      // Walking between pier encounters locks the gun, not the held trigger.
+      const triggerDown = !sonicPulled && !!(mouseFire || keyFire || touchFire);
+      const wantShoot = triggerDown && (!eng.shore || eng.shore.phase === 'fight');
+      const fireJustPressed = wantShoot && (tapped || !p._prevWantShoot);
+      p._prevWantShoot = triggerDown;
 
       // One-tap Active Reload: tapping Fire (or Reload) inside the sweet-spot zone instantly loads Overcharged Rounds!
       if (!sonicPulled && p.reloading && !p.inMech && fireJustPressed && (p.reloadTotal - p.reloadTimer) > 0.16 && global.WeaponSystem.tryActiveReload) {
@@ -290,7 +295,7 @@
         p.facing = hDir;
         p.vx = hDir * 290;
       } else {
-        if (eng.pointerShooting) {
+        if (mouseFire) {
           const worldX = eng.pointerScreenX + eng.cameraX;
           p.facing = worldX >= p.x ? 1 : -1;
         } else if (touchFire && touch.aim && p.dashTimer <= 0) {
@@ -301,7 +306,7 @@
 
         // The pier guides the player toward the next flare. Once both arrows
         // appear, touch aiming should work exactly as in the other fights.
-        if (eng.shore && (eng.shore.phase !== 'fight' || !(touchFire || touchMove))) p.facing = 1;
+        if (eng.shore && eng.shore.phase !== 'fight') p.facing = 1;
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
         const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
@@ -335,12 +340,7 @@
         p.x = Math.min((current?.x || 2380)+135, Math.max(205,p.x));
       }
 
-      if (eng.shore) {
-        const s = eng.shore;
-        const limit = s.phase === 'fight' ? s.marker : s.marker + 12;
-        p.x = Math.min(limit, Math.max(s.marker - Math.min(490, eng.viewWidth * .45), p.x));
-        if (s.wave === 1 && !eng.kills) p.invuln = .15;
-      }
+      if (eng.shore) global.Shore.move(eng,dt);
       const stepDistance = Math.abs(p.x - previousX);
       if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
@@ -375,7 +375,15 @@
 
 
       if (wantShoot && !p.reloading && p.fireCooldown <= 0) {
-        global.WeaponSystem.fireActive(eng);
+        // Only assist a held trigger on the pier. A new press can always fire early.
+        const pier = eng.shore;
+        const assist = pier && !fireJustPressed;
+        const waitForPack = assist && pier.beat === 'drum' && !pier.drum.exploded &&
+          !pier.ready && eng.zombies.length && eng.zombies[0].x >= pier.drum.x;
+        // Save the two trial shells for the same close-range cue shown in the HUD.
+        const waitForAim = assist && p.activeWeaponId === 'doublebarrel' &&
+          (!pier.focus || pier.focus._dead || (pier.focus.x - p.x) * p.facing < 0);
+        if (!waitForPack && !waitForAim) global.WeaponSystem.fireActive(eng);
       }
 
       // Physical hot-barrel cooldown + thin rising gunsmoke wisps right after sustained bursts!

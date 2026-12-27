@@ -82,7 +82,7 @@
         global.ArtCharMaterials.tickNormalQueue(true);
       }
       const biome = global.GameData.BIOMES[eng.biomeKey] || global.GameData.BIOMES.suburbs;
-      const bg = this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
+      const bg = eng.shore ? null : this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
       const groundY = eng.groundY || Math.floor(h * 0.85);
       const camL = eng.cameraX - 200;
       const camR = eng.cameraX + w + 200;
@@ -92,11 +92,11 @@
         oc.clearRect(0, 0, w + 2, h + 2);
       }
 
-      let shakeX = 0;
+      let shakeX = eng.shore && !global.VfxSystem.reduced ? eng.shore.cameraKick : 0;
       let shakeY = 0;
       if (eng.shakeTime > 0) {
         const mag = eng.shakeMag * (global.VfxSystem.reduced ? .24 : 1) * Math.min(1, eng.shakeTime / 0.22);
-        shakeX = (Math.random() - 0.5) * mag * 2;
+        shakeX += (Math.random() - 0.5) * mag * 2;
         shakeY = (Math.random() - 0.5) * mag * 2;
       }
 
@@ -108,7 +108,9 @@
       const isArtTest = !!(eng.biomeKey === 'art_test' && global.ArtTestLocation);
       const isCampaignRem = !!(!isArtTest && global.ArtRemaster && global.ArtRemaster.isActive(eng));
       const bgScrollX = eng.cameraX * 1.0 + (isTrainMode ? (eng.trainScrollX || 0) : 0);
-      if (isArtTest) {
+      if (eng.shore) {
+        global.PierStage.background(ctx,eng,w,h);
+      } else if (isArtTest) {
         global.ArtTestLocation.renderBackgroundAndFloor(ctx, w, h, eng);
       } else {
         this._drawSeamlessBg(ctx, w, h, bg, bgScrollX, biome.tint, groundY);
@@ -130,14 +132,15 @@
       ctx.translate(-eng.cameraX, 0);
 
       // 1b. Rich Atmospheric Comic Street Scenery (or Moving Subway Flatbed Train Deck!)
-      if (isArtTest) {
-        // Art_Test_Location renders its bespoke 4-plane scenery + live reflections directly above & below!
+      if (eng.shore || isArtTest) {
+        // The pier and Art_Test_Location render its bespoke 4-plane scenery + live reflections directly above & below!
       } else if (isTrainMode && this._drawSubwayTrainDeck) {
         this._drawSubwayTrainDeck(ctx, eng, groundY, eng.time);
       } else if (!isCampaignRem) {
         this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
       }
 
+      if (isCampaignRem && !eng.shore && !isTrainMode) global.RoadDeck.draw(ctx,eng,w,h);
       this._drawDecalsPass(ctx, eng, camL, camR);
 
       // 2b. Bubbling toxic acid puddles, roaring Napalm Fire Strips & Electrified Shock Puddles!
@@ -251,7 +254,7 @@
         }
       }
       if (eng.generator && eng.generator.x + 160 >= camL && eng.generator.x - 160 <= camR) pushR('generator', eng.generator.y - 2, eng.generator);
-      if (eng.convoyVan && eng.convoyVan.x + 280 >= camL && eng.convoyVan.x - 280 <= camR) pushR('convoyVan', eng.convoyVan.y - 3, eng.convoyVan);
+      if (eng.convoyVan && eng.convoyVan.x + 280 >= camL && eng.convoyVan.x - 280 <= camR) pushR('convoyVan', eng.convoyVan.y - 36, eng.convoyVan);
       for (let i = 0; i < eng.pickups.length; i++) {
         const pk = eng.pickups[i];
         if (pk.x >= camL && pk.x <= camR) pushR('pickup', pk.y + 8, pk);
@@ -280,7 +283,9 @@
 
       for (let i = 0; i < rCount; i++) {
         const r = view[i];
-        if (r.kind === 'barrel') this._drawBarrel(ctx, r.ref, eng.time);
+        if (r.kind === 'barrel') {
+          if (!r.ref.pier) this._drawBarrel(ctx, r.ref, eng.time);
+        }
         else if (r.kind === 'streetHazard' && this._drawStreetHazard) this._drawStreetHazard(ctx, r.ref, eng.time);
         else if (r.kind === 'crate') this._drawCrate(ctx, r.ref, eng.time);
         else if (r.kind === 'nest') this._drawBioNest(ctx, r.ref, eng.time);
@@ -342,6 +347,9 @@
           ctx.restore();
         }
       }
+
+      if (eng.shore) global.PierStage.reflect(ctx,eng);
+      else if (isCampaignRem && !isTrainMode) global.RoadDeck.reflect(ctx,eng);
 
       if (useFxLayer) {
         ctx.restore(); // end world camera on #game-canvas
@@ -425,7 +433,9 @@
       oc.restore(); // end world camera
 
       // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Art_Test_Location / Campaign Remaster Atmosphere!
-      if (isArtTest) {
+      if (eng.shore) {
+        global.PierStage.foreground(oc,eng,w,h);
+      } else if (isArtTest) {
         global.ArtTestLocation.renderAtmosphereOverlay(oc, w, h, eng);
       } else {
         this._drawForegroundParallax(oc, w, h, eng.cameraX * 1.28 + (isTrainMode ? (eng.trainScrollX || 0) * 1.15 : 0), eng.biomeKey, isTrainMode);
@@ -439,13 +449,13 @@
       if (eng.blackoutTimer > 0 && eng.player) {
         this._drawBlackoutFlashlight(oc, w, h, eng);
       }
-      this._drawWeather(oc, w, h, eng.time, biome.rain, biome.embers);
+      if (!eng.shore) this._drawWeather(oc, w, h, eng.time, biome.rain, biome.embers);
       if (eng.flyingCoins && eng.flyingCoins.length) {
         this._drawFlyingCoins(oc, eng.flyingCoins);
       }
 
       // 11. Off-screen zombie warnings + Subway Train Emergency Brake Hazard Banner!
-      this._drawEdgeIndicators(oc, w, eng);
+      if (!(eng.shore?.beat==='crossfire' && eng.zombies.some(z=>z.rear))) this._drawEdgeIndicators(oc, w, eng);
       if (!eng.touchLayout && isTrainMode && (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake')) {
         const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
         const isWarn = eng.trainBrakeState === 'warn';

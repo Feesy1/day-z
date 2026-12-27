@@ -760,7 +760,7 @@
       document.getElementById('issue-label').textContent = (ru ? 'ДЕНЬ ' : 'DAY ') + day + '  /  30';
       document.querySelector('#btn-open-dev span').textContent = ru ? 'ТЕСТ' : 'TEST';
       document.getElementById('cover-story').textContent = fresh
-        ? (ru ? 'Мост рухнул. Ты выжил. На другом конце города ещё работает рация.' : 'The bridge is gone. You survived. A radio is still broadcasting across town.')
+        ? (ru ? 'К берегу прибило бумажный кораблик. На борту надпись «Если вы живы, зажгите два огня».' : 'A paper boat washed ashore with a message. “If you’re alive, light two lamps.”')
         : (title ? title[ru ? 'ru' : 'en'] : (ru ? 'Город спасён' : 'The city is safe'));
       document.getElementById('cover-location').textContent = s.unlockedDay < 9
         ? (ru ? 'Старый город' : 'Old town') : s.unlockedDay < 19
