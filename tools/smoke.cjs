@@ -581,11 +581,15 @@ async function verifyWeaponUpgrades() {
   async function ready(node) {
     const images=[...node.querySelectorAll('img')];
     await Promise.all(images.map(img=>img.decode()));
-    if (node.querySelector('[data-weapon-kit],canvas') || images.some(img=>!img.naturalWidth))
+    if (node.querySelector('[data-weapon-kit],canvas:not(.weapon-fx-preview)') || images.some(img=>!img.naturalWidth))
       throw Error('A full weapon sprite failed to render');
     return images.map(img=>img.src);
   }
   const icons=await ready(test);
+  const sample=document.createElement('canvas');
+  sample.width=336;
+  sample.height=160;
+  const ctx=sample.getContext('2d',{willReadFrequently:true});
   if (icons.length!==GameData.WEAPONS.length*5) throw Error('Wrong weapon preview count');
   let i=0;
   for (const w of GameData.WEAPONS) {
@@ -601,6 +605,21 @@ async function verifyWeaponUpgrades() {
       const model=WeaponGallery.model(w.id,lv,image=>new THREE.Texture(image));
       if (model.texture?.image?.src!==row[lv-1] || WeaponGallery.mount(w.id,lv)?.length!==7)
         throw Error('Wrong in-hand artwork or pose for '+w.id+' level '+lv);
+      let first, changed=false;
+      for (const time of [0,.48,1.3,1.87]) {
+        ctx.clearRect(0,0,336,160);
+        const wPx=Math.min(300,140*model.aspect);
+        const item={w:wPx,h:wPx/model.aspect};
+        ctx.save();
+        ctx.translate((336-item.w)/2,(160-item.h)/2);
+        if (!WeaponFX.draw(ctx,item,model.image,{id:w.id,level:lv,time}))
+          throw Error('Missing effect for '+w.id+' level '+lv);
+        ctx.restore();
+        const data=ctx.getImageData(0,0,336,160).data;
+        if (first && data.some((n,k)=>Math.abs(n-first[k])>12)) { changed=true; break; }
+        first=data;
+      }
+      if (!changed) throw Error('No visible movement for '+w.id+' level '+lv);
     }
     if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.png')) throw Error('Truncated AK');
     if (row.some(src=>src.startsWith('data:'))) throw Error('Composited icon for '+w.id);
@@ -609,6 +628,8 @@ async function verifyWeaponUpgrades() {
   for (const id of ['pistol','ak47']) {
     ui.openUpgradeModal(id);
     const dialog=await ready(document.querySelector('.zd-upg-compare'));
+    if (document.querySelectorAll('.zd-upg-compare .weapon-fx-preview').length!==2)
+      throw Error('Missing live comparison for '+id);
     const lv=save.ownedWeapons[id]||1;
     if (id==='pistol' && dialog.some((src,k)=>!src.includes('/armory/pistol-'+(lv+k)+'.webp')))
       throw Error('Wrong P220 level shown in the upgrade preview');

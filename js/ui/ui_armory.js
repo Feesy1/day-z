@@ -353,6 +353,15 @@
 
       container.appendChild(leftCol);
       container.appendChild(detailCol);
+      const preview = detailCol.querySelector('.zd-detail-preview');
+      const tryWeapon = document.createElement('button');
+      tryWeapon.type = 'button';
+      tryWeapon.className = 'wt-shop';
+      tryWeapon.textContent = lang === 'ru' ? 'ТЕСТ' : 'TEST';
+      tryWeapon.setAttribute('aria-haspopup','dialog');
+      tryWeapon.addEventListener('click', () => global.WeaponTest.open(w.id, ownedLv || 5));
+      preview.appendChild(tryWeapon);
+      global.WeaponPreview.attach(preview, w.id, ownedLv || 1);
     },
 
     _renderUpgradesTab(container) {

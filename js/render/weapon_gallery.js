@@ -61,8 +61,19 @@
     const url=selectedArt(id,level);
     const image=new Image();
     const item={level,image,aspect:0,texture:null};
+    cache.delete(id);
     cache.set(id,item);
     if (old?.texture) old.texture.dispose();
+    // Cycling through all 115 drawings in the range must not retain an
+    // arsenal of decoded bitmaps on a phone. Protect the current loadout.
+    if (cache.size>8) {
+      for (const [key,entry] of cache) {
+        if (key===id || global.SaveManager?.state?.equipped?.includes(key)) continue;
+        entry.texture?.dispose();
+        cache.delete(key);
+        break;
+      }
+    }
     item.ready=new Promise(resolve=>{
       image.onload=()=>{ item.aspect=image.naturalWidth/image.naturalHeight; resolve(); };
       image.onerror=()=>{ item.failed=true; resolve(); };

@@ -1,4 +1,19 @@
 /* Weapon trial, available from the main cover. */
+#app .zd-upg-box {position:relative}
+#app .weapon-fx-preview {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none; filter:drop-shadow(1px 2px 0 #0006);
+}
+#app #screen-armory .zd-detail-preview {min-height:50px}
+#app #screen-armory .zd-detail-preview .weapon-fx-preview {
+  left:clamp(34px,4vw,54px); width:calc(100% - clamp(34px,4vw,54px) - 62px);
+}
+#app #screen-armory .wt-shop {
+  position:absolute; right:4px; top:50%; transform:translateY(-50%); touch-action:manipulation;
+  min-width:54px; min-height:44px; padding:4px; font:700 15px/1 var(--press);
+  color:var(--signal); background:#0b1521eb; border:1px solid #ffce6c91;
+  border-bottom:3px solid var(--signal); cursor:pointer;
+}
+#app #screen-armory .wt-shop:is(:hover,:focus-visible) {color:var(--ink); background:var(--signal)}
 #screen-menu #btn-open-dev {
   position:absolute; bottom:max(5vh,var(--edge-b,15px)); right:max(4vw,var(--edge-r,15px));
   z-index:3; display:flex; align-items:center; gap:10px; cursor:pointer;

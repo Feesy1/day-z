@@ -393,8 +393,11 @@
         if (global.ArtCharMaterials && global.ArtCharMaterials.tickNormalQueue) {
           global.ArtCharMaterials.tickNormalQueue(false);
         }
-        // Zero-Watt Armory & Modal Sleep: don't burn battery redrawing canvas hidden under opaque UI!
-        if (curScr === 'armory') return;
+        // The armory paints only its small live preview, never the hidden game world.
+        if (curScr === 'armory') {
+          if (global.GameUI.armoryTab === 'weapons') global.WeaponPreview.paint(now);
+          return;
+        }
         if (isMob && isBlockingModalOpen() && staticMenuPainted) return;
 
         const dpr = canvasDpr;

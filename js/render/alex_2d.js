@@ -741,25 +741,24 @@
     geo.translate((right - left) / 2, (top - bottom) / 2, 0);
     return { ctx, texture, mat, geo, left, top, d };
   }
-  function model(id, lv, sp, makeTex) {
+  function fallbackModel(id, sp) {
     if (!id) return null;
-    const version = global.WeaponGallery.preload(id, lv);
-    if (version?.aspect) return version.image;
     const hd = global.ArtCharMaterials?.getHdWeaponTex(id);
     const tex = hd?.tex || sp._weaponTex[id];
     if (tex?.image) return tex.image;
     if (!sp._weaponLoading?.[id]) sp._loadWeaponSprite(id);
     return global.WeaponsArt?.getCanvasTexture(id);
   }
-  function resolve(o, sp, makeTex) {
+  function resolve(o, sp) {
     const id = o.player?.activeWeaponId;
     const stats = id ? global.GameData.getWeaponStats(id) : {};
-    const lv = global.SaveManager?.state?.ownedWeapons?.[id] || 1;
-    const img = model(id, lv, sp, makeTex);
+    const lv = stats.level || 1;
+    const version = global.WeaponGallery.preload(id, lv);
+    const img = version?.aspect ? version.image : fallbackModel(id, sp);
     const M = global.AlexMotion.posture(o);
     global.AlexMotion.equip(M, o, id, img?.width / img?.height || 2.1, stats, global.WeaponGallery.mount(id, lv));
-    if (img && global.WeaponGallery.preload(id, lv)?.image === img) {
-      M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual };
+    if (version?.aspect) {
+      M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual, capacity: stats.magSize };
     }
     return { M, img, id };
   }
@@ -773,7 +772,7 @@
   }
   // The first shot can precede the next render. Resolve the equipped hand
   // immediately so a turn or an alternating burst never reuses a stale muzzle.
-  function shotSocket(eng, makeTex) {
+  function shotSocket(eng) {
     const p = eng.player;
     const o = {
       player: p,
@@ -788,11 +787,11 @@
       moving: abs(p.vx) > 15 && !p.jumpZ,
       hurt: eng.hurtFlash > 0.2,
     };
-    const { M, id } = resolve(o, global.SpineWebGL, makeTex);
+    const { M, id } = resolve(o, global.SpineWebGL);
     return socket(o, M, id);
   }
-  function queue(puppets, sp, o, makeTex) {
-    const { M, img, id } = resolve(o, sp, makeTex);
+  function queue(puppets, sp, o) {
+    const { M, img, id } = resolve(o, sp);
     const kind = id === 'katana' || id === 'lightsaber' ? 'blade' : M.gun && M.gun.w > 235 ? 'long' : 'short';
     const rec = puppets._acquire('zdp_hero_ref_alex', () => {
       const layer = surface(kind);

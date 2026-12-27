@@ -1,6 +1,6 @@
 {
-  "revision": "4e260c0d2de54e99",
-  "bytes": 69754507,
+  "revision": "f03d315bb617005c",
+  "bytes": 69816859,
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -42,6 +42,7 @@
     "js/render/walker_2d.js",
     "js/render/weapon_fx.js",
     "js/render/weapon_gallery.js",
+    "js/render/weapon_skins.js",
     "js/render/weapons_art.js",
     "js/render/world_map.js",
     "js/render/zd_puppet.js",
@@ -61,6 +62,7 @@
     "js/ui/ui_hud.js",
     "js/ui/ui_map.js",
     "js/ui/ui_modals.js",
+    "js/ui/weapon_previews.js",
     "js/ui/weapon_test.js",
     "js/vendor/three.min.js",
     "js/vendor/vk-bridge.min.js",

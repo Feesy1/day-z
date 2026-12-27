@@ -586,8 +586,9 @@
         }
       }
 
-      // The energy trail follows Alex's blade in the character pass.
-      if (!isSaber || !global.WeaponFX || !global.Alex2D) vfx.addSlash({
+      // Draw the trail alongside the animated blade. Keep this fallback
+      // for a missing sprite or an older character renderer.
+      if (!global.WeaponFX || !global.Alex2D || !global.WeaponGallery.preload(wid, ws.level)?.aspect) vfx.addSlash({
         x: p.x + p.facing * offX,
         y: strikeY,
         facing: p.facing,

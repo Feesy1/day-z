@@ -53,6 +53,20 @@ module.exports = async function checkMobile(browser, url) {
     await page.tap('.wt-exit');
     assert.deepEqual(await progress(),before,'Weapon trials changed campaign progress');
     assert.equal(await page.isVisible('#btn-range-swap'),false);
+    await page.evaluate(() => {
+      GameUI.selectedWeaponId = 'plasma';
+      GameUI._openArmoryOnTab('weapons');
+    });
+    await page.waitForFunction(() => document.querySelector('.zd-detail-preview img')?.style.opacity === '0');
+    await page.tap('.wt-shop');
+    await page.tap('.wt-fight:enabled');
+    await page.waitForFunction(() => WeaponTest.active && GameEngine.player?.activeWeaponId === 'plasma');
+    await page.evaluate(() => { WeaponSystem.fireActive(GameEngine); GameEngine.endMission(false); });
+    await page.tap('.wt-exit');
+    await page.waitForFunction(() => GameUI.currentScreen === 'armory' && !WeaponTest.active);
+    assert.deepEqual(await progress(),before,'A trial of a locked weapon changed the save');
+    await page.tap('#btn-back');
+    await page.waitForSelector('#btn-open-dev');
     await page.tap('#btn-play-campaign');
     let state = await tick(1);
     assert.equal(state.phase, 'walk');
