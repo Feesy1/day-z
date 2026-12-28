@@ -40,7 +40,15 @@ button:focus-visible {outline:3px solid white!important;outline-offset:3px}
   width:min(38vw,72vh);display:flex;flex-direction:column;align-items:flex-start;
 }
 .issue,.cover-footer {display:flex;align-items:center;font:700 clamp(12px,1.12vw,22px) var(--font-ui);letter-spacing:.18em;text-transform:uppercase;gap:14px}
-.issue {color:var(--signal)}
+.issue {color:var(--signal);white-space:nowrap}
+#screen-menu #build-version {
+  font:800 1em/1 var(--font-ui);text-transform:none;letter-spacing:.025em;
+  border-inline-start:1px solid currentColor;padding-inline-start:.76em;
+}
+@media (max-width:740px) {
+  #screen-menu .issue {gap:8px;letter-spacing:.09em}
+  #screen-menu .issue i {width:2em}
+}
 .issue i {height:.96em;width:3.3em;background:repeating-linear-gradient(115deg,var(--signal) 0 6px,transparent 6px 10px);transform:skewX(-6deg)}
 .ink-logo {width:100%;margin:1vh 0 3vh;transform:skewX(-6deg) rotate(-3deg);filter:drop-shadow(3px 6px #060809);line-height:0}
 .ink-logo svg {width:100%;overflow:visible}

@@ -1,6 +1,18 @@
 (function (global) {
   'use strict';
 
+  // An old link can still say v94 after Pages has served a newer build.
+  // Read the release from this copy of the game, including offline launches.
+  const build=document.getElementById('build-version')?.textContent;
+  if (build && location.hostname==='feesy1.github.io' && location.pathname.startsWith('/day-z/')) {
+    const link=new URL(location.href);
+    const requested=link.searchParams.get('v');
+    if (/^v\d+(\.\d+)?$/.test(requested) && requested!==build) {
+      link.searchParams.set('v',build);
+      try { history.replaceState(history.state,'',link.href); } catch {}
+    }
+  }
+
   // This module is included only by the standalone web distribution.
   // Never register a worker in the VK or Yandex host app.
   const root = new URL('./', location.href);
