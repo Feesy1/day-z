@@ -218,6 +218,7 @@
         this._bgDepthH = h;
         this._bgDepthCurb = curbLine;
       }
+      if (cfg) global.District.paint(ctx,eng,img,w,h,scrollX,plate);
       ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
       if (cfg) paintDepth(ctx,w,curbLine,scrollX,tileW,cfg,train,plate.artWidth / tileW);
     },
@@ -826,32 +827,9 @@
         dc.fill();
         dc.restore();
       } else {
-        // 1. Minimal front-only silhouette rim (NO circular glow halo behind the hero's back — true tense darkness!)
-        const rimX = px + dir * 14;
-        const rimR = p.inMech ? 68 : 38;
-        const auraG = dc.createRadialGradient(rimX, py - 110, 4, rimX, py - 110, rimR);
-        auraG.addColorStop(0, 'rgba(0,0,0,0.42)');
-        auraG.addColorStop(1, 'rgba(0,0,0,0)');
-        dc.fillStyle = auraG;
-        dc.beginPath();
-        dc.arc(rimX, py - 110, rimR, 0, Math.PI * 2);
-        dc.fill();
-
-        // 2. Tactical Flashlight Cone anchored directly to the physical gun-rail lens!
-        const coneG = dc.createLinearGradient(beamX, beamY, beamX + dir * beamLen, beamY);
-        coneG.addColorStop(0, 'rgba(0,0,0,1)');
-        coneG.addColorStop(0.64, 'rgba(0,0,0,0.95)');
-        coneG.addColorStop(0.88, 'rgba(0,0,0,0.48)');
-        coneG.addColorStop(1, 'rgba(0,0,0,0)');
-        dc.fillStyle = coneG;
-        dc.beginPath();
-        dc.moveTo(beamX - dir * 2, beamY - 5);
-        dc.lineTo(beamX + dir * beamLen, beamY - 235);
-        dc.lineTo(beamX + dir * beamLen, beamY + 225);
-        dc.lineTo(beamX - dir * 2, beamY + 5);
-        dc.closePath();
-        dc.fill();
+        global.NightPass.beam(dc,eng,beamX,beamY,dir,beamLen,1);
       }
+      global.NightPass.cut(dc,eng,beamX,beamY);
 
       // 3. Carve turret & convoy van lights if present
       if (eng.convoyVan) {
@@ -944,18 +922,7 @@
         ctx.arc(gx, gy, gr, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        const dustG = ctx.createLinearGradient(beamX, beamY, beamX + dir * (beamLen * 0.88), beamY);
-        dustG.addColorStop(0, 'rgba(254, 249, 195, ' + (0.40 * fade).toFixed(3) + ')');
-        dustG.addColorStop(0.38, 'rgba(224, 242, 254, ' + (0.16 * fade).toFixed(3) + ')');
-        dustG.addColorStop(1, 'rgba(224, 242, 254, 0)');
-        ctx.fillStyle = dustG;
-        ctx.beginPath();
-        ctx.moveTo(beamX, beamY - 4.5);
-        ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY - 190);
-        ctx.lineTo(beamX + dir * (beamLen * 0.88), beamY + 185);
-        ctx.lineTo(beamX, beamY + 4.5);
-        ctx.closePath();
-        ctx.fill();
+        global.NightPass.beam(ctx,eng,beamX,beamY,dir,beamLen,.17*fade);
 
         const lensG = ctx.createRadialGradient(beamX, beamY, 1.5, beamX, beamY, 18);
         lensG.addColorStop(0, 'rgba(255, 255, 255, ' + (0.92 * fade).toFixed(3) + ')');
@@ -967,6 +934,7 @@
         ctx.fill();
       }
       ctx.restore();
+      if (eng.night?.flare) global.NightPass.flare(ctx,eng);
     },
 
     _drawWeather(ctx, w, h, time, rain, embers) {
@@ -1089,22 +1057,28 @@
         ctx.fillStyle = '#fff';
         ctx.fillText(rightCount, w - 40, y + 5);
       }
-      if (eng.dayConfig && (eng.dayConfig.type === 'reach') && eng.player && eng.player.x < eng.evacX - (eng.receiver ? eng.viewWidth*.54 : 240)) {
-        if (eng.receiver || Math.sin(eng.time * 6.5) > -0.35) {
-          const goTxt = eng.receiver ? (global.I18n.getLang() === 'ru' ? 'РАЦИЯ  →' : 'RADIO  →') : global.I18n.t('goArrow');
+      // Distance and destination are already on the HUD. A stranded
+      // player without a nearby threat gets a little directional nudge.
+      if(eng.dayConfig?.type==='reach' && !eng.route?.posts?.current && eng.player &&
+         eng.player.x<eng.evacX-w*.56 && Math.abs(eng.player.vx)<8 && !eng.player.reloading &&
+         !eng.zombies.some(z=>Math.abs(z.x-eng.player.x)<w*.41)){
+        eng._idleArrowAt ??= eng.time+1.6;
+        if(eng.time>=eng._idleArrowAt){
+          const t=eng.time-eng._idleArrowAt;
+          const phase=(t%2.1)/2.1;
           ctx.save();
-          ctx.font = '700 23px Golos, sans-serif';
-          const gx = w - Math.max(92, Math.ceil(ctx.measureText(goTxt).width * 0.5) + 24) + Math.sin(eng.time * 8) * 6;
-          const gy = Math.floor(eng.viewHeight * 0.42);
-          ctx.translate(gx, gy);
-          ctx.strokeStyle = '#090b10';
-          ctx.lineWidth = 5;
-          ctx.strokeText(goTxt, 0, 0);
-          ctx.fillStyle = '#facc15';
-          ctx.fillText(goTxt, 0, 0);
+          ctx.translate(w-80+phase*29,eng.viewHeight*.43);
+          ctx.lineWidth=4;ctx.lineJoin='round';ctx.lineCap='round';
+          ctx.globalAlpha=Math.min(1,phase*9,(1-phase)*6);
+          ctx.shadowColor='#080c18';ctx.shadowBlur=3;
+          for(let i=0;i<2;i++){
+            ctx.strokeStyle=i?'#ffdb68':'#ffce658a';
+            ctx.beginPath();ctx.moveTo(i*15,-11);
+            ctx.lineTo(i*15+11,0);ctx.lineTo(i*15,11);ctx.stroke();
+          }
           ctx.restore();
         }
-      }
+      } else eng._idleArrowAt=null;
       ctx.restore();
     }
   });

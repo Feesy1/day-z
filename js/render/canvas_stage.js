@@ -48,6 +48,7 @@
     function drawPart(ctx, mesh, camera) {
       const mat = mesh.material;
       let img = mat.map.image;
+      if(mat.userData?.pulse && img?.width)img=global.BossGear.canvas(img,mat.userData.pulse);
       if (!reflection && mat.userData?.impact && img?.width) img = flashImage(img);
       const pos = mesh.geometry.attributes.position;
       if (!img.width || !img.height || !pos?.count) return;

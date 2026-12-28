@@ -101,7 +101,7 @@
     e.relay = null;
     e.receiver = e.dayConfig?.missionId === 'd1_m1' ? { x:e.evacX, progress:0, goal:true } : null;
     const cfg = e.dayConfig;
-    if (!cfg || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
+    if (!cfg || e.isReplay || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
     const n = count();
     if (!calls[n] || cfg.day < calls[n].day || !eligible(cfg)) return;
     const dir = cfg.type === 'defend' ? -1 : 1;
@@ -317,10 +317,7 @@
   }
 
   function refresh() {
-    const b = document.getElementById('btn-signals');
-    const n=count(), day=global.SaveManager.state.unlockedDay;
-    b.classList.toggle('hidden',day<3);
-    b.querySelector('span').textContent=(russian()?'Эфир ':'Radio ')+ n + ' / ' + calls.length;
+    global.FieldJournal.refresh(count(), calls.length);
   }
 
   function nextSignal(n, day, ru) {
@@ -332,7 +329,7 @@
                        : 'Radio · day ' + d + ', stage ' + (m.slot + 1);
     }
     // The final day resets after the boss. Skipped calls remain collectible there.
-    return ru ? 'Рация появится при повторе дня ' + lastDay : 'Replay day ' + lastDay + ' for the radio';
+    return ru ? 'Рация появится на карте города в начале дня ' + lastDay : 'Find the radio on the city map at the start of day ' + lastDay;
   }
 
   function open() {
@@ -341,7 +338,7 @@
     const panel=modal.querySelector('article');
     const list=modal.querySelector('nav');
     list.replaceChildren();
-    modal.querySelector('h2').textContent=ru?'Бумажный флот':'Paper fleet';
+    global.FieldJournal.select('fleet');
     const buttons=[];
     const show = i => {
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));

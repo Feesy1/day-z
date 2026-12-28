@@ -106,7 +106,7 @@
     global.EventBus.emit('spit:pool',pool);
     // The impact, liquid and spray share the age of this pool.
     vfx.addDecal(x,gy+1,38,'acid','rgba(75,102,24,.23)');
-    if (Math.abs(p.x-x)<=ep.reach && !(p.dashTimer>0)) global.PlayerSystem.damagePlayer(ep.damage,eng);
+    if (Math.abs(p.x-x)<=ep.reach && !(p.dashTimer>0)) global.PlayerSystem.damagePlayer(ep.damage,eng,x);
     corrode(pool,eng,true);
   }
 
@@ -129,10 +129,14 @@
       return true;
     }
     const p=eng.player;
+    if(!ep.passed && p._bladeGuard && global.WeaponSystem.catchBlade(eng,ep.x,ep.y,ep)){
+      global.VfxSystem.spawnBurst(ep.x,ep.y,'#bcef59',7,true);
+      return true;
+    }
     if (!ep.passed && Math.abs(ep.x-p.x)<(p.inMech?58:32) && ep.y>p.y-174 && ep.y<p.y) {
       if (p.dashTimer>0 || p.invuln>0) ep.passed=true;
       else {
-        global.PlayerSystem.damagePlayer(ep.damage,eng);
+        global.PlayerSystem.damagePlayer(ep.damage,eng,p.x-ep.vx);
         const dir=Math.sign(ep.vx)||1;
         global.EventBus.emit('spit:contact',ep);
         global.VfxSystem.addBloodBurst(ep.x,ep.y,dir,52,'#84cc16');

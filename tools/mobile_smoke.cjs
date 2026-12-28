@@ -365,6 +365,42 @@ module.exports = async function checkMobile(browser, url) {
       document.body.dataset.fireHand, document.body.dataset.padSize, document.body.dataset.aim, MobileControls.rate
     ]), ['left', 'large', 'movement', 'eco']);
     assert.equal(await page.isChecked('#phone-show-fps'), true);
+    // An empty magazine must not replace the mission order with a shop offer.
+    await page.setViewportSize({width:320,height:568});
+    const price = await page.evaluate(() => {
+      const s = SaveManager.state;
+      s.unlockedDay = 30;
+      s.ownedWeapons.ak47 = 3;
+      s.equipped = ['pistol','ak47'];
+      s.lastWeaponId = 'ak47';
+      s.ammo.ak47 = 0;
+      s.coins = 4000;
+      const gun = GameData.WEAPON_MAP.ak47;
+      GameUI.openMissionBriefing(GameData.getDayMissions(30)[1]);
+      return [gun.ammoPrice, gun.ammoPackSize];
+    });
+    const refill = page.locator('#btn-rec-buy');
+    assert(await refill.isVisible() && await refill.isEnabled());
+    const text = await page.textContent('#brief-story-text');
+    assert(text.length > 10);
+    const position = await refill.boundingBox();
+    await refill.tap();
+    await page.touchscreen.tap(position.x + position.width / 2, position.y + position.height / 2);
+    assert(await refill.isDisabled());
+    assert.equal(await page.textContent('#brief-story-text'), text);
+    assert.deepEqual(await page.evaluate(() => [
+      SaveManager.state.coins, SaveManager.state.ammo.ak47, !!GameEngine.active
+    ]), [4000 - price[0], price[1], false]);
+    await page.evaluate(() => {
+      SaveManager.state.ammo.ak47 = 0;
+      GameUI.openMissionBriefing(GameData.getDayMissions(1)[0]);
+    });
+    assert(!(await page.locator('#brief-reserve').isVisible()));
+    await page.evaluate(() => {
+      const trial = GameData.getDayMissions(8).find(m => m.trialWeapon);
+      GameUI.openMissionBriefing(trial);
+    });
+    assert(!(await page.locator('#brief-reserve').isVisible()));
     assert.deepEqual(errors, []);
     console.log('Mobile: pier, radio, target sizes, continuous fire, turns, swipe aim, reload, ammo, rotation, pause, metro and preferences OK');
   } finally {

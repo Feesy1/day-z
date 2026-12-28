@@ -912,7 +912,7 @@
       texture.needsUpdate = true;
       rec.settled = settled;
     }
-    const scale = ally ? motion.companionScale : 1;
+    const scale = ally ? motion.companionScale : o.actor?.railJump?.scale || 1;
     root.scale.set((o.flipX || 1) * scale,scale,1);
     root.position.set(o.x-(sp._cameraX||0),sp.viewH-o.y-(o.riseFrac||0)*70,0);
     root.rotation.z = -(o.launchRot || 0);

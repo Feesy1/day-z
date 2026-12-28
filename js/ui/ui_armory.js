@@ -44,7 +44,10 @@
       this.updateTopBar();
       if (this.currentScreen === 'armory') this.renderArmory();
       const brModal = document.getElementById('modal-briefing');
-      if (brModal && !brModal.classList.contains('hidden')) this._renderBriefLoadoutStrip();
+      if (brModal && !brModal.classList.contains('hidden')) {
+        this._renderBriefLoadoutStrip(wid);
+        return true;
+      }
       this.showToast('+' + w.ammoPackSize + (lang === 'ru' ? ' ПАТРОНОВ (' : ' AMMO (') + (w.name[lang] || w.name.ru) + ')!');
       return true;
     },

@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  // UI Module 3/5: 3-Chapter City World Map, Mission Pins, Briefing & Recommend Card
+  // UI Module 3/5: 3-Chapter City World Map, Mission Pins, Briefing & Resupply
   const GameUI = global.GameUI = global.GameUI || {};
   // One two-colour stencil set for the map and its mission card.
   function marker(type) {
@@ -28,7 +28,7 @@
       return (stg && stg.activeMission) ? [stg.activeMission] : [];
     },
 
-    _renderBriefStory(m, lang, lowWeapon) {
+    _renderBriefStory(m, lang) {
       const story = m.story[lang] || m.story.ru || '';
       const lines = story.split('\n').map(line => line.trim()).filter(Boolean);
       const objective = document.getElementById('brief-objective-pill');
@@ -40,66 +40,50 @@
 
       const desc = document.getElementById('brief-story-text');
       if (!desc) return;
-      if (lowWeapon) {
-        const reserve = global.SaveManager.state.ammo[lowWeapon.id] || 0;
-        const warning = lang === 'ru'
-          ? (reserve ? 'Малый запас (' + reserve + ')' : 'Запас исчерпан') + '. Пополни в магазине оружия.'
-          : (reserve ? 'Low ammo (' + reserve + ')' : 'Out of ammo') + '. Restock in the shop.';
-        desc.textContent = (lowWeapon.name[lang] || lowWeapon.name.ru) + ' · ' + warning;
-      } else {
-        desc.textContent = (lines[0] || '').replace(/^(ЭТАП|STAGE) \d+:\s*/i, '');
-      }
+      desc.textContent = (lines[0] || '').replace(/^(ЭТАП|STAGE) \d+:\s*/i, '');
       desc.classList.toggle('hidden', !desc.textContent);
     },
 
-    _populateRecommendCard(preferredRec) {
-      const s = global.SaveManager.state;
-      const lang = global.I18n.getLang();
-      // Buying a weapon or ammunition here can change the starting reserve.
+    // Only the gun actually in hand on entry can run low. Loans and the pier
+    // use separate magazines, so never offer to buy ammunition for them.
+    _briefGun() {
       const m = this.activeBriefMission;
-      const id = s.lastWeaponId;
-      // The pier always starts with the pistol. Loaned weapons have their own reserve.
-      const weapon = m?.story && !m.trialWeapon && m.missionId !== 'd1_m0' && s.equipped.includes(id)
-        ? global.GameData.getWeaponStats(id) : null;
-      const lowAmmo = weapon && !weapon.infiniteAmmo && (s.ammo[id] || 0) < 3 * weapon.magSize;
-      if (m?.story) this._renderBriefStory(m, lang, lowAmmo ? weapon : null);
-      let chosen = null;
-
-      // Keep the offer stable after a refill so a second tap cannot buy a different item.
-      if (lowAmmo || preferredRec?.kind === 'supply') {
-        chosen = { kind: 'supply', id: 'ammoPack' };
-      } else if (preferredRec && preferredRec.kind === 'weapon' && global.GameData.WEAPON_MAP[preferredRec.id] && !s.ownedWeapons[preferredRec.id] && global.GameData.WEAPON_MAP[preferredRec.id].currency !== 'crate') {
-        chosen = preferredRec;
-      } else {
-        const order = ['deagle', 'uzi', 'katana', 'doublebarrel', 'mp5', 'ak47', 'm4laser', 'spas12', 'scar', 'flamer', 'sniper', 'minigun', 'rpg'];
-        const nextW = order.find((wid) => !s.ownedWeapons[wid] && global.GameData.WEAPON_MAP[wid]);
-        chosen = nextW ? { kind: 'weapon', id: nextW } : { kind: 'supply', id: 'ammoPack' };
-      }
-      this.activeRecItem = chosen;
-
-      const nameEl = document.getElementById('brief-rec-name');
-      const artEl = document.getElementById('brief-rec-art');
-      const priceEl = document.getElementById('brief-rec-price');
-      const buyBtn = document.getElementById('btn-rec-buy');
-
-      if (chosen.kind === 'weapon') {
-        const w = global.GameData.WEAPON_MAP[chosen.id];
-        if (nameEl) nameEl.textContent = w.name[lang] || w.name.ru;
-        if (artEl) artEl.innerHTML = this._weaponArt(w.id);
-        const pStr = w.currency === 'gems' ? ('💎 ' + w.price) : ('$' + w.price);
-        if (priceEl) priceEl.textContent = pStr;
-        if (buyBtn) buyBtn.textContent = lang === 'ru' ? 'КУПИТЬ' : 'BUY';
-      } else {
-        const price = global.SaveManager.supplyPack().price;
-        if (nameEl) nameEl.textContent = lang === 'ru' ? 'Боекомплект' : 'Ammo Crate';
-        if (artEl) artEl.innerHTML = this._icons.ammoPack;
-        if (priceEl) priceEl.textContent = '$' + price;
-        if (buyBtn) buyBtn.textContent = lang === 'ru' ? 'КУПИТЬ' : 'BUY';
-      }
+      if (!m || m.trialWeapon || m.missionId === 'd1_m0' || m.mode === 'training') return null;
+      const s = global.SaveManager.state;
+      const id = s.equipped.includes(s.lastWeaponId) ? s.lastWeaponId : s.equipped[0];
+      if (!s.ownedWeapons[id] || !global.GameData.WEAPON_MAP[id]) return null;
+      const w = global.GameData.getWeaponStats(id, s.ownedWeapons[id]);
+      return !w.infiniteAmmo && w.ammoPackSize > 0 ? w : null;
     },
 
-    _renderBriefLoadoutStrip() {
-      // Removed per player feedback: keep mission briefing card crisp & uncluttered!
+    _renderBriefLoadoutStrip(justBought = null) {
+      this.briefRefill = null;
+      const strip = document.getElementById('brief-reserve');
+      const w = this._briefGun();
+      const s = global.SaveManager.state;
+      const rounds = w && (s.ammo[w.id] || 0);
+      const filled = w && w.id === justBought;
+      const visible = w && (filled || rounds < 3 * w.magSize);
+      strip.classList.toggle('hidden', !visible);
+      const buy = document.getElementById('btn-rec-buy');
+      buy.disabled = true;
+      if (!visible) return;
+      const lang = global.I18n.getLang();
+      const ru = lang === 'ru';
+      const canBuy = s.coins >= w.ammoPrice;
+      strip.classList.toggle('filled', !!filled);
+      document.getElementById('brief-rounds').textContent =
+        (w.name[lang] || w.name.ru) + ' · ' + (rounds || (ru ? 'Пусто' : 'Empty'));
+      const wallet = document.getElementById('brief-wallet');
+      wallet.textContent = filled || canBuy
+        ? (ru ? 'Баланс $' : 'Cash $') + s.coins
+        : (ru ? 'В бою ищи зелёный подсумок' : 'Look for a green pouch in combat');
+      buy.textContent = filled ? (ru ? '✓ Пополнено' : '✓ Restocked')
+        : '+' + w.ammoPackSize + (ru ? ' за $' : ' for $') + w.ammoPrice;
+      if (canBuy && !filled) {
+        this.briefRefill = w.id;
+        buy.disabled = false;
+      }
     },
 
     _setImgNoFlash(imgEl, url) {
@@ -128,14 +112,14 @@
       }
       const biome = global.GameData.BIOMES[m.biome] || global.GameData.BIOMES.suburbs;
       const stgTitles = global.GameData.STAGE_TITLES[m.biome] || { ru: 'КРОВАВАЯ УЛИЦА', en: 'THE BLOOD STREET' };
-      const locName = stgTitles[lang] || stgTitles.ru;
+      const locName = m.missionId==='d1_m0' ? (lang==='ru'?'ЧЕТВЁРТЫЙ ПРИЧАЛ':'PIER FOUR') : stgTitles[lang] || stgTitles.ru;
 
       global.GameRenderer.prepareMission(m);
       document.getElementById('brief-day-lbl').textContent = (lang === 'ru' ? 'ДЕНЬ ' : 'DAY ') + m.day + (m.stepTag ? ((lang === 'ru' ? ' • ЭТАП ' : ' • STAGE ') + m.stepTag) : '');
       document.getElementById('brief-time-lbl').textContent = m.timeStr || '07:30';
       const rawPrev = biome.preview || m.comicImg || './assets/bg_zd_street.jpg';
       const remPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(rawPrev) : rawPrev;
-      this._setImgNoFlash(document.getElementById('brief-stage-img'), remPrev + (remPrev.indexOf('?') >= 0 ? '' : '?v=v51'));
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), global.FieldJournal.photo(m, remPrev));
       const locBadge = document.getElementById('brief-loc-badge');
       if (locBadge) {
         locBadge.textContent = locName;
@@ -184,7 +168,7 @@
           const tDs = document.getElementById('brief-threat-desc');
           if (tBdg) tBdg.textContent = m.isDebut
             ? (lang === 'ru' ? 'НОВАЯ УГРОЗА' : 'NEW THREAT')
-            : (lang === 'ru' ? '⚠ ЦЕЛЬ СЕКТОРА' : '⚠ SECTOR THREAT');
+            : (lang === 'ru' ? (tInfo.kind==='boss'?'БОСС':tInfo.kind==='elite'?'ЭЛИТА':'УГРОЗА') : (tInfo.kind==='boss'?'BOSS':tInfo.kind==='elite'?'ELITE':'THREAT'));
           if (tNm) tNm.textContent = (tInfo.name && (tInfo.name[lang] || tInfo.name.ru)) || '';
           if (tDs) tDs.textContent = (tInfo.role && (tInfo.role[lang] || tInfo.role.ru)) || '';
           threatCard.classList.toggle('is-debut', !!m.isDebut);
@@ -200,7 +184,8 @@
       document.getElementById('brief-reward-gems').textContent = String(m.gems || 1);
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'FIGHT! →';
 
-      this._populateRecommendCard(m.recommend);
+      global.FieldJournal.brief(m);
+      this._renderBriefStory(m, lang);
       this._renderBriefLoadoutStrip();
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
@@ -208,6 +193,7 @@
     },
 
     openTrainingBriefing() {
+      global.FieldJournal.brief(null);
       const lang = global.I18n.getLang();
       this.activeBriefMission = { mode: 'training' };
       document.getElementById('brief-loc-badge')?.classList.add('hidden');
@@ -229,13 +215,14 @@
       document.getElementById('brief-reward-row').classList.add('hidden');
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'START! →';
 
-      this._populateRecommendCard({ kind: 'weapon', id: 'uzi' });
+      this._renderBriefLoadoutStrip();
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');
       document.querySelectorAll('#modal-briefing, #modal-briefing .zd-brief-card, #modal-briefing .zd-brief-body').forEach(el => { el.scrollTop = 0; });
     },
 
     openEndlessBriefing() {
+      global.FieldJournal.brief(null);
       const lang = global.I18n.getLang();
       const s = global.SaveManager.state;
       const chap = global.WorldMapRenderer ? global.WorldMapRenderer.getActiveChapter() : { biomes: ['suburbs'] };
@@ -260,15 +247,16 @@
       document.getElementById('brief-time-lbl').textContent = lang === 'ru' ? '∞ ВОЛНЫ' : '∞ WAVES';
       const endRaw = previewBiome.preview || './assets/bg_zd_street.jpg';
       const endPrev = (global.ArtRemaster && global.ArtRemaster.getPreviewUrl) ? global.ArtRemaster.getPreviewUrl(endRaw) : (endRaw + '?v=v51');
-      this._setImgNoFlash(document.getElementById('brief-stage-img'), endPrev);
+      const recent = s.bestEndlessWave || 0;
+      const board = recent>=5?'d5_m2':recent>=3?'d4_m0':'d9_m0';
+      this._setImgNoFlash(document.getElementById('brief-stage-img'), global.FieldJournal.photo({missionId:board},endPrev));
       document.getElementById('brief-stage-title').textContent = lang === 'ru' ? 'ВЫЖИВАНИЕ • ВОЛНЫ ОРДЫ' : 'ENDLESS HORDE WAVES';
       document.getElementById('brief-story-text').textContent = lang === 'ru'
-        ? 'С каждой волной орда сильнее. Держись как можно дольше. Все собранные монеты останутся у тебя.'
-        : 'Each wave gets tougher. Hold out as long as you can and keep every coin you collect.';
+        ? 'На третьей волне выйдет элита, на пятой — босс. Между волнами собирай ящики с патронами. Вся добыча останется у тебя.'
+        : 'An elite joins wave three and a boss leads wave five. Collect supply drops between waves and keep all the loot.';
       document.getElementById('brief-reward-row').classList.add('hidden');
       document.getElementById('btn-accept-mission').textContent = lang === 'ru' ? 'В БОЙ! →' : 'SURVIVE! →';
 
-      this._populateRecommendCard({ kind: 'weapon', id: 'ak47' });
       this._renderBriefLoadoutStrip();
       if (this.syncAdButtons) this.syncAdButtons();
       document.getElementById('modal-briefing').classList.remove('hidden');

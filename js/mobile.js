@@ -230,7 +230,10 @@
         fireFinger = other;
         break;
       }
-      if (!released && !fireFinger) global.GameEngine.touchState.fireTap = false;
+      if (!released && !fireFinger) {
+        global.GameEngine.touchState.fireTap=false;
+        global.GameEngine.keys.nextShot=null;
+      }
     } else if (finger === movementFinger) {
       if (!released) global.GameEngine.touchState.moveTap = 0;
       movementFinger = null;

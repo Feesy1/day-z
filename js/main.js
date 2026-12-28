@@ -229,6 +229,9 @@
       if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
         e.preventDefault();
       }
+      // Auto-repeat is for movement and shooting. Holding R must never
+      // solve the active reload or repeatedly cycle slots by itself.
+      if(e.repeat)return;
       if (e.code === 'Digit1') eng.selectWeaponSlot(0);
       else if (e.code === 'Digit2') eng.selectWeaponSlot(1);
       else if (e.code === 'Digit3') eng.selectWeaponSlot(2);
@@ -291,7 +294,10 @@
       if (e.type==='mouseup' ? e.button!==0 : e.pointerType!=='mouse') return;
       if (global.JaegerProto) global.JaegerProto.pointerFire = false;
       global.GameEngine.pointerShooting = false;
-      if (e.type==='pointercancel') global.GameEngine.keys.pointerTap = false;
+      if (e.type==='pointercancel') {
+        global.GameEngine.keys.pointerTap=false;
+        global.GameEngine.keys.nextShot=null;
+      }
     };
     window.addEventListener('pointermove', (e) => {
       if (global.GameEngine.pointerShooting && e.pointerType === 'mouse') {

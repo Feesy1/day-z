@@ -383,6 +383,8 @@
 
       const bk = eng.biomeKey || 'suburbs';
       const cfg = CAMPAIGN_BIOMES[bk] || CAMPAIGN_BIOMES.suburbs;
+      const scene = global.District?.illumination(eng);
+      const cooling = scene?.coolant || 0;
       const t = eng.time || 0;
       const dt = Math.max(0.001, Math.min(0.05, t - this._lastTime));
       this._lastTime = t;
@@ -438,7 +440,8 @@
             bestAccent.x = ax;
             bestAccent.y = mapY(cfg.accent.ny);
             bestAccent.radius = cfg.accent.radius;
-            bestAccent.intensity = cfg.accent.intensity * (0.90 + Math.sin(t * 3.8 + ti) * 0.10);
+            bestAccent.intensity = cfg.accent.intensity * (0.90 + Math.sin(t * 3.8 + ti) * 0.10)
+              * (scene?.output?.(ti, 1) ?? 1);
           }
         }
 
@@ -447,7 +450,8 @@
           const sx = tileScreenX + lm.nx * artWidth;
           const sy = mapY(lm.ny);
           const wx = camX + sx;
-          const flick = 0.90 + Math.sin(t * 4.4 + lm.seed + ti * 1.7) * 0.06 + Math.sin(t * 11.3 + lm.seed) * 0.04;
+          const power = scene?.output?.(ti, li) ?? 1;
+          const flick = power * (0.90 + Math.sin(t * 4.4 + lm.seed + ti * 1.7) * 0.06 + Math.sin(t * 11.3 + lm.seed) * 0.04);
           const dist = Math.abs(wx - heroX);
           if (dist < lamps[2].dist) {
             const slot = lamps[2];
@@ -464,11 +468,15 @@
             slot.intensity = 0.92 * flick;
           }
 
-          if (sx < -260 || sx > w + 260) continue;
+          if (sx < -260 || sx > w + 260 || flick < .12) continue;
+          if (cooling > .01) {
+            ctx.globalAlpha = 1;
+            global.District.glow(ctx,sx,sy,187,194,'#7bf8ef',.22*flick*cooling);
+          }
 
           // Subtle warm lantern bloom halo (reinforces painted fixtures without washing them out!)
           const hr = (isMob ? 74 : 96) * flick;
-          ctx.globalAlpha = 0.24 * flick;
+          ctx.globalAlpha = 0.24 * flick * (1 - cooling);
           ctx.drawImage(this._glowOrange, sx - hr, sy - hr, hr * 2, hr * 2);
 
           // Delicate feathered volumetric light cone (desktop, medium and high quality)
@@ -476,7 +484,7 @@
             ctx.save();
             ctx.translate(sx, sy);
             ctx.rotate(lm.rayAngle || 0);
-            ctx.globalAlpha = lm.rayAlpha * flick * 0.62;
+            ctx.globalAlpha = lm.rayAlpha * flick * 0.62 * (1 - cooling);
             const rw = 160;
             const rh = Math.max(180, (groundY - sy) * 1.18);
             ctx.drawImage(this._raySpr, -rw * 0.5, 0, rw, rh);
@@ -486,7 +494,7 @@
           // Subtle warm puddle shimmer reflection on wet road (skip on train deck!)
           if (q.reflections !== 'none' && !isTrainMode && !isMob) {
             const py = Math.min(h - 24, groundY + 18);
-            ctx.globalAlpha = (cfg.wetAlpha || 0.24) * 0.45 * flick;
+            ctx.globalAlpha = (cfg.wetAlpha || 0.24) * 0.45 * flick * (1 - cooling);
             ctx.drawImage(this._glowOrange, sx - 90, py - 24, 180, 48);
           }
         }
@@ -513,6 +521,10 @@
         }
         if (cfg.accentColor && U.uRedFanColor) {
           U.uRedFanColor.value.set(cfg.accentColor[0], cfg.accentColor[1], cfg.accentColor[2]);
+        }
+        if (cooling > 0) {
+          U.uWarmColor?.value.set(1-.66*cooling,.38+.55*cooling,.14+.72*cooling);
+          U.uRedFanColor?.value.set(1-.64*cooling,.22+.73*cooling,.14+.86*cooling);
         }
         global.ArtLighting.updateFrame(eng, dt, this._lampsCache, bestAccent);
       }

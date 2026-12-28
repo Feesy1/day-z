@@ -197,6 +197,7 @@
     // Called at briefing time and again for direct starts, retries and endless runs.
     // All loaders deduplicate outstanding requests as well as decoded images.
     prepareMission(mission, biomeKey, mode = 'campaign') {
+      global.Detonation?.prepare();
       const m = mission || {};
       const biome = global.GameData.BIOMES[biomeKey || m.biome];
       if (m.missionId==='d1_m0') {
@@ -211,6 +212,8 @@
         subway_train: ['train_car_comic']
       };
       for (const key of props[m.type] || []) this.ensureAssetLoaded(key);
+      if (m.missionId==='d1_m1') this.ensureAssetLoaded('prop_alarm_car');
+      if (m.missionId==='d15_m0') for(const key of props.convoy) this.ensureAssetLoaded(key);
       if (m.allowBarrels !== false) {
         this.ensureAssetLoaded('prop_barrel');
         if (!biome?.indoor && m.type !== 'subway_train' && mode !== 'prologue') {
@@ -462,13 +465,13 @@
           delete this.images[evict];
         }
       }
-      const built = this._makeSeamlessBg(raw, isMob);
+      const built = this._makeSeamlessBg(raw, isMob, bgKey);
       this._seamlessCache[bgKey] = built;
       this._seamlessKeys.push(bgKey);
       return built;
     },
 
-    _makeSeamlessBg(img, isMob) {
+    _makeSeamlessBg(img, isMob, bgKey) {
       try {
         const rawW = img.naturalWidth || img.width;
         const rawH = img.naturalHeight || img.height;
@@ -483,6 +486,9 @@
         c.height = h;
         const g = c.getContext('2d');
         g.drawImage(img, 0, 0, rawW - Math.floor(rawW * 0.06), rawH, 0, 0, outW, h);
+        // A broad cross-fade would duplicate wires, letters and windows.
+        // Cut the remastered plates along their actual structure instead.
+        if (global.ArtRemaster?.isActive() && global.Panorama?.join(g, img, bgKey, blend, h)) return c;
         const strip = document.createElement('canvas');
         strip.width = blend;
         strip.height = h;

@@ -32,7 +32,9 @@
       seenRadarDay: 0,
       dayStars: {},
       missionStars: {},
+      fieldMarks: {},
       clearedPins: {},
+      brokenFeeds: 0,
       totalKills: 0,
       bossKills: 0,
       bestEndlessWave: 0,
@@ -109,6 +111,7 @@
       this.state.upgrades = Object.assign({}, def.upgrades, data.upgrades || {});
       this.state.dayStars = Object.assign({}, data.dayStars || {});
       this.state.missionStars = Object.assign({}, data.missionStars || {});
+      this.state.fieldMarks = global.FieldLog?.merge(data.fieldMarks) || {};
       this.state.clearedPins = Object.assign({}, data.clearedPins || {});
       this.state.claimedAchievements = Object.assign({}, data.claimedAchievements || {});
       this.state.claimedDailyTasks = Object.assign({}, data.claimedDailyTasks || {});
@@ -470,18 +473,32 @@
         } else if (dayNum >= global.GameData.DAYS.length) {
           // On final Day 30, reset Day 30 pins after clearing all so player can keep replaying Day 30!
           dayMissions.forEach((m) => { delete this.state.clearedPins[m.missionId]; });
+          this.state.brokenFeeds = 0;
         }
       }
       this.save();
       return { allCleared: allCleared, dayAdvanced: dayAdvanced, unlockedDay: this.state.unlockedDay };
     },
 
-    recordDefeat(kills, salvagedCoins, endlessWave) {
+    // Historical runs keep field loot and improve the mission record only.
+    // In particular they never clear today's pins or weaken the story boss.
+    completeReplay(missionId, stars, kills, loot) {
+      this._ensureDailyTasksReset();
+      const state = this.state;
+      state.coins += Math.round(loot || 0);
+      state.totalKills += kills;
+      state.dailyKillsToday = (state.dailyKillsToday || 0) + kills;
+      state.missionStars[missionId] = Math.max(state.missionStars[missionId] || 0, stars);
+      this.save();
+      return { unlockedDay: state.unlockedDay };
+    },
+
+    recordDefeat(kills, salvagedCoins, endlessWave, replay = false) {
       this._ensureDailyTasksReset();
       this.state.coins += Math.round(salvagedCoins || 0);
       this.state.totalKills += kills;
       this.state.dailyKillsToday = (this.state.dailyKillsToday || 0) + kills;
-      if (!endlessWave) {
+      if (!endlessWave && !replay) {
         this.state.consecutiveDefeats = (this.state.consecutiveDefeats || 0) + 1;
       }
       if (endlessWave && endlessWave > (this.state.bestEndlessWave || 0)) {

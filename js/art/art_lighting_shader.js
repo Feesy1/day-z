@@ -292,16 +292,20 @@
         this._muzzleEnergy = Math.max(0, this._muzzleEnergy - (dt || 0.016) * 8.2);
       }
 
-      SHARED_UNIFORMS.uMuzzleLight.value.set(
-        this._muzzleX,
-        this._muzzleY,
-        460,
-        q.dynamicMuzzleLight ? this._muzzleEnergy : 0.0
-      );
+      const blast=global.Detonation?.light;
+      const pulse=SHARED_UNIFORMS.uMuzzleLight.value;
+      const tint=SHARED_UNIFORMS.uFlashColor.value;
+      if(q.dynamicMuzzleLight && blast?.power>this._muzzleEnergy*.65){
+        tint.set(...blast.tint);
+        pulse.set(blast.x,blast.y,blast.radius,blast.power);
+      }else{
+        tint.set(1,.8,.36);
+        pulse.set(this._muzzleX,this._muzzleY,460,q.dynamicMuzzleLight ? this._muzzleEnergy : 0);
+      }
 
       // Feed nearest live rotating red exhaust fan spill into shader!
       if (fanInfo) {
-        SHARED_UNIFORMS.uFanLight.value.set(fanInfo.x, fanInfo.y, fanInfo.radius || 440, fanInfo.intensity || 0.85);
+        SHARED_UNIFORMS.uFanLight.value.set(fanInfo.x, fanInfo.y, fanInfo.radius || 440, fanInfo.intensity ?? 0.85);
       } else {
         SHARED_UNIFORMS.uFanLight.value.set(0, 0, 1, 0);
       }
@@ -312,7 +316,7 @@
       for (let i = 0; i < 3; i++) {
         const lm = L[i];
         if (lm) {
-          slots[i].set(lm.x, lm.y, lm.radius || 480, lm.intensity || 0.92);
+          slots[i].set(lm.x, lm.y, lm.radius || 480, lm.intensity ?? 0.92);
         } else {
           slots[i].set(0, 0, 1, 0);
         }

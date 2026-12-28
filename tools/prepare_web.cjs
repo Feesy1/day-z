@@ -19,7 +19,7 @@ const hash = crypto.createHash('sha256');
 let bytes = 0;
 for (const name of files) {
   let data = fs.readFileSync(path.join(root, name));
-  if (/\.(js|css|html|json|svg|webmanifest)$/.test(name)) {
+  if (/\.(js|css|html|json|svg|txt|webmanifest)$/.test(name)) {
     data = Buffer.from(data.toString('utf8').replace(/\r\n/g, '\n'));
   }
   bytes += data.length;

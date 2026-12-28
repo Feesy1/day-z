@@ -131,26 +131,75 @@
     ],
   };
   function cutFragment(rig,part) {
-    // Reuse the same paint at the same scale. The legacy spitter wore
-    // different clothes and its old loose pieces do not match this rig.
+    // All cutouts use the same local origin, silhouette and paint as the
+    // animated actor. A shoe follows the shin on its first free rotation.
     const leg=rig.legs[1];
-    const parts=part==='head' ? [['head',0,0],['jaw',...rig.chin]]
+    const parts=part==='head' ? [['head',0,0]]
       : part==='arm' ? [['sleeve1',0,0]]
       : [['shin1',0,0],['shoe1',-leg.b*Math.sin(leg.lower),leg.b*Math.cos(leg.lower)]];
+    if(part==='head' && rig.chin)parts.push(['jaw',...rig.chin]);
     let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
     for (const [k,x,y] of parts) {
       const p=rig.pieces[k];
       x0=Math.min(x0,p.x0+x);y0=Math.min(y0,p.y0+y);
       x1=Math.max(x1,p.x1+x);y1=Math.max(y1,p.y1+y);
     }
-    const w=x1-x0,h=y1-y0,c=document.createElement('canvas');
-    c.width=Math.ceil(w/rig.xs);c.height=Math.ceil(h/rig.xs);
+    const w=x1-x0,h=y1-y0,c=document.createElement('canvas'),p0=rig.pieces[parts[0][0]];
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,edge=[];
+    c.width=Math.round(w*p0.w/(p0.x1-p0.x0));
+    c.height=Math.round(h*p0.h/(p0.y1-p0.y0));
     const g=c.getContext('2d');
+    g.scale(c.width/w,c.height/h);
     for (const [k,x,y] of parts) {
       const p=rig.pieces[k];
-      g.drawImage(rig.page,p.u,p.v,p.w,p.h,(p.x0+x-x0)/rig.xs,(p.y0+y-y0)/rig.xs,p.w,p.h);
+      g.drawImage(rig.page,p.u,p.v,p.w,p.h,p.x0+x-x0,p.y0+y-y0,p.x1-p.x0,p.y1-p.y0);
+      for(let j=0;j<p.edge.length;j+=2)edge.push(p.edge[j]+x-cx,p.edge[j+1]+y-cy);
     }
-    return {geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,192)),rx:w*.45,ry:h*.45};
+    return {geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,192)),node:p0.name,cx,cy,edge};
+  }
+  function fragmentPose(z,part){
+    if(z.type==='firefighter')return global.Firefighter2D.fragmentPose(z,part);
+    const art=z.type==='walker'?workerOutfit(z.uniform):atlases[z.type];
+    const piece=art?.[part];
+    if(!piece?.node)return;
+    const node=z._paintedPose?.find(p=>p[0]===piece.node);
+    if(!node)return;
+    const r=node[3],cs=Math.cos(r),sn=Math.sin(r),flip=-z.facing;
+    const scale=z.railJump?.scale||1;
+    return {
+      x:z.x+flip*scale*(node[1]+piece.cx*cs-piece.cy*sn),
+      y:z.y-(z.jumpZ||0)+scale*(node[2]+piece.cy*cs+piece.cx*sn),rot:r*flip
+    };
+  }
+  function workerOutfit(index){
+    return atlases.worker?.outfits?.[index]||atlases.worker;
+  }
+  function fitWorker(atlas) {
+    const outfits=[atlas];
+    for(const rig of global.WorkerVariants.bake(atlas.rig)){
+      const tex=textureFactory(rig.page,1024),flash=impactFactory(tex);
+      flash.side=T.FrontSide;
+      outfits.push({rig,mat:paintedMaterial(tex),flash});
+    }
+    for(const art of outfits){
+      for(const part of ['head','arm','leg'])art[part]=cutFragment(art.rig,part);
+    }
+    atlas.outfits=outfits;
+  }
+  // The bucket rig switches to the bare head on a break. Keep the matching
+  // brim, dents and crown on the flying piece, including the dark underside.
+  let hat=null;
+  function makeHelmet(img,layout){
+    const c=document.createElement('canvas');
+    c.width=122;c.height=69;
+    const g=c.getContext('2d');
+    const [x,y]=layout.idle;
+    g.beginPath();g.ellipse(61,54,57,9,.087,0,Math.PI*2);
+    g.fillStyle='#4b2a1e';g.strokeStyle='#120e12';g.lineWidth=2.4;g.fill();g.stroke();
+    g.beginPath();g.moveTo(0,0);g.lineTo(0,53);g.lineTo(14,56);
+    g.bezierCurveTo(18,44,86,48,112,62);g.lineTo(122,63);g.lineTo(122,0);
+    g.closePath();g.clip();g.drawImage(img,x,y,122,69,0,0,122,69);
+    return c;
   }
   function makeHead(key, img, layout, rig) {
     if (key === 'firefighter') {
@@ -179,16 +228,18 @@
     geo.translate((0.5 - cx) * dw, 0, 0);
     return { geo, mat: paintedMaterial(textureFactory(c, 160)), rx: 27, ry: 29 };
   }
-  function queueHead(puppet, sp, rig, x, y, flip, rot, floorY) {
+  function queueHead(puppet, sp, rig, x, y, flip, rot, floorY, uniform) {
     const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
-    return queueFragment(puppet,sp,'ink_head_'+key,atlases[key]?.head,x,y,flip,rot,floorY);
+    const art=key==='walker'?workerOutfit(uniform):atlases[key];
+    return queueFragment(puppet,sp,'ink_head_'+key,art?.head,x,y,flip,rot,floorY);
   }
   function queueLimb(item,part) {
     const key = item.rigKey || item.type;
-    if (key !== 'spitter' && key !== 'firefighter') return false;
-    if (key === 'firefighter' && !global.ZDPuppet._isArtRemasterOn()) return false;
+    if (key !== 'spitter' && key !== 'firefighter' && key !== 'walker') return false;
+    if (key !== 'spitter' && !global.ZDPuppet._isArtRemasterOn()) return false;
+    const art=key==='walker'?workerOutfit(item.uniform):atlases[key];
     return queueFragment(global.ZDPuppet, global.SpineWebGL, 'ink_' + part + '_' + key,
-      atlases[key]?.[part], item.x, item.y, item.flipX, item.rot, item.groundY);
+      art?.[part], item.x, item.y, item.flipX, item.rot, item.groundY);
   }
   function queueFragment(puppet,sp,id,head,x,y,flip,rot,floorY) {
     if (!head || !sp?._activeFrame || !puppet.ready) return false;
@@ -200,6 +251,7 @@
     if (!rec) return false;
     const root = rec.root,
       a = rot || 0;
+    root.material=head.mat;
     if (Number.isFinite(floorY)) {
       const radius=head.edge ? global.InkBinding.support(head.edge,a*(flip||1))
         : Math.hypot(head.rx * Math.sin(a), head.ry * Math.cos(a));
@@ -240,6 +292,8 @@
               atlas[part] = { geo: new T.PlaneGeometry(w, h), mat: paintedMaterial(textureFactory(c, 320)), edge };
             } else if (key === 'spitter') atlas[part] = cutFragment(rig, part);
           }
+          if(key==='bucket')hat=makeHelmet(img,layout);
+          if(main)fitWorker(atlas);
           atlases[key] = atlas;
           resolve(atlas);
         } catch (error) {
@@ -350,7 +404,7 @@
     const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
     const worker = key === 'walker';
     if (!worker && !global.InkFrames[key]) return false;
-    const art = worker ? puppet._worker : atlases[key];
+    const art = worker ? workerOutfit(o.actor?.uniform??o.fallen?.uniform) : atlases[key];
     if (!art) return false;
     const rec = puppet._acquire(worker ? 'worker' : 'ink_' + key, () => {
       const root = new T.Mesh(geometry(art.rig.capacity), art.mat);
@@ -359,7 +413,7 @@
     });
     if (!rec) return false;
     const root = rec.root;
-    const scale = height / 146;
+    const scale = height / 146 * (o.actor?.railJump?.scale||o.boardScale||1);
     // A settled body can still slide. Reuse its exact local pose until the
     // pool slot changes owner, and keep applying the world transform below.
     if (!o.settledBody || rec.body !== o.settledBody) {
@@ -372,6 +426,13 @@
     root.renderOrder = (o.zOrder !== undefined ? 100 + o.zOrder : 120 + ++sp._drawSeq) * 30;
     root.position.set(o.x - (sp._cameraX || 0), sp.viewH - o.y - (o.riseFrac || 0) * 130 * scale, 0);
     root.rotation.z = -(o.launchRot || 0) - (o.backflipRot || 0);
+    // Rotate around the hips during braking. The world position now follows
+    // the body's centre, keeping the on-screen flight on its collision arc.
+    if (o.launchRot) {
+      const pivot=height*.36;
+      root.position.x-=pivot*Math.sin(o.launchRot);
+      root.position.y+=pivot*(1-Math.cos(o.launchRot));
+    }
     root.scale.set((o.flipX || 1) * scale, scale, 1);
     return true;
   }
@@ -399,5 +460,30 @@
     }
     z.brace={time,distance:z.walkDistance || 0,feet};
   }
-  global.Walker2D = { load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
+  // The aperture has to clip each limb at the road surface in both renderers.
+  // Use the same articulated pose, artwork and atlas coordinates as queue().
+  function climb(ctx,z,time) {
+    const art=z.type==='walker'?workerOutfit(z.uniform):atlases[z.type];
+    const rig=art?.rig || global.ZDPuppet._worker?.rig;
+    if(!rig)return false;
+    const t=Math.max(0,Math.min(1,(time-z.climbAt)/.56));
+    const fall=1-t*t*(3-2*t);
+    const pose=global.InkMotion.sample(rig,{
+      actor:z, time, flipX:-z.facing, phaseSeed:z.phaseOffset,walkDistance:0,moveBlend:0,
+      hasArmor:z.armor>0,climb:t,hitDir:z.hitDir,flinch:z.flinchTimer>0?.68:0
+    });
+    z._paintedPose=pose;
+    ctx.save();ctx.translate(z.x,z.y-(z.jumpZ||0));ctx.scale(-z.facing,1);
+    ctx.beginPath();ctx.rect(-128,-192,256,194);ctx.clip();
+    ctx.translate(0,fall*128);
+    for(const [id,x,y,angle] of pose){
+      const p=rig.pieces[id];
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ctx.drawImage(rig.page,p.u,p.v,p.w,p.h,p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);
+      ctx.restore();
+    }
+    ctx.restore();
+    return true;
+  }
+  global.Walker2D = { helmet:()=>hat, fragmentPose, climb, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
 })(window);

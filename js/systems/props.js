@@ -30,10 +30,12 @@
 
     reset() {
       this.barrels = [];
+      this.roadZones = null;
       this.streetHazards = [];
       this.crates = [];
       this.nests = [];
       this.bioCases = [];
+      this.drone = null;
       this.bioCasesCollected = 0;
       this.carryingBioCase = false;
       this.bioCasesDelivered = false;
@@ -57,22 +59,8 @@
       this.reset();
       const gy = eng.groundY || eng.laneBottom;
 
-      // 0. Viral Bio-Cocoons ('purge_nests') placed FIRST so explosive barrels NEVER spawn next to cocoons!
-      if (eng.dayConfig && eng.dayConfig.type === 'purge_nests') {
-        const nCount = Math.max(2, eng.dayConfig.target || 3);
-        const nestHp = Math.round(280 * (eng.dayConfig.hpScale || 1) * (1 + (eng.dayConfig.day || 1) * 0.06));
-        for (let i = 0; i < nCount; i++) {
-          const nx = 680 + ((eng.worldWidth - 980) / Math.max(1, nCount - 1)) * i;
-          this.nests.push({
-            id: i,
-            x: nx, y: gy + 4,
-            hp: nestHp, maxHp: nestHp,
-            hitFlash: 0, spawnCd: 5.5 + i * 1.4,
-            pulsePhase: i * 1.7,
-            destroyed: false
-          });
-        }
-      }
+      // Reserve cocoon positions before populating the gaps with drums.
+      if (eng.dayConfig?.type === 'purge_nests') global.Hive.create(this,eng);
 
       const tooCloseToNest = (px) => {
         for (let ni = 0; ni < this.nests.length; ni++) {
@@ -81,9 +69,8 @@
         return false;
       };
 
-      this._minGenX = 0;
-      this._maxGenX = eng.worldWidth || 5800;
-      this._genChunkSeq = 0;
+      this.roadZones = eng.mode === 'training' || eng.mode === 'endless'
+        ? {changed:new Map(), active:new Map(), left:null, right:null} : null;
 
       // 1. Place Exploding Fuel Barrels across the spacious arena (strictly >= 390px away from any Bio-Cocoon!)
       const allowBarrels = !eng.dayConfig || eng.dayConfig.allowBarrels !== false;
@@ -162,43 +149,11 @@
       // 2. Supply Crates parachute in periodically during combat (no pre-spawned clutter at start!)
       this.crateTimer = 36 + Math.random() * 12;
 
-      // 3b. Bio-Vaccine Case 1-by-1 Relay Extraction ('bio_retrieval' missions: unlock ONE deeper case after each return!)
-      if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval') {
-        const cCount = Math.max(2, eng.dayConfig.target || 3);
-        this.bioDropZoneX = 300;
-        this.carryingBioCase = false;
-        for (let i = 0; i < cCount; i++) {
-          const cx = eng.dayConfig.day === 2 ? (i ? 2380 : 1040)
-            : 1120 + ((eng.worldWidth - 1480) / Math.max(1, cCount - 1)) * i;
-          this.bioCases.push({
-            id: i,
-            x: cx,
-            y: gy + 2,
-            unlocked: (i === 0),
-            collected: false,
-            pulsePhase: i * 1.4
-          });
-        }
-      }
+      if (eng.dayConfig?.type === 'bio_retrieval') global.Extraction.create(eng,this);
 
-      // 4. Defend Mission: Armored Generator
-      if (eng.dayConfig && eng.dayConfig.type === 'defend') {
-        const maxHp = Math.round(520 * (1 + eng.dayConfig.day * 0.08));
-        this.generator = { x: eng.worldWidth * 0.5, y: gy, hp: maxHp, maxHp: maxHp, hitFlash: 0 };
-      }
+      if (eng.dayConfig?.type==='defend') this.generator=global.Defense.create(eng);
 
-      // 4b. Convoy Mission: Heavy Armored Survivor Ram-Van!
-      if (eng.dayConfig && eng.dayConfig.type === 'convoy') {
-        const vanHp = Math.round(680 * (1 + (eng.dayConfig.day || 1) * 0.08));
-        const vanGoalX = Math.min(eng.evacX - 60, 380 + (eng.dayConfig.target || 2600));
-        this.convoyVan = {
-          x: 380, y: gy + 4, targetX: vanGoalX,
-          hp: vanHp, maxHp: vanHp,
-          speed: 102, curSpeed: 0, pitch: 0, suspPhase: 0, dustCd: 0,
-          moving: false, blocked: false, delivered: false,
-          dropTimer: 10.5, wheelRot: 0, hitFlash: 0
-        };
-      }
+      if (eng.dayConfig?.type === 'convoy') this.convoyVan = global.Convoy.create(eng);
 
       // 6. Cyber-Hound Companion if owned
       if (global.SaveManager.state.hasCyberDog) {
@@ -215,9 +170,10 @@
       }
     },
 
-    damageNest(nest, dmg, eng) {
+    damageNest(nest, dmg, eng, through=false, blade=false) {
       if (!nest || nest.destroyed) return;
-      nest.hp -= dmg;
+      dmg=global.Roots.damage(eng,nest,dmg,through,blade);
+      nest.hp -= eng.time<nest.weakUntil ? Math.round(dmg*1.65) : dmg;
       nest.hitFlash = 0.08;
       const vfx = global.VfxSystem;
       vfx.spawnBloodSpray(nest.x, nest.y - 54, Math.random() < 0.5 ? 1 : -1, '#e11d48', 8, 0.9);
@@ -231,39 +187,10 @@
         eng.addShake(7.5, 0.22);
         global.EventBus.emit('combat:cocoon_burst', { x: nest.x, y: nest.y });
 
-        // Hatch 3–4 slimy brood zombies bursting straight out of the ruptured Bio-Cocoon!
-        if (global.EnemySystem && global.EnemySystem.spawnZombieAt) {
-          const dayNum = (eng.dayConfig && eng.dayConfig.day) ? eng.dayConfig.day : 2;
-          const hpSc = (eng.dayConfig && eng.dayConfig.hpScale) ? (eng.dayConfig.hpScale * 0.82) : 0.85;
-          const broodTypes = dayNum >= 5
-            ? ['walker', 'runner', 'spitter', 'walker']
-            : ['walker', 'runner', 'walker'];
-          const hatchCnt = dayNum >= 6 ? 4 : 3;
-          for (let hi = 0; hi < hatchCnt; hi++) {
-            const side = (hi % 2 === 0) ? -1 : 1;
-            const hx = Math.max(80, Math.min(eng.worldWidth - 80, nest.x + side * (26 + hi * 22)));
-            global.EnemySystem.spawnZombieAt(hx, broodTypes[hi % broodTypes.length], hpSc, eng);
-            const hz = global.EnemySystem.zombies[global.EnemySystem.zombies.length - 1];
-            if (hz) {
-              hz.vx = side * (160 + hi * 35);
-              hz.stagger = 0.22;
-            }
-          }
-          vfx.addText(
-            nest.x,
-            nest.y - 170,
-            global.I18n.getLang() === 'ru' ? '☣ ВЫЛУПИЛАСЬ СТАЯ!' : '☣ BROOD HATCHED!',
-            '#a3e635',
-            true
-          );
-        }
-
+        if (nest.brood) global.Hive.release(eng,nest);
         const cashBonus = 240 + (eng.dayConfig ? eng.dayConfig.day * 22 : 60);
         eng.lootCash += cashBonus;
-        vfx.addText(nest.x, nest.y - 135, '+' + cashBonus + '$', '#facc15', true);
-        global.EventBus.emit('mission:banner', {
-          text: (global.I18n.getLang() === 'ru' ? 'КОКОН УНИЧТОЖЕН! (' : 'BIO-NEST DESTROYED! (') + eng.nestsDestroyed + '/' + (eng.dayConfig ? eng.dayConfig.target : 1) + ')'
-        });
+        vfx.addText(nest.x,nest.y-138,'+$'+cashBonus,'#facc15',false,{kind:'nest'});
       }
     },
 
@@ -283,8 +210,11 @@
       const gy = eng.groundY || eng.laneBottom;
       const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
       const isIndoor = !!(biomeDef && biomeDef.indoor) || !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
-      const startX = Math.max(-180, eng.cameraX - (isIndoor ? 120 : 380));
-      const endX = Math.min(eng.worldWidth + 420, eng.cameraX + eng.viewWidth + (isIndoor ? 180 : 420));
+      const unbounded = eng.mode === 'endless' || eng.mode === 'training';
+      const left = eng.cameraX - (isIndoor ? 120 : 380);
+      const right = eng.cameraX + eng.viewWidth + (isIndoor ? 180 : 420);
+      const startX = unbounded ? left : Math.max(-180, left);
+      const endX = unbounded ? right : Math.min(eng.worldWidth + 420, right);
       this.airstrikes.push({
         x: startX,
         y: isIndoor ? Math.max(54, Math.floor(eng.viewHeight * 0.08)) : Math.max(92, Math.floor(eng.viewHeight * 0.17)),
@@ -298,8 +228,8 @@
       const lang = global.I18n.getLang();
       global.EventBus.emit('mission:banner', {
         text: isIndoor
-          ? (lang === 'ru' ? '⚡ ПЕРЕГРУЗКА СЕТИ СЕКТОРА!' : '⚡ SECTOR GRID OVERLOAD!')
-          : (lang === 'ru' ? 'АВИАУДАР!' : 'AIR STRIKE!')
+          ? (lang === 'ru' ? 'Разряд по сектору' : 'Grid surge')
+          : (lang === 'ru' ? 'Авиаудар' : 'Air strike')
       });
       global.EventBus.emit('player:mech_drop', { isAirstrike: !isIndoor });
     },
@@ -337,14 +267,13 @@
       this.shieldTimer = 14.0;
       global.EventBus.emit('player:healed', { amount: 0 });
       global.VfxSystem.spawnRing(p.x, p.y - 110, 140, '#facc15');
-      global.VfxSystem.addText(p.x, p.y - 220, global.I18n.t('calloutShield'), '#facc15', true);
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
 
     // Long shots should not expend an unseen trap around the next corner.
     // The ram still makes physical contact when Alex lags behind the convoy.
     _trapOffscreen(x, halfWidth, eng) {
-      return eng.mode === 'campaign' && !eng.shore &&
+      return (eng.mode === 'campaign' || this.roadZones) && !eng.shore &&
         (x + halfWidth < eng.cameraX || x - halfWidth > eng.cameraX + eng.viewWidth);
     },
 
@@ -360,31 +289,35 @@
         if (barrel.pier && eng.shore) return global.Shore.blast(eng,barrel);
         const blastDmg = Math.round(380 * (1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.1)));
         global.CombatSystem.triggerExplosion(barrel.x, barrel.y - 40, 240, blastDmg, false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
-        global.VfxSystem.addText(barrel.x, barrel.y - 108, global.I18n.t('calloutBoom'), '#facc15', true);
       }
     },
 
     damageStreetHazard(haz, dmg, eng) {
-      if (!haz || haz.triggered || haz.exploded || this._trapOffscreen(haz.x, 115, eng)) return false;
+      if (!haz || haz.triggered || haz.exploded || this._trapOffscreen(haz.x, haz.halfW || 115, eng)) return false;
       haz.hp -= dmg;
       haz.hitFlash = 0.08;
       const vfx = global.VfxSystem;
       const lang = global.I18n.getLang();
       vfx.spawnBurst(haz.x, haz.y - 52, haz.kind === 'shock_junction' ? '#38bdf8' : '#fbbf24', 6, true);
       if (haz.hp > 0) return true;
+      if (haz.kind === 'rail') {
+        global.Route.fracture(eng,haz,'shot');
+        return true;
+      }
 
       const gy = eng.groundY || eng.laneBottom;
       const daySc = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.10);
       if (haz.kind === 'fuel_tank') {
         haz.triggered = true;
         haz.exploded = true;
+        haz.ruinedAt=eng.time;
+        haz.outward=haz.x<eng.player.x?-1:1;
         global.CombatSystem.triggerExplosion(haz.x, gy - 32, 155, Math.round(190 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
         this.fires.push({
           x: haz.x, y: gy + 2, halfW: 165,
           life: 6.5, maxLife: 6.5, tickCd: 0.05,
           dps: Math.round(48 * daySc)
         });
-        vfx.addText(haz.x, haz.y - 155, lang === 'ru' ? 'ОГНЕННАЯ ПОЛОСА!' : 'NAPALM STRIP!', '#fb923c', true);
       } else if (haz.kind === 'alarm_car') {
         this._triggerAlarmCar(haz, eng);
       }
@@ -396,8 +329,41 @@
       haz.triggered = true;
       haz.alarmTimer = 5.5;
       haz.isAlarmLure = true;
-      global.VfxSystem.spawnRing(haz.x, haz.y - 72, 210, '#f43f5e');
-      if (global.EventBus) global.EventBus.emit('combat:pot_clang', {});
+      haz.alarmAt=eng.time;
+      global.EventBus.emit('alarm:flash',haz);
+    },
+
+    _updateAlarm(hz,eng,dt){
+      const p=eng.player;
+      // Let the first dash start the siren without spending the ambush.
+      // From then on the player can trip the fuel line on either approach.
+      if(hz.alarmTimer<5.24&&!hz.finishMode){
+        if(global.PlayerSystem.crossedOnDash(p,hz.x-75,hz.x+75)){
+          hz.finishMode='dash';
+          hz.alarmTimer=Math.min(hz.alarmTimer,.115);
+          hz.outward=p.dashDir;
+        }else if(hz.alarmTimer>.54){
+          let pressing=0;
+          for(const z of global.EnemySystem.zombies){
+            if(!z||z._dead||z.hp<=0||z.isBoss||z.isMiniBoss||z.ride||
+               z.jumpZ>45||Math.abs(z.x-hz.x)>143)continue;
+            if(++pressing<3)continue;
+            hz.finishMode='crowd';hz.alarmTimer=.54;
+            global.EventBus.emit('alarm:crush',hz);
+            break;
+          }
+        }
+      }
+      hz.alarmTimer-=dt;
+      if(hz.alarmTimer>1e-8)return;
+      hz.ruinedAt=eng.time;
+      hz.exploded=true;hz.isAlarmLure=false;hz.alarmTimer=0;
+      hz.outward=hz.outward||(hz.x<p.x?-1:1);
+      const direct=hz.finishMode==='dash';
+      const scale=1+(eng.dayConfig?eng.dayConfig.day*.08:eng.endlessWave*.10);
+      global.CombatSystem.triggerExplosion(hz.x,eng.groundY-58,direct?265:225,
+        Math.round((direct?365:320)*scale),false,'#f97316',{isExplosive:true,isBarrel:true},eng);
+      global.EventBus.emit('alarm:burst',hz);
     },
 
     getActiveAlarmLure(zx) {
@@ -410,6 +376,64 @@
         }
       }
       return best;
+    },
+
+    // Roads outside the authored arena are made of permanent 1450 px
+    // stretches. Rebuild only when a viewport crosses a boundary. Untouched
+    // props cost no memory on return, broken drums never reappear.
+    _streamRoad(eng,gy) {
+      const area=this.roadZones, size=1450, width=eng.worldWidth;
+      const zone=x=>x<0 ? Math.floor(x/size) : x>=width ? 1+Math.floor((x-width)/size) : 0;
+      const left=zone(eng.cameraX-1060), right=zone(eng.cameraX+eng.viewWidth+1060);
+      if(area.left===left && area.right===right)return;
+      area.left=left;
+      area.right=right;
+      const remove=(arr,item)=>{
+        const i=arr.indexOf(item);
+        if(i!==-1)arr.splice(i,1);
+      };
+      for(const [id,pair] of area.active){
+        if(id>=left && id<=right)continue;
+        const {drum,car}=pair;
+        remove(this.barrels,drum);
+        if(car)remove(this.streetHazards,car);
+        if(drum.exploded || drum.hp<drum.maxHp || car && (car.triggered || car.hp<car.maxHp)){
+          if(car?.triggered)car.exploded=true;
+          area.changed.set(id,pair);
+        }
+        area.active.delete(id);
+      }
+      const outdoor=!global.GameData.BIOMES[eng.biomeKey]?.indoor;
+      for(let id=left; id<=right; id++){
+        if(!id || area.active.has(id))continue;
+        let pair=area.changed.get(id);
+        if(!pair){
+          const index=Math.abs(id), side=Math.sign(id);
+          const origin=side>0 ? width : 0;
+          const jitter=((Math.imul(id,0x9e3779b1)>>>0)%300)-150;
+          const x=origin+side*((index-.5)*size+jitter);
+          const drum={uid:'road_drum_'+id,x,hp:42,maxHp:42,hitFlash:0,exploded:false};
+          let car=null;
+          if(outdoor && index%2===0){
+            const fuel=(index%4===0)===(side>0);
+            const hp=fuel ? 52 : 36;
+            car={uid:'road_car_'+id,kind:fuel?'fuel_tank':'alarm_car',
+              x:x+side*(index%3 ? 430 : -430),hp,maxHp:hp,hitFlash:0,
+              triggered:false,exploded:false,alarmTimer:0,rechargeCd:0,isAlarmLure:false};
+          }
+          pair={drum,car};
+        }
+        const {drum,car}=pair;
+        if(!drum.exploded){
+          drum.y=gy+2;
+          this.barrels.push(drum);
+        }
+        if(car){
+          car.y=gy-18;
+          this.streetHazards.push(car);
+        }
+        area.active.set(id,pair);
+      }
     },
 
     // Airdrops should land on the stretch the player can actually reach.
@@ -448,8 +472,8 @@
       // Lead a running survivor by one chute descent, plus a frame to collect.
       const height = 320;
       const speed = Math.abs(p.vx || 0);
-      const nextCase = this.bioCases.length && !this.carryingBioCase;
-      const dir = nextCase ? 1 : (speed > 50 ? Math.sign(p.vx) : p.facing);
+      const dest = this.drone && global.Extraction.target(this);
+      const dir = dest ? Math.sign(dest-p.x) : (speed > 50 ? Math.sign(p.vx) : p.facing);
       const lead = Math.max(150, Math.min(600, speed * (height / tacticalDropSpeed + 0.06)));
       const cx = this._supplyX(eng, dir * lead);
       this.crates.push({
@@ -457,10 +481,9 @@
         isOverdrive: false, isTacticalSupply: true,
         hp: 1, maxHp: 1, hitFlash: 0, life: 26
       });
-      const lang = global.I18n.getLang();
-      global.EventBus.emit('mission:banner', {
-        text: lang === 'ru' ? 'АТАКА С ДВУХ СТОРОН! ЛОВИ ГРУЗ!' : 'BOTH FLANKS! GRAB THE SUPPLIES!'
-      });
+      // A short signal and the chute point to the landing spot. Keep the
+      // objective and any attack warning visible while collecting the crate.
+      global.EventBus.emit('supply:incoming',{x:cx});
     },
 
     // Kept as no-op for backward safety — crates are walk-to-collect ONLY!
@@ -482,28 +505,28 @@
           p.equipped.forEach((wid) => {
             const ws = global.GameData.getWeaponStats(wid);
             if (ws && !ws.infiniteAmmo) {
-              restocked = true;
               const add = Math.max(ws.magSize || 20, ws.ammoPackSize || 30);
               const stock = p.trialAmmo?.[wid] !== undefined ? p.trialAmmo : global.SaveManager.state.ammo;
-              stock[wid] = (stock[wid] || 0) + add;
-              p.mags[wid] = ws.magSize;
+              const held=stock[wid]||0;
+              const cap=crate.runSupply ? (eng.survival?.stock[wid]||0) : Infinity;
+              const extra=Math.min(add,Math.max(0,cap-held));
+              if(extra>0 || !crate.runSupply)restocked=true;
+              stock[wid] = held+extra;
+              p.mags[wid] = Math.min(ws.magSize,held+extra);
             }
           });
           p.reloading = false;
           p.reloadTimer = 0;
+          p._reloadDrop = null;
           p._activeReloadTried = false;
         }
         // A pistol-only loadout cannot use cartridges. Give it a short attack window.
         if (!restocked) this.dmgBoostTimer = Math.max(this.dmgBoostTimer, 6);
-        const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
+        const fraction=crate.runSupply ? .14 : .35;
+        const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * fraction * (p.stats?.healMult || 1)));
         p.hp = Math.min(p.maxHp, p.hp + heal);
-        this.shieldTimer = Math.max(this.shieldTimer, 8.0);
-        const lang = global.I18n.getLang();
-        const hOffC = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 224;
-        const label = restocked
-          ? (lang === 'ru' ? 'БОЕЗАПАС + ЩИТ!' : 'AMMO + SHIELD!')
-          : (lang === 'ru' ? 'УРОН + ЩИТ!' : 'POWER + SHIELD!');
-        vfx.addText(p.x, p.y - hOffC, label, '#fde047', true);
+        this.shieldTimer = Math.max(this.shieldTimer, crate.runSupply?3.5:8.0);
+        if (restocked) vfx.addText(p.x, p.y-190,global.I18n.getLang()==='ru' ? 'Патроны' : 'Ammo','#ffd766',false);
         if (eng.onHudUpdate) eng.onHudUpdate(true);
         return;
       }
@@ -514,10 +537,8 @@
       const roll = Math.random();
       if (roll < 0.38 || (roll >= 0.70 && p.hp >= p.maxHp)) {
         this.dmgBoostTimer = 9.0;
-        vfx.addText(p.x, p.y - hOffB, global.I18n.t('calloutPower'), '#ef4444', true);
       } else if (roll < 0.70) {
         this.speedTimer = 9.0;
-        vfx.addText(p.x, p.y - hOffB, global.I18n.t('calloutSpeed'), '#38bdf8', true);
       } else {
         const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
         p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -527,24 +548,26 @@
       }
     },
 
-    damageGenerator(amount, eng) {
-      if (!this.generator || eng.ended) return;
+    damageGenerator(amount, eng,fromX) {
+      if (!this.generator || eng.ended || eng._finish) return;
+      this.generator.hitSide=Math.sign(fromX-this.generator.x)||1;
       this.generator.hp = Math.max(0, this.generator.hp - amount);
       this.generator.hitFlash = 0.1;
-      global.VfxSystem.spawnBurst(this.generator.x, this.generator.y - 62, '#38bdf8', 8, true);
-      global.VfxSystem.addText(this.generator.x, this.generator.y - 148, '-' + amount, '#ff6b77', false);
+      global.VfxSystem.spawnBurst(this.generator.x+this.generator.hitSide*51,this.generator.y-62,'#38bdf8',8,true);
       if (this.generator.hp <= 0) {
         global.CombatSystem.triggerExplosion(this.generator.x, this.generator.y - 54, 190, 0, false, '#38bdf8', null, eng);
         eng.endMission(false);
       }
     },
 
-    damageConvoyVan(amount, eng) {
-      const v = this.convoyVan;
-      if (!v || v.delivered || eng.ended) return;
+    damageConvoyVan(amount,eng,fromX) {
+      const v=this.convoyVan;
+      if(!v || v.delivered || eng.ended || eng._finish)return;
+      v.hitSide=Math.sign(fromX-v.x)||1;
+      v.hitAt=eng.time;
       v.hp = Math.max(0, v.hp - amount);
       v.hitFlash = 0.10;
-      global.VfxSystem.spawnBurst(v.x + 60, v.y - 75, '#facc15', 7, true);
+      global.VfxSystem.spawnBurst(v.x+v.hitSide*211,v.y-99,'#facc15',9,true);
       if (v.hp <= 0) {
         global.CombatSystem.triggerExplosion(v.x, v.y - 65, 230, 0, false, '#f97316', null, eng);
         eng.endMission(false);
@@ -560,77 +583,8 @@
       if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
       if (this.generator && this.generator.hitFlash > 0) this.generator.hitFlash -= dt;
 
-      // Armored Convoy Van realistic acceleration, braking suspension, wheel rotation & supply toss!
       if (this.convoyVan && !this.convoyVan.delivered) {
-        const v = this.convoyVan;
-        v.y = gy + 4;
-        if (v.hitFlash > 0) v.hitFlash -= dt;
-        const zs = global.EnemySystem.zombies;
-        let blocking = 0;
-        for (let i = 0; i < zs.length; i++) {
-          const d = zs[i].x - v.x;
-          if (d > -198 && d < 256) blocking++;
-        }
-        v.blocked = blocking >= 2;
-        const playerNear = Math.abs(p.x - v.x) < 680;
-        v.needsEscort = !playerNear;
-        const prevSpeed = v.curSpeed || 0;
-        const wantRoll = !v.blocked && playerNear;
-        const targetSpd = wantRoll ? v.speed : 0;
-        if (v.curSpeed < targetSpd) {
-          v.curSpeed = Math.min(targetSpd, v.curSpeed + 145 * dt);
-        } else if (v.curSpeed > targetSpd) {
-          v.curSpeed = Math.max(0, v.curSpeed - (v.blocked ? 290 : 185) * dt);
-        }
-        const accel = (v.curSpeed - prevSpeed) / Math.max(0.008, dt);
-        // Pitch nose-up slightly under throttle (-rad), nose-dive forward when braking against zombies (+rad)
-        const targetPitch = Math.max(-0.022, Math.min(0.032, -accel * 0.00011));
-        v.pitch = (v.pitch || 0) + (targetPitch - (v.pitch || 0)) * Math.min(1, dt * 10);
-
-        if (v.curSpeed > 2) {
-          v.moving = true;
-          const dx = v.curSpeed * dt;
-          v.x += dx;
-          // The ram can clear a drum at the cost of momentum. Shooting first
-          // preserves the van's speed and lets the player choose when it blows.
-          for (let i = this.barrels.length - 1; i >= 0; i--) {
-            const bar = this.barrels[i];
-            const gap = bar.x - v.x;
-            if (gap > 0 && gap <= 272 && !bar.exploded) {
-              v.curSpeed *= 0.48;
-              v.pitch = 0.026;
-              this.damageBarrel(bar, bar.hp, eng, true);
-              break;
-            }
-          }
-          // Exact physical wheel rotation without slip (tire outer radius = 56px at dh=298)
-          v.wheelRot = (v.wheelRot || 0) + dx / 48;
-          v.suspPhase = (v.suspPhase || 0) + dx * 0.045;
-          v.dustCd = (v.dustCd || 0) - dt;
-          if (v.dustCd <= 0 && global.VfxSystem) {
-            v.dustCd = 0.085;
-            global.VfxSystem.spawnDust(v.x - 108, v.y, -v.curSpeed * 0.7, 7);
-            if (Math.random() < 0.55) global.VfxSystem.spawnDust(v.x + 136, v.y, -v.curSpeed * 0.5, 5);
-          }
-          v.dropTimer -= dt;
-          if (v.dropTimer <= 0) {
-            v.dropTimer = 12.5;
-            this.spawnBuffDrop(v.x - 165, gy, Math.random() < 0.5 ? 'heal' : 'power');
-          }
-          if (!v._halfRadio && v.x >= (v.targetX + 380) * 0.50) {
-            v._halfRadio = true;
-            global.EventBus.emit('mission:radio', {
-              sender: global.I18n.getLang() === 'ru' ? 'РАЦИЯ • ВОДИТЕЛЬ КОНВОЯ' : 'CONVOY DRIVER',
-              text: global.I18n.getLang() === 'ru' ? 'Половина маршрута пройдена! Не подпускай мутантов к радиатору!' : 'Halfway to the checkpoint—keep them off the plow!',
-              portrait: './assets/radio.svg'
-            });
-          }
-        } else {
-          v.moving = false;
-        }
-        if (v.x >= v.targetX - 25) {
-          v.delivered = true;
-        }
+        global.Convoy.update(dt,eng,this.convoyVan,this);
       }
 
       for (let i = 0; i < this.barrels.length; i++) {
@@ -640,7 +594,7 @@
       // Interactive Curb Vehicles (Police Alarm Car Lure triggers on shot OR sprinting past!)
       for (let i = this.streetHazards.length - 1; i >= 0; i--) {
         const hz = this.streetHazards[i];
-        hz.y = gy - 18;
+        hz.y = hz.kind === 'rail' ? gy : gy - 18;
         if (hz.hitFlash > 0) hz.hitFlash -= dt;
         if (hz.kind === 'alarm_car' && !hz.triggered && !hz.exploded) {
           const van = this.convoyVan;
@@ -650,18 +604,7 @@
             this._triggerAlarmCar(hz, eng);
           }
         } else if (hz.kind === 'alarm_car' && hz.triggered && !hz.exploded) {
-          hz.alarmTimer -= dt;
-          hz._ringCd = (hz._ringCd || 0) - dt;
-          if (hz._ringCd <= 0) {
-            hz._ringCd = 0.52;
-            global.VfxSystem.spawnRing(hz.x, hz.y - 78, 195, '#fb7185');
-          }
-          if (hz.alarmTimer <= 0) {
-            hz.exploded = true;
-            hz.isAlarmLure = false;
-            const daySc = 1 + (eng.dayConfig ? eng.dayConfig.day * 0.08 : eng.endlessWave * 0.10);
-            global.CombatSystem.triggerExplosion(hz.x, gy - 36, 225, Math.round(320 * daySc), false, '#f97316', { isExplosive: true, isBarrel: true }, eng);
-          }
+          this._updateAlarm(hz,eng,dt);
         }
       }
 
@@ -711,110 +654,11 @@
       }
 
       // Update Bio-Vaccine 1-by-1 Relay Extraction: collect active case -> return to Drop Zone -> unlock next deeper case!
-      if (this.bioCases.length > 0 && !this.bioCasesDelivered) {
-        const totalC = this.bioCases.length;
-        const lang = global.I18n.getLang();
-        for (let i = 0; i < totalC; i++) {
-          const bc = this.bioCases[i];
-          bc.y = gy + 2;
-          if (!this.carryingBioCase && bc.unlocked && !bc.collected && Math.abs(p.x - bc.x) < 76) {
-            bc.collected = true;
-            this.carryingBioCase = true;
-            global.EventBus.emit('pickup:collected', { type: 'gem' });
-            global.VfxSystem.spawnRing(bc.x, bc.y - 36, 115, '#4ade80');
-            global.VfxSystem.spawnBurst(bc.x, bc.y - 36, '#86efac', 16, true);
-            if (eng.dayConfig.day > 2) global.EventBus.emit('mission:banner', {
-              text: lang === 'ru'
-                ? '◀ КЕЙС ' + (i + 1) + ' · К ТОЧКЕ СБОРА'
-                : '◀ CASE ' + (i + 1) + ' · RETURN TO BASE'
-            });
-            // Gentle early intercept on Day <= 2; full ambush on Day 3+
-            const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
-            const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
-            if (curDay <= 2) {
-              // The return lane only opens when the player has the case.
-              global.EnemySystem.spawnZombieAt(bc.x-560, 'walker', .90, eng);
-              if (i) global.EnemySystem.spawnZombieAt(bc.x-975, 'scientist', .90, eng);
-            } else {
-              global.EnemySystem.spawnZombie('runner', hpSc, eng, -1, 145);
-              if (i >= 1) global.EnemySystem.spawnZombie('raider', hpSc, eng, -1, 220);
-            }
-            if (eng.onHudUpdate) eng.onHudUpdate(true);
-            break;
-          }
-        }
-        if (this.carryingBioCase && p.x <= this.bioDropZoneX + 98) {
-          this.carryingBioCase = false;
-          this.bioCasesCollected += 1;
-          eng.bioCasesCollected = this.bioCasesCollected;
-          global.EventBus.emit('pickup:collected', { type: 'gem' });
-          global.VfxSystem.spawnRing(this.bioDropZoneX, gy - 28, 140, '#4ade80');
-          global.VfxSystem.spawnBurst(this.bioDropZoneX, gy - 44, '#fef08a', 18, true);
-          if (this.bioCasesCollected >= totalC) {
-            this.bioCasesDelivered = true;
-          } else {
-            const nextCase = this.bioCases[this.bioCasesCollected];
-            if (nextCase) nextCase.unlocked = true;
-            if (eng.dayConfig.day > 2) global.EventBus.emit('mission:banner', {
-              text: lang === 'ru'
-                ? 'СДАНО ' + this.bioCasesCollected + '/' + totalC + ' · ЗА СЛЕДУЮЩИМ ▶'
-                : 'DELIVERED ' + this.bioCasesCollected + '/' + totalC + ' · NEXT CASE ▶'
-            });
-            const hpSc = eng.dayConfig ? eng.dayConfig.hpScale : 1;
-            const curDay = eng.dayConfig ? (eng.dayConfig.day || 1) : 1;
-            // Reward safe bio-case delivery with field med-patch (+30 HP) on early days!
-            if (curDay <= 3 && p.hp < p.maxHp) {
-              const healAmt = Math.min(p.maxHp - p.hp, Math.round(30 * (p.stats?.healMult || 1)));
-              p.hp += healAmt;
-              global.VfxSystem.addText(p.x, p.y - 210, '+' + Math.round(healAmt) + ' HP', '#4ade80', true);
-            }
-            if (curDay > 2) global.EnemySystem.spawnZombie('runner', hpSc, eng, 1, 170);
-          }
-          if (eng.onHudUpdate) eng.onHudUpdate(true);
-        }
-      }
+      if (this.drone && !this.bioCasesDelivered) global.Extraction.update(eng,this);
 
-      // Update Viral Bio-Nests (pulse & occasionally hatch a defender when player approaches!)
-      for (let i = 0; i < this.nests.length; i++) {
-        const ns = this.nests[i];
-        if (!ns || ns.destroyed) continue;
-        ns.y = gy + 4;
-        if (ns.hitFlash > 0) ns.hitFlash -= dt;
-        ns.spawnCd -= dt;
-        if (ns.spawnCd <= 0 && Math.abs(p.x - ns.x) < 680 && global.EnemySystem.zombies.length < 12) {
-          ns.spawnCd = 7.5 + Math.random() * 3.5;
-          global.EnemySystem.spawnZombieAt(ns.x + (p.x < ns.x ? -35 : 35), Math.random() < 0.45 ? 'runner' : 'scientist', eng.dayConfig ? eng.dayConfig.hpScale : 1, eng);
-          global.VfxSystem.spawnBloodSpray(ns.x, ns.y - 48, p.x < ns.x ? -1 : 1, '#e11d48', 7, 0.8);
-        }
-      }
+      if (this.nests.length) global.Hive.update(eng,dt);
 
-      // Infinite Left-Right Road Prop Streaming: spawn fresh barrels & curb vehicles as the player explores beyond initial bounds!
-      const allowBarrelsInf = eng.mode !== 'campaign' && eng.dayConfig?.allowBarrels !== false && eng.dayConfig?.type !== 'subway_train';
-      if (allowBarrelsInf && this.barrels.length < 8) {
-        const spawnChunkProps = (chunkCenter) => {
-          const seq = ++this._genChunkSeq;
-          const bx = chunkCenter + (Math.random() - 0.5) * 320;
-          this.barrels.push({ uid: 'inf_bar_' + seq, x: bx, y: gy + 2, hp: 42, maxHp: 42, hitFlash: 0, exploded: false });
-          const biomeDef = (global.GameData && global.GameData.BIOMES) ? global.GameData.BIOMES[eng.biomeKey] : null;
-          const isIndoor = !!(biomeDef && biomeDef.indoor);
-          if (!isIndoor && seq % 2 === 0 && this.streetHazards.length < 6) {
-            const kind = (seq % 4 === 0) ? 'fuel_tank' : 'alarm_car';
-            const mHp = kind === 'fuel_tank' ? 52 : 36;
-            this.streetHazards.push({
-              uid: 'inf_haz_' + seq, kind: kind, x: bx + (seq % 3 === 0 ? -420 : 420), y: gy - 18,
-              hp: mHp, maxHp: mHp, hitFlash: 0, triggered: false, exploded: false, alarmTimer: 0, rechargeCd: 0, isAlarmLure: false
-            });
-          }
-        };
-        if (eng.cameraX - 420 < this._minGenX) {
-          this._minGenX -= 1450;
-          spawnChunkProps(this._minGenX + 725);
-        }
-        if (eng.cameraX + eng.viewWidth + 420 > this._maxGenX) {
-          this._maxGenX += 1450;
-          spawnChunkProps(this._maxGenX - 725);
-        }
-      }
+      if (this.roadZones) this._streamRoad(eng,gy);
 
       // Rare Parachute Supply Crate Drops (every 46-60s, max 1 crate on street, walk-over to open!)
       const allowCrates = !eng.dayConfig || eng.dayConfig.allowCrates !== false;
@@ -859,13 +703,10 @@
           const hOffD = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 152 : 218;
           if (bd.kind === 'power') {
             this.dmgBoostTimer = 9.0;
-            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutPower'), '#ef4444', true);
           } else if (bd.kind === 'speed') {
             this.speedTimer = 9.0;
-            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutSpeed'), '#38bdf8', true);
           } else if (bd.kind === 'shield') {
             this.shieldTimer = Math.max(this.shieldTimer, 10);
-            global.VfxSystem.addText(p.x, p.y - hOffD, global.I18n.t('calloutShield'), '#facc15', true);
           } else {
             const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.35 * (p.stats?.healMult || 1)));
             p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -971,7 +812,7 @@
         if (pool.spit && pool.life>0) global.Spitter.corrode(pool,eng,false);
         if (Math.abs(p.x - pool.x) < pool.r && pool.dmgCd <= 0 && !p.inMech && !(pool.spit && p.dashTimer>0)) {
           pool.dmgCd = 0.65;
-          global.PlayerSystem.damagePlayer(10, eng);
+          global.PlayerSystem.damagePlayer(10, eng,pool.x);
         }
         if (pool.life <= 0) this.acidPools.splice(i, 1);
       }

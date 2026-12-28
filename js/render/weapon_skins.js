@@ -89,7 +89,44 @@
   function cycle(t, period = 2.4, offset = 0) {
     return frac(t / period + offset);
   }
+  // Rotate only the barrels and wooden fore-end around the receiver pin.
+  // Both slices include the animated finish of the equipped barrel.
+  function hinged(c,item,img,skin,secondary) {
+    const {w,h}=item;
+    const open=skin.breech;
+    const late=skin.level===5;
+    const bore=late?.684:.469;
+    const joint=late?.698:.601;
+    const hingeX=joint*w,hingeY=h*(late?.421:.376);
+    const fixed={...skin,breech:0};
+    function edge(){
+      c.moveTo(bore*w,0);
+      c.lineTo(bore*w,h*.256);
+      c.lineTo((joint+.03)*w,h*.27);
+      c.lineTo((joint+.026)*w,h*.49);
+      c.lineTo((joint+.023)*w,h);
+    }
+    c.save();
+    c.beginPath();edge();c.lineTo(-2,h);c.lineTo(-2,-2);
+    c.closePath();c.clip();draw(c,item,img,fixed,secondary);c.restore();
+    c.save();
+    c.translate(hingeX,hingeY);
+    c.rotate(.714*open);
+    c.translate(-hingeX,-hingeY);
+    c.save();
+    c.beginPath();edge();c.lineTo(w+2,h);c.lineTo(w+2,-2);c.closePath();c.clip();
+    draw(c,item,img,fixed,secondary);
+    c.restore();
+    const cx=bore*w,cy=(late?.167:.143)*h;
+    c.translate(cx,cy);
+    c.beginPath();c.ellipse(0,0,w*.016*open,h*.101,-.12,0,TAU);
+    c.fillStyle='#120e1c';c.fill();
+    c.strokeStyle='#e99d5a';c.lineWidth=2.7*open;c.stroke();
+    c.restore();
+    return true;
+  }
   function draw(c, item, img, skin, secondary) {
+    if(skin.id==='doublebarrel' && skin.breech>.001)return hinged(c,item,img,skin,secondary);
     const fn = inks[skin.id];
     if (!fn) return false;
     const p = skin.player,

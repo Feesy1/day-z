@@ -66,7 +66,7 @@
     init(eng) {
       const active = eng.mode === 'campaign' && eng.dayConfig?.missionId === 'd1_m0';
       eng.shore = null;
-      eng.firstRun = active && !global.SaveManager.isPinCleared('d1_m0');
+      eng.firstRun = active && !eng.isReplay && !global.SaveManager.isPinCleared('d1_m0');
       if (!active) return;
       const p = eng.player;
       p.x = 360;
@@ -276,7 +276,7 @@
         eng.hitstop=Math.max(eng.hitstop,.052);
         s.slowUntil=eng.time+(count>=2 ? .18 : .095);
         const barrel=s.blast?.t===eng.time;
-        s.impact={t:eng.time,count,dir:p.facing,x:barrel?s.blast.x:shot.impactX||p.x+p.facing*115,barrel};
+        s.impact={t:eng.time,count,dir:p.facing,x:barrel?s.blast.x:shot.impactX||p.x+p.facing*115,y:shot.impactY,barrel};
         if (!shot.shotgun) s.cameraV+=p.facing*142;
       }
     },

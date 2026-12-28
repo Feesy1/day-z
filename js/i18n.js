@@ -129,7 +129,7 @@
       defeatBadge: 'БОЕЦ ПАЛ',
       defeatTitle: 'ОРДА ПРОРВАЛАСЬ',
       resSavedLoot: 'Заработано монет',
-      resWave: 'Пройдено волн',
+      resWave: 'Волна',
       btnRevive: '🎬 ВОСКРЕСНУТЬ + УДАРНАЯ ВОЛНА (ЗА ВИДЕО)',
       btnRetry: 'Попробовать снова',
       controlsTitle: 'НАСТРОЙКИ',

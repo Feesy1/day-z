@@ -217,13 +217,80 @@
   }
 
   function cable(ctx,x,y,tx,ty) {
-    // A continuous steel cable from the weapon to the grappling hook.
-    ctx.save();ctx.lineCap='round';
-    ctx.strokeStyle='#14171e';ctx.lineWidth=5.5;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
-    ctx.strokeStyle='#8291a3';ctx.lineWidth=3;ctx.stroke();
-    ctx.strokeStyle='#d3d4c9';ctx.lineWidth=.85;
-    ctx.beginPath();ctx.moveTo(x,y-1);ctx.lineTo(tx,ty-1);ctx.stroke();
+    const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);
+    if(len<5)return;
+    const n=Math.max(2,Math.round(len/(low()?15:12)));
+    const step=len/n,slack=Math.min(13,len*.031);
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+    const bow=slack*(dx<0?-1:1);
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const u=(i+.5)/n;
+      const x=step*(i+.5),y=4*u*(1-u)*bow;
+      const a=Math.atan(4*(1-2*u)*bow/len);
+      ctx.moveTo(x+Math.cos(a)*step*.62,y+Math.sin(a)*step*.62);
+      ctx.ellipse(x,y,step*.62,i%2?1.12:3.3,a,0,Math.PI*2);
+    }
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#15141e';ctx.lineWidth=4.4;ctx.stroke();
+    ctx.strokeStyle='#687083';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.translate(0,dx<0?.84:-.84);
+    ctx.strokeStyle='#e2d5b9';ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
+
+  // The hand brightens for the actual pending swing. A crossed swing
+  // leaves a short cyan path that ends on the recoiling torso.
+  function counter(ctx,z,eng,h){
+    const t=eng.time;
+    const age=t-z._parryAt;
+    if(z.guardStrikePending && z._swingTarget===eng.player && !z.helmetBash && z.attackDur){
+      const u=clamp((1-z.attackAnim/z.attackDur)/.58);
+      const side=z._strikeDir;
+      const x=z.x+side*(31+29*u);
+      const y=z.y-(z.jumpZ||0)-h*(.46+.085*u);
+      ctx.save();
+      ctx.translate(x,y);ctx.scale(side,1);
+      const color=eng.player.dashCdTimer>0?heat:amber;
+      ctx.globalCompositeOperation='lighter';
+      glow(ctx,0,0,42,38,color,.27+u*.36);
+      ctx.globalAlpha=.73;
+      for(let j=0;j<3;j++)
+        streak(ctx,-21+j*3,-24+9*j,4+j*4,4+j*5,1.3+u*.77,color);
+      ctx.restore();
+    }
+    // A broken guard stays visible on its owner without stacking nameplates
+    // above several fighters at the same time.
+    if(z.exposedTimer>0 && !z.isBoss && !z.isMiniBoss){
+      const k=clamp(z.exposedTimer*4);
+      const py=z.y-(z.jumpZ||0)-h*.56;
+      const r=15+3*Math.sin(t*12+(z.phaseOffset||0));
+      ctx.save();
+      ctx.translate(z.x+z.facing*5,py);
+      ctx.globalAlpha=k;
+      glow(ctx,0,0,r*5,r*4,frost,.52);
+      ctx.lineJoin='round';
+      ctx.beginPath();
+      for(const side of [-1,1]){
+        ctx.moveTo(side*(r+7),-9);
+        ctx.lineTo(side*r,0);
+        ctx.lineTo(side*(r+7),9);
+      }
+      ctx.strokeStyle='#082530';ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle='#a1ffff';ctx.lineWidth=2.1;ctx.stroke();
+      ctx.restore();
+    }
+    if(!(age>=0&&age<.41))return;
+    const life=1-age/.41;
+    const x=z.x,y=z.y-(z.jumpZ||0)-h*.56;
+    ctx.save();ctx.translate(x,y);ctx.scale(eng.player.dashDir,1);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=life;
+    const span=36+Math.sin(age*7.68)*52;
+    glow(ctx,0,0,128,134,frost,.56);
+    for(let i=0;i<5;i++){
+      const n=-46+i*21+Math.sin(age*21+i)*4;
+      streak(ctx,-span-12*i,n+8,18-i*5,n,i%2?1.7:2.8,i%2?frost:'#cffff4');
+    }
     ctx.restore();
   }
 
@@ -237,6 +304,79 @@
     }
   }
 
-  global.CombatSignals = {heat,amber,frost,toxin,violet,mint,glow,streak,
+  function blitz(ctx,eng){
+    const t=eng.time;
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    for(const z of eng.zombies) {
+      if (!z.point || z.x<eng.cameraX-165 || z.x>eng.cameraX+eng.viewWidth+165) continue;
+      const dir=-z.facing, x=z.x+dir*6, y=z.y-5, h=global.ZDPuppet.visualHeight(z);
+      const n=low()?7:11;
+      const a=.83+.11*Math.sin(t*23+z.x*.013);
+      glow(ctx,x+dir*23,y-34,125,158,heat,.49*a);
+      glow(ctx,x+dir*36,y+6,194,26,amber,a);
+      // Torn ribbons of flame pulled back by the sprint, with sparks
+      // kicked up from the road at each step.
+      for(let j=0;j<n;j++){
+        const f=fract(j*.365-t*2.7), d=f*f;
+        const dy=h*(.04+j*(.54/n));
+        const tx=x+dir*(44+52*f),ty=y-dy-d*27;
+        streak(ctx,tx,ty,x+dir*(12+8*d),y-dy,1.4+2.7*(1-d),j%3 ? '#e83f16' : '#f79531');
+        streak(ctx,tx+dir*5,ty-5,tx-dir*18,ty-3,1.3,'#ffb82c');
+      }
+    }
+    for(const c of eng.corpses){
+      if (!c.rushDepth || c.spent || c.landed) continue;
+      const u=c.age/c.fallTime, x=c.x,y=c.y-64-c.lift*4*u*(1-u);
+      glow(ctx,x,y,126,126,amber,.56);
+      for(let j=0;j<5;j++){
+        const d=(j-2)*18;
+        streak(ctx,x-c.fallDir*(97+Math.sin(j*73+t*39)*37),y+d+u*24,x,y+d,2.3,'#ffbf57');
+      }
+    }
+    ctx.restore();
+  }
+
+  function edge(ctx,e) {
+    const h=e.player?.edgeContact;
+    if(!h)return;
+    const t=(e.time-h.when)/(h.saw?.113:h.parry?.216:.172);
+    if(t<0 || t>=1)return;
+    const k=1-t,up=h.style==='up'||h.style==='cross2';
+    const color=h.parry?mint:h.electric?frost:h.saw||h.metal?amber:'#ffb25b';
+    ctx.save();ctx.translate(h.x,h.y);ctx.scale(h.dir,1);
+    ctx.globalAlpha=Math.min(1,k*1.71);
+    if(h.saw){
+      const offset=11*Math.sin(h.when*87);
+      glow(ctx,0,0,66,42,color,.55*k);
+      for(let i=0;i<(low()?5:9);i++){
+        const side=i%4===0?-1:1;
+        const x=side*(8+31*t+i*.55);
+        const y=offset*.55+(i-3.5)*7.4*t;
+        streak(ctx,x*.21,y*.31,x,y,k*1.91,(i%3?'#ffe282':'#e47825'));
+      }
+    }else{
+      const angle=h.style==='thrust'?-.11:up?-1.03:.84;
+      const s=h.parry?1.14:h.finish?1.08:.87;
+      ctx.scale(s,s);
+      glow(ctx,0,0,96,63,color,k*.76);
+      ctx.rotate(angle);
+      const len=21+34*Math.sin(Math.PI*t*.72);
+      streak(ctx,-len,0,len,0,k*5.2,color);
+      streak(ctx,-len+6,-2,len-7,-3,k*2.7,'#fffada');
+      if(h.parry||h.finish){
+        ctx.rotate(-1.44);
+        streak(ctx,-len*.87,0,len,0,k*5.4,color);
+        streak(ctx,-len+10,1,len-2,-2,k*2.4,'#ecffff');
+      }
+      if(h.parry)for(let i=0;i<2;i++){
+        ctx.rotate(Math.PI);
+        ctx.strokeStyle='#acffff';ctx.lineWidth=k*2.5;
+        ctx.beginPath();ctx.arc(0,0,19+t*37,.22,1.81);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  global.CombatSignals = {edge,counter,blitz,heat,amber,frost,toxin,violet,mint,glow,streak,
     ground,mortars,embers,motion,shield,sweep,pull,cable,flash};
 })(window);

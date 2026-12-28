@@ -55,7 +55,8 @@
     },
     attackText(x, y, id, lang) {
       const label = this.attackLabels[id];
-      this.addText(x, y, lang === 'ru' ? label.ru : label.en, label.color, label.big);
+      if (id==='breach' || id==='bash' || id==='mutagen')return;
+      this.addText(x, y, lang === 'ru' ? label.ru : label.en, label.color, label.big,{kind:'tell'});
     },
     particles: [],
     decals: [],
@@ -139,7 +140,7 @@
         sparks.push({ ang: ang, dist: dist, sz: (2.2 + Math.random() * 2.4) * scale });
       }
       this.muzzleDecals.push({
-        fromPlayer,
+        fromPlayer,weaponId,
         x: x,
         y: y,
         facing: facing || 1,
@@ -287,6 +288,11 @@
       if (this.snaps.length > MAX_SNAPS) this.snaps.shift();
     },
 
+    settleMetal(g){
+      this.gibs.push(g);
+      if(this.gibs.length>MAX_GIBS)this.gibs.shift();
+    },
+
     spawnFlyingPot(x, y, groundY, dir) {
       this.gibs.push({
         x: x, y: y, groundY: (groundY || 600) + 6,
@@ -322,7 +328,7 @@
     spawnFlyingArm(opts) {
       if (this.reduced) return;
       this.flyingArms.push({
-        rigKey: opts.rigKey,
+        rigKey: opts.rigKey, uniform:opts.uniform,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (115 + Math.random() * 145),
         vy: -210 - Math.random() * 115,
@@ -341,7 +347,7 @@
     spawnFlyingLeg(opts) {
       if (this.reduced) return;
       this.flyingLegs.push({
-        rigKey: opts.rigKey,
+        rigKey: opts.rigKey, uniform:opts.uniform,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (100 + Math.random() * 135) + (Math.random() - 0.5) * 60,
         vy: -195 - Math.random() * 105,
@@ -404,7 +410,7 @@
       if (this.reduced) return;
       // Natural heavy head drop: short arc, 1 single heavy thud, zero endless spinning!
       this.flyingHeads.push({
-        rigKey: opts.rigKey,
+        rigKey: opts.rigKey, uniform:opts.uniform,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (125 + Math.random() * 135),
         vy: -225 - Math.random() * 110,
@@ -433,7 +439,111 @@
       const life = dur || 0.22;
       this.addLightning({ points: points, life: life, maxLife: life });
     },
-    addDashGhost(x, y) { this.dashGhosts.push({ x: x, y: y, alpha: 0.75 }); },
+    addDashGhost(x,y) {
+      const p=global.GameEngine?.player;
+      const ghost={x,y,alpha:.75,dir:p?.dashDir||1};
+      if(p)global.Alex2D?.imprint(p,ghost);
+      this.dashGhosts.push(ghost);
+    },
+
+    // Momentum belongs to the hit, rotation to the broken support. A hit
+    // through the shins sweeps the feet away while the shoulders trail.
+    // These are visual choices only, independent of collision and loot RNG.
+    launchBody(c,z,source,eng) {
+      if(z.isBoss || z.isMiniBoss || z.type==='hound_z')return;
+      const n=(z.phaseOffset||0)*1.69+c.x*.021;
+      const mix=.5+.5*Math.sin(n);
+      const firing=source?.volley;
+      const rank=firing ? Math.max(0,eng.kills-firing.startKills-1) : 0;
+      const high=source?.precise || source?.pierFocus || source?.isSniper || c.hitHeight>.72;
+      const blast=source?.isExplosive || source?.isRocket || source?.isBarrel || source?.ram || source?.bossRush;
+      const shock=c.energy==='tesla';
+      const blade=source?.meleeStyle==='katana' || source?.meleeStyle==='lightsaber';
+      const scatter=firing?.scatter || source?.pellets>1;
+      const running=['runner','leaper'].includes(z.type);
+      const sweep=!high && !shock && (source?.isDomino || source?.ram || c.hitHeight<.31 ||
+        (scatter && rank%3===1) || (blast && mix<.38));
+      const fold=!sweep && !high && !shock && !blast && !scatter && !c.energy &&
+        (z.legCrippled || blade || (mix<.32 && !running));
+      const mode=shock?'shock':sweep?'sweep':fold?'fold':high?'head':
+        (c.energy==='plasma'||blast||scatter||c.energy==='railgun')?'throw':running?'stumble':'drop';
+      const dir=c.fallDir;
+      c.restDir=sweep || mode==='stumble' && mix>.55 ? -dir : dir;
+      c.impact={mode,mix,lead:Math.cos(n*1.94)>0?1:-1,
+        power:blast||scatter||c.energy==='railgun'?1:high?.86:blade?.72:c.heavy?.58:.36,
+        pose:Math.abs(Math.floor(n*2.35))%3};
+      c.boardScale=z.railJump?.scale||1;
+      c.startRoll=z.trainLaunched ? z.launchRot||0 : 0;
+      c.startFlip=z.backflipRot||0;
+      const arc=c.pierThrow;
+      if(source?.cut==='up'||source?.cut==='cross2'){
+        c.impact.mode='throw';c.impact.power=.95;
+        c.lift+=source.cut==='cross2'?48:34;
+        if(arc)arc.travel+=dir*46;
+        c.fallTime+=.058;
+      }else if(sweep && !c.ram){
+        if(arc)arc.travel+=dir*(51+16*mix);
+        c.lift+=16+11*mix;
+        c.fallTime+=.029;
+      }else if(fold){
+        if(arc)arc.travel*=.63;
+        c.fallTime+=.088;
+        c.lift=0;
+      }else if(mode==='throw' && !c.energy){
+        c.lift+=mix*13;
+      }else if(mode==='head' && !source?.isSniper){
+        c.lift*=.39;
+      }
+      // A low blast throws the centre of the group upwards. At its edge
+      // the line of force is horizontal. Keep contact for domino checks in
+      // world space, separate from the visible flight and landing skid.
+      if(source?.blastRadius && !eng.shore && !source.isPlasma && !source.isTesla){
+        const distance=Math.min(1,Math.abs(z.x-source.blastX)/source.blastRadius);
+        const size=Math.min(1.13,source.blastRadius/201);
+        const pressure=size*(1-distance*.58)*(z.type==='tank' ? .61 : 1);
+        const low=Math.min(1,Math.max(0,1-(z.y-source.blastY-28)/135));
+        const toss=pressure*(.42+.58*low)*(.77+mix*.45);
+        const air=.32+.34*toss;
+        c.fallTime=Math.max(air/.82,Math.sqrt((z.jumpZ||0)/490)+.21);
+        c.lift=16+193*air*air*(.56+.44*toss);
+        c.impact.mode=distance>.66 && mix<.42?'sweep':'throw';
+        c.impact.power=Math.min(1,.55+.53*pressure);
+        c.pierThrow={start:z.x,contactX:z.x,
+          travel:dir*(37+pressure*(50+distance*124+mix*64))};
+      }
+      if(source?.blastRadius && !source.isTesla && !source.isPlasma){
+        // A hit below the hips pitches the shoulders. The next body can
+        // instead be swept feet-first, even at the same blast distance.
+        const center=1-Math.min(1,Math.abs(z.x-source.blastX)/source.blastRadius);
+        const torque=Math.sin((z.phaseOffset||0)+eng.kills*2.35);
+        const weight=eng.shore ? .62 : z.type==='tank' ? .48 : .95;
+        c.tumble=dir*weight*(.24+.32*center+.64*torque);
+        c.impact.lead=torque>0?1:-1;
+        if(!eng.shore && torque<-.34){
+          c.impact.mode='sweep';
+          c.lift+=16*center;
+          c.restDir=-dir;
+        }
+      }
+      if(z.trainLaunched && z.jumpZ>6){
+        const ahead=(z.launchVx||0)*.20;
+        if(arc)arc.travel+=Math.max(-154,Math.min(154,ahead));
+        c.fallTime=Math.max(.454,Math.min(.66,Math.sqrt(z.jumpZ/507)+.19));
+      }
+    },
+
+    _land(c) {
+      c.landed=true;
+      c.landedAt=c.age;
+      const dir=c.restDir||c.fallDir||1;
+      c.landingX=c.landingX??c.x+dir*(c.type==='hound_z'?10:c.bossId?c.height*.43:48);
+      if(!this.reduced && !c.energy && c.blood) {
+        const color=c.type==='spitter'?'rgba(132, 204, 22, .85)':'rgba(195, 10, 22, .94)';
+        const pool=this.addDecal(c.landingX,c.y+5,c.bossId?96:c.heavy?57:47,'splat',color);
+        pool.spread=0;
+      }
+      global.EventBus?.emit('combat:land',c);
+    },
 
     addCorpse(corpse, deferTrim = false) {
       if (this.reduced) reduceCorpse(corpse);
@@ -520,14 +630,16 @@
       const gy = (global.GameEngine && global.GameEngine.groundY) ? global.GameEngine.groundY : y;
       const safeY = Math.max(gy - 2, Math.min(gy + 12, y));
       this._decalSeq = ((this._decalSeq || 0) + 1) & 1023;
-      this.decals.push({
+      const decal={
         x: x, y: safeY, r: r, kind: kind,
         seed: this._decalSeq,
         color: color || '#b90b18',
         isAcid: !!(color && color.indexOf('132') !== -1),
         life: kind === 'miniDrop' ? 12 : 20
-      });
+      };
+      this.decals.push(decal);
       if (this.decals.length > MAX_DECALS) this.decals.shift();
+      return decal;
     },
 
     spawnRing(x, y, radius, color) {
@@ -541,10 +653,15 @@
       }
     },
 
-    // Rich Multi-Layer Comic Explosion (Blinding Core Star + Billowing Inked Fireballs + Smoke Plumes + Hot Shrapnel!)
-    spawnExplosion(x, y, radius, color, pierDrum = false) {
+    // Distinct fuel, shell and energy impacts. The source is not retained:
+    // it may contain a reference to every victim in the original volley.
+    spawnExplosion(x, y, radius, color, pierDrum = false, source = {}) {
       const r = Math.max(70, Math.min(240, radius || 150));
       const isPlasma = !!(color && (color.indexOf('c084') !== -1 || color.indexOf('a855') !== -1 || color.indexOf('e879') !== -1));
+      const arc=source.isTesla || color==='#38bdf8';
+      const fuel=!!(source.isBarrel||source.fromExploder||pierDrum);
+      const kind=isPlasma?'plasma':arc?'arc':fuel?'fuel':source.isSubmunition?'cluster':'shell';
+      const time=kind==='cluster' ? .38 : isPlasma || arc ? .42 : fuel ? .84 : .64;
       const puffs = [];
       const count = IS_MOBILE_VFX ? 5 : 7;
       for (let i = 0; i < count; i++) {
@@ -567,13 +684,16 @@
           pf.vy -= 74;
         }
       }
+      for(let i=this.texts.length-1;i>=0;i--){
+        const text=this.texts[i];
+        if(text.kind==='crit' && Math.abs(text.x-x)<r+35)this.texts.splice(i,1);
+      }
       this.explosions.push({
         x: x, y: y, radius: r,
         color: color || '#f97316',
-        pierDrum, puffs: pierDrum ? puffs : null,
-        isPlasma: isPlasma,
+        kind,pierDrum,puffs,isPlasma,
         seed: Math.random() * 6.28,
-        life: 0.54, maxLife: 0.54
+        life:time,maxLife:time
       });
       if (this.explosions.length > 8) this.explosions.shift();
 
@@ -590,7 +710,7 @@
           vy: Math.sin(ang) * spd - 60,
           gravity: isHot ? 620 : 860,
           size: isHot ? (3.2 + Math.random() * 3.8) : (4.2 + Math.random() * 3.2),
-          color: isHot ? (isPlasma ? '#e879f9' : (i % 2 === 0 ? '#fef08a' : '#fb923c')) : '#1f2937',
+          color: isHot ? (arc ? '#85dafa' : isPlasma ? '#e879f9' : (i % 2 === 0 ? '#fef08a' : '#fb923c')) : '#1f2937',
           additive: isHot,
           life: 0.34 + Math.random() * 0.34,
           maxLife: 0.68
@@ -605,6 +725,7 @@
       const str = String(text);
       const kind = mergeOpts && mergeOpts.kind ? mergeOpts.kind : null;
       const amount = (mergeOpts && typeof mergeOpts.amount === 'number') ? mergeOpts.amount : null;
+      if ((kind==='crit' || kind==='tell') && this.texts.some(t=>t.kind===kind)) return;
 
       // 1. Smart numeric accumulation for same-kind popups (money, gems, heal, ammo, player hurt, crits)
       if (kind) {
@@ -619,12 +740,7 @@
               prev.big = prev.big || !!big;
               return;
             }
-            if (kind === 'crit' && prev.life > prev.maxLife - 0.16 && Math.abs(prev.x - x) < 90) {
-              prev.count = (prev.count || 1) + 1;
-              prev.text = str + (prev.count > 1 ? (' (' + prev.count + ')') : '');
-              prev.life = prev.maxLife;
-              return;
-            }
+
           }
         }
       } else {
@@ -665,7 +781,7 @@
         kind: kind,
         amount: amount,
         count: 1,
-        life: 0.80, maxLife: 0.80
+        life: kind==='crit' ? .48:.8, maxLife: kind==='crit' ? .48:.8
       });
       if (this.texts.length > MAX_TEXTS) this.texts.shift();
     },
@@ -754,12 +870,6 @@
       for (let i = 0; i < this.corpses.length; i++) {
         const c = this.corpses[i];
         c.age = (c.age || 0) + dt;
-        // Match the fall curve in queueCorpse. A long frame can cross the
-        // contact point, so fire once even when the exact frame is skipped.
-        if (!c.landed && c.age >= (c.fallTime || .47)*.82) {
-          c.landed = true;
-          global.EventBus?.emit('combat:land',c);
-        }
         c.life -= dt;
         if (c.life > 0) {
           const arc = c.pierThrow;
@@ -771,8 +881,11 @@
             const t = Math.min(1,c.age/c.fallTime);
             c.x = arc.start + arc.travel*t*(2-t);
           } else c.x = contactX;
+          // Update the visible position before recording ground contact.
+          if(!c.landed && c.age >= (c.fallTime||.47)*.82)this._land(c);
           c.vx *= Math.pow(c.dominoActive ? 0.08 : 0.03, dt);
           c.angle += (c.targetAngle - c.angle) * Math.min(1, dt * 12);
+          if (c.rushDepth && liveZombies) global.Blitz.hit(global.GameEngine,c,liveZombies);
           if (c.dominoActive && liveZombies && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3) {
             for (let zi = liveZombies.length - 1; zi >= 0; zi--) {
               const oz = liveZombies[zi];
@@ -784,12 +897,10 @@
                 c.dominoHits = (c.dominoHits || 0) + 1;
                 oz.vx = (c.dominoDir || 1) * (oz.isMiniBoss ? 140 : 265);
                 oz.stagger = oz.isMiniBoss ? 0.16 : 0.30;
-                this.addHitStar(oz.x, oz.y - oz.height * 0.48, false);
-                if (c.dominoHits === 1 && global.I18n) {
-                  this.addText(oz.x, oz.y - oz.height - 20, global.I18n.getLang() === 'ru' ? 'ДОМИНО!' : 'DOMINO!', '#fb923c', true);
-                }
+                this.addHitStar(oz.x-c.dominoDir*19,oz.y-oz.height*.46,36,'#ffb35b');
+                if(!c.ram && c.dominoHits===1)global.EventBus?.emit('combat:domino',oz);
                 if (global.CombatSystem && global.GameEngine) {
-                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true, pierVolley: c.pierVolley }, global.GameEngine);
+                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true, fromRam: c.ram, pierVolley: c.pierVolley }, global.GameEngine);
                 }
                 if (c.dominoHits >= 3) break;
               }
@@ -807,7 +918,7 @@
           let write = 0;
           for (let read = 0; read < cw; read++) {
             const c = this.corpses[read];
-            const active = c.dominoActive && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3;
+            const active = (c.rushDepth && !c.spent && !c.landed) || c.dominoActive && Math.abs(c.vx) > 135 && (c.dominoHits || 0) < 3;
             const priority = c.bossId && !c.landed ? 2 : active ? 1 : 0;
             if (excess && priority <= pass) excess--;
             else this.corpses[write++] = c;
@@ -898,6 +1009,7 @@
       for (let i = 0; i < this.decals.length; i++) {
         const d = this.decals[i];
         d.life -= dt;
+        if(d.spread<1)d.spread=Math.min(1,d.spread+dt*2.65);
         if (d.life > 0) this.decals[dw++] = d;
       }
       this.decals.length = dw;

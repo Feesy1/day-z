@@ -31,32 +31,6 @@
       ctx.restore();
     },
 
-    _drawWetSteps(ctx, eng) {
-      const steps = eng.player?._footprints;
-      if (!steps?.length) return;
-      while (steps.length && eng.time - steps[0].t >= .65) steps.shift();
-      ctx.save();
-      ctx.strokeStyle = '#9bdeff';
-      ctx.fillStyle = '#c9ecff';
-      ctx.lineWidth = 1.7;
-      for (const step of steps) {
-        const a = Math.max(0,eng.time - step.t) / .65;
-        const r = 9 + Math.sqrt(a) * 37;
-        ctx.globalAlpha = .64 * (1-a);
-        ctx.beginPath();
-        ctx.ellipse(step.x, step.y, r, r*.18, 0, .28, Math.PI*1.78);
-        ctx.stroke();
-        if (a > .52) continue;
-        const u = a / .52;
-        for (let i=0; i<7; i++) {
-          const x = step.x + step.dir * (i-4.5)*(3+u*13);
-          const y = step.y - (9 + i%3*8) * 4*u*(1-u);
-          ctx.fillRect(x,y,2,2+(i%3));
-        }
-      }
-      ctx.restore();
-    },
-
     _getCurbGradStrip(spanH) {
       const sh = Math.max(16, Math.round(spanH));
       if (this._curbGradCanvas && this._curbGradH === sh) return this._curbGradCanvas;
@@ -78,6 +52,7 @@
 
     renderWorld(ctx, w, h, eng, fxCtx) {
       this._ensureAmbient();
+      global.Detonation.frame(eng);
       if (global.ArtCharMaterials && global.ArtCharMaterials.tickNormalQueue) {
         global.ArtCharMaterials.tickNormalQueue(true);
       }
@@ -93,6 +68,7 @@
       }
 
       let shakeX = eng.shore && !global.VfxSystem.reduced ? eng.shore.cameraKick : 0;
+      if (!eng.shore && eng.recoilX) shakeX += eng.recoilX * (global.VfxSystem.reduced ? .24 : 1);
       let shakeY = 0;
       if (eng.shakeTime > 0) {
         const mag = eng.shakeMag * (global.VfxSystem.reduced ? .24 : 1) * Math.min(1, eng.shakeTime / 0.22);
@@ -103,11 +79,11 @@
       ctx.save();
       if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
-      // 1. TRUE 1.0x WORLD-LOCKED PAVEMENT & WALL (or 4-Plane Volumetric Art_Test_Location / Full Campaign Remaster!)
+      // The wall moves with the far edge of the road. Actors occupy the 1:1 centre line.
       const isTrainMode = !!(eng.dayConfig && eng.dayConfig.type === 'subway_train');
       const isArtTest = !!(eng.biomeKey === 'art_test' && global.ArtTestLocation);
       const isCampaignRem = !!(!isArtTest && global.ArtRemaster && global.ArtRemaster.isActive(eng));
-      const bgScrollX = eng.cameraX * 1.0 + (isTrainMode ? (eng.trainScrollX || 0) : 0);
+      const bgScrollX = eng.cameraX * (isCampaignRem && !isTrainMode ? .8668 : 1) + (isTrainMode ? (eng.trainScrollX || 0) : 0);
       if (eng.shore) {
         global.PierStage.background(ctx,eng,w,h);
       } else if (isArtTest) {
@@ -140,8 +116,13 @@
         this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
       }
 
-      if (isCampaignRem && !eng.shore && !isTrainMode) global.RoadDeck.draw(ctx,eng,w,h);
+      if (isCampaignRem && !eng.shore) global.RoadWorld.draw(ctx,eng,w,h,bg,isTrainMode);
       this._drawDecalsPass(ctx, eng, camL, camR);
+      global.Landing.draw(ctx,eng,camL,camR);
+      for(const gb of eng.gibs){
+        if(gb.bounced&&(gb.kind==='shield'||gb.kind==='pot')&&gb.x>=camL-48&&gb.x<=camR+48)
+          this._drawComicGib(ctx,gb);
+      }
 
       // 2b. Bubbling toxic acid puddles, roaring Napalm Fire Strips & Electrified Shock Puddles!
       if (eng.acidPools && eng.acidPools.length) {
@@ -181,6 +162,7 @@
         }
       }
 
+      if(eng.route?.posts)global.CheckpointPass.draw(ctx,eng,camL,camR);
       // 3. Extraction Beacon / Bio-Vaccine Drop Zone
       if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'convoy')) {
         const bx = eng.dayConfig.type === 'convoy' && Number.isFinite(eng.convoyVan?.targetX) ? eng.convoyVan.targetX : eng.evacX;
@@ -188,14 +170,22 @@
           if (!eng.receiver) this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
         }
       } else if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem && this._drawBioDropZone) {
-        const dzX = global.PropsSystem.bioDropZoneX || 300;
+        const dzX = global.Extraction.position(global.PropsSystem.drone,eng.time);
         if (dzX + 140 >= camL && dzX - 140 <= camR) {
           this._drawBioDropZone(ctx, dzX, groundY, global.PropsSystem.bioCasesCollected || 0, (global.PropsSystem.bioCases || []).length || 3, eng.time);
         }
       }
 
-      this._drawWetSteps(ctx, eng);
+      if (eng.rail) global.RailPass.field(ctx,eng);
+      if (eng._finish?.duel) global.DuelPass.contact(ctx,eng._finish);
+      const duelBoss=eng.getActiveBoss();
+      if (duelBoss?.duel) global.DuelPass.ground(ctx,eng,duelBoss);
+      global.ElitePass.ground(ctx,eng);
+      if (eng.night?.flare) global.NightPass.ground(ctx,eng);
+      if (eng.generator) global.DefensePass.draw(ctx,eng);
+      global.GroundContact.draw(ctx,eng);
       this._drawShellsPass(ctx, eng, camL, camR);
+      if(global.VfxSystem.explosions.length)global.Detonation.back(ctx,eng,camL,camR);
 
       // Begin synchronized GPU Spine-WebGL studio character pass (1:1 pixel-locked to eng.cameraX & shake!)
       if (global.SpineWebGL) global.SpineWebGL.beginFrame(w, h, eng.cameraX, shakeX, shakeY);
@@ -234,7 +224,9 @@
       if (eng.streetHazards && eng.streetHazards.length) {
         for (let i = 0; i < eng.streetHazards.length; i++) {
           const hz = eng.streetHazards[i];
-          if (!hz.exploded && hz.x + 170 >= camL && hz.x - 170 <= camR) pushR('streetHazard', hz.y - 1, hz);
+          if(hz.x+259<camL||hz.x-259>camR)continue;
+          if(!hz.exploded)pushR('streetHazard',hz.y-1,hz);
+          else if(hz.ruinedAt!=null)pushR('wreck',hz.y-1,hz);
         }
       }
       for (let i = 0; i < eng.crates.length; i++) {
@@ -273,9 +265,11 @@
         const z = eng.zombies[i];
         const reach = z.isBoss || z.isMiniBoss || z.trainLaunched ? 380 :
           z.type === 'hound_z' ? 128 : z.type === 'firefighter' ? 260 : 200;
-        if (z.x + reach >= left && z.x - reach <= right) pushR('zombie', z.y, z);
+        if (z.x + reach >= left && z.x - reach <= right) pushR('zombie', z.y+(z.raidCase?4:0), z);
       }
       if (eng.companion) pushR('companion', eng.companion.y + 5, eng.companion);
+      if (eng.nests?.length) global.HivePass.draw(ctx,eng,camL,camR,this.images.prop_cocoon);
+      if (eng.route) global.RoutePass.draw(ctx,eng,camL,camR);
       global.Transmissions.draw(ctx,eng);
       if (eng.player) pushR('player', eng.player.y + 24, eng.player);
       view.length = rCount;
@@ -286,6 +280,7 @@
         if (r.kind === 'barrel') {
           if (!r.ref.pier) this._drawBarrel(ctx, r.ref, eng.time);
         }
+        else if(r.kind==='wreck')global.RoadWreck.draw(ctx,r.ref,eng.time);
         else if (r.kind === 'streetHazard' && this._drawStreetHazard) this._drawStreetHazard(ctx, r.ref, eng.time);
         else if (r.kind === 'crate') this._drawCrate(ctx, r.ref, eng.time);
         else if (r.kind === 'nest') this._drawBioNest(ctx, r.ref, eng.time);
@@ -300,6 +295,9 @@
         else if (r.kind === 'player') this._drawPlayer(ctx, r.ref, eng);
       }
 
+      // Player is queued last among live actors. Keep this boundary so
+      // foreground fragments can't push their shadows out of the budget.
+      const actorsEnd=global.SpineWebGL?._usedCount||0;
       // 6b. Skeletal Gore: 1:1 Painted Severed Heads, Arms & Legs (camera-culled)
       if (eng.flyingHeads && eng.flyingHeads.length && global.ZDPuppet) {
         for (let i = 0; i < eng.flyingHeads.length; i++) {
@@ -309,7 +307,7 @@
           ctx.globalAlpha = Math.min(1, fh.life);
           this._drawShadow(ctx, fh.x, fh.groundY + 2, 18);
           ctx.restore();
-          global.ZDPuppet.queueSeveredHead(fh.rigKey || fh.type || 'walker', fh.x, fh.y, fh.height, fh.flipX, fh.rot, fh.groundY);
+          global.ZDPuppet.queueSeveredHead(fh.rigKey || fh.type || 'walker', fh.x, fh.y, fh.height, fh.flipX, fh.rot, fh.groundY, fh.uniform);
         }
       }
       if (eng.flyingArms && eng.flyingArms.length && global.ZDPuppet) {
@@ -349,7 +347,7 @@
       }
 
       if (eng.shore) global.PierStage.reflect(ctx,eng);
-      else if (isCampaignRem && !isTrainMode) global.RoadDeck.reflect(ctx,eng);
+      else if (isCampaignRem) global.RoadDeck.reflect(ctx,eng,isTrainMode,actorsEnd);
 
       if (useFxLayer) {
         ctx.restore(); // end world camera on #game-canvas
@@ -361,12 +359,24 @@
       }
 
       // Draw crisp 2D combat overlays ABOVE the 3D WebGL character pass
+      if(eng.dayConfig?.type==='bio_retrieval')global.Drone.raid(oc,global.PropsSystem,this.images?.prop_bio_case,eng.time);
+      if (eng.generator?.short) global.DefensePass.front(oc,eng);
+      if (eng.blitz) global.CombatSignals.blitz(oc,eng);
       this._drawEntityOverlays(oc, eng, camL, camR);
+      if(eng.route?.posts)global.CheckpointPass.front(oc,eng);
+      if (eng._finish?.duel) global.DuelPass.after(oc,eng._finish);
       // Only a landed shot can put liquid in front of the actors' boots.
       for (const pool of eng.acidPools || []) {
         if (pool.spit && pool.x+108>=camL && pool.x-108<=camR) global.SpitFX.splash(oc,pool);
       }
       global.Shore.draw(oc, eng);
+      const lock=eng.player?._focusTarget;
+      if (!eng.shore && lock && !lock._dead && !eng._finish) {
+        const point=global.WeaponSystem.facePoint(lock);
+        const radius=global.VfxSystem.reduced ? 23 :
+          22+8*Math.max(0,1-(eng.time-eng.player._focusSince)/.13);
+        global.PierStage.sight(oc,point.x,point.y,radius*(lock.railJump?.scale||1));
+      }
 
       if (eng.bloodBursts && eng.bloodBursts.length) {
         for (let i = 0; i < eng.bloodBursts.length; i++) {
@@ -375,17 +385,23 @@
         }
       }
 
+      for(const gb of global.LooseArmor.flying){
+        if(gb.x>=camL-48&&gb.x<=camR+48)this._drawThrownArmor(oc,gb);
+      }
       for (let i = 0; i < eng.gibs.length; i++) {
         const gb = eng.gibs[i];
+        if(gb.bounced&&(gb.kind==='shield'||gb.kind==='pot'))continue;
         if (gb.x >= camL && gb.x <= camR) this._drawComicGib(oc, gb);
       }
 
       // 7. Special Projectiles, Piercing Beams, Muzzle Decals, Impact Decals, Airstrike Drone, Katana Slashes, Tesla Lightning
-      if (eng.beams && eng.beams.length) {
-        for (let i = 0; i < eng.beams.length; i++) this._drawLaserBeam(oc, eng.beams[i]);
+      for(const body of eng.corpses){
+        if(body.energy && body.age<body.fallTime && body.x>=camL-110 && body.x<=camR+110)
+          global.EnergyPass.remains(oc,body);
       }
+      for(const beam of eng.beams)global.EnergyPass.beam(oc,beam);
       for (let i = 0; i < eng.bullets.length; i++) this._drawBullet(oc, eng.bullets[i]);
-      for (let i = 0; i < eng.enemyProjectiles.length; i++) this._drawEnemyProjectile(oc, eng.enemyProjectiles[i]);
+      for (const ep of eng.enemyProjectiles) if (!(ep.delay>0)) this._drawEnemyProjectile(oc,ep);
       if (global.CombatSystem) {
         const cs = global.CombatSystem;
         if (cs.toxicClouds && cs.toxicClouds.length && this._drawToxicCloud) {
@@ -414,6 +430,7 @@
       if (eng.impactDecals && eng.impactDecals.length) {
         for (let i = 0; i < eng.impactDecals.length; i++) this._drawImpactDecal(oc, eng.impactDecals[i]);
       }
+      global.CombatSignals.edge(oc,eng);
       if (eng.hitStars && eng.hitStars.length) {
         for (let i = 0; i < eng.hitStars.length; i++) this._drawHitStar(oc, eng.hitStars[i]);
       }
@@ -425,9 +442,10 @@
       if (global.VfxSystem && global.VfxSystem.explosions && global.VfxSystem.explosions.length) {
         const exList = global.VfxSystem.explosions;
         for (let i = 0; i < exList.length; i++) {
-          if (exList[i].x + 280 >= camL && exList[i].x - 280 <= camR) this._drawExplosion(oc, exList[i]);
+          if (exList[i].x + 280 >= camL && exList[i].x - 280 <= camR) global.Detonation.front(oc,exList[i],eng);
         }
       }
+      global.BattlePrint.frame(eng,w,h,ctx.canvas,useFxLayer ? global.SpineWebGL.canvas : null,useFxLayer ? oc.canvas : null);
       this._drawFloatingTextsPass(oc, eng, camL, camR);
 
       oc.restore(); // end world camera
@@ -455,37 +473,7 @@
       }
 
       // 11. Off-screen zombie warnings + Subway Train Emergency Brake Hazard Banner!
-      if (!(eng.shore?.beat==='crossfire' && eng.zombies.some(z=>z.rear))) this._drawEdgeIndicators(oc, w, eng);
-      if (!eng.touchLayout && isTrainMode && (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake')) {
-        const langB = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-        const isWarn = eng.trainBrakeState === 'warn';
-        const pulse = 0.78 + Math.sin(eng.time * (isWarn ? 18 : 26)) * 0.22;
-        const txt = isWarn
-          ? (langB === 'ru' ? '🚨 ЭКСТРЕННОЕ ТОРМОЖЕНИЕ! ГОТОВЬ [SHIFT / ⚡]!' : '🚨 EMERGENCY BRAKE! READY [SHIFT / ⚡]!')
-          : (langB === 'ru' ? '⚠ ИНЕРЦИЯ! ЖМИ [SHIFT / ⚡] ДЛЯ УКЛОНЕНИЯ!' : '⚠ INERTIA! PRESS [SHIFT / ⚡] TO DODGE!');
-        oc.save();
-        oc.font = '900 17px "Segoe UI", system-ui, sans-serif';
-        const tw = Math.min(w - 40, Math.max(360, oc.measureText(txt).width + 44));
-        const bx = (w - tw) * 0.5;
-        const by = 82;
-        const bh = isWarn ? 44 : 38;
-        oc.fillStyle = isWarn ? 'rgba(15, 10, 18, 0.90)' : 'rgba(127, 29, 29, 0.94)';
-        oc.strokeStyle = isWarn ? ('rgba(251, 146, 60, ' + pulse.toFixed(2) + ')') : '#fef08a';
-        oc.lineWidth = 3.2;
-        this._roundRectPath(oc, bx, by, tw, bh, 9);
-        oc.fill(); oc.stroke();
-        oc.textAlign = 'center';
-        oc.fillStyle = isWarn ? '#fef08a' : '#ffffff';
-        oc.fillText(txt, w * 0.5, by + 25);
-        if (isWarn) {
-          const pct = Math.max(0, Math.min(1, (eng.trainBrakeTimer || 0) / 1.45));
-          oc.fillStyle = 'rgba(0,0,0,0.65)';
-          oc.fillRect(bx + 14, by + 33, tw - 28, 6);
-          oc.fillStyle = pct < 0.35 ? '#ef4444' : '#f59e0b';
-          oc.fillRect(bx + 14, by + 33, (tw - 28) * pct, 6);
-        }
-        oc.restore();
-      }
+      if (!eng._finish && !(eng.shore?.beat==='crossfire' && eng.zombies.some(z=>z.rear))) this._drawEdgeIndicators(oc, w, eng);
 
       // 12. Fury Overdrive / Prologue Cataclysm Flash + Zombie Diary 2 Blood-Splatter Screen Border on Damage / Low HP!
       if (eng.mode === 'prologue' && eng._prologueCataclysmDone) {
@@ -501,11 +489,10 @@
       if (eng.furyTimer > 0) {
         this._edgeLight(oc,w,h,Math.min(1,eng.furyTimer*2)*.22,false);
       }
-      // Overlord Phase 3 Crimson Arena Pulse (30% HP Last Stand!)
-      if (eng.bossPhase3Red) {
-        const p3A = 0.10 + Math.abs(Math.sin(eng.time * 4.5)) * 0.12;
-        oc.fillStyle = 'rgba(220, 38, 38, ' + p3A.toFixed(3) + ')';
-        oc.fillRect(0, 0, w, h);
+      // Preserve the colour of the beam and incoming attacks in phase III.
+      if(eng.bossPhase3Red){
+        const pulse=global.VfxSystem.reduced?.12:.16+Math.sin(eng.time*4.5)*.045;
+        this._edgeLight(oc,w,h,pulse,true);
       }
       // Commando Z Flashbang Soft White Glare (fades cleanly over 1.1s!)
       if (eng.player && eng.player.flashblindTimer > 0) {

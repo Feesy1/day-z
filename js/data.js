@@ -46,7 +46,7 @@
       id: 'deagle', category: 'HAND CANNON',
       name: { ru: 'Пустынный Орёл .50', en: 'Desert Eagle .50' },
       desc: { ru: 'Крупнокалиберный .50: тяжёлый выстрел через весь экран, мощный отброс и +22% крита!', en: 'Heavy .50 AE magnum: full-screen stopping power, knockback, and +22% crit!' },
-      price: 3400, currency: 'cash', damage: 76, fireRate: 2.25, magSize: 10, reloadTime: 1.05,
+      price: 3400, currency: 'cash', damage: 99, fireRate: 2.25, magSize: 10, reloadTime: 1.05,
       range: 1550, spread: 0.016, pellets: 1, pierce: 1, knockback: 220, projectileSpeed: 4400,
       bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 180, color: '#fde047'
     },
@@ -61,8 +61,8 @@
     {
       id: 'katana', category: 'MELEE',
       name: { ru: 'Катана «Рассвет»', en: 'Steel Katana' },
-      desc: { ru: 'Бритвенно-острый стальной клинок без затрат патронов: точный рубящий удар рассекает до 3 врагов!', en: 'Razor steel katana requiring zero ammo: precise forward slash cleaves up to 3 zombies!' },
-      price: 25000, currency: 'cash', damage: 125, fireRate: 2.35, magSize: 99, reloadTime: 0.4,
+      desc: { ru: 'Удар по трём врагам. Взмах навстречу тесаку отбивает его в босса. Патроны не нужны.', en: 'Cut through three enemies. Time a swing to send a cleaver back at a boss. No ammo needed.' },
+      price: 18000, currency: 'cash', damage: 154, fireRate: 2.35, magSize: 99, reloadTime: 0.4,
       range: 116, spread: 0, pellets: 1, pierce: 3, knockback: 250, projectileSpeed: 0,
       bonusCrit: 0.20, isMelee: true, meleeStyle: 'katana', infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#e2e8f0'
     },
@@ -70,126 +70,126 @@
       id: 'doublebarrel', category: 'SHOTGUN',
       name: { ru: 'Обрез «Анаконда»', en: 'Sawed-Off Double' },
       desc: { ru: 'Медленный двуствольный монстр: 10 крупных картечин с чудовищным отбросом!', en: 'Slow, devastating double-barrel: 10 heavy pellets with massive knockback!' },
-      price: 38000, currency: 'cash', damage: 44, fireRate: 1.25, magSize: 2, reloadTime: 1.15,
+      price: 20000, currency: 'cash', damage: 52, fireRate: 1.25, magSize: 2, reloadTime: 1.15,
       range: 440, spread: 0.23, pellets: 10, pierce: 1, knockback: 380, projectileSpeed: 3800,
-      infiniteAmmo: false, startAmmo: 48, ammoPackSize: 24, ammoPrice: 340, color: '#fb923c'
+      infiniteAmmo: false, startAmmo: 48, ammoPackSize: 24, ammoPrice: 280, color: '#fb923c'
     },
     {
       id: 'mp5', category: 'SMG',
       name: { ru: 'Штурмовой ПП МП-5', en: 'MP5 Tactical SMG' },
       desc: { ru: 'Спецназовский 9-мм ПП: мягкая отдача, высокая кучность и +15% крита.', en: 'Spec-ops SMG: cushioned recoil, tight mid-range grouping, +15% crit.' },
-      price: 50000, currency: 'cash', damage: 38, fireRate: 10.2, magSize: 50, reloadTime: 1.08,
+      price: 26500, currency: 'cash', damage: 47, fireRate: 10.2, magSize: 50, reloadTime: 1.08,
       range: 740, spread: 0.035, pellets: 1, pierce: 1, knockback: 72, projectileSpeed: 4300,
-      bonusCrit: 0.15, infiniteAmmo: false, startAmmo: 250, ammoPackSize: 100, ammoPrice: 380, color: '#fde047'
+      bonusCrit: 0.15, infiniteAmmo: false, startAmmo: 250, ammoPackSize: 100, ammoPrice: 320, color: '#fde047'
     },
     {
       id: 'ak47', category: 'RIFLE',
       name: { ru: 'Автомат АК-47', en: 'AK-47 Assault' },
       desc: { ru: 'Легендарный 7.62×39 мм: бьёт через весь экран, сочный лязг затвора и +14% крита!', en: 'Iconic 7.62x39mm rifle: full-screen reach, crisp steel bolt clack, +14% crit!' },
-      price: 60000, currency: 'cash', damage: 70, fireRate: 6.7, magSize: 32, reloadTime: 1.22,
+      price: 33000, currency: 'cash', damage: 91, bossMult: 1.12, fireRate: 6.7, magSize: 32, reloadTime: 1.22,
       range: 1550, spread: 0.034, pellets: 1, pierce: 1, knockback: 190, projectileSpeed: 4400,
-      bonusCrit: 0.14, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 580, color: '#fde68a'
+      bonusCrit: 0.14, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 490, color: '#fde68a'
     },
     {
       id: 'm4laser', category: 'RIFLE',
       name: { ru: 'Карабин М4А1', en: 'M4A1 Tactical Carbine' },
       desc: { ru: 'Армейский карабин 5.56 мм: точный огонь на всю видимую дистанцию и +22% крита!', en: '5.56mm tactical carbine: rapid full-screen accuracy, crisp muzzle flash, +22% crit!' },
-      price: 70000, currency: 'cash', damage: 60, fireRate: 8.8, magSize: 36, reloadTime: 1.14,
+      price: 47000, currency: 'cash', damage: 70, fireRate: 8.8, magSize: 36, reloadTime: 1.14,
       range: 1600, spread: 0.020, pellets: 1, pierce: 1, knockback: 160, projectileSpeed: 4500,
-      hasLaser: false, bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 216, ammoPackSize: 108, ammoPrice: 650, color: '#fde047'
+      hasLaser: false, bonusCrit: 0.22, infiniteAmmo: false, startAmmo: 216, ammoPackSize: 108, ammoPrice: 550, color: '#fde047'
     },
     {
       id: 'chainsaw', category: 'MELEE',
       name: { ru: 'Бензопила «Жнец»', en: 'Ripper Chainsaw' },
-      desc: { ru: 'Рёв двухтактного мотора: непрерывно шинкует и отталкивает до 4 зомби вплотную!', en: 'Roaring 2-stroke grinder shredding and staggering up to 4 zombies at point-blank!' },
-      price: 70000, currency: 'cash', damage: 42, fireRate: 11.5, magSize: 90, reloadTime: 1.35,
+      desc: { ru: 'Цепь задевает до 4 зомби. Держи пилу на одном враге, чтобы быстрее сорвать броню.', en: 'The chain bites up to 4 zombies. Hold it against the same target to chew through armour faster.' },
+      price: 36000, currency: 'cash', damage: 49, fireRate: 11.5, magSize: 90, reloadTime: 1.35,
       range: 112, spread: 0, pellets: 1, pierce: 4, knockback: 175, projectileSpeed: 0,
-      isMelee: true, meleeStyle: 'chainsaw', infiniteAmmo: false, startAmmo: 270, ammoPackSize: 180, ammoPrice: 620, color: '#fbbf24'
+      isMelee: true, meleeStyle: 'chainsaw', infiniteAmmo: false, startAmmo: 270, ammoPackSize: 180, ammoPrice: 520, color: '#fbbf24'
     },
     {
       id: 'spas12', category: 'SHOTGUN',
       name: { ru: 'Дробовик СПАС-12', en: 'SPAS-12 Tactical' },
       desc: { ru: 'Скорострельный полуавтомат: меньший разовый урон, но бешеный темп стрельбы!', en: 'Rapid-fire semi-auto shotgun: lighter per-shot damage with blistering fire rate!' },
-      price: 72000, currency: 'cash', damage: 30, fireRate: 3.20, magSize: 10, reloadTime: 1.22,
+      price: 37500, currency: 'cash', damage: 38, bossMult: 1.09, fireRate: 3.20, magSize: 10, reloadTime: 1.22,
       range: 500, spread: 0.17, pellets: 6, pierce: 1, knockback: 260, projectileSpeed: 3900,
-      infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 660, color: '#fb923c'
+      infiniteAmmo: false, startAmmo: 80, ammoPackSize: 40, ammoPrice: 550, color: '#fb923c'
     },
     {
       id: 'crossbow', category: 'EXPLOSIVE',
       name: { ru: 'Арбалет «Охотник»', en: 'Explosive Crossbow' },
       desc: { ru: 'Тяжёлые болты с взрывным наконечником: пробивают и подрывают группу врагов (+22% крит)!', en: 'Explosive-tipped bolts detonating inside zombie packs (+22% crit)!' },
-      price: 80000, currency: 'cash', damage: 240, fireRate: 2.0, magSize: 5, reloadTime: 1.28,
+      price: 43500, currency: 'cash', damage: 276, fireRate: 2.0, magSize: 5, reloadTime: 1.28,
       range: 1500, spread: 0.015, pellets: 1, pierce: 2, splashRadius: 105, knockback: 265, projectileSpeed: 1850,
-      isCrossbow: true, bonusCrit: 0.22, bossMult: 1.15, infiniteAmmo: false, startAmmo: 45, ammoPackSize: 25, ammoPrice: 760, color: '#fb923c'
+      isCrossbow: true, bonusCrit: 0.22, bossMult: 1.15, infiniteAmmo: false, startAmmo: 45, ammoPackSize: 25, ammoPrice: 640, color: '#fb923c'
     },
     {
       id: 'flamer', category: 'ELEMENTAL',
       name: { ru: 'Огнемёт «Инферно»', en: 'Hellfire Flamethrower' },
       desc: { ru: 'Ревущая струя жидкого напалма: игнорирует щиты и сжигает целые толпы!', en: 'Roaring pressurized napalm stream bypassing shields and torching entire hordes!' },
-      price: 85000, currency: 'cash', damage: 38, fireRate: 12.5, magSize: 85, reloadTime: 1.55,
+      price: 52000, currency: 'cash', damage: 45, fireRate: 12.5, magSize: 85, reloadTime: 1.55,
       range: 400, spread: 0.16, pellets: 1, pierce: 5, knockback: 45, projectileSpeed: 680,
-      isFlame: true, burnDps: 52, infiniteAmmo: false, startAmmo: 255, ammoPackSize: 170, ammoPrice: 820, color: '#f97316'
+      isFlame: true, burnDps: 52, infiniteAmmo: false, startAmmo: 255, ammoPackSize: 170, ammoPrice: 690, color: '#f97316'
     },
     {
       id: 'scar', category: 'RIFLE',
       name: { ru: 'Винтовка СКАР-Н', en: 'SCAR-H Battle Rifle' },
       desc: { ru: 'Тяжёлая штурмовая винтовка 7.62 мм: бьёт через весь экран, +22% крита и +25% по боссам!', en: 'Heavy 7.62 NATO battle rifle: full-screen stopping power, +22% crit and +25% Boss damage!' },
-      price: 85000, currency: 'cash', damage: 98, fireRate: 6.8, magSize: 32, reloadTime: 1.20,
+      price: 68500, currency: 'cash', damage: 98, fireRate: 6.8, magSize: 32, reloadTime: 1.20,
       range: 1650, spread: 0.022, pellets: 1, pierce: 1, knockback: 215, projectileSpeed: 4500,
-      bonusCrit: 0.22, bossMult: 1.25, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 850, color: '#fde047'
+      bonusCrit: 0.22, bossMult: 1.25, infiniteAmmo: false, startAmmo: 192, ammoPackSize: 96, ammoPrice: 710, color: '#fde047'
     },
     {
       id: 'cryo', category: 'ELEMENTAL',
       name: { ru: 'Крио-пушка «Ноль»', en: 'Sub-Zero Nitrogen Gun' },
       desc: { ru: 'Мощная струя жидкого азота: сковывает орду ледяной коркой и замедляет даже боссов!', en: 'Pressurized liquid-nitrogen jet encasing hordes in solid ice!' },
-      price: 110000, currency: 'cash', damage: 60, fireRate: 8.0, magSize: 45, reloadTime: 1.35,
+      price: 77000, currency: 'cash', damage: 74, fireRate: 8.0, magSize: 45, reloadTime: 1.35,
       range: 460, spread: 0.12, pellets: 1, pierce: 4, knockback: 75, projectileSpeed: 980,
-      isCryo: true, infiniteAmmo: false, startAmmo: 180, ammoPackSize: 90, ammoPrice: 1050, color: '#38bdf8'
+      isCryo: true, infiniteAmmo: false, startAmmo: 180, ammoPackSize: 90, ammoPrice: 880, color: '#38bdf8'
     },
     {
       id: 'sniper', category: 'SNIPER',
       name: { ru: 'Снайперка ЧейТак .408', en: 'CheyTac M200 .408' },
       desc: { ru: 'Сверхзвуковая пуля .408 пробивает 6 врагов сквозь любую каску и щит! +35% крит и +50% по боссам!', en: 'Supersonic .408 slug pierces 6 targets through armor & shields (+35% crit, +50% Boss)!' },
-      price: 115000, currency: 'cash', damage: 370, fireRate: 1.35, magSize: 6, reloadTime: 1.50,
+      price: 92500, currency: 'cash', damage: 370, fireRate: 1.35, magSize: 6, reloadTime: 1.50,
       range: 1850, spread: 0.004, pellets: 1, pierce: 6, knockback: 380, projectileSpeed: 5800,
-      isSniper: true, bonusCrit: 0.35, bossMult: 1.50, infiniteAmmo: false, startAmmo: 42, ammoPackSize: 24, ammoPrice: 1150, color: '#fbbf24'
+      isSniper: true, bonusCrit: 0.35, bossMult: 1.50, infiniteAmmo: false, startAmmo: 42, ammoPackSize: 24, ammoPrice: 970, color: '#fbbf24'
     },
     {
       id: 'grenadelauncher', category: 'EXPLOSIVE',
       name: { ru: 'Гранатомёт М-79', en: 'M79 Grenade Launcher' },
-      desc: { ru: 'Фирменный глухой выстрел и навесной 40-мм снаряд — мощный взрыв разносит толпу в клочья!', en: 'Classic hollow THOOMP launching arcing 40mm shells (175px blast, +35% Boss)!' },
-      price: 115000, currency: 'cash', damage: 390, fireRate: 1.60, magSize: 6, reloadTime: 1.60,
+      desc: { ru: 'Прямое попадание в броню, элиту или босса оставляет заряд. Через 0,4 с он нанесёт ещё 65% урона. По боссам +35%.', en: 'Direct hits on armor, elites or bosses plant a charge. It deals another 65% damage after 0.4s. +35% against bosses.' },
+      price: 79500, currency: 'cash', damage: 390, fireRate: 1.60, magSize: 6, reloadTime: 1.60,
       range: 1150, spread: 0.04, pellets: 1, pierce: 1, splashRadius: 175, knockback: 380, projectileSpeed: 820,
-      isGrenadeLauncher: true, bossMult: 1.35, infiniteAmmo: false, startAmmo: 36, ammoPackSize: 18, ammoPrice: 1200, color: '#f59e0b'
+      isGrenadeLauncher: true, bossMult: 1.35, infiniteAmmo: false, startAmmo: 42, ammoPackSize: 24, ammoPrice: 850, color: '#f59e0b'
     },
     {
       id: 'm249', category: 'HEAVY',
       name: { ru: 'Пулемёт М-249', en: 'M249 Squad SAW' },
       desc: { ru: 'Ленточный пулемёт на 100 патронов: шквальный огонь на всю длину улицы и +25% по боссам!', en: '100-round belt-fed machine gun delivering full-screen suppression (+25% Boss)!' },
-      price: 130000, currency: 'cash', damage: 80, fireRate: 10.6, magSize: 100, reloadTime: 1.95,
+      price: 100000, currency: 'cash', damage: 80, fireRate: 10.6, magSize: 100, reloadTime: 1.95,
       range: 1550, spread: 0.056, pellets: 1, pierce: 1, knockback: 165, projectileSpeed: 4400,
-      bossMult: 1.25, infiniteAmmo: false, startAmmo: 300, ammoPackSize: 200, ammoPrice: 1350, color: '#fde047'
+      bossMult: 1.25, infiniteAmmo: false, startAmmo: 300, ammoPackSize: 200, ammoPrice: 1120, color: '#fde047'
     },
     {
       id: 'minigun', category: 'HEAVY',
       name: { ru: 'Миниган М-134 «Вулкан»', en: 'M134 Rotary Minigun' },
       desc: { ru: 'Шестиствольный ураган на 15 выстрелов в секунду через весь экран и водопад гильз!', en: '15 rounds/sec six-barrel rotary storm—total full-screen ballistic supremacy!' },
-      price: 150000, currency: 'cash', damage: 70, fireRate: 15.0, magSize: 140, reloadTime: 1.90,
+      price: 127000, currency: 'cash', damage: 70, fireRate: 15.0, magSize: 140, reloadTime: 1.90,
       range: 1500, spread: 0.075, pellets: 1, pierce: 1, knockback: 115, projectileSpeed: 4300,
-      bossMult: 1.30, infiniteAmmo: false, startAmmo: 420, ammoPackSize: 280, ammoPrice: 1650, color: '#facc15'
+      bossMult: 1.30, infiniteAmmo: false, startAmmo: 420, ammoPackSize: 280, ammoPrice: 1390, color: '#facc15'
     },
     {
       id: 'rpg', category: 'EXPLOSIVE',
       name: { ru: 'Базука РПГ-9', en: 'RPG-9 Warhead' },
       desc: { ru: 'Колоссальный осколочно-фугасный взрыв и +60% урона по боссам. Стирает любого гиганта!', en: 'Colossal 210px warhead blast and +60% Boss damage!' },
-      price: 150000, currency: 'cash', damage: 780, fireRate: 1.0, magSize: 4, reloadTime: 1.85,
+      price: 102000, currency: 'cash', damage: 780, fireRate: 1.0, magSize: 4, reloadTime: 1.85,
       range: 1550, spread: 0.015, pellets: 1, pierce: 1, splashRadius: 210, knockback: 450, projectileSpeed: 940,
-      isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 24, ammoPackSize: 12, ammoPrice: 1800, color: '#f97316'
+      isRocket: true, bossMult: 1.60, infiniteAmmo: false, startAmmo: 24, ammoPackSize: 12, ammoPrice: 1360, color: '#f97316'
     },
     {
       id: 'lightsaber', category: 'MELEE',
       name: { ru: 'Световой Клинок', en: 'Plasma Saber' },
-      desc: { ru: 'Спецразработка Z-0 за кристаллы: энергетический меч без патронов разрубает до 5 врагов сквозь щиты и броню!', en: 'Special Z-0 prototype: zero-ammo energy blade slicing through shields and cleaving 5 foes!' },
+      desc: { ru: 'Клинок бьёт до 5 врагов сквозь щиты. Взмах отражает встречные клинки и сбивает плевки.', en: 'Cut through shields and up to 5 targets. A swing deflects incoming blades and disperses acid spit.' },
       price: 55, currency: 'gems', damage: 210, fireRate: 2.7, magSize: 99, reloadTime: 0.4,
       range: 134, spread: 0, pellets: 1, pierce: 5, knockback: 270, projectileSpeed: 0,
       isMelee: true, meleeStyle: 'lightsaber', bonusCrit: 0.25, infiniteAmmo: true, noReload: true, ammoPackSize: 0, ammoPrice: 0, color: '#38bdf8'
@@ -198,9 +198,9 @@
       id: 'tesla', category: 'ENERGY',
       name: { ru: 'Тесла-пушка «Гром»', en: 'Tesla Arc Cannon' },
       desc: { ru: 'Спецразработка Z-0 за кристаллы: цепная молния бьёт по 4 мутантам сквозь щиты и парализует толпу током!', en: 'Special Z-0 prototype: chain lightning arcing across 4 mutants through shields and shocking them!' },
-      price: 350, currency: 'gems', damage: 150, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
+      price: 350, currency: 'gems', damage: 190, fireRate: 3.8, magSize: 22, reloadTime: 1.40,
       range: 600, spread: 0, pellets: 1, pierce: 4, knockback: 155, projectileSpeed: 0,
-      isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 1100, color: '#67e8f9'
+      isTesla: true, shockSlow: 0.40, infiniteAmmo: false, startAmmo: 110, ammoPackSize: 66, ammoPrice: 920, color: '#67e8f9'
     },
     {
       id: 'plasma', category: 'ENERGY',
@@ -208,7 +208,7 @@
       desc: { ru: 'Спецразработка Z-0 за кристаллы: термоядерный луч испепеляет до 8 целей через весь экран (+30% по боссам)!', en: 'Special Z-0 prototype: thermonuclear plasma beam vaporizing up to 8 targets (+30% Boss)!' },
       price: 450, currency: 'gems', damage: 380, fireRate: 2.4, magSize: 14, reloadTime: 1.60,
       range: 1600, spread: 0.02, pellets: 1, pierce: 8, splashRadius: 155, knockback: 315, projectileSpeed: 1100,
-      isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 1450, color: '#e879f9'
+      isPlasma: true, bossMult: 1.30, infiniteAmmo: false, startAmmo: 70, ammoPackSize: 42, ammoPrice: 1220, color: '#e879f9'
     },
     {
       id: 'railgun', category: 'ENERGY',
@@ -216,7 +216,7 @@
       desc: { ru: 'Спецразработка Z-0 за кристаллы: гиперзвуковой электромагнитный разряд прошивает 10 врагов (+70% по боссам)!', en: 'Special Z-0 prototype: electromagnetic hyper-beam piercing 10 foes (+70% Boss)!' },
       price: 600, currency: 'gems', damage: 880, fireRate: 1.25, magSize: 5, reloadTime: 1.70,
       range: 1850, spread: 0, pellets: 1, pierce: 10, knockback: 460, projectileSpeed: 3200,
-      isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 1750, color: '#38bdf8'
+      isRailgun: true, hasLaser: true, bonusCrit: 0.45, bossMult: 1.70, infiniteAmmo: false, startAmmo: 30, ammoPackSize: 15, ammoPrice: 1470, color: '#38bdf8'
     }
   ];
 
@@ -537,17 +537,17 @@
   const BOSSES = {
     juggernaut: {
       id: 'juggernaut', sprite: 'boss_warden', nameKey: 'bossJuggernaut',
-      hp: 1900, armor: 520, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
+      hp: 3450, armor: 800, speed: 108, damage: 28, attackRange: 174, attackCd: 1.22,
       width: 256, height: 424, reward: 2200, gems: 3, ability: 'juggernaut_seismic'
     },
     butcher: {
       id: 'butcher', sprite: 'boss_butcher', nameKey: 'bossButcher',
-      hp: 2850, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
+      hp: 3760, speed: 112, damage: 34, attackRange: 178, attackCd: 1.22,
       width: 262, height: 432, reward: 2800, gems: 4, ability: 'butcher_hook'
     },
     fire_chief: {
       id: 'fire_chief', sprite: 'boss_butcher', nameKey: 'bossFireChief',
-      hp: 3800, armor: 820, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
+      hp: 4340, armor: 890, speed: 116, damage: 36, attackRange: 180, attackCd: 1.18,
       width: 268, height: 438, reward: 3400, gems: 5, ability: 'fire_chief_inferno', immuneFlame: true
     },
     matriarch: {
@@ -572,7 +572,7 @@
     },
     colossus: {
       id: 'colossus', sprite: 'boss_overlord', nameKey: 'bossColossus',
-      hp: 13200, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
+      hp: 11500, armor: 2500, speed: 126, damage: 58, attackRange: 215, attackCd: 1.10,
       width: 318, height: 506, reward: 8500, gems: 10, ability: 'colossus_reactor'
     },
     overlord: {
@@ -702,125 +702,125 @@
   const THREAT_DOSSIERS = {
     scientist: {
       img: './assets/threats/threat_scientist.png', kind: 'zombie',
-      name: { ru: 'ОЧКАРИК-ЛАБОРАНТ', en: 'ENRAGED LAB SCIENTIST' },
-      role: { ru: 'Сотрудник комплекса «Геном-Z». После первого ранения впадает в Ярость и несётся вперёд с удвоенной скоростью!', en: 'Bio-Lab researcher: enrages on first wound and sprints at nearly double speed!' }
+      name: { ru: 'ЗАРАЖЁННЫЙ ЛАБОРАНТ', en: 'INFECTED SCIENTIST' },
+      role: { ru: 'После первого ранения бросается на тебя. Держи его под огнём до конца.', en: 'He sprints at you after the first hit. Keep firing until he drops.' }
     },
     raider: {
       img: './assets/threats/threat_raider.png', kind: 'zombie',
-      name: { ru: 'МУТАНТ-ЖНЕЦ С ВИЛАМИ', en: 'PITCHFORK RAIDER' },
-      role: { ru: 'Одичавший смотритель кладбища: охраняет био-коконы и совершает резкие горизонтальные выпады вилами.', en: 'Cemetery groundskeeper guarding bio-cocoons with sudden forward pitchfork lunges.' }
+      name: { ru: 'СМОТРИТЕЛЬ С ВИЛАМИ', en: 'THE GRAVEDIGGER' },
+      role: { ru: 'Бросается вперёд с вилами. Держись подальше от острия и стреляй на подлёте.', en: 'He lunges with a pitchfork. Keep out of reach and shoot as he leaps.' }
     },
     firefighter: {
       img: './assets/threats/threat_firefighter.png', kind: 'zombie',
-      name: { ru: 'ПОЖАРНЫЙ В БРОНЕБОЁВКЕ', en: 'FIREFIGHTER MUTANT' },
-      role: { ru: 'Боец расчёта с моста Часа Нуль: каска держит урон, костюм не горит в пламени, рубит пожарным топором!', en: 'Armored bridge responder: fireproof turnout coat and heavy axe strikes.' }
+      name: { ru: 'ПОЖАРНЫЙ', en: 'FIREFIGHTER' },
+      role: { ru: 'Костюм защищает от огня. Выстрел в спину пробьёт баллон. Через полторы секунды он взорвётся.', en: 'His suit resists fire. A hit from behind punctures the tank. It explodes a second and a half later.' }
     },
     hound_z: {
       img: './assets/threats/threat_hound_z.webp', kind: 'zombie',
-      name: { ru: 'ГОНЧАЯ ЧУМЫ', en: 'PLAGUE HOUND' },
-      role: { ru: 'Обгоняет орду и прыгает к ногам. Укус вызывает кровотечение на 1,5 секунды.', en: 'Outruns the horde and lunges at your legs. Its bite causes bleeding for 1.5 seconds.' }
+      name: { ru: 'ЧУМНАЯ ГОНЧАЯ', en: 'PLAGUE HOUND' },
+      role: { ru: 'Обгоняет орду и прыгает к ногам. После укуса ты ещё полторы секунды теряешь кровь.', en: 'It outruns the pack and leaps at your legs. Its bite makes you bleed for a second and a half.' }
     },
     screamer: {
       img: './assets/threats/threat_screamer.png', kind: 'zombie',
-      name: { ru: 'СИРЕНА-КРИКУНЬЯ', en: 'SONIC SCREAMER' },
-      role: { ru: 'Пациентка изолятора в смирительной рубашке: звуковой волной ускоряет всех зомби рядом на +45% — убивай первой!', en: 'Asylum patient whose sonic shriek accelerates nearby zombies by +45% — take her down first!' }
+      name: { ru: 'СИРЕНА', en: 'SCREAMER' },
+      role: { ru: 'Крик ускоряет стаю, а вблизи притягивает тебя. Рывок прервёт крик.', en: 'Her scream speeds up the pack and pulls you in at close range. Dash to break free.' }
     },
     hazmat: {
       img: './assets/threats/threat_hazmat.png', kind: 'zombie',
-      name: { ru: 'ХИМЗАЩИТНИК «Z»', en: 'HAZMAT BIO-TROOPER' },
-      role: { ru: 'Ликвидатор в жёлтом скафандре: неуязвим к огню, а при гибели разливает на полу едкую лужу кислоты!', en: 'Sealed hazmat unit immune to fire; ruptures into a corrosive acid puddle upon death!' }
+      name: { ru: 'ЛИКВИДАТОР', en: 'HAZMAT TROOPER' },
+      role: { ru: 'Скафандр не горит. После гибели ликвидатора отойди от кислотной лужи.', en: 'His suit stops fire. Step clear of the acid pool he leaves behind.' }
     },
     bucket: {
       img: './assets/threats/threat_bucket.png', kind: 'zombie',
       name: { ru: 'ЗОМБИ В КАСКЕ', en: 'HARD HAT' },
-      role: { ru: 'Каска принимает первые попадания. Когда она слетит, пули нанесут полный урон.', en: 'The helmet absorbs the first hits. Knock it off to deal full damage.' }
+      role: { ru: 'Сбей каску прямым попаданием. Она может оглушить следующего зомби.', en: 'Knock off the helmet with a direct hit. It can stun the next zombie in line.' }
     },
     exploder: {
       img: './assets/threats/threat_exploder.png', kind: 'zombie',
-      name: { ru: 'ПОДРЫВНИК С ДИНАМИТОМ', en: 'TNT EXPLODER' },
-      role: { ru: 'Обвязан шашками взрывчатки: бежит напролом и детонирует у генератора или героя — взрывай на дистанции!', en: 'Strapped with TNT charges — shoot him at range before he detonates at point-blank!' }
+      name: { ru: 'ПОДРЫВНИК', en: 'BOMBER' },
+      role: { ru: 'Взрывается рядом с тобой, генератором или фургоном. Подстрели его издалека, пока он в толпе.', en: 'He explodes near you, the generator or the van. Shoot him at a distance while he’s still in the pack.' }
     },
     leaper: {
       img: './assets/threats/threat_leaper.png', kind: 'zombie',
-      name: { ru: 'ТУННЕЛЬНЫЙ ПРЫГУН', en: 'TUNNEL LEAPER' },
-      role: { ru: 'Приседает и прыгает за спину. После отрыва от земли уже не меняет цель.', en: 'Crouches and jumps behind you. Once airborne, it cannot change its target.' }
+      name: { ru: 'ТОННЕЛЬНЫЙ ПРЫГУН', en: 'TUNNEL LEAPER' },
+      role: { ru: 'Приседает и прыгает за спину. После отрыва от земли уже не меняет цель.', en: 'It crouches, then leaps behind you. Once airborne, it can’t change course.' }
     },
     spitter: {
       img: './assets/art_ref/ink/spitter.webp', kind: 'zombie',
-      name: { ru: 'КИСЛОТНЫЙ ПЛЕВАЛЬЩИК', en: 'ACID SPITTER' },
-      role: { ru: 'Плюёт поверх толпы. Когда баллон засветится, отойди. Кислота ранит и замедлит зомби в луже.', en: 'Spits over the horde. Step away when the tank glows. The acid hurts and slows zombies in the puddle.' }
+      name: { ru: 'ПЛЕВАЛЬЩИК', en: 'ACID SPITTER' },
+      role: { ru: 'Плюёт поверх толпы. Отойди, когда баллон засветится. Кислота ранит и замедлит стаю.', en: 'It spits over the crowd. Move when its tank glows. The acid hurts and slows the pack.' }
     },
     riot: {
       img: './assets/threats/threat_riot.png', kind: 'zombie',
-      name: { ru: 'СПЕЦНАЗ СО ЩИТОМ', en: 'RIOT SHIELD TROOPER' },
-      role: { ru: 'Прикрывает толпу пуленепробиваемым щитом! Сделай шаг назад при его замахе для Контр-Удара или выбей щит!', en: 'Blocks bullets with a ballistic shield — bait his swing to expose him or shatter the shield!' }
+      name: { ru: 'ЩИТОНОСЕЦ', en: 'RIOT TROOPER' },
+      role: { ru: 'Щит прикрывает весь строй. Огонь и разряды проходят сквозь него.', en: 'His shield covers the whole line. Fire and electricity get through.' }
     },
     tank: {
       img: './assets/threats/threat_tank.png', kind: 'zombie',
-      name: { ru: 'ГРОМИЛА-ТАНК', en: 'MUTANT TANK BRUTE' },
-      role: { ru: 'Чудовищная гора мышц: медленно продавливает линию огня и наносит сокрушительные удары кулаками!', en: 'Towering muscle-bound colossus soaking heavy gunfire and smashing the frontline!' }
+      name: { ru: 'ГРОМИЛА', en: 'TANK' },
+      role: { ru: 'Долго замахивается, зато бьёт далеко. Отступи на замахе и стреляй, пока он восстанавливает равновесие.', en: 'His slow swing has a long reach. Step out as he winds up and fire while he regains his balance.' }
     },
     // --- 3 BESPOKE ELITE MINI-BOSSES ---
     plague_doc: {
       img: './assets/threats/threat_plague_doc.png', kind: 'elite',
-      name: { ru: 'ЭЛИТА: ЧУМНОЙ ХИРУРГ', en: 'ELITE: PLAGUE SURGEON' },
-      role: { ru: 'Опасный мини-босс в клювовидной маске: кидает веером 3 колбы кислоты и укрывает орду зелёным био-щитом!', en: 'Elite Mini-Boss: lobs a 3-flask acid fan and grants nearby zombies mutagen bio-armor!' }
+      name: { ru: 'ЧУМНОЙ ХИРУРГ', en: 'PLAGUE DOCTOR' },
+      role: { ru: 'Лечит стаю. Потеряв половину здоровья, отскакивает и оставляет ядовитое облако.', en: 'He heals the pack. At half health he leaps back, leaving a toxic cloud.' }
     },
     executioner: {
       img: './assets/threats/threat_executioner.png', kind: 'elite',
-      name: { ru: 'ЭЛИТА: ПАЛАЧ С БЕНЗОПИЛОЙ', en: 'ELITE: CHAINSAW EXECUTIONER' },
-      role: { ru: 'Мини-босс хладокомбината: раскручивает искрящую бензопилу и несётся в стремительный таран — увернись для контр-удара!', en: 'Elite Mini-Boss: revs his sparking chainsaw into a high-speed rush — dodge to expose him!' }
+      name: { ru: 'ПАЛАЧ', en: 'EXECUTIONER' },
+      role: { ru: 'Разгоняется с бензопилой. Дай ему промахнуться и бей, пока пила застряла в дороге.', en: 'He charges with a chainsaw. Sidestep the rush and attack while the saw is stuck in the road.' }
     },
     commando_z: {
       img: './assets/threats/threat_commando_z.png', kind: 'elite',
-      name: { ru: 'ЭЛИТА: ШТУРМОВИК Z-СПЕЦНАЗА', en: 'ELITE: Z-SPEC-OPS COMMANDO' },
-      role: { ru: 'Бронированный мини-босс: наводит красный лазерный прицел на землю и накрывает точку зажигательной миной!', en: 'Armored Elite: locks a red laser sight onto your position before firing an incendiary mortar!' }
+      name: { ru: 'ШТУРМОВИК', en: 'COMMANDO' },
+      role: { ru: 'Красный лазер отмечает место взрыва. Отойди от метки до падения мины.', en: 'A red laser marks the blast site. Move away before the shell lands.' }
     },
     // --- 9 SECTOR BOSSES ---
     juggernaut: {
       img: './assets/threats/threat_juggernaut.png', kind: 'boss',
-      name: { ru: 'БОСС: КОМАНДИР ОМОН Z', en: 'BOSS: RIOT JUGGERNAUT' },
-      role: { ru: 'Закованный в сапёрную броню гигант с бетонным молотом: разбегается в таран и сотрясает землю ударом!', en: 'EOD-armored juggernaut wielding a rebar concrete hammer with devastating charge slams!' }
+      name: { ru: 'КОМАНДИР ОМОН Z', en: 'RIOT JUGGERNAUT' },
+      role: { ru: 'Молот раскалывает дорогу. Выйди из полосы удара или пройди рывком сквозь трещину.', en: 'His hammer tears up the road. Move out of the marked lane or dash into the crack.' }
     },
     butcher: {
       img: './assets/threats/threat_butcher.png', kind: 'boss',
-      name: { ru: 'БОСС: МЯСНИК СКОТОБОЙНИ', en: 'BOSS: SLAUGHTERHOUSE BUTCHER' },
-      role: { ru: 'Хозяин ледяного цеха в клёпаной железной маске: рубит гигантским тесаком с разбега!', en: 'Iron-masked terror of the cold meat-locker charging with a massive cleaver!' }
+      name: { ru: 'МЯСНИК', en: 'THE BUTCHER' },
+      role: { ru: 'Крюк тащит тебя к тесаку. Вырвись рывком и стреляй, пока Мясник оглушён.', en: 'His hook pulls you toward the cleaver. Dash free, then fire while he’s stunned.' }
     },
     fire_chief: {
       img: './assets/threats/threat_fire_chief.png', kind: 'boss',
-      name: { ru: 'БОСС: ОГНЕННЫЙ БРИГАДИР', en: 'BOSS: INFERNO FIRE CHIEF' },
-      role: { ru: 'Командир пожарной части в тяжёлой броне: полностью неуязвим к огню и проламывает строй топором!', en: 'Heavily armored fire-immune chief smashing through defenses with a blazing axe!' }
+      name: { ru: 'ОГНЕННЫЙ БРИГАДИР', en: 'FIRE CHIEF' },
+      role: { ru: 'Огня не боится. Уходит в таран и оставляет за собой горящую полосу.', en: 'He resists fire. Stay clear of the burning trail he leaves when he charges.' }
     },
     matriarch: {
       img: './assets/threats/threat_matriarch.png', kind: 'boss',
-      name: { ru: 'БОСС: КИСЛОТНАЯ МАТРИАРХ', en: 'BOSS: TOXIC MATRIARCH' },
-      role: { ru: 'Королева био-улья на границе Промзоны: заливает арену залпами из 4 кислотных снарядов!', en: 'Queen of the subterranean hive unleashing 4-round corrosive acid barrages!' }
+      name: { ru: 'МАТРИАРХ', en: 'MATRIARCH' },
+      role: { ru: 'Выплёвывает по четыре капли кислоты и оставляет коконы. Отойди от места падения капель.', en: 'She spits four globs of acid and lays sacs. Move away from the landing spots.' }
     },
     warden: {
       img: './assets/threats/threat_warden.png', kind: 'boss',
-      name: { ru: 'БОСС: КАРАТЕЛЬ СПЕЦНАЗА', en: 'BOSS: IRON WARDEN' },
-      role: { ru: 'Командир охраны депо с титановым щитом и электро-дубинкой: разбей его щит и остерегайся подкрепления!', en: 'Shielded security commander wielding a shock-baton — shatter his shield to break his guard!' }
+      name: { ru: 'КАРАТЕЛЬ', en: 'WARDEN' },
+      role: { ru: 'Спереди его прикрывает электрический щит. Попадание в спину сразу сорвёт защиту.', en: 'An electric shield protects his front. One shot from behind cuts its power.' }
     },
     general_z: {
       img: './assets/threats/threat_general_z.png', kind: 'boss',
-      name: { ru: 'БОСС: ГЕНЕРАЛ Z', en: 'BOSS: GENERAL Z' },
-      role: { ru: 'Тактический вожак мутантов с энерго-клинком: чередует стремительные штурмовые рывки и залпы!', en: 'Mutant warlord wielding a crimson energy blade, alternating blitz charges and barrages!' }
+      name: { ru: 'ГЕНЕРАЛ Z', en: 'GENERAL Z' },
+      role: { ru: 'После потери половины здоровья делает два выпада подряд. Береги рывок для второго.', en: 'At half health he lunges twice in a row. Save your dash for his second pass.' }
     },
     alpha_butcher: {
       img: './assets/threats/threat_alpha_butcher.png', kind: 'boss',
-      name: { ru: 'БОСС: МЯСНИК-АЛЬФА', en: 'BOSS: ALPHA BUTCHER' },
-      role: { ru: 'Мутировавший страж ворот Военного порта: бешеная скорость рывка и чудовищный урон тесака!', en: 'Hyper-mutated gatekeeper of the Naval Port with relentless cleaver charges!' }
+      name: { ru: 'МЯСНИК-АЛЬФА', en: 'ALPHA BUTCHER' },
+      role: { ru: 'Когда начинает крутиться, отходи. После остановки он на секунду останется без защиты.', en: 'Back away when he spins. He’s exposed for a moment when he stops.' }
     },
     colossus: {
       img: './assets/threats/threat_colossus.png', kind: 'boss',
-      name: { ru: 'БОСС: КЛОН БЕГЕМОТА Z-0', en: 'BOSS: BEHEMOTH Z-0 CLONE' },
-      role: { ru: 'Первый боевой образец серии Z-0 из внешнего шлюза реактора: проверь бронебойную мощь своего арсенала!', en: 'Outer-reactor Z-0 prototype armored titan — test your armor-piercing arsenal!' }
+      name: { ru: 'КОЛОСС', en: 'COLOSSUS' },
+      role: { ru: 'Во второй фазе пускает две волны. Уйди с пути тарана, и гигант потеряет равновесие.', en: 'In phase two he sends two waves. Get clear of his charge to knock him off balance.' }
     },
     overlord: {
       img: './assets/threats/threat_overlord.png', kind: 'boss',
-      name: { ru: 'ФИНАЛ: ПАЦИЕНТ НОЛЬ «БЕГЕМОТ Z-0»', en: 'FINALE: PATIENT ZERO BEHEMOTH Z-0' },
-      role: { ru: 'Тот самый титан, сокрушивший тебя на мосту в Час Нуль! Призывает свиту, таранит и заливает залпами — уничтожь ядро!', en: 'The supreme monster from Hour Zero! Unstoppable charges, acid barrages, and horde summons!' }
+      name: { ru: 'БЕГЕМОТ Z-0', en: 'BEHEMOTH Z-0' },
+      role: { ru: 'Перед прыжком метит место посадки. Уходи с метки, как только Бегемот оторвётся от земли.', en: 'He marks the landing spot before a leap. Leave the marker as soon as he takes off.' }
     }
   };
 
@@ -860,314 +860,314 @@
     1: [
       { biome: 'docks', type: 'kills', target: 16, comic: 'dawn', threat: 'walker', debut: true, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker','runner'],
         title: { ru: 'ЧЕТВЁРТЫЙ ПРИЧАЛ', en: 'PIER FOUR' },
-        ru: 'После обрушения моста Алекс выбрался на причал. Из воды он выловил бумажный кораблик. На борту надпись «Если вы живы, зажгите два огня».\nПробейся к сигнальным фонарям.',
-        en: 'Alex washed ashore after the bridge collapsed. A paper boat carries a message. “If you are alive, light two lamps.”\nFight your way to the beacon.' },
+        ru: 'У обломков моста Алекс выловил бумажный кораблик. На борту надпись «Если вы живы, зажгите два огня».\nПробейся к сигнальным фонарям',
+        en: 'Alex finds a paper boat by the broken bridge. A message on its side reads “If you’re alive, light two lamps.”\nReach the signal lamps' },
       { biome: 'suburbs', type: 'reach', meters: 38, comic: 'day1_street', threat: 'walker', debut: false, spawnMiniBoss: false, allowCrates: false, allowSurge: false, pool: ['walker'],
-        title: { ru: 'ПРОРЫВ К РАЦИИ ПАТРУЛЯ', en: 'PUSH TO THE POLICE RELAY' },
-        ru: 'ЭТАП 2: впереди у горящей патрульной машины работает полицейский ретранслятор! Пробейся 38 метров сквозь толпу заражённых, чтобы выйти на связь!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 38 МЕТРОВ.',
-        en: 'STAGE 2: Push 38 meters past the infected to the burning police cruiser\'s radio relay!\nMISSION: REACH EXTRACTION (38M).' }
+        title: { ru: 'РАЦИЯ В ПАТРУЛЬНОЙ МАШИНЕ', en: 'THE PATROL RADIO' },
+        ru: 'Из машины доносится голос. Задержись у капота и собери заражённых у разлитого бензина.\nПробейся через квартал · {n} м',
+        en: 'A voice crackles over the radio. Hold your ground by the hood and draw the pack into the fuel spill.\nFight across the block · {n} m' }
     ],
     2: [
       { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist'],
-        title: { ru: 'СИГНАЛ ИЗ «ГЕНОМА-Z»', en: 'SIGNAL FROM BIO-LAB Z' },
-        ru: 'На частоте лаборатории зациклена запись. Два образца антидота ещё целы. Вынеси их по одному, пока работает охлаждение.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 2 БИО-КЕЙСА.',
-        en: 'A looped distress call from the lab says two samples are still cold. Bring them back one at a time before the coolers fail.\nMISSION: RELAY 2 BIO-CASES.' },
+        title: { ru: 'СИГНАЛ ИЗ «ГЕНОМА-Z»', en: 'A CALL FROM GENOME Z' },
+        ru: 'В лаборатории уцелели два образца антидота. Забери ближний кейс и вернись к синему маяку.\nОтнеси дрону {n} кейса по одному',
+        en: 'Two antidote samples survived in the lab. Take the nearest case back to the blue beacon.\nBring the drone {n} cases, one at a time' },
       { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'raider'],
-        title: { ru: 'СПОРОВЫЕ ОЧАГИ НА ПОГОСТЕ', en: 'SPORE NESTS IN THE CEMETERY' },
-        ru: 'Анализ воды привёл Алекса на старое кладбище. В корнях у водозабора зреют три кокона. Разнеси их из обреза.\nЗАДАНИЕ: УНИЧТОЖИТЬ 3 БИО-КОКОНА.',
-        en: 'Spore cocoons in the old cemetery are poisoning the district. Take the trial Sawed-Off Shotgun and destroy all 3 bio-nests!\nMISSION: DESTROY 3 BIO-NESTS.' }
+        title: { ru: 'КОРНИ ПОД КЛАДБИЩЕМ', en: 'ROOTS UNDER THE GRAVES' },
+        ru: 'Зараза попала в воду через старые могилы. Убей зомби у кокона и выстрели в открытое ядро.\nРазбей {n} кокона',
+        en: 'The old graves are poisoning the water. Kill a zombie by a cocoon, then fire into its exposed core.\nDestroy {n} cocoons' }
     ],
     3: [
       { biome: 'overpass', type: 'convoy', meters: 45, comic: 'convoy', threat: 'firefighter', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'firefighter'],
-        title: { ru: 'ПРОРЫВ БРОНЕФУРГОНА ПО ЭСТАКАДЕ', en: 'ARMORED VAN OVERPASS RUN' },
-        ru: 'Мы нашли штурмовой фургон! Расчищай эстакаду перед тараном 45 метров, чтобы доставить взрывчатку к воротам тюрьмы.\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (45 М).',
-        en: 'Escort the armored ram-van 45 meters across the quarantine overpass to haul breaching charges to the prison!\nMISSION: ESCORT CONVOY VAN (45M).' },
+        title: { ru: 'ФУРГОН НА ЭСТАКАДЕ', en: 'OVERPASS CONVOY' },
+        ru: 'Везём заряды к тюремным воротам. Зомби спускаются по тросам. Сбивай их с бортов огнём или рывком.\nПроведи фургон {n} м',
+        en: 'The van carries charges for the prison gate. Shoot the boarders off the sides or dash through them.\nEscort the van for {n} m' },
       { biome: 'subway', type: 'subway_train', target: 45, comic: 'train', threat: 'hound_z', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'hound_z'],
-        title: { ru: 'ОБХОДНОЙ ПУТЬ ПО РЕЛЬСАМ', en: 'SUBWAY FLATBED BYPASS' },
-        ru: 'Ворота тюрьмы заблокированы снаружи — мчимся в обход на крышах вагонов метро! Сбрасывай запрыгивающих с краёв Гончих чумы!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (45 СЕК).',
-        en: 'Bypass the outer prison wall atop speeding metro cars! Repel Plague Hounds leaping onto the roofs for 45s!\nMISSION: HOLD MOVING TRAIN (45S).' },
+        title: { ru: 'ОБХОДНАЯ ВЕТКА', en: 'THE DETOUR' },
+        ru: 'Ворота заклинило. Едем в обход. Пока поезда идут вровень, следи за прыгунами на соседней крыше.\nПродержись на крыше {n} с',
+        en: 'The gate is jammed. We’ll take the train around it. Watch the other roof when the trains draw level.\nStay on the train roof for {n} s' },
       { biome: 'highway', type: 'boss', bossId: 'juggernaut', killQuota: 42, comic: 'prison', threat: 'juggernaut', debut: true, pool: ['walker', 'runner', 'firefighter', 'raider'],
-        title: { ru: 'ШТУРМ ТЮРЕМНОГО БЛОКА', en: 'PRISON CELLBLOCK BREACH' },
-        ru: 'Архив с кодами охраняет командир ОМОН Z. Продержись до его появления. Чем быстрее падают заражённые, тем раньше он выйдет с молотом.\nЗАДАНИЕ: ПОБЕДИ КОМАНДИРА ОМОН Z.',
-        en: 'The Riot Juggernaut guards the prison archive. Hold out until he appears. Clearing the crowd faster draws him out sooner.\nMISSION: DEFEAT THE RIOT JUGGERNAUT.' }
+        title: { ru: 'СВЯЗКА КЛЮЧЕЙ', en: 'THE KEY RING' },
+        ru: 'Ключ от карантинного крыла висит у командира на поясе. Вымани его из архива, расчищая двор.\nОдолей командира ОМОН Z',
+        en: 'The commander wears the quarantine key on his belt. Clear the yard to draw him out of the archive.\nDefeat the Riot Juggernaut' }
     ],
     4: [
       { biome: 'downtown', type: 'blackout_hold', target: 45, comic: 'hospital', threat: 'screamer', debut: true, trialWeapon: 'ak47', spawnMiniBoss: false, pool: ['walker', 'runner', 'screamer'],
-        title: { ru: 'ЗАТМЕНИЕ У КАРАНТИННОГО КРЫЛА', en: 'QUARANTINE BLACKOUT' },
-        ru: 'Тюремный код сработал, но в карантинном крыле погас свет. Отбивайся от орды при свете фонаря на АК-47.\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 45 СЕК.',
-        en: 'The prison code worked, but the quarantine wing went dark. Use the flashlight on your AK-47 to hold the line.\nMISSION: SURVIVE BLACKOUT 45S.' },
+        title: { ru: 'СВЕТ В КАРАНТИННОМ КРЫЛЕ', en: 'LIGHTS OUT' },
+        ru: 'Сразу за дверью погас свет. Убей четверых в луче фонаря, и за спиной вспыхнет сигнальная ракета.\nВыживи в темноте {n} с',
+        en: 'The lights die as the door opens. Kill four in the flashlight beam to light a flare behind you.\nSurvive in the dark for {n} s' },
       { biome: 'industrial', type: 'hunt_elites', target: 2, comic: 'plague_doc', threat: 'plague_doc', debut: true, elite: 'plague_doc', pool: ['walker', 'scientist', 'firefighter'],
-        title: { ru: 'ЛИКВИДАЦИЯ ЧУМНЫХ ХИРУРГОВ', en: 'HUNT THE PLAGUE SURGEONS' },
-        ru: 'Лабораторию удерживают элитные Чумные Хирурги, лечащие стаю мутагеном! Уничтожь обоих вожаков, чтобы снять блокировку дверей!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
-        en: 'Two Plague Surgeons have sealed the lab and are healing the horde. Take them down to release the door locks.\nMISSION: HUNT 2 ELITE TARGETS.' },
+        title: { ru: 'ЗАПЕРТЫЙ АРХИВ', en: 'THE SEALED ARCHIVE' },
+        ru: 'За дверью архива спрятан диск. Сначала стреляй в охранника с батареей на синем кабеле.\nУбей обоих Чумных хирургов',
+        en: 'There’s a disk behind the archive door. Follow the blue cable and shoot the guard carrying the battery.\nKill both Plague Doctors' },
       { biome: 'suburbs', type: 'defend', target: 35, comic: 'day1_street', threat: 'hazmat', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
-        title: { ru: 'ПОСЛЕДНЯЯ ЧАСТОТА', en: 'LAST FREQUENCY' },
-        ru: 'На КПП-04 передатчик считывает диск лаборатории. Если орда разнесёт генератор, координаты хранилища пропадут.\nЗАДАНИЕ: ЗАЩИЩАЙ ГЕНЕРАТОР ПЕРЕДАТЧИКА 35 СЕК.',
-        en: 'The transmitter at Gate 04 is reading the lab drive. Keep the generator running or the vault coordinates will be lost.\nMISSION: DEFEND THE TRANSMITTER GENERATOR FOR 35 SEC.' }
+        title: { ru: 'ПОСЛЕДНЯЯ ЧАСТОТА', en: 'THE LAST FREQUENCY' },
+        ru: 'Передатчик считывает диск. Если искры пойдут по кабелю к генератору, пробеги по люку у другого конца.\nЗащищай генератор {n} с',
+        en: 'The transmitter is reading the disk. When sparks run down a cable, step on the hatch at the other end.\nProtect the generator for {n} s' }
     ],
     5: [
       { biome: 'suburbs', type: 'bio_retrieval', target: 3, comic: 'bio', threat: 'bucket', debut: true, elite: 'plague_doc', pool: ['walker', 'runner', 'bucket', 'firefighter'],
-        title: { ru: 'КРИО-РЕАГЕНТЫ ДЛЯ ХЛАДОКОМБИНАТА', en: 'CRYO-SERUM RELAY' },
-        ru: 'Координаты с КПП ведут в бункер под скотобойней. Для запуска системы охлаждения нужны три крио-кейса.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-        en: 'The coordinates lead to a bunker under the slaughterhouse. Bring back three cryo cases to restart the cooling system.\nMISSION: RELAY 3 BIO-CASES.' },
+        title: { ru: 'ПОД СТАРОЙ СКОТОБОЙНЕЙ', en: 'BELOW THE SLAUGHTERHOUSE' },
+        ru: 'Хладагент хранится в бункере. На обратном пути убей двоих рядом с кейсом. Разряд расчистит путь.\nПередай дрону {n} кейса',
+        en: 'The coolant is in the bunker. With a case on your back, kill two nearby enemies to trigger a drone strike.\nDeliver {n} cases to the drone' },
       { biome: 'slaughter', type: 'defend', target: 45, comic: 'butcher', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'bucket', 'exploder'],
-        title: { ru: 'ГЕНЕРАТОР РАЗМОРОЗКИ ШЛЮЗА', en: 'THAWING THE MEAT-LOCKER GATE' },
-        ru: 'Чтобы открыть промёрзшие ворота, нужно прогреть замки. Не подпускай подрывников к генератору.\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 45 СЕК.',
-        en: 'Inside the freezing slaughterhouse! Defend the blast-door generator from TNT Exploders for 45 seconds!\nMISSION: DEFEND GENERATOR 45S.' },
+        title: { ru: 'ЛЁД В ЗАМКАХ', en: 'FROZEN LOCKS' },
+        ru: 'Замки оттаивают. Пока люк дрожит, проскочи по нему рывком и запри заражённых внизу.\nЗащищай генератор {n} с',
+        en: 'The locks are thawing. Dash across a rattling hatch to seal the infected below.\nProtect the generator for {n} s' },
       { biome: 'slaughter', type: 'boss', bossId: 'butcher', killQuota: 52, comic: 'butcher', threat: 'butcher', debut: true, pool: ['walker', 'runner', 'bucket', 'exploder'],
-        title: { ru: 'ХОЗЯИН ЛЕДЯНОЙ СКОТОБОЙНИ', en: 'TERROR OF THE SLAUGHTERHOUSE' },
-        ru: 'За промёрзшими воротами Мясник в железной маске сторожит вход на оружейный склад.\nЗАДАНИЕ: ПОБЕДИ МЯСНИКА.',
-        en: 'The iron-masked Butcher guards the armory behind the frozen gates.\nMISSION: DEFEAT THE BUTCHER.' }
+        title: { ru: 'ЗА ЛЕДЯНОЙ ДВЕРЬЮ', en: 'BEHIND THE ICE' },
+        ru: 'Мясник встал между Алексом и оружейным складом. Слышишь звон цепи — приготовься к броску крюка.\nПобеди Мясника',
+        en: 'The Butcher blocks the armory door. Listen for the rattle of his chain before he throws the hook.\nDefeat the Butcher' }
     ],
     6: [
       { biome: 'docks', type: 'hunt_elites', target: 2, comic: 'executioner', threat: 'executioner', debut: true, elite: 'executioner', trialWeapon: 'm4laser', pool: ['walker', 'runner', 'firefighter', 'hound_z'],
-        title: { ru: 'ЗАСАДА НА РЕЧНОМ ПРИЧАЛЕ', en: 'RIVER PIER CHAINSAW AMBUSH' },
-        ru: 'В бункере нашёлся карабин М4А1. Испытай его на двух Палачах с бензопилами, которые отрезали путь к барже.\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
-        en: 'Try the M4A1 from the bunker on the two Chainsaw Executioners blocking the supply barge.\nMISSION: HUNT 2 ELITE TARGETS.' },
+        title: { ru: 'НОМЕР ПРИЧАЛА', en: 'A CHALK MARK' },
+        ru: 'Номер причала мелом вывели на ящике. Два Палача отрезали путь к барже. Испытай найденный карабин.\nУбей двух Палачей',
+        en: 'A pier number is chalked on the lid. Try the rifle from the crate on the two Executioners at the barge.\nKill both Executioners' },
       { biome: 'subway', type: 'subway_train', target: 48, comic: 'train', threat: 'leaper', debut: true, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z'],
-        title: { ru: 'БРОНЕПОЕЗД К ЮЖНОЙ ЗАСТАВЕ', en: 'METRO EXPRESS SOUTH' },
-        ru: 'Перебрасываем боеприпасы на юг Старого города по длинному составу метро! Сбрасывай запрыгивающих за кадром Прыгунов и Гончих!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (48 СЕК).',
-        en: 'Ride the 6-car metro express toward the southern cordon while fending off purple Tunnel Leapers!\nMISSION: HOLD MOVING TRAIN (48S).' }
+        title: { ru: 'НА ЮЖНУЮ ЗАСТАВУ', en: 'SOUTHBOUND' },
+        ru: 'Последний вагон забит патронами. Перед торможением очисти левый край крыши или уйди рывком.\nУдержи крышу поезда {n} с',
+        en: 'The last car is full of ammo. Clear the left side of the roof before the brakes hit, or dash to safety.\nHold the train roof for {n} s' }
     ],
     7: [
       { biome: 'overpass', type: 'reach', meters: 58, comic: 'commando', threat: 'spitter', debut: true, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'firefighter', 'bucket'],
-        title: { ru: 'ОГНЕННЫЙ КОРИДОР К ХРАНИЛИЩУ', en: 'BLAZING OVERPASS BREAKTHROUGH' },
-        ru: 'Над горящей эстакадой засели Кислотные Плевальщики! Прорвись 58 метров сквозь кислотный обстрел к хранилищу сыворотки!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 58 МЕТРОВ.',
-        en: 'Acid Spitters rain bile across the burning overpass! Push 58 meters to reach the serum vault!\nMISSION: REACH EXTRACTION (58M).' },
+        title: { ru: 'КИСЛОТА НАД ШОССЕ', en: 'ACID RAIN' },
+        ru: 'На двух площадках над дорогой сидят плевальщики. Сорви плевок выстрелом, и кислота польётся на толпу.\nПройди {n} м до хранилища',
+        en: 'Spitters hold two platforms above the road. Interrupt a spit with a shot to spill acid onto the crowd.\nReach the vault {n} m away' },
       { biome: 'industrial', type: 'boss', bossId: 'fire_chief', killQuota: 58, comic: 'fire_chief', threat: 'fire_chief', debut: true, pool: ['walker', 'runner', 'firefighter', 'spitter', 'hazmat'],
-        title: { ru: 'БИТВА ЗА СЫВОРОТКУ «ГЕНОМ-Z»', en: 'DEFENSE OF THE SERUM VAULT' },
-        ru: 'Огненный Бригадир проломил стену лаборатории. Если загорится хранилище, мы потеряем антидот.\nЗАДАНИЕ: ОСТАНОВИ ОГНЕННОГО БРИГАДИРА.',
-        en: 'The Fire Chief broke through the lab wall. If the vault burns, we lose the antidote.\nMISSION: STOP THE FIRE CHIEF.' }
+        title: { ru: 'ОГОНЬ У ХРАНИЛИЩА', en: 'FIRE AT THE VAULT' },
+        ru: 'За этой стеной хранится сыворотка. Когда Бригадир пронесётся мимо, развернись и стреляй в баллон.\nОстанови Бригадира',
+        en: 'The serum is right behind that wall. Let the Chief rush past, then turn and shoot the tank on his back.\nStop the Fire Chief' }
     ],
     8: [
       { biome: 'downtown', type: 'hunt_elites', target: 2, comic: 'commando', threat: 'commando_z', debut: true, elite: 'commando_z', trialWeapon: 'grenadelauncher', pool: ['walker', 'runner', 'hound_z', 'spitter'],
-        title: { ru: 'ЗАСЛОН СПЕЦНАЗА Z У ПРОМЗОНЫ', en: 'SPEC-OPS Z CORDON' },
-        ru: 'Перед воротами Промзоны высадились заражённые Штурмовики Z-Спецназа с лазерными миномётами! Испытай М-79 и убери обоих!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (2 ЦЕЛИ).',
-        en: 'Infected Z-Spec-Ops Commandos with laser-guided mortars guard the Sector II gate! Test the M79 and eliminate 2 Elites!\nMISSION: HUNT 2 ELITE TARGETS.' },
+        title: { ru: 'МИНОМЁТЫ У ВОРОТ', en: 'MORTAR ALLEY' },
+        ru: 'Дорогу на завод пристреляли миномётчики. Попади из М79 прямо в броню, чтобы заряд взорвался дважды.\nУбей двух Штурмовиков',
+        en: 'Mortars cover the factory gate. Land a direct M79 hit on an armored target for a second detonation.\nKill both Commandos' },
       { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'plague_doc', threat: 'plague_doc', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'screamer', 'spitter', 'hazmat'],
-        title: { ru: 'ВСКРЫТИЕ ПОДЗЕМНОГО УЛЬЯ', en: 'BREACHING THE OUTER HIVE' },
-        ru: 'Подземный вестибюль перед заводом зарос 4 пульсирующими коконами под охраной Чумного Хирурга. Сожги коконы, чтобы выманить Матриарха!\nЗАДАНИЕ: УНИЧТОЖИТЬ 4 БИО-КОКОНА.',
-        en: 'Destroy 4 pulsing spore cocoons guarded by a Plague Surgeon to flush out the Toxic Matriarch!\nMISSION: DESTROY 4 BIO-NESTS.' }
+        title: { ru: 'УЛЕЙ ПОД ЗАВОДОМ', en: 'THE HIVE BELOW' },
+        ru: 'Корни проломили пол лаборатории. Разорви связь с заражённым и добей кокон до выброса спор.\nРазбей {n} кокона',
+        en: 'Roots burst through the lab floor. Sever the tether to the infected host and hit the cocoon before it vents.\nDestroy {n} cocoons' }
     ],
     9: [
       { biome: 'subway', type: 'blitz', target: 62, comic: 'train', threat: 'leaper', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'leaper', 'spitter', 'hound_z'],
-        title: { ru: 'РОЙ ИЗ ГЛУБИНЫ ТУННЕЛЯ', en: 'SWARM FROM THE HIVE SHAFT' },
-        ru: 'Коконы сожжены — разъярённый рой Прыгунов и Гончих хлынул из туннеля метро! Отрази лавинный штурм перед логовом королевы!\nЗАДАНИЕ: ШТУРМ ОРДЫ (62 МУТАНТА).',
-        en: 'Burning the nests triggered a massive tunnel swarm! Crush 62 mutants pouring out of the hive shaft!\nMISSION: HORDE BLITZ (62 KILLS).' },
+        title: { ru: 'БЕГУЩИЕ ИЗ ТОННЕЛЯ', en: 'TUNNEL RUSH' },
+        ru: 'Из тоннеля вырываются стаи. Стреляй по бегуну с огненным следом, пока за ним несутся остальные.\nУбей {n} заражённых',
+        en: 'Packs pour out of the tunnel. Drop the runner with a fiery trail while the others are close behind.\nKill {n} infected' },
       { biome: 'factory', type: 'boss', bossId: 'matriarch', killQuota: 64, comic: 'hive', threat: 'matriarch', debut: true, pool: ['walker', 'runner', 'spitter', 'hazmat', 'exploder'],
-        title: { ru: 'ЛОГОВО КИСЛОТНОЙ МАТРИАРХ', en: 'LAIR OF THE TOXIC MATRIARCH' },
-        ru: 'У ворот литейного цеха под ногами шипит кислота. Кислотная Матриарх отрезала путь в промзону.\nЗАДАНИЕ: ПОБЕДИ ХОЗЯЙКУ ЦЕХА.',
-        en: 'Acid hisses underfoot at the foundry gates. The Toxic Matriarch blocks the way into the industrial district.\nMISSION: DEFEAT THE TOXIC MATRIARCH.' }
+        title: { ru: 'ХОЗЯЙКА ЛИТЕЙНОЙ', en: 'QUEEN OF THE FOUNDRY' },
+        ru: 'У входа в цех шипит кислота. Разбей кокон до вылупления, и у тебя появится время ударить по Матриарху.\nПобеди Матриарха',
+        en: 'Acid hisses at the foundry door. Break a sac before it hatches to stun the Matriarch.\nDefeat the Matriarch' }
     ],
     10: [
       { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'hazmat', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hazmat', 'firefighter', 'exploder'],
-        title: { ru: 'ЧЕРТЕЖИ ЯДРА Z-0 В ЛИТЕЙНОЙ', en: 'FOUNDRY Z-0 SCHEMATICS' },
-        ru: 'РАЙОН II ОТКРЫТ! В огненном литейном цеху спрятаны 3 термо-кейса с чертежами нагрудного био-ядра Бегемота Z-0!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-        en: 'SECTOR II UNLOCKED! Extract 3 thermal cases holding schematics of Behemoth Z-0\'s chest core from the molten foundry!\nMISSION: RELAY 3 BIO-CASES.' },
+        title: { ru: 'ЧЕРТЕЖИ Z-0', en: 'THE Z-0 BLUEPRINTS' },
+        ru: 'Чертежи ядра спрятаны у печей. Со вторым кейсом беги дальше вправо. Дрон уже перелетел за печь.\nПередай дрону {n} кейса',
+        en: 'The core plans are by the furnace. Keep going right with the second case. The drone has moved ahead.\nDeliver {n} cases to the drone' },
       { biome: 'highway', type: 'reach', meters: 62, comic: 'warden', threat: 'riot', debut: true, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'bucket', 'spitter'],
-        title: { ru: 'ФАЛАНГА ЩИТОНОСЦЕВ ДЕПО', en: 'SHIELD PHALANX BLOCKADE' },
-        ru: 'Коридор охранного блока перекрыл заражённый Спецназ с пуленепробиваемыми щитами! Пробей их строй на 62 метра!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 62 МЕТРА.',
-        en: 'Armored Riot Shield troopers form a wall across the depot corridor — punch through 62 meters!\nMISSION: REACH EXTRACTION (62M).' }
+        title: { ru: 'ЩИТЫ У ПОДЪЁМНИКОВ', en: 'SHIELD LINE' },
+        ru: 'Подъёмники перекрыты щитоносцами. Выбей первый щит огнём в упор, чтобы сбить с ног следующий ряд.\nПробейся через {n} м коридора',
+        en: 'Shield troops block the lifts. Knock the first shield loose at close range to topple the next rank.\nFight through the {n} m corridor' }
     ],
     11: [
       { biome: 'industrial', type: 'blackout_hold', target: 50, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'flamer', pool: ['walker', 'runner', 'screamer', 'leaper', 'riot'],
-        title: { ru: 'ОБЕСТОЧЕННЫЙ ЭНЕРГОУЗЕЛ', en: 'DARK POWER SUBSTATION' },
-        ru: 'Пока запускается резервная линия, в техблоке темно. Струя «Инферно» достанет заражённых даже за щитами.\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 50 СЕК.',
-        en: 'The backup circuit needs time to restart. Use the Inferno to burn through riot shields in the dark.\nMISSION: SURVIVE BLACKOUT 50S.' },
+        title: { ru: 'ЗАПАСНАЯ ЛИНИЯ', en: 'BACKUP POWER' },
+        ru: 'Свет вернётся, когда заработает турбина. Веди струю огнемёта сквозь щиты. Береги топливо для толпы.\nВыживи в темноте {n} с',
+        en: 'The lights are out until the turbine spins up. Fire through shields and save fuel for the pack.\nSurvive in the dark for {n} s' },
       { biome: 'factory', type: 'defend', target: 50, comic: 'lab', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'riot', 'spitter'],
-        title: { ru: 'ЗАПУСК ТУРБИНЫ ПРОМЗОНЫ', en: 'FOUNDRY TURBINE RESTART' },
-        ru: 'Питание подано — защити главный генератор литейного цеха 50 секунд, чтобы открыть бронированные ворота депо Карателя!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 50 СЕК.',
-        en: 'Power is flowing — protect the main foundry generator for 50s to unlock the Iron Warden\'s depot gates!\nMISSION: DEFEND GENERATOR 50S.' }
+        title: { ru: 'ПУСК ТУРБИНЫ', en: 'COLD START' },
+        ru: 'Турбина набирает обороты. Вернись к искрящему люку, чтобы починить генератор и отбросить толпу.\nЗащищай генератор {n} с',
+        en: 'The turbine is gathering speed. Run over the sparking hatch to repair the generator and push the horde back.\nProtect the generator for {n} s' }
     ],
     12: [
       { biome: 'overpass', type: 'convoy', meters: 56, comic: 'convoy', threat: 'riot', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hound_z', 'firefighter'],
-        title: { ru: 'ТАРАН УКРЕПЛЁННОГО ПЕРЕЕЗДА', en: 'RAMMING THE DEPOT CHECKPOINT' },
-        ru: 'Ведём тяжёлый бронефургон по заводской эстакаде прямо на баррикады Карателя! Расчищай щитоносцев перед отвалом 56 м!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (56 М).',
-        en: 'Escort the armored ram-van 56m across the industrial overpass to smash the outer depot barricade!\nMISSION: ESCORT CONVOY VAN (56M).' },
+        title: { ru: 'БЛОКАДА ПЕРЕЕЗДА', en: 'THE BLOCKADE' },
+        ru: 'Отвал упёрся в баррикады. Три убийства рядом с фургоном дадут водителю разогнаться и снести преграду.\nПроведи фургон {n} м',
+        en: 'Barricades block the crossing. Three kills near the van give the driver enough power to ram through.\nEscort the van for {n} m' },
       { biome: 'highway', type: 'boss', bossId: 'warden', killQuota: 70, comic: 'warden', threat: 'warden', debut: true, pool: ['walker', 'runner', 'riot', 'spitter', 'leaper'],
-        title: { ru: 'БАСТИОН КАРАТЕЛЯ СПЕЦНАЗА', en: 'BASTION OF THE IRON WARDEN' },
-        ru: 'Ключи от тягача у Карателя. Сначала расколи его титановый щит.\nЗАДАНИЕ: ПОБЕДИ КАРАТЕЛЯ СПЕЦНАЗА.',
-        en: 'The Iron Warden has the truck keys. Break his titanium shield first.\nMISSION: DEFEAT THE IRON WARDEN.' }
+        title: { ru: 'КЛЮЧИ ОТ ДЕПО', en: 'KEYS TO THE DEPOT' },
+        ru: 'Ключи у начальника охраны. Бей по щиту, пока на нём не загорятся три лампы. Молния ударит в Карателя.\nПобеди Карателя',
+        en: 'The head guard has the keys. Light all three cells on his shield with gunfire to turn the bolt against him.\nDefeat the Warden' }
     ],
     13: [
       { biome: 'subway', type: 'subway_train', target: 52, comic: 'train', threat: 'hound_z', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hound_z', 'leaper', 'exploder'],
-        title: { ru: 'ЭШЕЛОН СКВОЗЬ ИСКРЫ МЕТРО', en: 'SPARKING METRO CONVOY' },
-        ru: 'На захваченном составе мчимся к глубоким плазменным цехам! Удерживай крыши вагонов 52 секунды против стай Гончих и Прыгунов!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (52 СЕК).',
-        en: 'Ride the captured metro train toward the deep plasma works! Hold the car roofs for 52 seconds!\nMISSION: HOLD MOVING TRAIN (52S).' },
+        title: { ru: 'КОНТАКТНЫЙ ПРОВОД', en: 'LIVE WIRE' },
+        ru: 'В тоннеле оборван кабель. Уйди рывком в момент разряда, и ток ударит по заражённым на крыше.\nУдержи крышу поезда {n} с',
+        en: 'A cable hangs loose in the tunnel. Dash as it sparks to send the current through the infected on the roof.\nHold the train roof for {n} s' },
       { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hazmat', 'spitter'],
-        title: { ru: 'ПЛАЗМЕННЫЕ ЯЧЕЙКИ КУЗНИЦЫ', en: 'PLASMA CELL EXTRACTION' },
-        ru: 'Для пробития брони Z-0 нужны три плазменные ячейки из раскалённого цеха. Следи за лазером миномётчика.\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 3 БИО-КЕЙСА.',
-        en: 'Extract 3 high-energy plasma cells one by one from the molten forge while dodging laser-guided mortars!\nMISSION: RELAY 3 BIO-CASES.' }
+        title: { ru: 'ПЛАЗМЕННЫЕ ЯЧЕЙКИ', en: 'PLASMA CELLS' },
+        ru: 'Без плазмы не вскрыть броню Z-0. От первого ящика иди вправо. Не задерживайся под красным прицелом.\nДоставь дрону {n} ячейки',
+        en: 'We need plasma to pierce the Z-0 armor. Head right with the first case. Keep clear of the red laser.\nDeliver {n} cells to the drone' }
     ],
     14: [
       { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'tank', threat: 'tank', debut: true, elite: 'plague_doc', trialWeapon: 'sniper', pool: ['walker', 'runner', 'tank', 'spitter', 'riot'],
-        title: { ru: 'ГИГАНТЫ В ШАХТАХ ХИМКОМБИНАТА', en: 'BRUTES IN THE CHEMICAL SHAFTS' },
-        ru: 'ТЕСТ ЧЕЙТАК .408! Из глубоких шахт вышли чудовищные Громилы-Танки! Прошивай толпу и щиты снайперкой и разнеси 4 споровых кокона!\nЗАДАНИЕ: УНИЧТОЖИТЬ 4 БИО-КОКОНА.',
-        en: 'CHEYTAC .408 TRIAL! Massive Mutant Tanks guard 4 spore cocoons in the chemical shafts — pierce through them!\nMISSION: DESTROY 4 BIO-NESTS.' },
+        title: { ru: 'СТАЛЬНОЙ ПАНЦИРЬ', en: 'IRON SHELLS' },
+        ru: 'Корни связывают коконы с танками. Выстрой громилу и кокон в одну линию для сквозного выстрела из винтовки.\nРазбей {n} кокона',
+        en: 'Tanks are tethered to the cocoons. Line up a brute with its cocoon and put a rifle round through both.\nDestroy {n} cocoons' },
       { biome: 'downtown', type: 'hunt_elites', target: 3, comic: 'commando', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'tank', 'hound_z', 'spitter'],
-        title: { ru: 'РАЗВЕДДОЗОР ГЕНЕРАЛА Z', en: 'GENERAL Z\'S ADVANCE GUARD' },
-        ru: 'Радиоперехват подтвердился: авангард Генерала Z занял подступы перед эстакадой! Ликвидируй 3 элитных офицеров колонны!\nЗАДАНИЕ: ОХОТА НА ЭЛИТУ (3 ЦЕЛИ).',
-        en: 'General Z\'s vanguard has taken the approach! Eliminate all 3 marked Elite commanders!\nMISSION: HUNT 3 ELITE TARGETS.' }
+        title: { ru: 'ПЕРЕДОВОЙ ДОЗОР', en: 'ADVANCE PATROL' },
+        ru: 'Разведка Генерала Z заняла кладбище. У второго офицера батарея за спиной. Разорви кабель рывком.\nУбей {n} офицеров',
+        en: 'General Z’s scouts hold the cemetery. The second officer’s battery is behind him. Dash through the cable.\nKill {n} officers' }
     ],
     15: [
       { biome: 'suburbs', type: 'reach', meters: 66, comic: 'day1_street', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'spitter', 'hound_z'],
-        title: { ru: 'НАПЕРЕРЕЗ КОЛОННЕ', en: 'CUT OFF THE COLUMN' },
-        ru: 'Колонна Генерала Z свернула на эстакаду. Срежь путь через жилой квартал и перехвати её у въезда на мост.\nЗАДАНИЕ: ПРОБЕГИ 66 М ДО ЭСТАКАДЫ.',
-        en: 'General Z took his column onto the overpass. Cut through the neighborhood and intercept him at the bridge.\nMISSION: REACH THE OVERPASS (66 M).' },
+        title: { ru: 'НАПЕРЕРЕЗ КОЛОННЕ', en: 'CUT THEM OFF' },
+        ru: 'Генерал уходит по эстакаде. Вражеский фургон высаживает бойцов у перекрёстков. Убирай их с дороги.\nПрорвись к мосту · {n} м',
+        en: 'The General is heading for the bridge. His truck drops troops at each crossing. Clear the road and catch him.\nReach the bridge {n} m ahead' },
       { biome: 'overpass', type: 'boss', bossId: 'general_z', killQuota: 78, comic: 'general', threat: 'general_z', debut: true, pool: ['walker', 'runner', 'riot', 'tank', 'spitter'],
-        title: { ru: 'ДУЭЛЬ С ГЕНЕРАЛОМ Z НА МОСТУ', en: 'AMBUSH OF GENERAL Z' },
-        ru: 'Мы опередили колонну. На середине горящего моста Генерал Z обнажил багровый клинок.\nЗАДАНИЕ: ОДОЛЕЙ ГЕНЕРАЛА Z.',
-        en: 'We got ahead of the column. General Z draws his crimson blade in the middle of the burning bridge.\nMISSION: DEFEAT GENERAL Z.' }
+        title: { ru: 'НА СЕРЕДИНЕ МОСТА', en: 'HALFWAY ACROSS' },
+        ru: 'Колонна остановилась. Когда летящий клинок станет золотым, стреляй ему навстречу.\nОдолей Генерала Z',
+        en: 'The convoy has stopped. Shoot into the incoming blade as it flashes gold to send it back.\nDefeat General Z' }
     ],
     16: [
       { biome: 'subway', type: 'convoy', meters: 64, comic: 'convoy', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'leaper', 'hound_z'],
         title: { ru: 'ПОГОНЯ ПОД ЗЕМЛЁЙ', en: 'UNDERGROUND PURSUIT' },
-        ru: 'Раненый Генерал Z отступает к порту. Мост горит. Проведи бронефургон через служебный тоннель метро к литейному цеху.\nЗАДАНИЕ: ПРОВЕДИ БРОНЕФУРГОН 64 М.',
-        en: 'General Z is wounded and heading for the port. The bridge is on fire. Escort the van through the subway service tunnel to the foundry.\nMISSION: ESCORT THE VAN (64 M).' },
+        ru: 'Раненый генерал уходит к порту. Срежем путь через метро. Проверь задний борт, когда фургон замедлится.\nПроведи фургон {n} м',
+        en: 'The wounded General is heading for the port. Take the service tunnel. Check for boarders if the van slows.\nEscort the van for {n} m' },
       { biome: 'factory', type: 'purge_nests', target: 4, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'firefighter', 'exploder', 'leaper'],
-        title: { ru: 'ГНЕЗДО В СЕВЕРНОМ ЦЕХЕ', en: 'THE FOUNDRY NEST' },
-        ru: 'Четыре кокона перекрыли проход к складу. Когда половина сгорит, на шум придёт Палач с бензопилой.\nЗАДАНИЕ: УНИЧТОЖЬ 4 БИО-КОКОНА.',
-        en: 'Four cocoons block the route to the armory. Destroying the second will draw a Chainsaw Executioner.\nMISSION: DESTROY 4 BIO-NESTS.' }
+        title: { ru: 'СЕВЕРНЫЙ ЦЕХ', en: 'THE NORTH FOUNDRY' },
+        ru: 'От печей по корням бежит огонь. Рывок навстречу волне вернёт её в кокон.\nРазбей {n} кокона',
+        en: 'Fire races along the roots from the furnace. Dash into the wave to send it back to the cocoon.\nDestroy {n} cocoons' }
     ],
     17: [
       { biome: 'slaughter', type: 'blackout_hold', target: 54, comic: 'hospital', threat: 'leaper', debut: false, elite: 'plague_doc', trialWeapon: 'cryo', pool: ['walker', 'runner', 'leaper', 'screamer', 'tank'],
-        title: { ru: 'ЛЕДЯНОЙ ТЕРМИНАЛ ВО ТЬМЕ', en: 'SUB-ZERO STORAGE BLACKOUT' },
-        ru: 'ТЕСТ КРИО-ПУШКИ «НОЛЬ»! Поток жидкого азота замораживает даже Громил-Танков! Выдержи 54 сек в тёмном хладокомбинате у границы порта!\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 54 СЕК.',
-        en: 'CRYO-GUN TRIAL! Liquid nitrogen freezes even Mutant Tanks solid! Survive 54s inside the dark cold-storage hall!\nMISSION: SURVIVE BLACKOUT 54S.' },
+        title: { ru: 'МОРОЗИЛЬНАЯ КАМЕРА', en: 'COLD STORAGE' },
+        ru: 'Слышны шаги по льду. Заморозь первых заражённых у двери, затем поверни фонарь к тем, кто заходит сзади.\nВыживи в темноте {n} с',
+        en: 'Footsteps crunch on ice. Freeze the first rank by the door, then turn the light on the pack behind you.\nSurvive in the dark for {n} s' },
       { biome: 'slaughter', type: 'hunt_elites', target: 3, comic: 'executioner', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hound_z', 'bucket', 'exploder'],
-        title: { ru: 'ЗАЧИСТКА СВИТЫ МЯСНИКА-АЛЬФА', en: 'SLAY THE BUTCHER\'S VANGUARD' },
-        ru: 'Свита Мясника-Альфа перекрыла ворота в порт. Первым идёт Палач с бензопилой. Дождись его рывка и отойди в сторону.\nЗАДАНИЕ: УНИЧТОЖЬ 3 ОТМЕЧЕННЫЕ ЦЕЛИ.',
-        en: 'The Alpha Butcher’s guard has sealed the port gates. A Chainsaw Executioner leads the pack. Dodge as he charges.\nMISSION: ELIMINATE 3 MARKED ELITES.' }
+        title: { ru: 'КАРАУЛ У ВОРОТ', en: 'GATE WATCH' },
+        ru: 'У ворот в порт осталась охрана Альфы. Убей носителя батареи во время разгона Палача, чтобы сбить таран.\nУбей {n} стражей',
+        en: 'The Alpha left guards at the port gate. Kill the battery carrier during the Executioner’s run to stop him.\nKill {n} guards' }
     ],
     18: [
       { biome: 'subway', type: 'subway_train', target: 55, comic: 'train', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'hound_z', 'leaper'],
-        title: { ru: 'ТАРАННЫЙ ПРОЕЗД ПОД ВОРОТАМИ', en: 'METRO BREACH TO SECTOR III' },
-        ru: 'Разгоняем сцепку вагонов со взрывчаткой по ветке под заводскими воротами! Не дай подрывникам и гончим сорвать прорыв 55 сек!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (55 СЕК).',
-        en: 'Protect the explosives train speeding beneath the Sector II border gates for 55 seconds!\nMISSION: HOLD MOVING TRAIN (55S).' },
+        title: { ru: 'ВАГОН СО ВЗРЫВЧАТКОЙ', en: 'THE POWDER CAR' },
+        ru: 'Состав идёт на ворота. Когда сработают тормоза, уйди рывком. Летящие зомби собьют встречную стаю.\nУдержи крышу поезда {n} с',
+        en: 'The train is headed for the gate. Dash when the brakes hit to send flying zombies into the next pack.\nHold the train roof for {n} s' },
       { biome: 'slaughter', type: 'boss', bossId: 'alpha_butcher', killQuota: 84, comic: 'butcher', threat: 'alpha_butcher', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'screamer'],
-        title: { ru: 'ПАДЕНИЕ СТРАЖА ПРОМЗОНЫ', en: 'FALL OF ALPHA BUTCHER' },
-        ru: 'За воротами уже слышен прибой. Последний проход к военному порту охраняет Мясник-Альфа.\nЗАДАНИЕ: ПОБЕДИ МЯСНИКА-АЛЬФУ.',
-        en: 'You can hear the surf beyond the gates. The Alpha Butcher guards the last passage to the naval port.\nMISSION: DEFEAT THE ALPHA BUTCHER.' }
+        title: { ru: 'ЗАПАХ МОРЯ', en: 'SALT IN THE AIR' },
+        ru: 'За воротами уже слышен прибой. Отбей тесак выстрелом в упор. Пропустил его — следи за спиной.\nПобеди Мясника-Альфу',
+        en: 'You can hear the sea beyond the gate. Shoot the cleaver up close or turn to catch it on its way back.\nDefeat the Alpha Butcher' }
     ],
     19: [
       { biome: 'docks', type: 'reach', meters: 70, comic: 'docks', threat: 'hound_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hound_z', 'riot', 'spitter', 'tank'],
-        title: { ru: 'ВЫСАДКА НА ШТОРМОВОМ ПИРСЕ', en: 'STORMING THE NAVAL PIER' },
-        ru: 'РАЙОН III ОТКРЫТ! Под проливным морским ливнем пробейся 70 метров вдоль кранов и эсминца к внешнему периметру Био-Купола!\nЗАДАНИЕ: ПРОРВАТЬСЯ НА 70 МЕТРОВ.',
-        en: 'SECTOR III UNLOCKED! Fight 70 meters along the storm-lashed naval container pier toward the Bio-Dome!\nMISSION: REACH EXTRACTION (70M).' },
+        title: { ru: 'ПОД СТРЕЛОЙ КРАНА', en: 'UNDER THE CRANE' },
+        ru: 'Из контейнеров рвутся гончие. Подведи стаю под груз и выйди из отмеченной зоны до удара.\nПройди {n} м по пирсу',
+        en: 'Hounds burst out of the containers. Lead the pack under a load, then step out of the marked area.\nCross {n} m of the pier' },
       { biome: 'quarantine', type: 'defend', target: 56, comic: 'vault', threat: 'tank', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'tank', 'hazmat', 'exploder', 'screamer'],
-        title: { ru: 'РАДАР БЕРЕГОВОГО БАСТИОНА', en: 'COASTAL RADAR GENERATOR' },
-        ru: 'Защити генератор портового радара 56 секунд, чтобы засечь глубину подземного реактора, где прячется Бегемот Z-0!\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 56 СЕК.',
-        en: 'Defend the coastal radar generator for 56s to pinpoint Behemoth Z-0\'s underground reactor chamber!\nMISSION: DEFEND GENERATOR 56S.' }
+        title: { ru: 'БЕРЕГОВОЙ РАДАР', en: 'COASTAL RADAR' },
+        ru: 'Радар ищет вход в шахту реактора. Добеги до искрящего люка, и радар наведёт разряд на врагов.\nЗащищай генератор {n} с',
+        en: 'The radar is scanning for the reactor shaft. Step on the sparking hatch to call in targeted strikes.\nProtect the generator for {n} s' }
     ],
     20: [
       { biome: 'docks', type: 'bio_retrieval', target: 4, comic: 'bio', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'riot', 'hound_z', 'tank'],
-        title: { ru: 'ЧЁРНЫЕ ЯЩИКИ С ЗАТОПЛЕННОГО ДОКА', en: 'PIER TRANSPONDER RELAY' },
-        ru: 'На пирсе разбросаны 4 герметичных кейса с кодами наведения авиации союзников. Вынеси все 4 кейса по очереди под огнём!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
-        en: 'Relay 4 sealed targeting transponder cases one by one across the storm-swept naval pier!\nMISSION: RELAY 4 BIO-CASES.' },
+        title: { ru: 'ЧЁРНЫЕ ЯЩИКИ', en: 'BLACK BOXES' },
+        ru: 'В ящиках коды наведения эскадрильи. После каждой передачи ищи синий маяк на новом месте.\nПередай дрону {n} кейса',
+        en: 'The flight codes are in the cases. Look for the blue beacon in a new spot after each handoff.\nDeliver {n} cases to the drone' },
       { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'plague_doc', threat: 'plague_doc', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'riot', 'screamer'],
-        title: { ru: 'ОФИЦЕРЫ БИО-ЛАБОРАТОРИИ ПОРТА', en: 'PURGE DOCKYARD BIO-OFFICERS' },
-        ru: 'У ангаров пропал сигнал союзной эскадрильи. Первым на перехват вышел Чумной Хирург. Держись вне ядовитого облака.\nЗАДАНИЕ: УНИЧТОЖЬ 3 ОТМЕЧЕННЫЕ ЦЕЛИ.',
-        en: 'The squadron signal went dead near the hangars. A Plague Surgeon is the first to intercept you. Avoid his toxic cloud.\nMISSION: ELIMINATE 3 MARKED ELITES.' }
+        title: { ru: 'РАДИОМОЛЧАНИЕ', en: 'RADIO SILENCE' },
+        ru: 'У ангаров снова пропал сигнал. Между двумя хирургами идёт штурмовик. Остерегайся ядовитого облака.\nУбей {n} офицеров',
+        en: 'The signal cuts out at the hangars. A Commando covers two doctors. Step out of the toxic cloud before firing.\nKill {n} officers' }
     ],
     21: [
       { biome: 'subway', type: 'subway_train', target: 58, comic: 'train', threat: 'leaper', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z', 'exploder', 'riot'],
-        title: { ru: 'ДОСТАВКА ДОННЫХ ЗАРЯДОВ ПО МЕТРО', en: 'DEMOLITION TRAIN TO PIER 4' },
-        ru: 'По портовой ветке метро перебрасываем тяжёлые заряды к внешним гермоворотам купола! Держи крыши вагонов 58 секунд!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (58 СЕК).',
-        en: 'Guard the demolition charges aboard the port metro line for 58 seconds!\nMISSION: HOLD MOVING TRAIN (58S).' },
+        title: { ru: 'ПОРТОВАЯ ВЕТКА', en: 'HARBOR LINE' },
+        ru: 'Везём заряды к воротам купола. Если на крышу прыгают сразу с двух сторон, верни разряд в толпу рывком.\nУдержи крышу поезда {n} с',
+        en: 'The train carries charges for the dome. When both flanks close in, dash into the spark to shock the crowd.\nHold the train roof for {n} s' },
       { biome: 'docks', type: 'boss', bossId: 'juggernaut', killQuota: 92, comic: 'prison', threat: 'juggernaut', debut: false, pool: ['walker', 'runner', 'raider', 'tank', 'hound_z'],
-        title: { ru: 'БРОНИРОВАННЫЙ СТРАЖ ПРИЧАЛА', en: 'ENFORCER OF THE NAVAL DOCK' },
-        ru: 'У сходней военного корабля стоит Джаггернаут. Он перекрыл путь к воротам купола.\nЗАДАНИЕ: ПОБЕДИ ДЖАГГЕРНАУТА ПОРТА.',
-        en: 'A Juggernaut blocks the gangway. He stands between you and the dome gates.\nMISSION: DEFEAT THE PORT JUGGERNAUT.' }
+        title: { ru: 'У КОРАБЕЛЬНОГО ТРАПА', en: 'THE GANGWAY' },
+        ru: 'У трапа ждёт гигант с двумя бронепластинами. Выбей их огнём и следи за тенью падающих грузов.\nПобеди Джаггернаута',
+        en: 'The giant at the gangway wears two shoulder plates. Shoot them off and watch for falling cargo.\nDefeat the Juggernaut' }
     ],
     22: [
       { biome: 'industrial', type: 'blackout_hold', target: 58, comic: 'hospital', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'minigun', pool: ['walker', 'runner', 'screamer', 'leaper', 'tank', 'riot'],
-        title: { ru: 'БУНКЕРНЫЙ ГОСПИТАЛЬ ВО ТЬМЕ', en: 'BUNKER HOSPITAL BLACKOUT' },
-        ru: 'Станок калибрует бронебойные сердечники для боя с Z-0. Удержи тёмный коридор с миниганом «Вулкан».\nЗАДАНИЕ: ВЫСТОЯТЬ ВО ТЬМЕ 58 СЕК.',
-        en: 'The machine is calibrating rounds to pierce Z-0 armor. Hold the dark corridor with the Vulcan minigun.\nMISSION: SURVIVE BLACKOUT 58S.' },
+        title: { ru: 'НОЧНАЯ СМЕНА', en: 'NIGHT SHIFT' },
+        ru: 'Станок точит бронебойные сердечники. Пока горит ракета, накрывай длинной очередью оба края коридора.\nВыживи в темноте {n} с',
+        en: 'The lathe is cutting tungsten cores. While the flare burns, sweep both ends of the corridor with the minigun.\nSurvive in the dark for {n} s' },
       { biome: 'industrial', type: 'bio_retrieval', target: 4, comic: 'lab', threat: 'hazmat', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hazmat', 'spitter', 'tank', 'exploder'],
-        title: { ru: 'ВОЛЬФРАМОВЫЕ СЕРДЕЧНИКИ ПРОТИВ Z-0', en: 'ANTI-Z-0 CORE CALIBRATION' },
-        ru: 'Формула готова! Вынеси по одному 4 кейса с бронебойными сердечниками — теперь панцирь клонов Бегемота Z-0 станет уязвим!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
-        en: 'Extract 4 armor-piercing core cases one by one — Z-0\'s carapace can finally be pierced!\nMISSION: RELAY 4 BIO-CASES.' }
+        title: { ru: 'ВОЛЬФРАМ ДЛЯ БЕГЕМОТА', en: 'TUNGSTEN ROUNDS' },
+        ru: 'Сердечники готовы. С третьим кейсом на спине береги дистанцию. Дорогу перекроет подрывник.\nПередай дрону {n} кейса',
+        en: 'The cores are ready. Watch for a bomber on the way back with the third case. Keep your distance.\nDeliver {n} cases to the drone' }
     ],
     23: [
       { biome: 'docks', type: 'convoy', meters: 72, comic: 'convoy', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'tank', 'hound_z', 'spitter'],
-        title: { ru: 'ТАРАН КАРАНТИННОГО ШЛЮЗА ПОРТА', en: 'RAMMING THE BIO-DOME GATE' },
-        ru: 'Заряжаем бронебойные ленты и ведём штурмовой бронефургон 72 метра вдоль пирса на пролом внешнего шлюза Красного Купола!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (72 М).',
-        en: 'Escort the armored ram-truck 72 meters down the pier to smash straight through the outer Bio-Dome airlock!\nMISSION: ESCORT CONVOY VAN (72M).' },
+        title: { ru: 'ВНЕШНИЙ ШЛЮЗ', en: 'THE OUTER GATE' },
+        ru: 'До ворот купола остался один пирс. Разгони фургон на первой стае и отойди за отвал.\nПроведи фургон {n} м',
+        en: 'One last pier separates us from the dome. Build speed on the first pack, then let the plough take the lead.\nEscort the van for {n} m' },
       { biome: 'quarantine', type: 'blitz', target: 96, comic: 'docks', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'screamer', 'exploder'],
-        title: { ru: 'ТРЕВОГА ВНЕШНЕГО КУПОЛА', en: 'OUTER DOME BREACH ALARM' },
-        ru: 'Шлюз пробит! Сирены ревут на весь порт — сокруши 96 мутантов внутренней охраны перед встречей с первым клоном серии Z-0!\nЗАДАНИЕ: ШТУРМ ОРДЫ (96 МУТАНТОВ).',
-        en: 'The outer airlock is breached! Wipe out 96 inner-perimeter mutants pouring out under blaring sirens!\nMISSION: HORDE BLITZ (96 KILLS).' }
+        title: { ru: 'СИРЕНЫ КУПОЛА', en: 'DOME ALARM' },
+        ru: 'Шлюз поддался. Выстрели в машину, чтобы сирена собрала орду. Рывок мимо молнии на дверце вызовет взрыв.\nУбей {n} заражённых',
+        en: 'The gate gives way. Shoot the police car to lure the pack, then dash past the bolt on its door to blow it up.\nKill {n} infected' }
     ],
     24: [
       { biome: 'reactor', type: 'purge_nests', target: 5, comic: 'reactor', threat: 'spitter', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'spitter', 'hazmat', 'tank', 'leaper'],
-        title: { ru: 'ВХОД В ЗАЛ КРАСНЫХ КОЛБ Z-0', en: 'ENTERING THE Z-0 VAT HALL' },
-        ru: 'Мы впервые спустились в багровый зал био-реактора! Уничтожь 5 питающих коконов вдоль красных колб инкубатора!\nЗАДАНИЕ: УНИЧТОЖИТЬ 5 БИО-КОКОНОВ.',
-        en: 'Inside the crimson Z-0 reactor hall! Destroy 5 nutrient bio-cocoons lining the containment vats!\nMISSION: DESTROY 5 BIO-NESTS.' },
+        title: { ru: 'ЗАЛ КРАСНЫХ КОЛБ', en: 'THE RED CHAMBERS' },
+        ru: 'Каждая колба питает инкубатор. Верни волну рывком, пока по цепи не пошли новые импульсы.\nРазбей {n} коконов',
+        en: 'Each tube feeds the incubator. Dash into a pulse to turn it against its source before the next one arrives.\nDestroy {n} cocoons' },
       { biome: 'reactor', type: 'boss', bossId: 'colossus', killQuota: 98, comic: 'bridge2', threat: 'colossus', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'hazmat', 'spitter'],
-        title: { ru: 'ИСПЫТАНИЕ ОГНЁМ: КЛОН БЕГЕМОТА Z-0', en: 'Z-0 BEHEMOTH PROTOTYPE' },
-        ru: 'Из разбитой капсулы вырвался клон Бегемота Z-0. Пора проверить, выдержит ли его панцирь бронебойные сердечники.\nЗАДАНИЕ: УНИЧТОЖЬ КЛОНА БЕГЕМОТА Z-0.',
-        en: 'A Behemoth clone burst from its vat. Time to test the armor-piercing rounds against its shell.\nMISSION: DESTROY THE BEHEMOTH CLONE.' }
+        title: { ru: 'ПЕРВЫЙ КЛОН', en: 'THE FIRST CLONE' },
+        ru: 'Из разбитой колбы вышел клон Бегемота. Разбей золотой шар на волне. Обратный удар сорвёт щит.\nУничтожь Колосса',
+        en: 'A clone of the Behemoth breaks out. Shatter the gold orb on the wave to send it back through his shield.\nDestroy the Colossus' }
     ],
     25: [
       { biome: 'factory', type: 'bio_retrieval', target: 4, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'firefighter', 'exploder'],
-        title: { ru: 'ТЯЖЁЛЫЕ ЭНЕРГОЯЧЕЙКИ КУЗНИЦЫ', en: 'MUNITIONS FORGE CELLS' },
-        ru: 'Клон повержен, но настоящий Пациент Ноль вдвое мощнее! Собери по одному 4 энергоячейки в подземном оружейном цеху!\nЗАДАНИЕ: ВЫНЕСТИ ПО ОЧЕРЕДИ 4 БИО-КЕЙСА.',
-        en: 'The clone fell, but Patient Zero is twice as strong! Relay 4 heavy power cells from the underground forge!\nMISSION: RELAY 4 BIO-CASES.' },
+        title: { ru: 'ПОДЗЕМНАЯ КУЗНИЦА', en: 'THE UNDERGROUND FORGE' },
+        ru: 'Для тесла-пушки нужны энергоячейки. На обратном пути с последней ячейкой обойди танка рывком.\nДоставь дрону {n} ячейки',
+        en: 'The Tesla gun needs power cells. Dash past the Tank on the way back with the last cell.\nDeliver {n} cells to the drone' },
       { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'commando', threat: 'commando_z', debut: false, elite: 'commando_z', trialWeapon: 'tesla', pool: ['walker', 'runner', 'riot', 'hound_z', 'spitter', 'tank'],
-        title: { ru: 'ГЛУШИЛКИ БАСТИОНА', en: 'BASTION JAMMERS' },
-        ru: 'От энергоячеек заработала тесла-пушка «Гром». Бей по группам цепной молнией. Три мутанта с глушилками мешают принять код шахты.\nЗАДАНИЕ: УНИЧТОЖЬ 3 ОТМЕЧЕННЫЕ ЦЕЛИ.',
-        en: 'The power cells brought the Tesla Arc Cannon online. Chain lightning through groups to take out the jammers blocking the shaft code.\nMISSION: ELIMINATE 3 MARKED ELITES.' }
+        title: { ru: 'ГЛУШИЛКИ БАСТИОНА', en: 'SIGNAL JAMMERS' },
+        ru: 'Три глушилки мешают принять код шахты. Пускай молнию через охрану к батареям за спинами офицеров.\nУбей {n} офицеров',
+        en: 'Three jammers block the shaft code. Chain a Tesla discharge through the guards to the batteries behind them.\nKill {n} officers' }
     ],
     26: [
       { biome: 'industrial', type: 'purge_nests', target: 5, comic: 'hive', threat: 'hazmat', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'spitter', 'screamer', 'tank'],
-        title: { ru: 'ЗАЧИСТКА ВЕНТИЛЯЦИОННЫХ ШАХТ', en: 'CHOKING THE VENTILATION HIVE' },
-        ru: 'Перекрой приток подкреплений снизу: сожги все 5 гигантских био-коконов в вентиляционном коллекторе над реактором!\nЗАДАНИЕ: УНИЧТОЖИТЬ 5 БИО-КОКОНОВ.',
-        en: 'Cut off reinforcements from below by destroying 5 giant bio-cocoons in the reactor ventilation shafts!\nMISSION: DESTROY 5 BIO-NESTS.' },
+        title: { ru: 'ОБРАТНАЯ ТЯГА', en: 'BACKDRAFT' },
+        ru: 'Вентиляция тянет споры к реактору. Разрывай связи с заражёнными, чтобы развернуть поток воздуха.\nРазбей {n} коконов',
+        en: 'The fans draw spores into the reactor. Break the tethers to reverse the airflow.\nDestroy {n} cocoons' },
       { biome: 'docks', type: 'blitz', target: 88, comic: 'docks', threat: 'exploder', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'firefighter', 'tank', 'exploder', 'leaper'],
-        title: { ru: 'ПРОРЫВ У ДОКОВ', en: 'FLOODGATES' },
-        ru: 'Генерал Z открыл шлюзы у причала. К бронефургону с нейтрализатором хлынула орда. Подрывай взрывников в гуще толпы.\nЗАДАНИЕ: УНИЧТОЖЬ 88 ЗАРАЖЁННЫХ.',
-        en: 'General Z opened the dock gates. The horde is closing in on the van carrying the neutralizer. Hit the Exploders in the crowd.\nMISSION: KILL 88 INFECTED.' }
+        title: { ru: 'ПРОРЫВ У ДОКОВ', en: 'BREACH AT THE DOCKS' },
+        ru: 'Генерал открыл шлюзы у причала. Дай подрывникам смешаться со стаей, прежде чем стрелять.\nУбей {n} заражённых',
+        en: 'The General opened the dock gates. Let the bombers run into the pack before you shoot them.\nKill {n} infected' }
     ],
     27: [
       { biome: 'overpass', type: 'convoy', meters: 76, comic: 'convoy', threat: 'tank', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'hound_z', 'exploder'],
-        title: { ru: 'ПРОРЫВ К ПОДЪЁМНИКУ БИО-КУПОЛА', en: 'CONVOY TO THE CENTRAL SHAFT' },
-        ru: 'Ведём бронефургон с зарядами нейтрализатора 76 метров по подъездной эстакаде прямо к командному бункеру Генерала Z!\nЗАДАНИЕ: ПРОВЕСТИ БРОНЕФУРГОН (76 М).',
-        en: 'Escort the neutralizer convoy van 76 meters down the approach ramp to General Z\'s command bunker!\nMISSION: ESCORT CONVOY VAN (76M).' },
+        title: { ru: 'ГРУЗ ДЛЯ РЕАКТОРА', en: 'THE NEUTRALIZER' },
+        ru: 'В кузове нейтрализатор. Следи за тросами над дорогой. Сбивать зомби проще, пока они ещё в воздухе.\nПроведи фургон {n} м',
+        en: 'The neutralizer is on board. Watch the cables overhead and shoot the infected before they grab the van.\nEscort the van for {n} m' },
       { biome: 'quarantine', type: 'boss', bossId: 'general_z', killQuota: 108, comic: 'general', threat: 'general_z', debut: false, pool: ['walker', 'runner', 'riot', 'tank', 'spitter', 'screamer'],
-        title: { ru: 'ПОСЛЕДНИЙ РУБЕЖ ГЕНЕРАЛА Z', en: 'FINAL STAND OF GENERAL Z' },
-        ru: 'Генерал Z отступил к шахте реактора. За его спиной запертый подъёмник. На этот раз бежать ему некуда.\nЗАДАНИЕ: УНИЧТОЖЬ ГЕНЕРАЛА Z.',
-        en: 'General Z has fallen back to the reactor shaft. With the lift locked behind him, there is nowhere left to run.\nMISSION: KILL GENERAL Z.' }
+        title: { ru: 'ТУПИК У ШАХТЫ', en: 'NO WAY OUT' },
+        ru: 'Генерал запер подъёмник. Он целится то в корпус, то в голову. Последний клинок возвращается.\nОстанови Генерала Z',
+        en: 'The General locked the lift. His blades alternate between high and low cuts. The last one doubles back.\nStop General Z' }
     ],
     28: [
       { biome: 'subway', type: 'subway_train', target: 62, comic: 'train', threat: 'leaper', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'leaper', 'hound_z', 'exploder', 'riot'],
-        title: { ru: 'ПОДЗЕМНЫЙ СОСТАВ В ЯДРО Z-0', en: 'SUB-LEVEL REACTOR EXPRESS' },
-        ru: 'Шахта открыта! Спускаемся на бронированном техническом поезде на нижний горизонт комплекса Z-0. Держи вагоны 62 секунды!\nЗАДАНИЕ: УДЕРЖАТЬ СОСТАВ МЕТРО (62 СЕК).',
-        en: 'Ride the subterranean armored train into the deepest Z-0 reactor ring — hold the deck for 62 seconds!\nMISSION: HOLD MOVING TRAIN (62S).' },
+        title: { ru: 'НИЖНИЙ ГОРИЗОНТ', en: 'THE LOWER LEVEL' },
+        ru: 'Последний состав уходит под реактор. Оторванный кабель бьёт по крыше. Сохрани рывок для вспышки.\nУдержи крышу поезда {n} с',
+        en: 'The last train descends below the reactor. A loose cable whips across the roof. Save your dash for the spark.\nHold the train roof for {n} s' },
       { biome: 'industrial', type: 'reach', meters: 78, comic: 'lab', threat: 'screamer', debut: false, elite: 'plague_doc', trialWeapon: 'plasma', pool: ['walker', 'runner', 'screamer', 'tank', 'leaper', 'spitter'],
-        title: { ru: 'КОРИДОР К ЯДРУ', en: 'THE CORE ACCESS CORRIDOR' },
-        ru: 'Поезд встал у лаборатории. За шлюзом слышен рёв Пациента Ноль. Стреляй из плазменной пушки Ω вдоль коридора и беги к пульту реактора.\nЗАДАНИЕ: ПРОБЕГИ 78 М ДО ШЛЮЗА.',
-        en: 'The train stopped at the lab. Patient Zero is roaring beyond the airlock. Fire the Omega Plasma Cannon down the corridor and push toward the reactor controls.\nMISSION: REACH THE AIRLOCK (78 M).' }
+        title: { ru: 'ТРИ ЛАЗЕРНЫХ ПОСТА', en: 'THREE LASER GATES' },
+        ru: 'За шлюзом слышен рёв. Бей плазмой вдоль коридора. Пройди рывком сквозь луч, чтобы ударить по стае.\nПройди {n} м до пульта',
+        en: 'Something roars beyond the lock. Fire plasma down the hall. Dash through a laser to hit the pack.\nReach the console {n} m ahead' }
     ],
     29: [
       { biome: 'reactor', type: 'defend', target: 64, comic: 'reactor', threat: 'exploder', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'exploder', 'tank', 'riot', 'spitter'],
-        title: { ru: 'ЗАПУСК ПРОТОКОЛА ОЧИСТКИ ЯДРА', en: 'ARMING THE BIO-PURGE CORE' },
-        ru: 'Алекс подключил нейтрализатор к пульту реактора. Не дай подрывникам и танкам уничтожить генератор до конца цикла.\nЗАДАНИЕ: ОБОРОНЯТЬ ГЕНЕРАТОР 64 СЕК.',
-        en: 'Alex wired the neutralizer to the reactor console. Keep Tanks and Exploders off the generator until the cycle ends.\nMISSION: DEFEND GENERATOR 64S.' },
+        title: { ru: 'ПРОТОКОЛ ОЧИСТКИ', en: 'PURGE CYCLE' },
+        ru: 'Алекс подключил нейтрализатор. Замкни искрящий кабель у люка, чтобы пустить ток в обе стороны.\nЗащищай генератор {n} с',
+        en: 'Alex connects the neutralizer. Run over the sparking hatch to send a surge down both sides of the line.\nProtect the generator for {n} s' },
       { biome: 'reactor', type: 'hunt_elites', target: 4, comic: 'executioner', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'hound_z', 'screamer', 'hazmat'],
-        title: { ru: 'ЛИЧНАЯ СТРАЖА ПАЦИЕНТА НОЛЬ', en: 'PATIENT ZERO\'S PRAETORIANS' },
-        ru: 'Генератор запущен. Четверо стражей перекрыли выход на эстакаду над ядром. Впереди Палач с бензопилой.\nЗАДАНИЕ: УНИЧТОЖЬ 4 ОТМЕЧЕННЫЕ ЦЕЛИ.',
-        en: 'The generator is online. Four guards block the gantry above the core. A Chainsaw Executioner leads the charge.\nMISSION: ELIMINATE 4 MARKED ELITES.' }
+        title: { ru: 'ЛИЧНАЯ СТРАЖА', en: 'THE HONOR GUARD' },
+        ru: 'Четверо охраняют выход на эстакаду. Следи за синими кабелями. Без батареи страж уязвим.\nУбей {n} стражей',
+        en: 'Four guards hold the way to the overpass. Follow the blue cables. Cut the power to expose a guard.\nKill {n} guards' }
     ],
     30: [
       { biome: 'overpass', type: 'purge_nests', target: 4, comic: 'bridge1', threat: 'tank', debut: false, elite: 'commando_z', trialWeapon: 'railgun', pool: ['walker', 'runner', 'tank', 'riot', 'hound_z', 'spitter', 'screamer'],
-        title: { ru: 'ПАНЦИРЬ ПАЦИЕНТА НОЛЬ', en: 'PATIENT ZERO’S ARMOR' },
-        ru: 'Четыре кокона питают панцирь Пациента Ноль. Возьми рельсотрон «Титан». Выстрой заражённых в линию и прошей их вместе с коконом.\nЗАДАНИЕ: УНИЧТОЖЬ 4 БИО-КОКОНА.',
-        en: 'Four nests feed Patient Zero’s armor. Take the Titan Railgun. Line up the infected and punch through them into the nests.\nMISSION: DESTROY 4 BIO-NESTS.' },
+        title: { ru: 'ЧЕТЫРЕ ПИТАЮЩИЕ ЛИНИИ', en: 'FOUR POWER LINES' },
+        ru: 'Коконы питают панцирь Бегемота. Каждое взорванное ядро снимет 20% его стартовой брони в финале.\nРазбей {n} кокона',
+        en: 'The cocoons feed the Behemoth’s armor. Each core you rupture removes 20% of his starting armor in the final fight.\nDestroy {n} cocoons' },
       { biome: 'reactor', type: 'boss', bossId: 'overlord', killQuota: 125, comic: 'bridge2', threat: 'overlord', debut: true, pool: ['walker', 'runner', 'tank', 'riot', 'spitter', 'hazmat', 'leaper'],
-        title: { ru: 'ВОЗМЕЗДИЕ ЗА ЧАС НУЛЬ: БЕГЕМОТ Z-0', en: 'RECKONING: PATIENT ZERO BEHEMOTH Z-0' },
-        ru: 'Среди алых колб реактора поднимается тот самый гигант, который обрушил мост. Алекс снова слышит его рёв.\nЗАДАНИЕ: УНИЧТОЖЬ БЕГЕМОТА Z-0.',
-        en: 'The giant that brought down the bridge rises among the red reactor vats. Alex hears that roar again.\nMISSION: DESTROY PATIENT ZERO, BEHEMOTH Z-0.' }
+        title: { ru: 'ПАЦИЕНТ НОЛЬ', en: 'PATIENT ZERO' },
+        ru: 'Тот самый рёв, что на мосту. Уйди с пути Бегемота. Когда ядро станет лиловым, бей в грудь.\nУничтожь Бегемота Z-0',
+        en: 'The same roar Alex heard on the bridge. Let the charge miss. When the core turns violet, fire into his chest.\nDestroy Behemoth Z-0' }
     ]
   };
 
@@ -1176,12 +1176,12 @@
   const STORY_TRAPS = {
     // Keep the final barrel on the playable side of the extraction line.
     d3_m0:  { drums: [890, 2010, 3030], alarms: [1450], tanks: [2520] },
-    d7_m0:  { drums: [940, 2280, 3960], alarms: [1560], tanks: [3350] },
+    d7_m0:  { drums: [915, 2280, 3950], alarms: [2520], tanks: [3075] },
     d10_m1: { drums: [830, 1430, 3160, 4290] },
     d12_m0: { drums: [1320, 2430, 3740], alarms: [800, 3220], tanks: [1940] },
-    d15_m0: { drums: [940, 2980, 3620, 4680], alarms: [2360], tanks: [1510, 4180] },
+    d15_m0: { drums: [995, 2930, 3600, 4730], alarms: [630], tanks: [1500, 4140] },
     d16_m0: { drums: [1160, 1840, 3490, 4170] },
-    d19_m0: { drums: [1430, 2080, 3620, 4850], alarms: [830, 4200], tanks: [2820] },
+    d19_m0: { drums: [1430, 2050, 3610, 4985], alarms: [765], tanks: [2970] },
     d23_m0: { drums: [880, 1710, 3310, 4660], alarms: [2770], tanks: [2220, 4040] },
     d27_m0: { drums: [1390, 2940, 3570, 5130], alarms: [820, 4490], tanks: [2060] },
     d28_m1: { drums: [1220, 2790, 4730, 5480] },
@@ -1218,7 +1218,7 @@
     d17_m0: { centered: true, drums: [-1800, -450, 610, 1160] },
     d17_m1: { centered: true, drums: [-1600, -890, 530, 1220] },
     d18_m1: { centered: true, drums: [-1090, -490, 830, 2010] },
-    d19_m1: { centered: true, drums: [-1740, -630, 1140, 1810], alarms: [460], tanks: [-1170] },
+    d19_m1: { centered: true, drums: [-1740, -630, 1140, 1810], alarms: [738], tanks: [-1170] },
     d20_m1: { centered: true, drums: [-1890, -1180, 490, 1740], alarms: [-530, 1100] },
     d21_m1: { centered: true, drums: [-1790, -1120, 570, 1430], alarms: [-510], tanks: [2020] },
     d22_m0: { centered: true, drums: [-1050, -470, 450, 1060] },
@@ -1275,6 +1275,9 @@
       const stepTag = plan.length > 1 ? ((slot + 1) + '/' + plan.length) : '';
 
       const missionId = 'd' + d + '_m' + slot;
+      // The briefing and comic share a single order. Display metres for
+      // travel and use the exact timer or quota for other objectives.
+      const displayTarget=spec.meters??targetVal;
       return {
         missionId,
         traps: STORY_TRAPS[missionId] || null,
@@ -1315,7 +1318,7 @@
         allowCrates: spec.allowCrates !== undefined ? spec.allowCrates : (d >= 2),
         allowSurge: spec.allowSurge !== undefined ? spec.allowSurge : (d >= 3 && !isBoss),
         title: stg,
-        story: { ru: spec.ru, en: spec.en }
+        story: { ru: spec.ru.replace('{n}',displayTarget), en: spec.en.replace('{n}',displayTarget) }
       };
     });
   }

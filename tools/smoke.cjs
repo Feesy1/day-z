@@ -721,6 +721,10 @@ async function main() {
   try {
     browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--mute-audio','--enable-unsafe-swiftshader']});
     const url = 'http://127.0.0.1:' + server.address().port + '/';
+    if (process.argv.includes('--scenery')) {
+      await require('./scenery_smoke.cjs')(browser, url);
+      return;
+    }
     if (process.argv.includes('--perf')) {
       await require('./mobile_perf.cjs')(browser, url);
       return;

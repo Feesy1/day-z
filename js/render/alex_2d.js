@@ -570,7 +570,8 @@
     g.translate(tip[0], tip[1]);
     g.rotate(M.tilt);
     for (let i = 1; i >= 0; i--) {
-      const L = i ? mix(125, 147, q) : mix(106, 127, q);
+      const trailWind=(M.dash||0)*(1-2*(M.dashBack||0));
+      const L=(i ? mix(125,147,q) : mix(106,127,q))*(1+.15*trailWind-.23*(M.flap||0));
       let ys = [],
         thick = [];
       for (let j = 0; j <= 16; j++) {
@@ -582,7 +583,9 @@
           (mix(11, 17, q) * a * wave(a * 4.4 + i * 1.25 + 0.3) + mix(6, 9, q) * a * wind(a * 4 + i));
         // The knot follows the head immediately. The loose tails trail
         // the impact and straighten again as the shoulders settle.
-        const trail = a * a * (12 * M.brace + 9 * q * sin(2 * u - 1.7 - 2 * a));
+        const lag=(M.flap||0)*sin(2.2*a+(i?.2:-.7));
+        const trail=a*a*(12*M.brace+9*q*sin(2*u-1.7-2*a)
+          +(78*(M.dashBack||0)-26)*(M.dash||0)-61*lag);
         ys.push(a * spread + wiggle + flap + trail + (i ? 4 : -4));
         thick.push(6 + 10.3 * a + 3.1 * sin(6.5 * a));
       }
@@ -687,6 +690,31 @@
     path(g, 'M213 171 Q221 177 225 160 Q225 179 217 178Z', '#271016');
     g.restore();
   }
+  // The support wrist carries the new rounds from the belt to the gun.
+  // Positions here are in the same drawing units as the hand's pivot.
+  function supply(g,load) {
+    if(!load)return;
+    g.save();
+    g.translate(...load.at);
+    g.rotate(load.angle+(load.shells?-.67:-.31));
+    g.globalAlpha*=load.alpha;
+    if(load.shells) {
+      for(let i=0;i<2;i++){
+        g.fillStyle='#24171b';g.fillRect(-18+i*24,-25,27,64);
+        g.fillStyle='#af2123';g.fillRect(-14+i*24,-20,18,53);
+        g.fillStyle='#ffae48';g.fillRect(-16+i*24,20,22,12);
+        g.fillStyle='#ffe899';g.fillRect(-12+i*24,-20,6,40);
+      }
+    }else{
+      g.fillStyle='#100f19';g.fillRect(-21,-47,53,99);
+      g.fillStyle='#425367';g.fillRect(-14,-41,38,86);
+      g.fillStyle=load.energy?'#46e6ff':'#a7afad';g.fillRect(-9,-36,10,75);
+      g.fillStyle=load.energy?'#dbfcff':'#f5ba66';g.fillRect(-12,-47,35,13);
+      g.fillStyle='#1d2535';g.fillRect(6,-26,11,45);
+    }
+    g.restore();
+  }
+
   function draw(g, M, img) {
     const [far, near] = M.arms;
     global.WeaponFX?.trail(g, M);
@@ -700,6 +728,7 @@
     waist(g, M);
     head(g, M);
     weapon(g, M.gun, img, M.skin);
+    supply(g,M.supply);
     if (far.wrap && near.hand !== 'uzi') {
       shape(g, 'top', [590, 530, 265, 176], [639, 647], pr(far.wrist), far.pitch, 0.4, 0.418, fingers);
     }
@@ -708,19 +737,35 @@
       shape(g, 'top', [590, 530, 265, 176], [639, 647], pr(far.wrist), far.pitch, 0.4, 0.418, fingers);
     }
   }
-  function portrait(g) {
+  function portrait(g, weapon, age = 1.35) {
     if (!paint.face || !paint.legs || !paint.top) return false;
-    const w = g.canvas.width,
-      h = g.canvas.height;
-    const options = { time: 1, moveBlend: 0, player: { activeWeaponId: 'uzi' } };
-    const pose = global.AlexMotion.posture(options);
-    global.AlexMotion.equip(pose, options, 'uzi', 1, { dualWield: true });
-    g.clearRect(0, 0, w, h);
+    const w=g.canvas.width, h=g.canvas.height;
+    const id=global.GameData.WEAPON_MAP[weapon] ? weapon : 'pistol';
+    const stats=global.GameData.getWeaponStats(id), level=stats.level||1;
+    const version=global.WeaponGallery.preload(id,level);
+    const img=version?.aspect ? version.image : global.WeaponsArt?.getCanvasTexture(id);
+    const player={
+      activeWeaponId:id, facing:1, shotIdleTimer:Math.max(0,.61-age*.6),
+      gunSpinTimer:Math.max(0,1.15-age*1.16)
+    };
+    const options={time:1.75+age,moveBlend:0,player};
+    const M=global.AlexMotion.posture(options);
+    if(img?.width){
+      global.AlexMotion.equip(M,options,id,img.width/img.height,stats,global.WeaponGallery.mount(id,level));
+      M.skin={id,level,time:options.time,player,small:true,dual:M.dual,capacity:stats.magSize};
+    }else{
+      global.AlexMotion.equip(M,options,'uzi',1,{dualWield:true});
+    }
+    const blade=id==='katana' || id==='lightsaber';
+    // Constant scale over the movement. Leave room for the muzzle in a
+    // long-gun portrait without losing the outline of the bandanna.
+    const long=(M.gun?.w||0)>235 && !blade;
+    const ratio=min(w/(long?810:blade?701:626),h/466);
+    g.clearRect(0,0,w,h);
     g.save();
-    const ratio = min(w / 615, h / 466);
-    g.translate(w * 0.39, h * 0.02 + ratio * 879);
-    g.scale(ratio, ratio);
-    draw(g, pose, null);
+    g.translate(w*(long?.32:blade?.334:.376),h*(blade?.11:long?.084:.031)+ratio*879);
+    g.scale(ratio,ratio);
+    draw(g,M,img);
     g.restore();
     const edge = grad(g, 0, h * 0.67, 0, h, [
       [0, 'rgba(9,15,28,0)'],
@@ -782,7 +827,7 @@
     const M = global.AlexMotion.posture(o);
     global.AlexMotion.equip(M, o, id, img?.width / img?.height || 2.1, stats, global.WeaponGallery.mount(id, lv));
     if (version?.aspect) {
-      M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual, capacity: stats.magSize };
+      M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual, capacity: stats.magSize, breech: M.breech };
     }
     return { M, img, id };
   }
@@ -792,7 +837,12 @@
       k = (scale * (o.height || 212)) / 212;
     const x = o.x + facing * k * M.muzzle[0],
       y = o.y + k * M.muzzle[1];
-    return { screenX: x - (global.SpineWebGL._cameraX || 0), screenY: y, worldX: x, worldY: y, heroX: o.x, facing, id, pitch: M.muzzlePitch };
+    const hand=M.gun?.grip;
+    const port=(id==='doublebarrel'?78:52)*k;
+    return {screenX:x-(global.SpineWebGL._cameraX||0),screenY:y,worldX:x,worldY:y,
+      chamberX:hand ? o.x+facing*(k*hand[0]+port*cos(M.muzzlePitch)) : o.x+facing*25,
+      chamberY:hand ? o.y+k*hand[1]+port*sin(M.muzzlePitch) : o.y-86,
+      heroX:o.x,facing,id,pitch:M.muzzlePitch};
   }
   // The first shot can precede the next render. Resolve the equipped hand
   // immediately so a turn or an alternating burst never reuses a stale muzzle.
@@ -814,6 +864,29 @@
     const { M, id } = resolve(o, global.SpineWebGL);
     return socket(o, M, id);
   }
+  // The actual painted frame supplies the afterimage, so reloading,
+  // exchanging a weapon or turning cannot leave the wrong pose in a dash.
+  const echoes=[];
+  let echoIndex=0,lastPaint;
+  function imprint(actor,ghost) {
+    if(!lastPaint || lastPaint.player!==actor || global.ArtQuality?.level==='low')return;
+    const {layer,k,facing}=lastPaint;
+    echoIndex=(echoIndex+1)%6;
+    let c=echoes[echoIndex];
+    if(!c) {
+      const canvas=document.createElement('canvas');
+      canvas.width=244;canvas.height=197;
+      c=echoes[echoIndex]=canvas.getContext('2d');
+    }
+    const ratio=k/layer.d, src=layer.ctx.canvas;
+    c.clearRect(0,0,244,197);
+    c.drawImage(src,72-layer.left*k,181-layer.top*k,src.width*ratio,src.height*ratio);
+    c.globalCompositeOperation='source-atop';
+    c.fillStyle='#51c6ddad';c.fillRect(0,0,244,197);
+    c.globalCompositeOperation='source-over';
+    ghost.paint=c.canvas;ghost.facing=facing;
+  }
+
   function queue(puppets, sp, o) {
     const { M, img, id } = resolve(o, sp);
     const kind = id === 'katana' || id === 'lightsaber' ? 'blade' : M.gun && M.gun.w > 235 ? 'long' : 'short';
@@ -852,7 +925,11 @@
     root.scale.set((o.flipX || 1) * k, k, 1);
     root.position.set(o.x - (sp._cameraX || 0), sp.viewH - o.y, 0);
     root.renderOrder = (o.zOrder !== undefined ? 100 + o.zOrder : 120 + ++sp._drawSeq) * 30 + 15;
-    if (o.player) sp.lastHeroMuzzle = socket(o, M, id);
+    if (o.player) {
+      sp.lastHeroMuzzle = socket(o, M, id);
+      lastPaint={player:o.player,layer,k,facing:o.flipX||1};
+    }
+    return M;
   }
-  global.Alex2D = { rig, load, queue, portrait, shotSocket };
+  global.Alex2D = { rig, load, queue, portrait, shotSocket, imprint };
 })(window);

@@ -292,6 +292,7 @@
       merged.signals = Math.max(localData.signals || 0,cloudData.signals || 0);
       merged.prologueDone = !!(localData.prologueDone || cloudData.prologueDone);
       merged.missionStars = mergeMaxMap(localData.missionStars,cloudData.missionStars);
+      merged.fieldMarks = global.FieldLog?.merge(localData.fieldMarks,cloudData.fieldMarks) || newer.fieldMarks || {};
       merged.tutorialsDone = Object.assign({},older.tutorialsDone,newer.tutorialsDone);
       merged.seenComics = Object.assign({},older.seenComics,newer.seenComics);
       // Day 30 pins reset after the finale, so the latest replay state wins there.

@@ -33,7 +33,7 @@
     selectedMissionSlot: 0,
     mapChapterId: null,
     activeBriefMission: null,
-    activeRecItem: null,
+    briefRefill: null,
     selectedWeaponId: 'pistol',
     weaponFilter: 'all',
     upgradeModalWeaponId: null,
@@ -44,9 +44,10 @@
     _trainingTimerId: null,
     lastResult: null,
     defeatSaved: false,
-    _bannerTimeout: null,
+    _bannerVisibleUntil: 0,
     _toastTimeout: null,
-    _radioTimeout: null,
+    _radioVisibleUntil: 0,
+    _waitingCall: null,
     _comicContinueCb: null,
     _hudTick: 0,
 
@@ -72,8 +73,6 @@
       const hasAds = !(global.YandexSDK && global.YandexSDK.hasRewardedAds) || global.YandexSDK.hasRewardedAds();
       const adCash = document.getElementById('btn-ad-cash');
       if (adCash) adCash.classList.toggle('hidden', !hasAds);
-      const recBox = document.getElementById('brief-rec-ad-box');
-      if (recBox) recBox.classList.toggle('hidden', !hasAds);
       const vicDouble = document.getElementById('btn-vic-double');
       if (vicDouble) {
         const doubled = !!(this.lastResult && this.lastResult.doubled);
@@ -340,7 +339,9 @@
           this.openMissionBriefing(stg.activeMission);
         }
       }, 'tap');
-      click('btn-signals', () => global.Transmissions.open(), 'tap');
+      click('btn-signals', () => global.FieldJournal.open(), 'tap');
+      click('journal-runs', () => global.FieldJournal.open(global.FieldJournal.day), 'tap');
+      click('journal-fleet', () => global.Transmissions.open(), 'tap');
       click('btn-close-signals', () => document.getElementById('modal-signals').classList.add('hidden'), 'close');
       click('btn-daily-tasks', () => this.openDailyTasksModal(), 'tap');
       click('btn-close-daily-tasks', () => document.getElementById('modal-daily-tasks').classList.add('hidden'), 'close');
@@ -360,9 +361,18 @@
       }, 'buy');
 
       // Mission Briefing Modal + Yellow RECOMMEND Quick-Buy Card (1-click straight into battle, zero duplicate comic popup!)
-      click('btn-close-briefing', () => document.getElementById('modal-briefing').classList.add('hidden'), 'close');
       const brModal = document.getElementById('modal-briefing');
-      if (brModal) brModal.addEventListener('click', (e) => { if (e.target === brModal) { this._playUi('close'); brModal.classList.add('hidden'); } });
+      const closeBrief = () => {
+        brModal.classList.add('hidden');
+        if (this.activeBriefMission?.replay) global.FieldJournal.open(this.activeBriefMission.day);
+      };
+      click('btn-close-briefing', closeBrief, 'close');
+      if (brModal) brModal.addEventListener('click', e => {
+        if (e.target === brModal) {
+          this._playUi('close');
+          closeBrief();
+        }
+      });
 
       click('btn-accept-mission', () => {
         document.getElementById('modal-briefing').classList.add('hidden');
@@ -377,46 +387,16 @@
         }
       }, 'accept');
 
-      const recBuyBtn = document.getElementById('btn-rec-buy');
-      if (recBuyBtn) {
-        recBuyBtn.addEventListener('click', () => {
-          const rec = this.activeRecItem;
-          if (!rec) return;
-          const lang = global.I18n.getLang();
-          if (rec.kind === 'weapon') {
-            const w = global.GameData.WEAPON_MAP[rec.id];
-            if (!w) return;
-            if (global.SaveManager.buyWeapon(w.id)) {
-              this._playUi('buy');
-              this.updateTopBar();
-              this._populateRecommendCard(null);
-              this._renderBriefLoadoutStrip();
-              this.showToast(global.I18n.t('purchasedMsg', { name: w.name[lang] || w.name.ru }));
-            } else {
-              this._playUi('close');
-              this.showToast(global.I18n.t('notEnoughMoney'));
-            }
-          } else if (rec.kind === 'supply') {
-            if (global.SaveManager.buySupply(rec.id)) {
-              this._playUi('buy');
-              this.updateTopBar();
-              this._populateRecommendCard(rec);
-              this.showToast(lang === 'ru' ? '+Полный ящик патронов!' : '+Full Ammo Crate!');
-            } else {
-              this._playUi('close');
-              this.showToast(global.I18n.t('notEnoughMoney'));
-            }
-          }
-        });
-      }
-
-      click('btn-rec-free', () => {
-        global.YandexSDK.showRewardedAd(() => {
-          global.SaveManager.addCoins(1000);
-          this.updateTopBar();
-          if (this.activeRecItem) this._populateRecommendCard(this.activeRecItem);
-          this.showToast(global.I18n.t('cashGain', { n: '1 000' }) + '!');
-        });
+      document.getElementById('btn-rec-buy').addEventListener('click', () => {
+        if (!this.briefRefill || document.getElementById('modal-briefing').classList.contains('hidden')) return;
+        const w = this._briefGun();
+        if (w?.id !== this.briefRefill || (global.SaveManager.state.ammo[w.id] || 0) >= 3 * w.magSize) {
+          this._renderBriefLoadoutStrip();
+          return;
+        }
+        // Keep the row in place after paying so a second tap cannot launch a mission.
+        this.briefRefill = null;
+        if (!this.quickBuyAmmo(w.id)) this._renderBriefLoadoutStrip();
       });
 
       // Weapon Upgrade Modal
@@ -526,6 +506,7 @@
         });
       });
       const returnToMapAfterVictory = () => {
+        const replay = !!this.lastResult?.replay;
         this.hideAllModals();
         this.selectedDayIndex = Math.max(0, (global.SaveManager.state.unlockedDay || 1) - 1);
         this.mapChapterId = null;
@@ -533,7 +514,7 @@
         global.GameEngine.stopMission();
         global.YandexSDK.showFullscreenAd(() => {
           this.showScreen('journal');
-          if (!this._maybeShowCompletedDayComic()) {
+          if (!replay && !this._maybeShowCompletedDayComic()) {
             this._maybeShowChapterComic();
           }
         });
@@ -541,6 +522,12 @@
 
       const advanceDirectToNextStage = () => {
         const res = this.lastResult;
+        if (res?.replay) {
+          const mission = global.GameEngine.dayConfig;
+          global.GameEngine.stopMission();
+          this.launchMission({ mode: 'campaign', mission });
+          return;
+        }
         if (res?.missionId === 'd1_m0') {
           global.GameEngine.stopMission();
           this.launchMission({ mode: 'campaign', dayIndex: 0, missionSlot: 1 });
@@ -789,10 +776,8 @@
     },
 
     launchMission(options) {
-      clearTimeout(this._bannerTimeout);
-      clearTimeout(this._radioTimeout);
-      clearTimeout(this._radioQueueTimeout);
-      this._bannerVisibleUntil = 0;
+      this._waitingCall = null;
+      this._radioVisibleUntil = this._bannerVisibleUntil = 0;
       for (const id of ['hud-banner','hud-radio','toast']) document.getElementById(id)?.classList.add('hidden');
       this.defeatSaved = false;
       this.lastResult = null;
@@ -803,6 +788,7 @@
       this.showScreen('game');
       this.syncTouchVisibility();
       global.GameEngine.startMission(options);
+      document.getElementById('app').classList.toggle('replaying',global.GameEngine.isReplay);
     },
 
     showToast(text) {

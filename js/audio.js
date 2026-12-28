@@ -193,6 +193,66 @@
 
   // A short electrical arc with a second spark and a fading coil resonance.
   // Bake once on demand, independently of the encounter's random sequence.
+  function bakeFlare(ctx) {
+    // The field receiver opens for a fraction of a second between waves.
+  // Band-limited static, a squelch tail and the two edges of the relay.
+  function bakeSquelch(ctx) {
+    const sr=22050,n=sr*.43|0,buf=ctx.createBuffer(1,n,sr),out=buf.getChannelData(0);
+    let seed=17493,slow=0,fast=0,relay=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      slow+=.18*(noise-slow);
+      fast+=.64*(noise-fast);
+      relay+=.072*(noise-relay);
+      const click=Math.exp(-122*t)+(t>.24 ? .83*Math.exp(-137*(t-.24)) : 0);
+      const gate=Math.min(1,t/.016)*Math.max(0,Math.min(1,(.24-t)*31));
+      const body=gate*(.19+.57*Math.exp(-17*t));
+      out[i]=Math.tanh((fast-slow)*(body+click*.85)+click*relay*3.4);
+    }
+    return buf;
+  }
+
+  // Match strike, hiss and the discontinuous crackling of a road flare.
+    const sr=22050, buf=ctx.createBuffer(1,Math.floor(sr*1.25),sr), out=buf.getChannelData(0);
+    let seed=8127, lp=0, mid=0, ember=0;
+    for(let i=0;i<out.length;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=seed/2147483648-1;
+      lp+=.132*(n-lp);
+      mid+=.74*(n-mid);
+      if (n>.996) ember=.37;
+      ember*=.966;
+      const strike=Math.exp(-21*t), rush=.55*(1-Math.exp(-7*t));
+      const env=Math.min(1,i/37)*(1-t/1.25)**1.35;
+      out[i]=env*((n-lp)*(.56*strike+ember)+(mid-lp)*rush+lp*.57);
+    }
+    return buf;
+  }
+
+  // A ratchet speeds up as the weapon is drawn back. The inharmonic
+  // scrape has a different colour for a metal edge and a charged core.
+  function bakeTell(ctx,charged) {
+    const sr=24000,n=sr*.53|0,buf=ctx.createBuffer(1,n,sr),out=buf.getChannelData(0);
+    let seed=7749,lp=0,mid=0,phase=0,q=0;
+    for(let i=0;i<n;i++) {
+      const t=i/sr,u=i/n;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      lp+=.087*(noise-lp);
+      mid+=.46*(noise-mid);
+      phase+=Math.PI*2*(charged ? 88+278*u*u : 160+95*u+lp*36)/sr;
+      q+=(6+u*24)/sr;
+      const tick=Math.exp(-18*(q%1)),accent=charged ? .1 : .79;
+      const edge=Math.sin(phase*2.174)+Math.sin(phase*3.13)*.41;
+      const env=Math.min(1,t/.024,(n-i)/(sr*.064))*(.5+u*.44);
+      out[i]=env*((mid-lp)*(.35+tick*accent)+.21*Math.sin(phase)+edge*(.064+accent*.22*tick));
+    }
+    return buf;
+  }
+
   function bakeCoil(ctx) {
     const sr=16000, buffer=ctx.createBuffer(1,2800,sr), data=buffer.getChannelData(0);
     let seed=4127, low=0;
@@ -207,6 +267,113 @@
       data[i]=fade*(.68*arc*(n-low)+.25*ring*Math.exp(-25*t));
     }
     return buffer;
+  }
+
+  // The plank splits in three short impulses. The low hollow sound of the
+  // crosspiece arrives first, followed by two brighter splinters.
+  function bakeWood(ctx) {
+    const rate=24000, buf=ctx.createBuffer(1,9300,rate), samples=buf.getChannelData(0);
+    let seed=8129;
+    for(const [offset,hz,vol] of [[0,154,.91],[.023,342,.67],[.069,551,.43],[.225,211,.31],[.303,319,.17]]) {
+      const first=Math.round(rate*offset);
+      let lp=0;
+      for(let i=first;i<samples.length;i++){
+        const t=(i-first)/rate;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const n=seed/2147483648-1;
+        lp+=.36*(n-lp);
+        const ring=Math.sin(t*6.283*hz)+.36*Math.sin(t*6.283*hz*2.9);
+        const fade=Math.min(1,(i-first)/9,(samples.length-i-1)/80);
+        samples[i]+=vol*fade*((.45*ring+.55*lp)*Math.exp(-t*45)+.44*n*Math.exp(-t*112));
+      }
+    }
+    return buf;
+  }
+
+  // The truck downshifts, the cylinders pick up speed, then the driver
+  // lets off the throttle. Generate only a one-shot so retry has no loop
+  // to release and the effect also runs in a silent offline context.
+  // The posts sink in three beats. A hydraulic hiss runs between the
+  // latch and the soft, lower clunk as the plate seats in its socket.
+  function bakeGate(ctx,alarm){
+    const sr=22050,n=Math.round(sr*(alarm?1.26:.69));
+    const buffer=ctx.createBuffer(1,n,sr),out=buffer.getChannelData(0);
+    let seed=91023,lo=0,mid=0,phase=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const white=seed/2147483648-1;
+      lo+=.045*(white-lo);mid+=.33*(white-mid);
+      const fade=Math.min(1,i/196,(n-i)/1967);
+      if(alarm){
+        // A short, damaged police yelp followed by radio static.
+        const k=(t*2.35)%1;
+        phase+=Math.PI*2*(432+364*Math.sin(Math.PI*k)**2+11*lo)/sr;
+        const amp=t<.83 ? .55-.23*k:.12*Math.exp(-21*(t-.83));
+        out[i]=fade*(amp*(Math.sin(phase)+.24*Math.sin(2*phase))+
+          (mid-lo)*(.14+.53*Math.exp(-31*Math.abs(t-.82))));
+      }else{
+        const hit=Math.exp(-66*t)+(t>.305?Math.exp(-34*(t-.305)):0);
+        const bleed=Math.min(1,11*t)*Math.exp(-4.8*t);
+        phase+=Math.PI*2*(114-67*t+140*hit)/sr;
+        out[i]=fade*(hit*(.29*Math.sin(phase)+1.55*lo+.39*(mid-lo))+
+          bleed*((white-mid)*.38+.26*Math.sin(phase*2.51)));
+      }
+    }
+    return buffer;
+  }
+
+  function bakeTruck(ctx) {
+    const sr=22050, buf=ctx.createBuffer(1,Math.floor(sr*1.67),sr), out=buf.getChannelData(0);
+    let crank=0, seed=9137, low=0, exhaust=0;
+    for (let i=0;i<out.length;i++) {
+      const t=i/sr;
+      const rpm=1030+2260*(1-Math.exp(-t*3.1))-(t>.72 ? 745*(1-Math.exp((.72-t)*40)) : 0);
+      crank+=rpm/60/sr*Math.PI*2;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=seed/2147483648-1;
+      low+=.032*(n-low);
+      exhaust+=.2*(n-exhaust);
+      const pulse=Math.sin(3*crank+.34*Math.sin(crank));
+      const clack=(n-exhaust)*Math.exp(-t*33);
+      const rev=.26*pulse+.19*Math.sin(1.5*crank)+.11*Math.sin(6*crank+.7*pulse);
+      const noise=low+.26*(exhaust-low)*(.8+.55*pulse);
+      const rise=Math.min(1,t*18), release=Math.min(1,Math.max(0,(1.67-t)*1.95));
+      const cut=1-.61*Math.exp(-Math.abs(t-.72)*33);
+      out[i]=Math.min(1,i/18)*(.68*clack+(rev+noise)*rise*release*cut);
+    }
+    return buf;
+  }
+
+  // Short, filtered first reflections on the weapons bus only. The direct
+  // attack stays centred. There is no feedback loop, even during long bursts.
+  function gunRoom(audio) {
+    const e=global.GameEngine,ctx=audio.ctx;
+    if (!e?.active || e.shore || !ctx?.createDelay || !ctx.createBiquadFilter) return null;
+    const hall=e.biomeKey==='subway' || e.biomeKey==='reactor' || e.biomeKey==='factory';
+    const close=global.GameData?.BIOMES?.[e.biomeKey]?.indoor || e.biomeKey==='highway';
+    const key=hall?'hall':close?'room':'open';
+    if (audio._room?.key===key && audio._room.input.context===ctx) return audio._room.input;
+    audio._room?.stop();
+    const input=ctx.createBiquadFilter();
+    input.type='lowpass';input.frequency.value=hall ? 2100 : close ? 2700 : 1550;
+    input.Q.value=.5;
+    const output=ctx.createGain();
+    output.gain.value=hall ? .19 : close ? .135 : .083;
+    output.connect(audio.gunGain);
+    const reflections=hall ? [[.037,.73,-.52],[.081,.49,.59]] :
+      close ? [[.023,.66,.42],[.048,.47,-.47]] : [[.092,.7,-.31]];
+    for (const [seconds,level,side] of reflections) {
+      const tap=ctx.createDelay(.15);tap.delayTime.value=seconds;
+      const gain=ctx.createGain();gain.gain.value=level;
+      input.connect(tap);tap.connect(gain);
+      if (ctx.createStereoPanner) {
+        const pan=ctx.createStereoPanner();pan.pan.value=side;
+        gain.connect(pan);pan.connect(output);
+      } else gain.connect(output);
+    }
+    audio._room={key,input,stop(){input.disconnect();output.disconnect();audio._room=null;}};
+    return input;
   }
 
   function bindLocations(audio,bus) {
@@ -257,12 +424,310 @@
       loop.start();
     }
     bus.on('music:mode',sync);
-    bus.on('mission:ended',()=>voices.forEach(stop));
-    bus.on('generator:pulse',pos=>{
+    bus.on('mission:ended',()=>{
+      voices.forEach(stop);
+      audio._room?.stop();
+    });
+    bus.on('blade:parry',b=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      const pan=panFor(b);
+      audio._playBuf('armor_hit',.53,1.19,null,0,pan,true);
+      audio._playBuf('gun_perfect',.31,1.32,null,audio.ctx.currentTime+.025,pan);
+    });
+    bus.on('blade:contact',b=>{
+      if(!audio._canPlay() || !audio.getLevel('effects') || b.parry ||
+          !audio._throttle('edge_contact',b.saw?190:106))return;
+      const pan=panFor(b);
+      audio._playBuf(b.metal?'armor_hit':'body_land',b.saw?.19:b.finish?.42:.31,
+        b.saw?1.22:b.finish?.61:.82,null,0,pan);
+      if(!b.saw && b.finish)audio._playBuf('dash_air',.26,1.38,null,audio.ctx.currentTime+.014,pan);
+    });
+    bus.on('launcher:breach',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects')||!audio._throttle('core_break',80))return;
+      const pan=panFor(b);
+      audio._playBuf('armor_break',.42,1.15,null,0,pan,true);
+      audio._playBuf('body_land',.49,.62,null,audio.ctx.currentTime+.017,pan,true);
+    });
+    bus.on('gear:contact',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects')||!audio._throttle('gear_contact',65))return;
+      const pan=panFor(b),hat=b.kind==='pot';
+      audio._playBuf(hat?'pot_clang':'armor_hit',hat?.36:.43,hat?1.24:.8,null,0,pan,true);
+      audio._playBuf('body_land',b.second?.17:.31,hat?1.13:.84,null,audio.ctx.currentTime+.019,pan);
+    });
+    bus.on('combat:domino',z=>{
+      if(audio._canPlay() && audio.getLevel('effects') && audio._throttle('body_hit',165))
+        audio._playBuf('body_land',.23,.83,null,0,panFor(z));
+    });
+    bus.on('dash:counter',z=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      const side=panFor(z);
+      audio._playBuf(z.armor>0?'armor_break':'body_land',.49,.89,null,0,side,true);
+      audio._playBuf('gun_perfect',.22,.84,null,audio.ctx.currentTime+.036,side);
+    });
+    bus.on('dash:crash',z=>{
+      if(audio._canPlay() && audio.getLevel('effects'))
+        audio._playBuf('body_land',.41,.7,null,0,panFor(z),true);
+    });
+    bus.on('train:boarding',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      const side=pos.side*.53;
+      audio._playBuf('dash_air',.53,.39,null,0,side);
+      audio._playBuf('case_mag',.27,.62,null,audio.ctx.currentTime+.71,side*.5);
+    });
+    bus.on('train:step',pos=>{
+      if(!audio._canPlay() || !audio._throttle('trainstep',126))return;
+      audio._playBuf('case_mag',.22,.65,null,0,panFor(pos));
+    });
+    bus.on('train:collision',pos=>{
+      if(!audio._canPlay() || !audio._throttle('traincrash',169))return;
+      audio._playBuf('body_land',.56,.87,null,0,panFor(pos),true);
+      audio._playBuf('armor_break',.22,.92,null,audio.ctx.currentTime+.047,panFor(pos));
+    });
+    bus.on('train:coil',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.duelCore)audio.buffers.duelCore=bakeTell(audio.ctx,true);
+      audio._playBuf('duelCore',.31,.45,null,0,panFor(pos));
+    });
+    bus.on('train:arc',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.62,pos.parried?1.13:.76,null,0,panFor(pos),true);
+      audio._playBuf('gun_tesla',.34,.83,null,audio.ctx.currentTime+.035,panFor(pos));
+    });
+    bus.on('defense:knock',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('case_mag',.27,.64,null,0,panFor(pos));
+      audio._playBuf('case_mag',.24,.57,null,audio.ctx.currentTime+.17,panFor(pos));
+    });
+    bus.on('defense:open',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('zombie_snarl_0',.41,.84,null,0,panFor(pos));
+    });
+    bus.on('defense:short',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.duelCore)audio.buffers.duelCore=bakeTell(audio.ctx,true);
+      audio._playBuf('duelCore',pos.late?.23:.32,pos.late?1.27:.82,null,0,panFor(pos));
+    });
+    bus.on('defense:trip',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('armor_break',.42,.86,null,0,panFor(pos));
+      audio._playBuf('gun_tesla',.33,.51,null,0,panFor(pos));
+    });
+    bus.on('defense:ground',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.46,pos.kind==='steam'?.66:1.16,null,0,panFor(pos),true);
+      audio._playBuf(pos.kind==='rotor'?'body_land':'case_mag',.41,.84,null,0,panFor(pos));
+    });
+    bus.on('defense:slam',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('body_land',.37,.68,null,0,panFor(pos));
+      audio._playBuf('case_mag',.42,.55,null,0,panFor(pos));
+    });
+    bus.on('shield:absorb',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('absorb',160))return;
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.33,.68,null,0,panFor(pos));
+      audio._playBuf('case_mag',.27,1.3,null,0,panFor(pos));
+    });
+    bus.on('survival:cleared',()=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.squelch)audio.buffers.squelch=bakeSquelch(audio.ctx);
+      audio._playBuf('squelch',.28,1,null,audio.ctx.currentTime+.31,0);
+    });
+    bus.on('survival:start',cue=>{
+      if(!audio._canPlay() || !audio.getLevel('effects') || cue.kind==='boss' || cue.wave===1)return;
+      audio._playBuf('zombie_snarl_0',.26,cue.kind==='dark' ? .63 : .9,null,0,cue.side*.71);
+    });
+    bus.on('blitz:charge',cue=>{
+      if(!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('column',1180))return;
+      for(let i=0;i<3;i++)
+        audio._playBuf('step_wet_'+(i%2),.23+i*.055,1.14-i*.13,null,audio.ctx.currentTime+i*.14,cue.side*.66);
+    });
+    bus.on('supply:incoming',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('case_mag',.27,1.34,null,0,panFor(pos));
+      audio._playBuf('case_mag',.22,.93,null,audio.ctx.currentTime+.145,panFor(pos));
+    });
+    bus.on('road:breach',h=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.railSnap)audio.buffers.railSnap=bakeWood(audio.ctx);
+      audio._playBuf('railSnap',.51,h.material==='cell' ? .74 : 1,null,0,panFor(h));
+    });
+    bus.on('convoy:throttle',v=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.truck)audio.buffers.truck=bakeTruck(audio.ctx);
+      audio._playBuf('truck',.36,1,null,0,panFor(v));
+    });
+    bus.on('convoy:impact',z=>{
+      if(!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('ram',104))return;
+      audio._playBuf('body_land',.55,.72,null,0,panFor(z));
+      audio._playBuf('case_mag',.27,.64,null,audio.ctx.currentTime+.036,panFor(z));
+    });
+    bus.on('blitz:chain',v=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      audio._playBuf('body_land',.58,.84+v.depth*.12,null,0,panFor(v));
+      if (v.depth>1 && !audio.buffers.railSnap)audio.buffers.railSnap=bakeWood(audio.ctx);
+      if (v.depth>1) audio._playBuf('railSnap',.26,.9+v.depth*.11,null,0,panFor(v));
+    });
+    const cueSfx=(event,fn)=>bus.on(event,cue=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      const pan=panFor(cue),at=audio.ctx.currentTime;
+      fn(cue,(id,vol,rate,delay=0,priority=false)=>audio._playBuf(id,vol,rate,null,at+delay,pan,priority));
+    });
+    const bossSfx=(event,fn)=>cueSfx('boss:'+event,fn);
+    bossSfx('ground',(_,play)=>{
+      play('gun_tesla',.34,1.39);
+      play('armor_hit',.22,.67,.071);
+    });
+    cueSfx('convoy:chase',(_,play)=>play('zombie_snarl_0',.29,1.08));
+    cueSfx('convoy:grip',(_,play)=>{
+      play('body_land',.36,.71);
+      play('case_mag',.27,.68,.052);
+    });
+    cueSfx('convoy:tear',(_,play)=>{
+      play('case_mag',.38,.47);
+      play('body_land',.33,.75,.034);
+    });
+    cueSfx('convoy:clear',(_,play)=>play('dash_air',.35,.86));
+    cueSfx('hive:rise',(_,play)=>play('zombie_snarl_0',.32,.68));
+    cueSfx('hive:cut',(_,play)=>{
+      if(!audio.buffers.railSnap)audio.buffers.railSnap=bakeWood(audio.ctx);
+      play('railSnap',.33,.68);
+      play('case_mag',.13,1.3,.069);
+    });
+    cueSfx('hive:warn',(_,play)=>{
+      if(!audio.buffers.duelCore)audio.buffers.duelCore=bakeTell(audio.ctx,true);
+      play('duelCore',.31,.72);
+    });
+    cueSfx('hive:pulse',(_,play)=>play('dash_air',.53,.61));
+    cueSfx('hive:turn',(_,play)=>play('gun_tesla',.34,1.22));
+    cueSfx('hive:vent',(_,play)=>play('dash_air',.52,.46));
+    cueSfx('post:enter',(cue,play)=>{
+      if(cue.kind==='patrol'){
+        if(!audio.buffers.patrol)audio.buffers.patrol=bakeGate(audio.ctx,true);
+        play('patrol',.27,.93);
+      }else if(cue.kind==='riot'||cue.kind==='cargo'){
+        if(!audio.buffers.gate)audio.buffers.gate=bakeGate(audio.ctx,false);
+        play('gate',.4,.61);
+      }
+    });
+    cueSfx('alarm:flash',(_,play)=>{
+      if(!audio.buffers.patrol)audio.buffers.patrol=bakeGate(audio.ctx,true);
+      if(audio._throttle('alarm',580))play('patrol',.19,1.05);
+    });
+    cueSfx('alarm:crush',(_,play)=>play('armor_hit',.43,.68));
+    cueSfx('alarm:burst',(a,play)=>{
+      if(a.finishMode==='dash')play('armor_break',.42,.78,.031);
+      play('case_mag',.27,.46,.177);
+      play('armor_hit',.21,.84,.35);
+    });
+    cueSfx('post:siren',(_,play)=>{
+      if(!audio.buffers.patrol)audio.buffers.patrol=bakeGate(audio.ctx,true);
+      play('patrol',.34,1.1,0,true);
+      play('patrol',.23,.86,.54);
+    });
+    cueSfx('post:driver',(_,play)=>{
+      play('case_mag',.45,.57);
+      play('zombie_snarl_0',.32,1.03,.095);
+    });
+    cueSfx('post:wave',(cue,play)=>{
+      if(cue.kind==='cargo')play('zombie_snarl_0',.32,1.31);
+      else if(cue.kind==='riot'||cue.kind==='column')play('case_mag',.27,.54);
+    });
+    cueSfx('post:land',(_,play)=>{
+      if(audio._throttle('post_step',186))play('body_land',.21,1.16);
+    });
+    cueSfx('post:warn',(cue,play)=>{
+      const laser=cue.kind==='laser',name=laser?'duelCore':'duelLever';
+      if(!audio.buffers[name])audio.buffers[name]=bakeTell(audio.ctx,laser);
+      play(name,.36,.53,0,true);
+    });
+    cueSfx('post:beam',(cue,play)=>{
+      play('gun_tesla',.34,.76);
+      if(cue.echo===cue.beamAt)play('gun_rail',.32,1.12,.042,true);
+    });
+    cueSfx('post:drop',(_,play)=>{
+      play('body_land',.62,.54,0,true);
+      play('armor_break',.42,.51,.041);
+    });
+    cueSfx('post:clear',(_,play)=>{
+      if(!audio.buffers.gate)audio.buffers.gate=bakeGate(audio.ctx,false);
+      play('gate',.61,1,0,true);
+      play('case_mag',.26,.71,.24);
+    });
+    bossSfx('tell',(cue,play)=>{
+      const charged=['beam','reactor','wall','volt','wave'].includes(cue.move);
+      const key=charged ? 'duelCore':'duelLever';
+      if(!audio.buffers[key])audio.buffers[key]=bakeTell(audio.ctx,charged);
+      play(key,.48,cue.repeat?1.39:cue.move==='beam'?.61:.91,0,true);
+    });
+    bossSfx('sweep',(s,play)=>{
+      if(audio._throttle('mobFall',211))play('body_land',s.down?.49:.32,.66);
+    });
+    bossSfx('release',(cue,play)=>{
+      if (['rift','freight','mortar'].includes(cue.move))play('body_land',.49,.62);
+      else if (['blade','cleaver','hook','slash','cross','axe','whirl'].includes(cue.move))play('blade',.49,.72);
+      else if (['volt','wall','wave','beam','reactor'].includes(cue.move)) {
+        if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+        play('coil',.49,.54);
+      } else play('dash_air',.53,.61);
+    });
+    bossSfx('reflect',(_,play)=>{
+      play('case_mag',.46,1.37,0,true);
+      play('saber_swing',.47,1.51,.026);
+    });
+    bossSfx('collapse',(cue,play)=>{
+      if (cue.id==='overlord') {
+        if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+        play('coil',.53,.61,.094,true);
+        play('coil',.34,.49,.42);
+      }
+      play('zombie_snarl_0',.46,.52,.044,true);
+      play('armor_break',.39,.57,.17);
+      play('case_mag',.27,.68,.38);
+    });
+    bossSfx('phase',(_,play)=>play('zombie_snarl_0',.57,.58,0,true));
+    bossSfx('break',(_,play)=>{
+      play('armor_break',.63,.69,0,true);
+      play('body_land',.47,.66,.085);
+      play('case_mag',.23,.87,.23);
+    });
+    bus.on('hunt:break',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.33,.79,null,0,panFor(pos));
+      if(pos.how!=='burnout')audio._playBuf('armor_break',.30,.9,null,audio.ctx.currentTime+.04,panFor(pos));
+    });
+    bus.on('blackout:flare',f=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.flare)audio.buffers.flare=bakeFlare(audio.ctx);
+      audio._playBuf('flare',.43,1,null,0,Math.sign(f.vx)*.34);
+    });
+    bus.on('blackout:land',f=>{
+      if(audio._canPlay() && audio.getLevel('effects'))audio._playBuf('case_mag',.27,1.15,null,0,panFor(f));
+    });
+    bus.on('bio:snatch',z=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('case_mag',.33,.79,null,0,panFor(z));
+      audio._playBuf('gun_lock',.37,1.37,null,audio.ctx.currentTime+.045,panFor(z));
+    });
+    bus.on('bio:recover',pos=>{
+      if(!audio._canPlay()||!audio.getLevel('effects')||pos.taken)return;
+      audio._playBuf('case_mag',.35,.76,null,audio.ctx.currentTime+.23,panFor(pos));
+    });
+    bus.on('bio:pulse',pos=>{
+      if(!audio._canPlay() || !audio.getLevel('effects'))return;
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.33,1.21,null,0,panFor(pos));
+    });
+    const playGeneratorPulse=pos=>{
       if (!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('coil',250)) return;
       if (!audio.buffers.coil) audio.buffers.coil=bakeCoil(audio.ctx);
       audio._playBuf('coil',.235,1,null,0,panFor(pos));
-    });
+    };
+    bus.on('generator:pulse',playGeneratorPulse);
+    bus.on('defense:bolt',playGeneratorPulse);
     bus.on('pier:beat',({beat})=>{
       sync();
       if (!scene || !global.GameEngine?.shore || !audio.getLevel('effects')) return;
@@ -282,6 +747,8 @@
           fx('radio_in',.49,1.13,.09,.036);
           break;
         case 'reply':
+          fx('gun_grenade',.105,1.3,-.48);
+          fx('dash_air',.14,.86,-.38,.04);
           fx('pier_horn',.24,1,-.38);
           break;
       }
@@ -449,6 +916,7 @@
         } else this._playBuf('gun_swap',.64,1,this.gunGain);
       });
       bus.on('combat:hit', (e) => this.playHit(e));
+      bus.on('combat:volley', (e) => this.playVolley(e));
       bus.on('combat:pot_clang', () => this.playPotClang());
       bus.on('map:radar', () => this.playRadarSweep());
       bus.on('combat:explosion', e => this.playExplosion(e));
@@ -629,6 +1097,11 @@
       const panner = (Math.abs(pan)>.05 || name==='sp_acid') && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
       if (panner) { panner.pan.value=pan; g.connect(panner); }
       (panner || g).connect(dest || this.sfxGain);
+      if (dest===this.gunGain && name.startsWith('gun_') && !name.startsWith('gun_lock') &&
+          name!=='gun_swap' && name!=='gun_dry' && name!=='gun_perfect' && name!=='gun_reload') {
+        const room=gunRoom(this);
+        if (room) g.connect(room);
+      }
       if (!isMusic) this._activeSfxCount++;
       if (!isMusic && global.GameEngine?.shore && !name.startsWith('ui_')) this._locations?.watch(src,g,dest);
       src.onended = () => {
@@ -1040,6 +1513,19 @@
       this._playBuf('radar_sweep', 0.48, 1.0);
     },
 
+    playVolley(e) {
+      if (!this._canPlay() || !this.getLevel('effects') || !this._throttle('volley',123)) return;
+      const pan=panFor(e),t=this.ctx.currentTime;
+      // The shot and the kill own the first 40 ms. A through-shot reaches
+      // the second body later, while a close fan carries a deeper thump.
+      if (e.through && e.kills<2) {
+        this._playBuf('hit_flesh_3',.21,.86,null,t+.056,pan,false,.15);
+      } else if (e.focus || e.kills>1 || e.range<224) {
+        const gain=e.kills>1 ? .29:e.focus ? .21:.17;
+        this._playBuf('body_land',gain,e.focus ? .89:.72,null,t+.049,pan,false,.19);
+      }
+    },
+
     playHit(e) {
       if (!this._canPlay() || e.weaponId === 'flamer' || e.weaponId === 'cryo') return;
       const pan = panFor(e.zombie);
@@ -1074,8 +1560,14 @@
       // A falling minion must not suppress a heavier impact in the same frame.
       const channel=body.bossId ? 'land_boss' : body.heavy ? 'land_heavy' : 'land';
       if (!this._throttle(channel,115)) return;
-      this._playBuf('body_land',body.bossId ? .39 : body.heavy ? .25 : .165,
-        body.bossId ? .72 : 1,null,0,panFor(body),!!(body.heavy || body.bossId));
+      const pan=panFor(body);
+      this._playBuf('body_land',body.bossId ? .4 : body.heavy ? .28 : .18,
+        body.bossId ? .72 : body.heavy ? .89 : 1,null,0,pan,!!(body.heavy || body.bossId));
+      if ((body.heavy||body.bossId) && !e?.shore) {
+        const wet=e?.biomeKey==='suburbs'||global.GameData?.BIOMES?.[e?.biomeKey]?.rain;
+        const metal=e?.dayConfig?.type==='subway_train'||e?.biomeKey==='factory'||e?.biomeKey==='reactor';
+        if (wet||metal) this._playBuf(wet?'step_wet_1':'case_mag',wet ? .25:.12,.72,null,this.ctx.currentTime+.036,pan);
+      }
     },
 
     playZombieAmbient(type) {
@@ -1141,7 +1633,9 @@
         const weight=heavy ? .82 : close ? .9 : swift ? 1.07 : 1;
         const rate=Math.min(1.22,weight*rise*(1+order*.05));
         const shot=eng?.shore?.shot;
-        const focused=weaponId==='pistol' && shot?.focused && shot.t===eng.time;
+        const volley=eng?.player?._lastVolley;
+        const focused=(weaponId==='pistol' && shot?.focused && shot.t===eng.time) ||
+          (volley?.precise && volley.t===eng.time && volley.focused===zombie);
         const special=(isCrit || focused) && !order && this.buffers.kill_crit;
         if (!special || eng?.shore) this._killSeq=(this._killSeq+1)%5;
         const id=special ? 'kill_crit' : 'zombie_kill_'+this._killSeq;

@@ -1,0 +1,231 @@
+// Contacts in the lane. The front pair can press an attack together, while
+// the rest bunch up behind them. Fast runners may overtake out of bite range.
+(function(global){
+  'use strict';
+  const left=[],right=[];
+  const ascending=(a,b)=>a.x-b.x;
+  const descending=(a,b)=>b.x-a.x;
+  const live=z=>z && !z._dead && z.hp>0 && !z.isBoss && !z.trainLaunched &&
+    !z.railJump && !z.ride && !z.raidCase && !(z.riseTimer>0) && !z.backLeapAir && (z.jumpZ||0)<31;
+  const heavy=z=>z.type==='tank'||z.hasShield&&z.armor>0;
+  const planted=z=>!(z.stagger>0 || z.freezeTimer>0 || z.shieldBashRush>0 || z._feralDash);
+
+  function pack(row,dir,eng,dt){
+    if(row.length<2)return;
+    row.sort(dir>0?ascending:descending);
+    let front=row[0];
+    const px=eng.player.x;
+    const aim=eng.convoyVan?.x??eng.generator?.x??px;
+    for(let i=1;i<row.length;i++){
+      const rear=row[i];
+      const gap=(rear.x-front.x)*dir;
+      const d=(front.x-px)*dir;
+      // Preserve mixed speeds, the hound's low lane and the contact point of
+      // attacks that have already started (including bites on the generator).
+      const dog=(rear.type==='hound_z')!==(front.type==='hound_z');
+      const chase=rear.facing===-dir && front.facing===-dir;
+      const pass=(dog||rear.speed>front.speed+66) && d>124 && !heavy(front);
+      if(gap<63 && chase && !pass && planted(rear) && !rear.guardStrikePending &&
+          !(rear._passUntil>eng.time) && Math.abs(rear.x-aim)>39){
+        const close=d<91;
+        const space=(close?26:dog?24:43)+(heavy(front)?9:0)+(heavy(rear)?6:0);
+        const overlap=space-gap;
+        if(overlap>0){
+          // A pack compresses into its lead attacker but cannot dislodge a
+          // planted shield or push an attacker through the player's centre.
+          const charge=planted(front)&&!heavy(front)&&!front.guardStrikePending&&d>55&&close;
+          const drive=charge?Math.min(d-55,dt*67,overlap*.4):0;
+          front.x-=dir*drive;
+          const stride=rear._advance||0;
+          const brake=Math.min(overlap-drive,stride+dt*142);
+          rear.x+=dir*brake;
+          if(stride){
+            const fraction=Math.min(1,brake/stride);
+            rear.walkDistance=Math.max(0,rear.walkDistance-stride*fraction);
+            rear.animTime-=rear._clock*fraction;
+            rear._moveBlend*=1-Math.min(.94,dt*11.5*fraction);
+            if(fraction>.92)rear._isMoving=false;
+          }
+          if(eng.mode==='campaign')rear.x=Math.max(44,Math.min(eng.worldWidth-44,rear.x));
+        }
+      } else if(pass && chase && gap<42)rear._passUntil=eng.time+.43;
+      front=rear;
+    }
+  }
+
+  // A dash only touches a zombie when Alex actually reaches it. Catch an
+  // attack during its wind-up to throw that attacker into the second rank.
+  function cross(eng,previousX){
+    const p=eng.player;
+    if(!p._dashNo)return;
+    const dir=p.dashDir,fx=global.VfxSystem;
+    for(const z of eng.zombies){
+      if(!live(z)||z.isMiniBoss||z._crossed===p._dashNo)continue;
+      if((z.x-previousX)*dir< -31||(z.x-p.x)*dir>55)continue;
+      z._crossed=p._dashNo;
+      const parry=(z.guardStrikePending&&z._swingTarget===p)||z.shieldBashRush>0||z.lungeWindup>0;
+      const solid=heavy(z);
+      z.stagger=Math.max(z.stagger||0,parry?.45:.17);
+      z.vx=parry ? (solid?762:1130)*dir : -dir*(solid?103:186);
+      z.hitDir=Math.sign(z.vx);
+      z.flinchWeight=parry?.96:.44;
+      z.flinchTimer=.17;
+      z.hitHeight=.54;
+      z._inMeleeRange=false;
+      if(!parry)continue;
+      z.guardStrikePending=false;
+      z._swingTarget=null;
+      z.helmetBash=null;
+      z.attackAnim=0;
+      z.attackTimer=Math.max(.56,z.attackTimer);
+      z.lungeWindup=z.shieldBashRush=0;
+      z._skillCd=Math.max(z._skillCd||0,2.1);
+      z.exposedTimer=1.23;
+      z._parryAt=eng.time;
+      z.jumpVz=solid?109:192;
+      if(!p._countered){
+        p._countered=true;
+        z._bowling={dir,x:z.x,until:eng.time+.34};
+        eng.hitstop=Math.max(eng.hitstop,.039);
+        eng.addShake(3.6,.09);
+        fx.spawnBurst(z.x,z.y-81,'#7cfff6',9,true);
+        global.EventBus.emit('dash:counter',z);
+      }
+    }
+  }
+
+  function impact(eng,z){
+    const b=z._bowling;
+    if(eng.time>=b.until||!z.stagger||z.vx*b.dir<60){z._bowling=null;return;}
+    let next=null,gap=Infinity;
+    for(const other of eng.zombies){
+      if(other===z||!live(other)||other.isMiniBoss)continue;
+      const d=(other.x-b.x)*b.dir;
+      if(d<3||d>gap||d>(z.x-b.x)*b.dir+45)continue;
+      next=other;gap=d;
+    }
+    b.x=z.x;
+    if(!next)return;
+    z._bowling=null;
+    z.vx*=.48;
+    next._crossed=eng.player._dashNo;
+    next.jumpVz=Math.max(138,next.jumpVz||0);
+    next.stagger=Math.max(.37,next.stagger||0);
+    global.VfxSystem.spawnBurst(next.x,next.y-64,'#f9d79c',7,true);
+    global.EventBus.emit('dash:crash',next);
+    const damage=Math.round(87*(eng.dayConfig?.hpScale||eng.survival?.hpScale||1));
+    global.CombatSystem.damageZombie(next,damage,402,b.dir,true,{isDomino:true},eng);
+  }
+
+  // A full-size boss cannot sprint through a packed line. Sweep the
+  // same strip the player sees on the road, including a long frame.
+  // Damage is deferred until the mutable AI iteration has ended.
+  function sweep(eng,z,x0,x1,dir,power,stamp){
+    if (!stamp || z.prologueUnkillable || eng.ended || eng._finish)return;
+    const min=Math.min(x0,x1),max=Math.max(x0,x1);
+    for(const a of eng.zombies){
+      if(a.isBoss || a.isMiniBoss || !live(a) || a.x+9<min || a.x-9>max ||
+          a._swept===stamp)continue;
+      a._swept=stamp;
+      a.guardStrikePending=false;
+      a.attackAnim=0;
+      a._swingTarget=null;
+      a.attackTimer=Math.max(a.attackTimer||0,.59);
+      a.stagger=Math.max(a.stagger||0,.44);
+      const side=dir||Math.sign(a.x-z.x)||z.facing;
+      const ai=global.EnemySystem;
+      (ai.sweeps||=[]).push({a,side,power,rank:stamp.rank++});
+    }
+  }
+
+  function flush(eng){
+    const ai=global.EnemySystem,list=ai.sweeps;
+    if(!list?.length)return;
+    ai.sweeps=null;
+    const hp=eng.dayConfig?.hpScale||eng.survival?.hpScale||1;
+    let down=0,hit=0,x=0;
+    for(const {a,side,power,rank} of list){
+      if(eng._finish || eng.ended)break;
+      if(a._dead || !ai.zombies.includes(a))continue;
+      const heavy=a.armor>0||a.type==='tank';
+      hit++;x+=a.x;
+      // The blow is environmental. Player perks cannot multiply its force.
+      global.CombatSystem.damageZombie(a,Math.round(hp*power),0,side,true,
+        {bossRush:true,fixedDamage:true,rank},eng);
+      if(a._dead){down++;continue;}
+      a.hitHeight=.26;
+      a.jumpVz=Math.max(heavy?92:164,a.jumpVz||0);
+      a.vx=(heavy?312:582)*side;
+      a.hitDir=side;
+      a.flinchWeight=.88;
+      a.flinchTimer=.19;
+    }
+    if(hit)global.EventBus.emit('boss:sweep',{x:x/hit,hit,down});
+  }
+
+  function after(eng,dt){
+    flush(eng);
+    left.length=right.length=0;
+    for(const z of eng.zombies) {
+      if(z._bowling && !z._dead)impact(eng,z);
+    }
+    const p=eng.player;
+    const free=p.dashTimer>0 || p.evadeUntil>eng.time || p.meleeLungeVx || p.inMech;
+    for(const z of eng.zombies){
+      if(!live(z)||z.isMiniBoss||(z.climbAt!=null && eng.time-z.climbAt<.56)||z.x<eng.cameraX-210||z.x>eng.cameraX+eng.viewWidth+210)continue;
+      // Resolve an overlap at the end of a roll or knockback. Walking into
+      // the line still lets Alex slip through it, even at very low speed.
+      const gap=z.x-p.x;
+      if(!free && Math.abs(gap)<63 && planted(z)){
+        const dir=Math.sign(gap)||-z.facing;
+        if(!(p.vx*dir>1)){
+          const room=(heavy(z)||z.type==='hound_z'?62:55)-Math.abs(gap);
+          if(room>0){
+            z.x+=dir*Math.min(room,dt*356);
+            if(eng.mode==='campaign')z.x=Math.max(44,Math.min(eng.worldWidth-44,z.x));
+          }
+        }
+      }
+      (z.x<p.x?left:right).push(z);
+    }
+    pack(left,-1,eng,dt);
+    pack(right,1,eng,dt);
+  }
+
+  function move(eng,previousX,dt){
+    const p=eng.player;
+    if(p.dashTimer>0||Math.abs(p.vx)>950){
+      cross(eng,previousX);
+      p.pressure=0;
+      return;
+    }
+    const dx=p.x-previousX,dir=Math.sign(dx);
+    let resistance=0;
+    if(dx && !(p.evadeUntil>eng.time) && !p.inMech && !p.meleeLungeVx) {
+      const weapon=global.GameData.WEAPON_MAP[p.activeWeaponId];
+      const brace=p._prevWantShoot && dir===p.facing && !weapon?.isMelee &&
+        (weapon?.infiniteAmmo || p.mags?.[p.activeWeaponId]>0 || p.reloading || p.overdriveTimer>0);
+      let stride=Math.abs(dx);
+      for(const z of eng.zombies){
+        if(!live(z)||z.isMiniBoss||z.climbAt!=null&&eng.time-z.climbAt<.56)continue;
+        const gap=(z.x-previousX)*dir;
+        if(gap<3 || gap>Math.abs(dx)+79)continue;
+        // A held trigger braces the muzzle on the near side of the first
+        // attacker. Release fire or dash to run past. Retreat stays free.
+        if(brace){
+          const room=gap-(heavy(z)?74:z.type==='hound_z'?67:62);
+          stride=Math.min(stride,Math.max(0,room));
+        }
+        if(!planted(z)||z.type==='hound_z')continue;
+        const force=heavy(z)?.86:.52;
+        resistance+=force*Math.min(1,Math.max(0,(71-gap+Math.abs(dx))/19));
+      }
+      resistance=Math.max(1-stride/Math.abs(dx),Math.min(.87,resistance));
+      p.x-=dx*resistance;
+    }
+    // A soft resistance buys the horde time to wind up a strike. It never
+    // permanently pins someone with a dry magazine or a dash on cooldown.
+    p.pressure=(p.pressure||0)+(resistance*dir*p.facing-(p.pressure||0))*Math.min(1,dt*19);
+  }
+  global.Crowd={move,after,cross,sweep};
+})(window);

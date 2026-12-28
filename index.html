@@ -37,8 +37,9 @@
   <link rel="stylesheet" href="./css/district.css?v=v85" />
   <link rel="stylesheet" href="./css/journal.css?v=v84" />
   <link rel="stylesheet" href="./css/mobile.css?v=v95" />
-  <link rel='stylesheet' href="./css/campaign_hud.css?v=v95" />
+  <link rel='stylesheet' href="./css/campaign_hud.css?v=v96" />
   <link rel="stylesheet" href="./css/pier.css?v=v95" />
+  <link rel="stylesheet" href="./css/field_journal.css?v=v96" />
   <link rel="stylesheet" href="./css/weapon_test.css?v=v93" />
   <link rel="preload" as="image" href="./assets/cover.jpg?v=v85"/>
 </head>
@@ -183,8 +184,7 @@
 
       <button id="btn-signals" type="button" class="hidden">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="10" r="2" fill="currentColor"/>
-          <path d="M9 22l3-10 3 10M8 6q-4 4 0 8m8-8q4 4 0 8M5 3q-7 7 0 14M19 3q7 7 0 14"/>
+          <path d="M5 3h15v18H5V3m-3 4h6M2 12h6M2 17h6m2-10h7m-7 5h6"/>
         </svg><span></span>
       </button>
 
@@ -211,14 +211,20 @@
     <div id="modal-signals" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="signals-title">
       <section class="modal-card signals-card">
         <button id="btn-close-signals" class="zd-brief-close" aria-label="Close">×</button>
-        <h2 id="signals-title"></h2>
+        <header class="journal-tabs">
+          <h2 id="signals-title"></h2>
+          <button type="button" id="journal-runs"></button>
+          <button type="button" id="journal-fleet"></button>
+          <span id="journal-tally"></span>
+        </header>
+        <div id="journal-pages" class="hidden"></div>
         <nav></nav>
         <article><small></small><h3></h3><p></p><footer></footer></article>
         <aside></aside>
       </section>
     </div>
 
-    <!-- 1:1 ZOMBIE DIARY: SURVIVAL MISSION BRIEFING POPUP + YELLOW 'RECOMMEND' CARD -->
+    <!-- Mission dossier -->
     <div id="modal-briefing" class="modal-backdrop hidden">
       <div class="zd-brief-wrap">
         <!-- Left Main Mission Card -->
@@ -226,13 +232,14 @@
           <button id="btn-close-briefing" class="zd-brief-close" aria-label="Close">×</button>
           <div class="zd-brief-head">
             <span id="brief-day-lbl">ДЕНЬ 1</span>
+            <span id="brief-loc-badge"></span>
             <span id="brief-time-lbl">02:05</span>
           </div>
           <div class="zd-hazard-strip"></div>
           <div class="zd-brief-body">
             <div id="brief-preview-box" class="zd-brief-preview">
-              <img id="brief-stage-img" src="./assets/bg_zd_street.jpg?v=v51" alt="Stage Preview" />
-              <span id="brief-loc-badge" class="zd-brief-loc-badge">📍 КРОВАВАЯ УЛИЦА</span>
+              <div class="brief-shot"><img id="brief-stage-img" src="./assets/bg_zd_street.jpg?v=v51" alt="" /></div>
+              <div id="brief-decoration" class="hidden"></div>
             </div>
             <h3 id="brief-stage-title" class="zd-brief-title">КРОВАВАЯ УЛИЦА</h3>
             <div id="brief-objective-pill" class="zd-brief-obj-pill hidden"></div>
@@ -248,6 +255,12 @@
             <p id="brief-story-text" class="zd-brief-desc">...</p>
           </div>
           <div class="zd-hazard-strip"></div>
+          <aside id="brief-reserve" class="hidden" aria-live="polite">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 16V7L5 3l2 4v9zm7 0V7l2-4 2 4v9zm7 0V7l2-4 2 4v9zM3 18h4v3H3zm7 0h4v3h-4zm7 0h4v3h-4z"/></svg>
+            <strong id="brief-rounds"></strong>
+            <span id="brief-wallet"></span>
+            <button type="button" id="btn-rec-buy"></button>
+          </aside>
           <div class="zd-brief-foot">
             <div id="brief-reward-row" class="zd-brief-reward">
               <span id="brief-reward-lbl">НАГРАДА ЗА ЗАДАНИЕ</span>
@@ -260,21 +273,6 @@
           </div>
         </div>
 
-        <!-- Right Yellow 'RECOMMEND' Quick-Buy Card -->
-        <aside id="brief-rec-card" class="zd-rec-card">
-          <div class="zd-rec-header" data-i18n="recHeader">РЕКОМЕНДУЕМ</div>
-          <div class="zd-rec-box">
-            <div id="brief-rec-name" class="zd-rec-item-name">Микро-УЗИ</div>
-            <div id="brief-rec-art" class="zd-rec-art"></div>
-            <div id="brief-rec-price" class="zd-rec-price">$7500</div>
-            <button id="btn-rec-buy" type="button" class="zd-rec-buy-btn" data-i18n="recBuyBtn">КУПИТЬ</button>
-          </div>
-          <div id="brief-rec-ad-box" class="zd-rec-box zd-rec-offer">
-            <div class="zd-rec-item-name" data-i18n="recUrgentDrop">Срочный груз</div>
-            <div class="zd-rec-coins-ico">💰 +1 000$</div>
-            <button id="btn-rec-free" type="button" class="zd-rec-buy-btn" data-i18n="recFreeBtn">🎬 ВИДЕО</button>
-          </div>
-        </aside>
       </div>
     </div>
 
@@ -401,6 +399,7 @@
                 <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#70deff" d="M10 1h7l-6 7h6L5 20l3-9H2Z"/></svg><b id="run-boosts">0</b></span>
               </div>
               <strong id="hud-objective-text" class="zd-obj-val">0 / 10</strong>
+              <i id="duel-timing" aria-hidden="true"></i>
               <div class="phone-only objective-track"><i id="objective-progress"></i></div>
             </div>
           </div>
@@ -439,10 +438,14 @@
             <div id="hud-combo-wrap" class="zd-combo-text hidden">
               <span id="hud-combo">3</span>
               <small data-i18n="hudComboWord">КОМБО</small>
-              <i class="phone-only" id="chain-progress"></i>
+              <b id="combo-reward"></b>
+              <i id="chain-progress"></i>
             </div>
             <div id="hud-boost-wrap" class="zd-boost-pill hidden">
-              <b id="hud-boost">МОЩЬ</b>
+              <span id="hud-effect-guard" class="hidden"><svg viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Zm0 4 5 1v5q0 3-5 6Z" fill-rule="evenodd"/></svg><b id="hud-effect-guard-time"></b></span>
+              <span id="hud-effect-power" class="hidden"><svg viewBox="0 0 24 24"><path d="M12 1c1 6-7 6-5 14-2-1-3-3-3-5C-3 28 28 25 20 9c-1 2-1 3-2 4 1-7-3-10-6-12Z"/></svg><b id="hud-effect-power-time"></b></span>
+              <span id="hud-effect-haste" class="hidden"><svg viewBox="0 0 24 24"><path d="M1 4h6l6 8-6 8H1l6-8Zm10 0h6l6 8-6 8h-6l6-8Z"/></svg><b id="hud-effect-haste-time"></b></span>
+              <span id="hud-effect-special" class="hidden"><svg viewBox="0 0 24 24"><path d="M10 1h10l-6 8h7L6 23l4-10H4Z"/></svg><b id="hud-effect-special-time"></b></span>
             </div>
           </div>
           <div class="zd-move-arrows">
@@ -580,6 +583,7 @@
             <span data-i18n="pauseTitle">ПАУЗА</span>
           </div>
           <div class="phone-only" id="pause-goal"></div>
+          <div class="hidden" id="pause-decoration"></div>
           <button type="button" class="phone-only" id="pause-layout" data-i18n="phoneSettings">Настройки</button>
         </div>
         <div class="zd-mixer">
@@ -629,6 +633,7 @@
               <b id="vic-hp-pct">100%</b><span data-i18n="resHeroHp">Здоровье</span>
             </div>
           </div>
+          <div id="report-decoration" class="hidden"></div>
           <div class="report-reward">
             <span data-i18n="resTotal">Заработано</span>
             <strong id="vic-total">$0</strong>
@@ -707,7 +712,7 @@
               <strong id="def-loot" class="text-gold">$0</strong>
             </div>
             <div class="vic-stat-chip chip-time hidden" id="def-wave-row" style="grid-column: span 2">
-              <span class="vic-chip-lbl" data-i18n="resWave">Пройдено волн</span>
+              <span class="vic-chip-lbl" data-i18n="resWave">Волна</span>
               <strong id="def-wave">1</strong>
               <div id="def-run-loot" class="hidden"></div>
             </div>
@@ -911,70 +916,137 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v94"></script>
+  <script src="./js/i18n.js?v=v96"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
-  <script src="./js/yandex.js?v=v85"></script>
-  <script src="./js/data.js?v=v95"></script>
-  <script src="./js/save.js?v=v92"></script>
-  <script src="./js/audio.js?v=v95"></script>
-  <script src="./js/systems/vfx.js?v=v95"></script>
-  <script src="./js/systems/props.js?v=v95"></script>
-  <script src="./js/systems/combat.js?v=v95"></script>
-  <script src="./js/systems/weapons.js?v=v95"></script>
-  <script src="./js/systems/spitter.js?v=v81"></script>
-  <script src="./js/systems/enemies.js?v=v95"></script>
-  <script src="./js/systems/player.js?v=v95"></script>
+  <script src="./js/yandex.js?v=v96"></script>
+  <script src="./js/data.js?v=v96"></script>
+  <script src="./js/save.js?v=v96"></script>
+  <script src="./js/audio.js?v=v96"></script>
+  <script src="./js/systems/vfx.js?v=v96"></script>
+  <script src="./js/systems/record.js?v=v96"></script>
+  <script src="./js/systems/field_ammo.js?v=v96"></script>
+  <script src="./js/systems/crowd.js?v=v96"></script>
+  <script src="./js/systems/rail.js?v=v96"></script>
+  <script src="./js/systems/duel.js?v=v96"></script>
+  <script src="./js/systems/boss_attacks.js?v=v96"></script>
+  <script src="./js/systems/blitz.js?v=v96"></script>
+  <script src="./js/systems/hunt.js?v=v96"></script>
+  <script src="./js/systems/night.js?v=v96"></script>
+  <script src="./js/systems/survival.js?v=v96"></script>
+  <script src="./js/systems/defense.js?v=v96"></script>
+  <script src="./js/systems/roots.js?v=v96"></script>
+  <script src="./js/systems/hive.js?v=v96"></script>
+  <script src="./js/systems/checkpoint.js?v=v96"></script>
+  <script src="./js/systems/route.js?v=v96"></script>
+  <script src="./js/systems/extraction.js?v=v96"></script>
+  <script src="./js/systems/convoy.js?v=v96"></script>
+  <script src="./js/systems/props.js?v=v96"></script>
+  <script src="./js/systems/loose_armor.js?v=v96"></script>
+  <script src="./js/systems/combat.js?v=v96"></script>
+  <script src="./js/systems/weapons.js?v=v96"></script>
+  <script src="./js/systems/spitter.js?v=v96"></script>
+  <script src="./js/systems/enemies.js?v=v96"></script>
+  <script src="./js/systems/player.js?v=v96"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v94"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
   <script src="./js/art/cast_art.js?v=v66"></script>
   <script src="./js/art/art_char_materials.js?v=v91"></script>
-  <script src="./js/art/art_lighting_shader.js?v=v94"></script>
-  <script src="./js/art/art_remaster.js?v=v95"></script>
+  <script src="./js/art/art_lighting_shader.js?v=v96"></script>
+  <script src="./js/art/art_remaster.js?v=v96"></script>
   <script src="./js/art/art_test_location.js?v=v73"></script>
-  <script src="./js/render/canvas_stage.js?v=v95"></script>
+  <script src="./js/render/canvas_stage.js?v=v96"></script>
   <script src="./js/render/spine_webgl.js?v=v94"></script>
   <script src="./js/render/ink_frames.js?v=v82"></script>
   <script src="./js/render/firefighter_2d.js?v=v94"></script>
   <script src="./js/render/helmet_bash.js?v=v82"></script>
   <script src="./js/render/ink_skeleton.js?v=v80"></script>
-  <script src="./js/render/ink_binding.js?v=v82"></script>
-  <script src="./js/render/ink_motion.js?v=v95"></script>
-  <script src="./js/render/walker_2d.js?v=v94"></script>
-  <script src="./js/render/alex_motion.js?v=v95"></script>
-  <script src="./js/render/alex_2d.js?v=v95"></script>
+  <script src="./js/render/ink_binding.js?v=v96"></script>
+  <script src="./js/render/ink_motion.js?v=v96"></script>
+  <script src="./js/render/worker_variants.js?v=v96"></script>
+  <script src="./js/render/walker_2d.js?v=v96"></script>
+  <script src="./js/render/alex_motion.js?v=v96"></script>
+  <script src="./js/render/alex_2d.js?v=v96"></script>
   <script src="./js/render/canine_motion.js?v=v95"></script>
-  <script src="./js/render/canine_2d.js?v=v94"></script>
-  <script src="./js/render/zd_puppet.js?v=v94"></script>
+  <script src="./js/render/canine_2d.js?v=v96"></script>
+  <script src="./js/render/boss_gear.js?v=v96"></script>
+  <script src="./js/render/foe_motion.js?v=v96"></script>
+  <script src="./js/render/rail_pass.js?v=v96"></script>
+  <script src="./js/render/duel_pass.js?v=v96"></script>
+  <script src="./js/render/elite_pass.js?v=v96"></script>
+  <script src="./js/render/zd_puppet.js?v=v96"></script>
   <script src="./js/render/weapon_gallery.js?v=v93"></script>
   <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v87"></script>
-  <script src="./js/render/assets_loader.js?v=v95"></script>
-  <script src="./js/render/stage_bg.js?v=v95"></script>
-  <script src="./js/render/combat_signals.js?v=v70"></script>
+  <script src="./js/render/panorama.js?v=v96"></script>
+  <script src="./js/render/assets_loader.js?v=v96"></script>
+  <script src="./js/render/district.js?v=v96"></script>
+  <script src="./js/render/skyline.js?v=v96"></script>
+  <script src="./js/render/bridge.js?v=v96"></script>
+  <script src="./js/render/inhabitants.js?v=v96"></script>
+  <script src="./js/render/old_blocks.js?v=v96"></script>
+  <script src="./js/render/containment.js?v=v96"></script>
+  <script src="./js/render/powerhouse.js?v=v96"></script>
+  <script src="./js/render/port.js?v=v96"></script>
+  <script src="./js/render/cordon.js?v=v96"></script>
+  <script src="./js/render/lockup.js?v=v96"></script>
+  <script src="./js/render/machinery.js?v=v96"></script>
+  <script src="./js/render/cold_store.js?v=v96"></script>
+  <script src="./js/render/foundry.js?v=v96"></script>
+  <script src="./js/render/underground.js?v=v96"></script>
+  <script src="./js/render/road_sill.js?v=v96"></script>
+  <script src="./js/render/road_cone.js?v=v96"></script>
+  <script src="./js/render/road_scatter.js?v=v96"></script>
+  <script src="./js/render/ground_contact.js?v=v96"></script>
+  <script src="./js/render/van_frame.js?v=v96"></script>
+  <script src="./js/render/cruiser.js?v=v96"></script>
+  <script src="./js/render/pressure_vessel.js?v=v96"></script>
+  <script src="./js/render/cargo.js?v=v96"></script>
+  <script src="./js/render/road_wreck.js?v=v96"></script>
+  <script src="./js/render/stage_bg.js?v=v96"></script>
+  <script src="./js/render/combat_signals.js?v=v96"></script>
+  <script src="./js/render/detonation.js?v=v96"></script>
+  <script src="./js/render/landing.js?v=v96"></script>
+  <script src="./js/render/ordnance.js?v=v96"></script>
   <script src="./js/render/spit_fx.js?v=v95"></script>
-  <script src="./js/render/entities_pass.js?v=v95"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v95"></script>
-  <script src="./js/render/pier_stage.js?v=v95"></script>
-  <script src="./js/render/prop_depth.js?v=v95"></script>
-  <script src="./js/render/road_deck.js?v=v95"></script>
-  <script src="./js/renderer.js?v=v95"></script>
-  <script src="./js/systems/transmissions.js?v=v95"></script>
-  <script src="./js/systems/shore.js?v=v95"></script>
-  <script src="./js/engine.js?v=v95"></script>
-  <script src="./js/ui.js?v=v95"></script>
-  <script src="./js/ui/ui_hud.js?v=v95"></script>
-  <script src="./js/ui/ui_map.js?v=v95"></script>
-  <script src="./js/ui/ui_armory.js?v=v95"></script>
-  <script src="./js/ui/ui_modals.js?v=v95"></script>
-  <script src="./js/mobile.js?v=v95"></script>
+  <script src="./js/render/prop_light.js?v=v96"></script>
+  <script src="./js/render/entities_pass.js?v=v96"></script>
+  <script src="./js/render/energy_pass.js?v=v96"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v96"></script>
+  <script src="./js/render/harbor.js?v=v96"></script>
+  <script src="./js/render/pier_stage.js?v=v96"></script>
+  <script src="./js/render/prop_depth.js?v=v96"></script>
+  <script src="./js/render/night_pass.js?v=v96"></script>
+  <script src="./js/render/defense_pass.js?v=v96"></script>
+  <script src="./js/render/roots_pass.js?v=v96"></script>
+  <script src="./js/render/hive_pass.js?v=v96"></script>
+  <script src="./js/render/drone.js?v=v96"></script>
+  <script src="./js/render/post_vehicles.js?v=v96"></script>
+  <script src="./js/render/checkpoint_pass.js?v=v96"></script>
+  <script src="./js/render/route_pass.js?v=v96"></script>
+  <script src="./js/render/road_deck.js?v=v96"></script>
+  <script src="./js/render/road_surface.js?v=v96"></script>
+  <script src="./js/render/road_mesh.js?v=v96"></script>
+  <script src="./js/render/road_world.js?v=v96"></script>
+  <script src="./js/render/battle_print.js?v=v96"></script>
+  <script src="./js/renderer.js?v=v96"></script>
+  <script src="./js/systems/transmissions.js?v=v96"></script>
+  <script src="./js/systems/shore.js?v=v96"></script>
+  <script src="./js/engine.js?v=v96"></script>
+  <script src="./js/ui.js?v=v96"></script>
+  <script src="./js/ui/ui_hud.js?v=v96"></script>
+  <script src="./js/ui/field_journal.js?v=v96"></script>
+  <script src="./js/ui/ui_map.js?v=v96"></script>
+  <script src="./js/ui/ui_armory.js?v=v96"></script>
+  <script src="./js/ui/ui_modals.js?v=v96"></script>
+  <script src="./js/mobile.js?v=v96"></script>
   <script src="./js/offline.js?v=v87"></script>
   <script src="./js/render/weapon_fx.js?v=v93"></script>
-  <script src="./js/render/weapon_skins.js?v=v93"></script>
+  <script src="./js/render/weapon_skins.js?v=v96"></script>
   <script src="./js/ui/weapon_previews.js?v=v93"></script>
   <script src="./js/ui/weapon_test.js?v=v95"></script>
-  <script src="./js/main.js?v=v95"></script>
+  <script src="./js/main.js?v=v96"></script>
 </body>
 </html>

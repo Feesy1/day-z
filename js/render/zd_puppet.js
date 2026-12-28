@@ -2623,17 +2623,27 @@
         rec.shieldM.rotation.z = -torsoRotZ * 0.65 + (moving ? Math.sin(stride) * 0.05 : 0);
       }
 
+      if (opts.actor?.duel && rig.isBossRig) global.FoeMotion.boss(rec,rig,opts);
+      if (rig.isBossRig && (k==='general_z' || k.endsWith('fire_chief'))) {
+        global.BossGear.attach(rec,opts,baseOrd,makeTex,makeMat,createSkinnedArmGeo);
+      }
+      if (opts.actor?.isMiniBoss && rig.isBossRig) global.FoeMotion.elite(rec,rig,opts);
+      if (rig.isBossRig) {
+        if (opts.actor) global.FoeMotion.remember(rec,opts.actor);
+        else if (opts.fallen) global.FoeMotion.collapse(rec,rig,opts);
+      }
       this._setFlash(rec, !!opts.useWhite);
       poseFace(rec, opts, flinch);
+      if(rig.isBossRig)global.BossGear.reactor(rec,opts,makeMat);
     },
 
-    queueSeveredHead(typeKey, x, y, height, flipX, rot, floorY) {
+    queueSeveredHead(typeKey, x, y, height, flipX, rot, floorY, uniform) {
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
       const tpl = this._templates[k];
       if (!tpl) return;
-      if (this._isArtRemasterOn() && global.Walker2D.queueHead(this,sp,k,x,y,flipX,rot,floorY)) return;
+      if (this._isArtRemasterOn() && global.Walker2D.queueHead(this,sp,k,x,y,flipX,rot,floorY,uniform)) return;
       // A detached helmet already has its own trajectory.
       const headPart = tpl.parts.head_bare || tpl.parts.head || tpl.parts.torso;
       const rec = this._acquire('zdp_head_' + k, () => {
@@ -2710,10 +2720,28 @@
     queueCorpse(typeKey, x, y, height, flipX, prog, decapitated, splitHalf, bloodColor, deathStyle, body = {}) {
       const t = Math.min(1, Math.max(0,prog));
       const air = Math.max(0,1-t/.82);
-      y -= (body.jumpZ || 0)*air*air + (body.lift || 0)*4*air*(1-air);
+      // A passenger killed between roofs keeps its elevation, tilt and
+      // scale until its weight transfers back to the deck.
+      const transfer=Math.min(1,t/.72);
+      const blend=1-transfer*transfer*(3-2*transfer);
+      y -= (body.jumpZ || 0)*air*(2-air) + (body.lift || 0)*4*air*(1-air);
       const settle = Math.max(0,(t-.82)/.18);
-      const fall = Math.min(1,t/.82);
-      const ease = fall * (.2 + .8*fall) - Math.sin(settle*Math.PI)*.024;
+      const bounce=Math.sin(settle*Math.PI);
+      if(body.impact){
+        y-=bounce*(body.impact.power*4.5+1.25);
+        y+=body.impact.lead*2.7*(1-blend);
+      }
+      const shocked=body.energy==='tesla';
+      const rail=body.energy==='railgun';
+      if(shocked && t<.51){
+        const j=(1-t/.51)*Math.sin(t*74+(body.phaseSeed||0));
+        x+=j*3.1;y-=Math.abs(j)*4;
+      }
+      const fall = Math.min(1,shocked?Math.max(0,(t-.12)/.70):t/.82);
+      const ease = body.bossId
+        ? fall*fall*(.58+.42*fall)-Math.sin(settle*Math.PI)*.028
+        : rail ? fall*(1.34-.34*fall)-Math.sin(settle*Math.PI)*.047 :
+          fall*(.2+.8*fall)-Math.sin(settle*Math.PI)*.024;
       // Let the knees fold under a large boss on narrow screens. Calculate
       // the pivot once in world space so the body never follows the camera.
       if (body.bossId) {
@@ -2725,6 +2753,7 @@
             : Math.min(height*.60, Math.max(0,height*.86 + 23 - room));
         }
         x -= dir * (body.foldOffset || 0) * ease;
+        body.landingX=x+dir*height*.51;
       }
       this.queueZombie(typeKey, {
         x, y, height, flipX, moving:false,
@@ -2733,9 +2762,12 @@
         walkDistance:body.walkDistance, phaseSeed:body.phaseSeed || 0, stridePhase:body.stridePhase || 0,
         previous:body.lastPaintedPose, settledBody:t === 1 ? body : null,
         moveBlend:(body.moveBlend || 0)*Math.max(0,1-t*3),
+        fallen:body, progress:t, boardScale:1+((body.boardScale||1)-1)*blend,
+        launchRot:(body.startRoll||0)*blend+(body.tumble||0)*16*air*air*(1-air)*(1-air),
+        backflipRot:(body.startFlip||0)*blend,
         useWhite:deathStyle === 'zap' && prog < .12,
-        collapseRot:ease * 1.55, fall:ease, fallDir:body.fallDir || flipX,
-        zOrder:-60, time:0
+        collapseRot:ease * 1.55, fall:ease, fallDir:body.restDir || body.fallDir || flipX,
+        zOrder:body.bossId?-49:-60, time:body.bossId?Math.min(body.age,body.fallTime):0
       });
     },
 

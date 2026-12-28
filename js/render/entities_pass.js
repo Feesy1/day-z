@@ -27,7 +27,7 @@
       return c;
     },
 
-    _drawShadow(ctx, x, y, rx) {
+    _drawShadow(ctx, x, y, rx, feet=false) {
       const eng = global.GameEngine;
       const isArtSh = !!(eng && (eng.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(eng))));
       if (isArtSh) {
@@ -38,20 +38,24 @@
         const lms = (eng.biomeKey === 'art_test' && global.ArtTestLocation)
           ? global.ArtTestLocation._lampsCache
           : (global.ArtRemaster ? global.ArtRemaster._lampsCache : null);
-        if (lms && lms[0] && lms[0].intensity > 0) {
-          let nearX = lms[0].x, nearD = Math.abs(x - nearX);
-          for (let i = 1; i < lms.length; i++) {
-            const d = Math.abs(x - lms[i].x);
-            if (d < nearD) { nearD = d; nearX = lms[i].x; }
+        if(lms){
+          let total=.38;
+          for(const l of lms){
+            const d=(x-l.x)/480;
+            if(Math.abs(d)>=1||l.intensity<=0)continue;
+            const k=l.intensity*(1-d*d)**2;
+            castOffX+=d*29*k;
+            total+=k;
           }
-          castOffX = Math.max(-18, Math.min(18, (x - nearX) * 0.048));
+          castOffX/=total;
         }
         // Layer 1: Soft elongated ambient + directional lantern cast shadow (flat & subtle so wet reflections shine!)
         const previousAlpha = ctx.globalAlpha;
         ctx.globalAlpha = 0.68;
         ctx.drawImage(spr, x + castOffX - rx * 1.24, y - ry * 0.85, rx * 2.48, ry * 1.72);
         ctx.globalAlpha = previousAlpha;
-        // Layer 2: Crisp subtle boot-sole contact AO right beneath shoes!
+        if(feet)return;
+        // Ambient contact for props and rig types without independent boots.
         ctx.fillStyle = 'rgba(2, 4, 9, 0.36)';
         ctx.beginPath();
         ctx.ellipse(x, y - 1, rx * 0.62, ry * 0.36, 0, 0, Math.PI * 2);
@@ -79,14 +83,31 @@
 
     _drawPlayer(ctx, p, eng) {
       const jumpOff = p.jumpZ || 0;
-      for (let i = 0; i < eng.dashGhosts.length; i++) {
-        const g = eng.dashGhosts[i];
+      if(eng.dashGhosts.length) {
         ctx.save();
-        ctx.globalAlpha = g.alpha * 0.35;
-        ctx.fillStyle = p.inMech ? '#fbbf24' : '#38bdf8';
-        ctx.fillRect(g.x - 28, g.y - 130, 56, 6);
-        ctx.fillRect(g.x - 36, g.y - 90, 68, 5);
-        ctx.fillRect(g.x - 22, g.y - 52, 48, 5);
+        ctx.globalCompositeOperation='lighter';
+        for(const g of eng.dashGhosts) {
+          ctx.save();ctx.translate(g.x,g.y);
+          const fraction=g.alpha/.75;
+          const distance=Math.abs(p.x-g.x);
+          if(g.paint && distance>8) {
+            ctx.save();ctx.scale(g.facing,1);
+            ctx.globalAlpha=fraction*.33*Math.min(1,distance/35);
+            ctx.drawImage(g.paint,-72,-181);ctx.restore();
+          }
+          ctx.scale(g.dir,1);
+          // Keep the arc ends attached to the scarf, the near wrist and boot.
+          for(let i=0;i<3;i++) {
+            const y=-111+i*39+Math.sin(g.x*.058+i*3)*6;
+            const len=27+Math.min(49,distance*.53)+i*4;
+            ctx.globalAlpha=fraction*(i===0?.8:.55);
+            ctx.fillStyle=i===0?'#e77b5e':'#8bdcea';
+            ctx.beginPath();ctx.moveTo(-len,y+7);
+            ctx.quadraticCurveTo(-14,y-2,14,y);
+            ctx.quadraticCurveTo(-11,y+2.6,-len,y+7);ctx.fill();
+          }
+          ctx.restore();
+        }
         ctx.restore();
       }
 
@@ -102,37 +123,7 @@
         if (tn >= 0.06 && tn <= 0.78) meleeHopPx = Math.sin(((tn - 0.06) / 0.72) * Math.PI) * 52;
       }
       const shadowScale = Math.max(0.45, 1 - (jumpOff + meleeHopPx) / 260);
-      this._drawShadow(ctx, p.x, p.y + 1, 46 * shadowScale);
-
-      // Slung Tactical Bio-Case Briefcase BEHIND Hero's Back (occluded naturally by WebGL hero pass — ZERO black square sticker!)
-      if (global.PropsSystem && global.PropsSystem.carryingBioCase) {
-        const bcImg = this.images && this.images.prop_bio_case;
-        const hopBack = moving ? Math.abs(stride) * 6 : Math.sin((eng.time || 0) * 3.2) * 1.5;
-        if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
-          const iw = bcImg.naturalWidth || bcImg.width;
-          const ih = bcImg.naturalHeight || bcImg.height;
-          const dh = 56;
-          const dw = dh * (iw / ih);
-          ctx.save();
-          ctx.translate(p.x - p.facing * 42, p.y - jumpOff - 76 - hopBack*.55);
-          ctx.scale(p.facing, 1);
-          ctx.rotate(-.16 + stride*.04);
-          ctx.strokeStyle = '#09111b';
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          ctx.moveTo(20, -32);
-          ctx.lineTo(-2, -18);
-          ctx.lineTo(19, 16);
-          ctx.stroke();
-          ctx.strokeStyle = '#958067';
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-          ctx.drawImage(bcImg,-dw*.31,-dh*.5,dw*.69,dh);
-          ctx.fillStyle = '#8fffd0';
-          ctx.fillRect(-dw*.22, -4, 4, 12);
-          ctx.restore();
-        }
-      }
+      this._drawShadow(ctx, p.x, p.y + 1, 46 * shadowScale,!!p._alexMotion);
 
       const activeW = global.GameData.WEAPON_MAP[p.activeWeaponId];
       const spriteH = 212;
@@ -151,7 +142,7 @@
       if (blink) ctx.globalAlpha = 0.58;
       if (global.ZDPuppet) {
         const survId = global.SaveManager ? global.SaveManager.state.selectedSurvivor : 'alex';
-        global.ZDPuppet.queueHero(survId, {
+        const pose=global.ZDPuppet.queueHero(survId, {
           x: p.x, y: p.y - jumpOff, height: spriteH, flipX: p.facing,
           moving: moving, moveBlend: p._moveBlend, airBlend: p._airBlend, leanBlend: p._leanBlend,
           animDir: p.animDir || 1, jumpZ: jumpOff,
@@ -159,6 +150,9 @@
           squashX: squashX, squashY: squashY, tilt: tilt,
           weaponPose: wPose, player: p, hurt: eng.hurtFlash > 0.2, time: eng.time
         });
+        if(global.PropsSystem?.carryingBioCase)
+          global.Drone.carry(ctx,p,pose,this.images.prop_bio_case,eng);
+        global.GroundContact.alex(ctx,p,pose);
       }
       ctx.restore();
     },
@@ -200,6 +194,7 @@
     },
 
     _drawEntityOverlays(ctx, eng, camL, camR) {
+      this._labelCount=0;
       const p = eng.player;
       const time = eng.time;
       // 1. Player Overlays ON TOP of 3D WebGL model (Winged Shield, Tactical Flashlight Unit, Muzzle Flash, Reload/Mech Bar!)
@@ -248,31 +243,53 @@
         // Pixel-exact laser sight ONLY on explicit laser/railgun weapons (NEVER on M4A1 or CheyTac Sniper!)
         if (!p.inMech && activeW && (activeW.hasLaser || activeW.isRailgun)) {
           ctx.save();
-          ctx.strokeStyle = activeW.isRailgun ? 'rgba(56, 189, 248, 0.72)' : 'rgba(255, 35, 50, 0.72)';
-          ctx.lineWidth = activeW.isRailgun ? 3.0 : 2.4;
-          ctx.beginPath();
-          ctx.moveTo(gunTipX, gunTipY);
-          ctx.lineTo(gunTipX + p.facing * 760, gunTipY);
-          ctx.stroke();
+          let range=640;
+          for(const z of eng.zombies){
+            const d=(z.x-gunTipX)*p.facing;
+            if(d>0 && d<range && !z._dead && (z.jumpZ||0)<64)range=d;
+          }
+          if(!p.reloading && !p.dashTimer && !p.muzzleFlash){
+            const hue=activeW.isRailgun?'#47bafa':'#ff343c';
+            const end=gunTipX+p.facing*range;
+            const beam=ctx.createLinearGradient(gunTipX,gunTipY,end,gunTipY);
+            beam.addColorStop(0,hue+'aa');beam.addColorStop(1,hue+(range<640?'66':'00'));
+            ctx.strokeStyle=beam;
+            ctx.lineWidth=1.5;
+            ctx.beginPath();ctx.moveTo(gunTipX,gunTipY);ctx.lineTo(end,gunTipY);ctx.stroke();
+            if(range<640){
+              signals.glow(ctx,end,gunTipY,23,23,hue,.79);
+              ctx.fillStyle='#fffbec';ctx.beginPath();ctx.arc(end,gunTipY,1.9,0,Math.PI*2);ctx.fill();
+            }
+          }
           ctx.restore();
         }
 
         if (global.PropsSystem && !p.inMech) {
-          const activeBadges = [];
-          if (global.PropsSystem.dmgBoostTimer > 0) activeBadges.push({ txt: global.I18n.t('badgePower'), bg: '#dc2626', border: '#facc15', textCol: '#fef08a' });
-          if (global.PropsSystem.speedTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeSpeed'), bg: '#0284c7', border: '#bae6fd', textCol: '#ffffff' });
-          if (global.PropsSystem.shieldTimer > 0) activeBadges.push({ txt: global.I18n.t('badgeShield'), bg: '#d97706', border: '#fef08a', textCol: '#ffffff' });
-          if (p.overdriveTimer > 0) {
-            const langO = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: (langO === 'ru' ? '🔥 ПЕРЕГРУЗКА ' : '🔥 OVERDRIVE ') + Math.ceil(p.overdriveTimer) + (langO === 'ru' ? 'с' : 's'),
-              bg: '#7e22ce', border: '#fde047', textCol: '#fef08a'
-            });
-          } else if ((p.overchargeRounds || 0) > 0) {
-            activeBadges.push({
-              txt: '⚡ +' + p.overchargeRounds,
-              bg: '#b45309', border: '#fef08a', textCol: '#fef9c3'
-            });
+          const field = global.PropsSystem.shieldTimer;
+          const impact = Math.max(0,1-(time-(p.shieldHitAt??-1))/.24);
+          if (field>0 || impact>0) {
+            // The ring hugs the boots. Only the struck arc lights up around
+            // Alex, leaving the enemy silhouette and the muzzle unobscured.
+            ctx.save();ctx.translate(p.x,p.y-jumpOff);
+            const fade=Math.min(1,field*1.35+.24)+.05*Math.sin(time*6);
+            ctx.globalCompositeOperation='lighter';
+            ctx.lineWidth=2;ctx.strokeStyle='#ffae30';
+            ctx.globalAlpha=Math.min(.74,fade*.56+impact*.3);
+            ctx.beginPath();ctx.ellipse(0,0,49,7,0,0,Math.PI*2);ctx.stroke();
+            for(const sign of [-1,1]){
+              const strike=sign===p.shieldHitDir?impact:0;
+              const w=58+5*strike;
+              ctx.globalAlpha=Math.min(.91,.32*fade+strike*.72);
+              ctx.lineWidth=1.6+3*strike;
+              ctx.beginPath();
+              ctx.moveTo(sign*36,-129);
+              ctx.quadraticCurveTo(sign*w*1.23,-84,sign*43,-35);ctx.stroke();
+              if(strike>.01){
+                ctx.globalAlpha=.46*strike;
+                ctx.drawImage(this._getGlowSprite('255, 170, 45'),sign*50-22,-150,44,137);
+              }
+            }
+            ctx.restore();
           }
           if (p.burnTimer > 0) {
             // Visible flickering comic flames on burning hero (from Exploder blast!)
@@ -303,66 +320,19 @@
               ctx.fill();
             }
             ctx.restore();
-            const langF = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: (langF === 'ru' ? '🔥 ГОРЕНИЕ ' : '🔥 BURN ') + p.burnTimer.toFixed(1) + (langF === 'ru' ? 'с' : 's'),
-              bg: '#c2410c', border: '#fde047', textCol: '#fef9c3'
-            });
           }
           if (p.screamerPullTimer > 0 && p.screamerPullSource) {
             signals.pull(ctx,p.screamerPullSource,p,time);
-            const langSc = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: (langSc === 'ru' ? '🌀 КРИК ' : '🌀 SONIC ') + p.screamerPullTimer.toFixed(1) + (langSc === 'ru' ? 'с' : 's'),
-              bg: '#6b21a8', border: '#22d3ee', textCol: '#f3e8ff'
-            });
-          }
-          if (p.bleedTimer > 0) {
-            const langBl = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: (langBl === 'ru' ? '🩸 КРОВОТЕЧ. ' : '🩸 BLEED ') + p.bleedTimer.toFixed(1) + (langBl === 'ru' ? 'с' : 's'),
-              bg: '#991b1b', border: '#fca5a5', textCol: '#fee2e2'
-            });
           }
           if (p.hookPullTimer > 0 && p.hookPullSource) {
             const hSrc = p.hookPullSource;
             ctx.save();
-            const hx1 = hSrc.x + hSrc.facing * 42, hy1 = hSrc.y - (hSrc.height || 300) * 0.45;
+            const hx1 = hSrc.toolTip?.x ?? hSrc.x + hSrc.facing * 42;
+            const hy1 = hSrc.toolTip?.y ?? hSrc.y - (hSrc.height || 300) * 0.45;
             const hx2 = p.x, hy2 = p.y - 102;
             signals.cable(ctx,hx1,hy1,hx2,hy2);
             ctx.restore();
-            const langHk = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-            activeBadges.push({
-              txt: global.__IS_MOBILE_DEVICE__
-                ? (langHk === 'ru' ? 'ЦЕПЬ · РЫВОК' : 'HOOKED · DASH')
-                : (langHk === 'ru' ? 'ЦЕПЬ · SHIFT' : 'HOOKED · SHIFT'),
-              bg: '#b91c1c', border: '#fde047', textCol: '#fef9c3'
-            });
           }
-          ctx.save();
-          ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
-          for (let bi = 0; bi < activeBadges.length; bi++) {
-            const bdg = activeBadges[bi];
-            const pw = Math.max(60, Math.ceil(ctx.measureText(bdg.txt).width) + 18);
-            const bx = p.x + (bi - (activeBadges.length - 1) * 0.5) * (pw + 6);
-            const by = p.y - jumpOff - spriteH - 22 + Math.sin(time * 6.5 + bi) * 4;
-            ctx.save();
-            ctx.translate(bx, by);
-            ctx.fillStyle = bdg.bg;
-            ctx.strokeStyle = '#090b10';
-            ctx.lineWidth = 3;
-            this._roundRectPath(ctx, -pw * 0.5, -13, pw, 24, 8);
-            ctx.fill(); ctx.stroke();
-            ctx.strokeStyle = bdg.border;
-            ctx.lineWidth = 1.8;
-            this._roundRectPath(ctx, -pw * 0.5 + 2, -11, pw - 4, 20, 6);
-            ctx.stroke();
-            ctx.fillStyle = bdg.textCol;
-            ctx.textAlign = 'center';
-            ctx.fillText(bdg.txt, 0, 4);
-            ctx.restore();
-          }
-          ctx.restore();
         }
 
         if (!p.inMech && activeW && !activeW.isMelee && !activeW.isCryo && (p.barrelHeat || 0) > 0.26) {
@@ -470,6 +440,7 @@
         }
 
         if (p.inMech) {
+          this._reserveLabel(p.x-52,p.y-jumpOff-spriteH-18,104,10);
           const frac = Math.max(0, p.mechTimer / p.mechMaxTime);
           ctx.fillStyle = 'rgba(0,0,0,0.82)';
           ctx.fillRect(p.x - 52, p.y - jumpOff - spriteH - 18, 104, 10);
@@ -480,7 +451,8 @@
           const frac = Math.max(0, Math.min(1, 1 - p.reloadTimer / p.reloadTotal));
           const bw = 108, bh = 15;
           const bx = p.x - bw * 0.5, by = p.y - jumpOff - spriteH - 22;
-          const inZone = !p._activeReloadTried && frac >= 0.36 && frac <= 0.72;
+          this._reserveLabel(bx-5,by-7,bw+10,bh+12);
+          const inZone = global.WeaponSystem.inReloadWindow(p);
           ctx.save();
           // Skewed comic steel casing
           ctx.translate(bx + bw * 0.5, by + bh * 0.5);
@@ -544,6 +516,7 @@
         if (camL !== undefined && (z.x + 180 < camL || z.x - 180 > camR)) continue;
         const jumpOff = z.jumpZ || 0;
         const drawH = global.ZDPuppet.visualHeight(z);
+        if(z.guardStrikePending || z.exposedTimer>0 || time-z._parryAt<.41)signals.counter(ctx,z,eng,drawH);
         if (z.type==='spitter') global.SpitFX.pressure(ctx,z,time);
         if (z.type==='firefighter' && z._paintedPose?.tip && !z.armLost && !z.riseTimer && !jumpOff && !z.trainLaunched) {
           ctx.save();
@@ -628,7 +601,7 @@
           ctx.stroke();
           ctx.restore();
         }
-        if (z.trainLaunched) {
+        if (z.trainLaunched && z.launchRot>0) {
           // High-speed inertia wind-streak speedlines trailing behind each catapulted zombie!
           ctx.save();
           const cy = z.y - jumpOff - drawH * 0.50;
@@ -636,7 +609,7 @@
           for (let sl = 0; sl < 4; sl++) {
             const ly = cy + (sl - 1.5) * 26;
             const len = 72 + (sl % 2) * 38;
-            ctx.strokeStyle = sl % 2 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(248, 113, 113, 0.72)';
+            ctx.strokeStyle = z._trainRicochet ? '#7dd3fcdd' : sl % 2 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(248, 113, 113, 0.72)';
             ctx.lineWidth = sl % 2 === 0 ? 3.2 : 2.2;
             ctx.beginPath();
             ctx.moveTo(z.x - 16 - (sl * 6), ly);
@@ -645,48 +618,7 @@
           }
           ctx.restore();
         }
-        if (z.exposedTimer > 0) {
-          ctx.save();
-          const langE = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-          const exTxt = langE === 'ru' ? '⚡ ОТКРЫТ!' : '⚡ EXPOSED!';
-          ctx.font = '900 12.5px "Segoe UI", system-ui, sans-serif';
-          const pw = Math.max(82, ctx.measureText(exTxt).width + 18);
-          const ey = z.y - drawH - jumpOff - (z.isMiniBoss ? 52 : 30) + Math.sin(time * 18) * 3;
-          ctx.fillStyle = 'rgba(8, 47, 73, 0.95)';
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2.4;
-          this._roundRectPath(ctx, z.x - pw * 0.5, ey - 18, pw, 22, 6);
-          ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#fef08a';
-          ctx.fillText(exTxt, z.x, ey - 2.5);
-          ctx.restore();
-        }
-        // Dedicated Elite Mini-Boss Telegraphed Ability Overlays!
-        if (z.isMiniBoss && z.eliteState) {
-          ctx.save();
-          if (z.eliteState === 'aim' && z.mortarTargetX !== undefined) {
-            // The footprint is rendered below the actors, including during flight.
-            signals.embers(ctx,z.x+z.facing*52,z.y-122,signals.heat,time,22);
-          } else if (z.eliteState === 'rev' || z.eliteState === 'rush') {
-            // Chainsaw Executioner Revving Sparks!
-            ctx.globalCompositeOperation = 'lighter';
-            const bladeX = z.x + z.facing * 64;
-            const bladeY = z.y - drawH * 0.48;
-            for (let sp = 0; sp < 4; sp++) {
-              const ang = time * 28 + sp * 1.57;
-              ctx.strokeStyle = sp % 2 === 0 ? '#fde047' : '#fb923c';
-              ctx.lineWidth = 2.4;
-              ctx.beginPath();
-              ctx.moveTo(bladeX, bladeY);
-              ctx.lineTo(bladeX + Math.cos(ang) * 24, bladeY + Math.sin(ang) * 16);
-              ctx.stroke();
-            }
-          } else if (z.eliteState === 'brew') {
-            signals.embers(ctx,z.x+z.facing*32,z.y-drawH*.42,signals.toxin,time,46);
-          }
-          ctx.restore();
-        }
+        if (z.isMiniBoss) global.ElitePass.draw(ctx,z,drawH,time);
         if (!z.isBoss && (z._bioBuffTimer>0 || z._mutagenBuffTimer>0)) {
           signals.embers(ctx,z.x-z.facing*12,z.y-jumpOff-drawH*.4,
             z._mutagenBuffTimer>0 ? signals.mint : signals.toxin,time+(z.phaseOffset||0),23);
@@ -712,28 +644,6 @@
         if (z.backLeapWindup > 0) {
           signals.embers(ctx,z.x,z.y-2,signals.violet,time,50);
         }
-        // Executioner Overheated Saw & Saw Stuck in Asphalt (x2 DMG!)
-        if (z.sawOverheat && !z.isBoss) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const sxO = z.x + z.facing * 52, syO = z.y - drawH * (z.sawStuckTimer > 0 ? 0.12 : 0.46);
-          const gSprO = this._getGlowSprite ? this._getGlowSprite('249, 115, 22') : null;
-          if (gSprO) ctx.drawImage(gSprO, sxO - 46, syO - 46, 92, 92);
-          ctx.restore();
-        }
-        if (z.sawStuckTimer > 0) {
-          ctx.save();
-          const langSt = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-          const stTxt = langSt === 'ru' ? '🔥 КЛИН! ×2 УРОН!' : '🔥 JAMMED! ×2 DMG!';
-          ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
-          const pw = Math.max(122, ctx.measureText(stTxt).width + 20);
-          const sy = z.y - drawH - 58;
-          ctx.fillStyle = 'rgba(124, 45, 18, 0.96)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
-          this._roundRectPath(ctx, z.x - pw * 0.5, sy - 18, pw, 24, 6);
-          ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a'; ctx.fillText(stTxt, z.x, sy - 1);
-          ctx.restore();
-        }
         // Plague Surgeon Raise Dead Green Ritual Beams!
         if (z.isMiniBoss && z.eliteState === 'raise') {
           ctx.save();
@@ -744,6 +654,7 @@
         }
         // Boss Special Overlays: Juggernaut Siren, Butcher Bloodlust, Fire Chief Overheated Back-Tank, Warden Volt-Shield, Alpha Whirlwind, Colossus Reactor Shield!
         if (z.isBoss) {
+          if (z.duel) global.DuelPass.draw(ctx,z,time);
           if (z.sirenActive) {
             ctx.save();
             const isRed = Math.sin(time * 22) > 0;
@@ -766,7 +677,8 @@
           }
           if (z.backWeakTimer > 0) {
             ctx.save();
-            const bxW = z.x - z.facing * 58, byW = z.y - drawH * 0.54;
+            const bxW = z.valve?.frame===time ? z.valve.x : z.x-z.facing*58;
+            const byW = z.valve?.frame===time ? z.valve.y : z.y-drawH*.54;
             const fSprW = this._getGlowSprite ? this._getGlowSprite('251, 146, 60') : null;
             if (fSprW) {
               ctx.globalCompositeOperation = 'lighter';
@@ -786,7 +698,7 @@
             signals.glow(ctx,z.x,chest,z.width*.64,drawH*.44,signals.amber,.54);
             signals.embers(ctx,z.x+z.facing*18,chest,signals.amber,time,42);
           }
-          if (z.exhaustedTimer > 0) {
+          if (z.exhaustedTimer > 0 && !z.duel) {
             ctx.save();
             const langEx = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
             ctx.font = '900 14px "Segoe UI", system-ui, sans-serif';
@@ -798,42 +710,13 @@
           }
         }
         if (z.isMiniBoss || z.isHuntTarget) {
-          const bw = Math.max(118, z.width * 0.88);
-          ctx.save();
-          // Keep the health bar anchored to the actor. On short screens,
-          // let the weapon slots take priority over a title behind them.
-          const underSlots = global.innerHeight <= 470 && eng.player.equipped.length > 2 &&
-            z.x - eng.cameraX + 105 > eng.viewWidth * (1 - 210/global.innerWidth);
-          const by = z.y - drawH - jumpOff - (underSlots ? 2 : 16);
-          if (!underSlots) {
-            const lang = global.I18n?.getLang() || 'ru';
-            const title = typeof z.miniTitle === 'string' ? z.miniTitle :
-              (z.miniTitle?.[lang] || z.miniTitle?.ru || (lang === 'ru' ? 'МИНИ-БОСС' : 'MINI-BOSS'));
-            const badge = (z.isHuntTarget ? '◆ ' : '') + title;
-            ctx.font = '800 13.5px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-            const tw = Math.max(bw + 4, ctx.measureText(badge).width + 20);
-            const plateY = by - (z.armor > 0 ? 32 : 26);
-            ctx.fillStyle = 'rgba(9,12,20,.88)';
-            ctx.fillRect(z.x-tw*.5,plateY,tw,22);
-            ctx.textAlign = 'center';
-            ctx.fillStyle = z.isHuntTarget ? '#fecdd3' : '#fff3ce';
-            ctx.fillText(badge,z.x,plateY+16);
-          }
-          ctx.fillStyle = '#090b10';
-          ctx.fillRect(z.x - bw / 2 - 1, by, bw + 2, 11);
-          ctx.fillStyle = z.isHuntTarget ? '#e11d48' : '#f97316';
-          ctx.fillRect(z.x - bw / 2 + 1, by + 2, (bw - 2) * Math.max(0, z.hp / z.maxHp), 7);
-          if (z.maxArmor > 0 && z.armor > 0) {
-            ctx.fillStyle = '#090b10';
-            ctx.fillRect(z.x - bw / 2 - 1, by - 7, bw + 2, 6);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(z.x - bw / 2 + 1, by - 6, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 4);
-          }
-          ctx.restore();
+          global.ElitePass.badge(ctx,eng,z,drawH);
         } else if (!z.isBoss && z._hpBarTimer > 0 && (z.hp < z.maxHp || (z.maxArmor > 0 && z.armor < z.maxArmor))) {
           // Clean contextual HP/Armor bar: appears ONLY while actively damaging an enemy & fades out cleanly!
           const bw = Math.max(44, z.width * 0.68);
           const by = z.y - drawH - jumpOff - 10;
+          if(this._labelTop(z.x-bw/2,by-5,bw,11,0,true)===null)continue;
+          this._reserveLabel(z.x-bw/2,by-5,bw,11);
           ctx.save();
           ctx.globalAlpha = Math.min(1, z._hpBarTimer / 0.35);
           ctx.fillStyle = 'rgba(0,0,0,0.76)';
@@ -875,6 +758,7 @@
     },
 
     _drawZombie(ctx, z, time) {
+      if (z.climbAt!=null && time-z.climbAt<.56 && global.Walker2D.climb(ctx,z,time)) return;
       const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
       const gaitFreq = z.type === 'hound_z' ? 11.2 : (isFast ? 9.2 : 7.4);
       const stridePhase = z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0);
@@ -885,8 +769,10 @@
       // their soles and let the penumbra soften as the leaper leaves the road.
       const painted = z.type === 'walker' || global.InkFrames?.[z.type];
       const shRx = z.type === 'hound_z' ? 42 : painted ? 45 : z.width * .52;
-      this._drawShadow(ctx, z.x, z.y + (painted || z.type === 'hound_z' ? 1 : 4),
-        shRx * Math.max(.55, 1-jumpOff*.0025));
+      const roof=z.railJump ? z.railJump.car.lift*(1-z.railJump.progress) :
+        z.perch ? 155 : z.vaultAt!=null ? z.jumpZ*Math.max(0,1-(time-z.vaultAt)*4.3) : 0;
+      this._drawShadow(ctx, z.x, z.y - roof + (painted || z.type === 'hound_z' ? 1 : 4),
+        shRx * Math.max(.55, 1-jumpOff*.0025),!!(painted&&!roof));
 
       // Subtle fiery torso aura during Boss windup/charge via cached sprite!
       if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
@@ -905,6 +791,8 @@
       const drawH = (z.height || 218) * 1.08;
       const useWhite = z.hitFlash > 0;
       const typeKey = z.bossId || z.type || 'walker';
+      const wake = z.riseTimer>0 ? 1-z.riseTimer/.55 :
+        z._wokeAt!=null ? z._stoodFrom+(time-z._wokeAt)/.68 : 1;
 
       if (global.ZDPuppet) {
         global.ZDPuppet.queueZombie(typeKey, {
@@ -929,13 +817,14 @@
           woundStage: z.woundStage || 0,
           hasArmor: z.armor > 0,
           enraged: !!z.enraged,
-          launchRot: z.trainLaunched ? (z.launchRot || 0.72) : 0,
-          riseFrac: z.riseTimer > 0 ? Math.min(1, z.riseTimer / 0.55) : 0,
+          launchRot: z.trainLaunched ? (z.launchRot || 0) : 0,
+          waking:wake<1 ? Math.max(0,wake) : null,
+          fallDir:1,
           crouchPose: !!(z.backLeapWindup > 0 || z.sprintDuckTimer > 0 || z.lungeWindup > 0 || z.shieldBashWindup > 0),
           backflipRot: z.backflipRot || 0,
           whirlSpin: z.state === 'whirlwind' ? (z.whirlSpin || 0) : 0,
           sawStuck: !!(z.sawStuckTimer > 0),
-          exhausted: !!(z.exhaustedTimer > 0),
+          exhausted: !z.duel && z.exhaustedTimer>0,
           raiseRitual: !!(z.eliteState === 'raise'),
           packBoost: !!z._packBoost,
           frozen: false,
@@ -943,6 +832,7 @@
           useWhite: useWhite,
           time: time
         });
+        if(painted&&wake>=1&&!roof)global.GroundContact.undead(ctx,z,time,flipX);
       }
     },
 
@@ -991,6 +881,12 @@
       const isArtBar = !!(global.GameEngine && (global.GameEngine.biomeKey === 'art_test' || (global.ArtRemaster && global.ArtRemaster.isActive(global.GameEngine))));
       const hdBar = (isArtBar && global.ArtCharMaterials && global.ArtCharMaterials.getHdBarrelImg)
         ? global.ArtCharMaterials.getHdBarrelImg() : null;
+      const source = hdBar || this.images.prop_barrel;
+      if (source?.width && isArtBar && global.GameEngine.biomeKey !== 'art_test' &&
+          global.ArtQuality?.level !== 'low') {
+        global.PropLight.drum(ctx, bar, source);
+        return;
+      }
       const img = (bar.hitFlash > 0 && this.whiteCache.prop_barrel) ? this.whiteCache.prop_barrel : (hdBar || this.images.prop_barrel);
       if (img) {
         this._drawSpriteGrounded(ctx, img, bar.x, bar.y, 102, 1, 0, 1, 1);
@@ -1002,90 +898,9 @@
     },
 
     _drawCrate(ctx, c, time) {
-      const groundY = c.y;
-      const drawY = c.y + c.airY;
-      const shadowR = c.landed ? 44 : Math.max(12, 44 * (1 - Math.min(1, Math.abs(c.airY) / 420)));
-      this._drawShadow(ctx, c.x, groundY + 4, shadowR);
-
-      ctx.save();
-      ctx.translate(c.x, drawY);
-      const sway = c.landed ? 0 : Math.sin(time * 4.5) * 0.14;
-      ctx.rotate(sway);
-
-      if (!c.landed) {
-        const chuteImg = this.images && this.images.prop_parachute;
-        if (chuteImg && (chuteImg.naturalWidth || chuteImg.width)) {
-          const iw = chuteImg.naturalWidth || chuteImg.width;
-          const ih = chuteImg.naturalHeight || chuteImg.height;
-          const cw = 136;
-          const ch = cw * (ih / iw);
-          ctx.drawImage(chuteImg, -cw * 0.5, -68 - ch + 8, cw, ch);
-        } else {
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(-24, -70); ctx.lineTo(-56, -138);
-          ctx.moveTo(0, -70); ctx.lineTo(0, -146);
-          ctx.moveTo(24, -70); ctx.lineTo(56, -138);
-          ctx.stroke();
-          ctx.fillStyle = c.isOverdrive ? '#7e22ce' : '#4d7c0f';
-          ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(0, -138, 58, Math.PI, 0); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-        }
-      } else {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const grd = ctx.createRadialGradient(0, -38, 6, 0, -38, c.isOverdrive ? 82 : 62);
-        if (c.isOverdrive) {
-          grd.addColorStop(0, 'rgba(232, 121, 249, ' + (0.62 + Math.sin(time * 9) * 0.18) + ')');
-          grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.28)');
-          grd.addColorStop(1, 'rgba(168, 85, 247, 0)');
-        } else {
-          grd.addColorStop(0, 'rgba(250, 204, 21, ' + (0.48 + Math.sin(time * 7) * 0.16) + ')');
-          grd.addColorStop(0.55, 'rgba(250, 204, 21, 0.16)');
-          grd.addColorStop(1, 'rgba(250, 204, 21, 0)');
-        }
-        ctx.fillStyle = grd;
-        ctx.beginPath(); ctx.arc(0, -38, c.isOverdrive ? 82 : 62, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-
-      const img = this.images.prop_crate;
-      if (img) {
-        const ratio = img.width / img.height;
-        const dh = c.isOverdrive ? 84 : 76, dw = dh * ratio;
-        ctx.drawImage(img, -dw * 0.5, -dh, dw, dh);
-      }
-      if (c.isOverdrive) {
-        const langC = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-        const cLbl = langC === 'ru' ? '⚡ ПЕРЕГРУЗКА' : '⚡ OVERDRIVE';
-        ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
-        const pw = Math.max(106, ctx.measureText(cLbl).width + 18);
-        const py = -120 + Math.sin(time * 7.5) * 4;
-        ctx.fillStyle = 'rgba(59, 7, 100, 0.95)';
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2.2;
-        this._roundRectPath(ctx, -pw * 0.5, py, pw, 22, 6);
-        ctx.fill(); ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fef08a';
-        ctx.fillText(cLbl, 0, py + 15.5);
-      } else if (c.landed) {
-        // Bouncing walk-over pickup chevron so player knows to walk up & collect!
-        const bob = Math.sin(time * 6.5) * 4;
-        ctx.fillStyle = '#4ade80';
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-11, -94 + bob);
-        ctx.lineTo(11, -94 + bob);
-        ctx.lineTo(0, -81 + bob);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.restore();
+      const air=Math.abs(c.airY||0);
+      this._drawShadow(ctx,c.x,c.y+3,Math.max(14,44*(1-air/420)));
+      global.Cargo.supply(ctx,c,this.images.prop_crate,this.images.prop_parachute,time);
     },
 
     _drawBioNest(ctx, ns, time) {
@@ -1093,7 +908,9 @@
       ctx.save();
       ctx.translate(ns.x, ns.y);
 
-      const pulse = 1 + Math.sin(time * 5.0 + (ns.pulsePhase || 0)) * 0.045;
+      const phase = time * 4 + (ns.pulsePhase || 0);
+      const pulse = 1 + .021 * Math.sin(phase) + .032 * Math.max(0, Math.sin(phase * 2)) ** 4;
+      const damage = 1 - Math.max(0, ns.hp / ns.maxHp);
       const flash = ns.hitFlash > 0;
 
       // High-contrast crimson-amber bioluminescent aura via cached sprite + rising glowing spores!
@@ -1101,7 +918,7 @@
       ctx.globalCompositeOperation = 'lighter';
       const nSpr = this._getGlowSprite ? this._getGlowSprite('251, 113, 133') : null;
       if (nSpr) {
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.24 + damage * .19;
         ctx.drawImage(nSpr, -118, -82 - 118, 236, 236);
       }
       for (let sp = 0; sp < 4; sp++) {
@@ -1114,38 +931,37 @@
       }
       ctx.restore();
 
-      const cocImg = (flash && this.whiteCache.prop_cocoon) ? this.whiteCache.prop_cocoon : this.images.prop_cocoon;
+      const cocImg = global.RootsPass.skin(ns,this.images.prop_cocoon);
       if (cocImg && cocImg.width) {
         const dh = 178;
         const dw = dh * (cocImg.width / cocImg.height);
         ctx.save();
-        ctx.scale(pulse, 2 - pulse);
-        ctx.drawImage(cocImg, -dw * 0.5, -dh + 6, dw, dh);
+        const recoil = flash && !global.VfxSystem.reduced ? Math.sin(ns.hitFlash * 33) * .06 : 0;
+        ctx.transform(pulse + recoil, 0, Math.sin(phase*.5)*.033, 2-pulse-recoil, 0, 0);
+        global.PropLight.paint(ctx,cocImg,-dw*.5,-dh+6,dw,dh,ns.x);
+        global.RootsPass.organ(ctx,ns,time);
+        global.HivePass.heart(ctx,ns,time);
+        if (flash && this.whiteCache.prop_cocoon) {
+          ctx.globalAlpha=global.VfxSystem.reduced ? .18 : .42;
+          ctx.drawImage(this.whiteCache.prop_cocoon,-dw*.5,-dh+6,dw,dh);
+        }
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha=.22 + .18*Math.sin(phase) + damage*.16;
+        const glow=global.ArtRemaster?._glowOrange;
+        if(glow) {
+          ctx.drawImage(glow,-67,-175,65,68);
+          ctx.drawImage(glow,12,-131,57,79);
+        }
         ctx.restore();
       }
 
-      // Overhead Crisp Sans-Serif Pill Nameplate + Crimson-Amber HP Bar (zero flickering Impact stroke!)
-      const frac = Math.max(0, ns.hp / ns.maxHp);
-      ctx.fillStyle = 'rgba(9, 12, 20, 0.94)';
-      ctx.fillRect(-58, -190, 116, 12);
-      ctx.strokeStyle = '#fb7185';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(-58, -190, 116, 12);
-      ctx.fillStyle = frac > 0.35 ? '#f43f5e' : '#facc15';
-      ctx.fillRect(-56, -188, 112 * frac, 8);
-
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const lbl = lang === 'ru' ? 'БИО-КОКОН' : 'BIO-COCOON';
-      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-      const pillW = Math.max(106, ctx.measureText(lbl).width + 22);
-      ctx.fillStyle = 'rgba(15, 10, 24, 0.94)';
-      ctx.strokeStyle = '#fb7185';
-      ctx.lineWidth = 2.0;
-      this._roundRectPath(ctx, -pillW * 0.5, -217, pillW, 22, 6);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffe4e6';
-      ctx.fillText(lbl, 0, -201.5);
+      // Campaign progress is in the HUD. Only show local damage on the cocoon.
+      if (damage > 0) {
+        ctx.fillStyle = '#100a1aeb';
+        this._roundRectPath(ctx,-49,-192,98,9,3);ctx.fill();
+        ctx.fillStyle = damage < .65 ? '#fc5971' : '#facc15';
+        ctx.fillRect(-46,-190,92*(1-damage),5);
+      }
       ctx.restore();
     },
 
@@ -1211,15 +1027,16 @@
         const ph = (time * 1.1 + sm * 0.33) % 1;
         const sx = 54 + ph * 22 + Math.sin(time * 4 + sm) * 4;
         const sy = -104 - ph * 48;
-        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * 0.42).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(sx, sy, 6 + ph * 12, 0, Math.PI * 2); ctx.fill();
+        const size=21+ph*33;
+        global.District.mist(ctx,sx,sy,size,size*1.22,(1-ph)*.6);
       }
 
       const genImg = this.images.prop_generator;
       if (genImg && genImg.width) {
+        global.DefensePass.housing(ctx,gen,time);
         const dh = 154;
         const dw = dh * (genImg.width / genImg.height);
-        ctx.drawImage(genImg, -dw * 0.5 + rumble, -dh + 4, dw, dh);
+        global.PropLight.paint(ctx,genImg,-dw*.5+rumble,-dh+4,dw,dh,gen.x);
         if (flash && this.whiteCache.prop_generator) {
           ctx.save();
           ctx.globalAlpha *= global.VfxSystem.reduced ? .12 : .34;
@@ -1231,7 +1048,7 @@
       }
 
       // Live crackling cyan Tesla plasma glow & arcs on top coil!
-      if (!flash) {
+      if (!flash && time-(gen.tripAt??-10)>1.9) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const pulse = 0.55 + Math.sin(time * 9) * 0.22;
@@ -1266,103 +1083,64 @@
         ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = '#09111d';
-      ctx.fillRect(-62, -173, 124, 8);
-      for (let i = 0; i < 5; i++) {
-        ctx.fillStyle = i < gen.charge ? (gen.charge === 5 ? '#f5ffff' : '#56e8ff') : '#294355';
-        ctx.fillRect(-60 + i * 24, -172, 22, 5);
-      }
-      const frac = Math.max(0, gen.hp / gen.maxHp);
-      ctx.fillStyle = 'rgba(9, 12, 20, 0.90)';
-      ctx.fillRect(-62, -186, 124, 13);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(-62, -186, 124, 13);
-      ctx.fillStyle = frac > 0.35 ? '#38bdf8' : '#ef4444';
-      ctx.fillRect(-60, -184, 120 * frac, 9);
-      if (global.GameEngine.touchLayout) {
-        ctx.restore();
-        return;
-      }
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const pctTxt = (lang === 'ru' ? 'ГЕНЕРАТОР ' : 'GENERATOR ') + Math.ceil(frac * 100) + '%';
-      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-      const gPillW = Math.max(122, ctx.measureText(pctTxt).width + 22);
-      ctx.fillStyle = 'rgba(9, 15, 28, 0.94)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.0;
-      this._roundRectPath(ctx, -gPillW * 0.5, -214, gPillW, 22, 6);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillText(pctTxt, 0, -198.5);
+      global.DefensePass.panel(ctx,gen,time);
       ctx.restore();
     },
 
     _drawConvoyVan(ctx, van, time) {
-      // Body, suspension and lights share a local scale. Keep labels in world units.
-      const vehicleScale = .84;
-      const dh = 298;
-      const bodyImg = this.images.prop_convoy_van_body || this.images.prop_convoy_van;
-      const wheelImg = this.images.prop_convoy_wheel;
-      const aspect = (bodyImg && bodyImg.width) ? (bodyImg.width / bodyImg.height) : (420 / 205);
-      const dw = dh * aspect; // ~610px long armored truck!
-      const sc = dh / 205;
+      // The scanner, steering gear and side wall use the same local scale.
+      const vehicleScale=.84,dh=298,sc=dh/205;
+      const bodyImg=this.images.prop_convoy_van_body||this.images.prop_convoy_van;
+      const wheelImg=this.images.prop_convoy_wheel,dw=420*sc;
+      const frame=wheelImg?.width?new global.VanFrame(global.GameEngine,van.x,vehicleScale*sc):null;
 
-      this._drawShadow(ctx, van.x, van.y + 2, 268*vehicleScale);
+      this._drawShadow(ctx,van.x,van.y+2,268*vehicleScale);
       ctx.save();
-      ctx.translate(van.x, van.y - 5);
+      ctx.translate(van.x,van.y-5);
       ctx.save();
-      ctx.scale(vehicleScale, vehicleScale);
-
-      const speedFrac = Math.min(1, (van.curSpeed || 0) / Math.max(1, van.speed || 102));
-      const sp = van.suspPhase || 0;
-      // Independent sprung chassis suspension bounce + diesel idle purr + acceleration/braking pitch!
-      const roadBounce = (Math.sin(sp * 2.1) * 2.5 + Math.sin(sp * 4.7) * 1.1) * speedFrac;
-      const idlePurr = Math.sin(time * 32) * (van.blocked ? 1.1 : 0.55);
-      const suspY = roadBounce + idlePurr;
-      const pitch = (van.pitch || 0) + Math.sin(sp * 1.7) * 0.007 * speedFrac;
-      const blockedJoltX = van.blocked ? Math.sin(time * 40) * 1.4 : 0;
-
-      // 1. Sprung Chassis Group (tilts & bounces on suspension above the axles!)
-      ctx.save();
-      ctx.translate(blockedJoltX, -90 + suspY);
-      ctx.rotate(pitch);
-      ctx.translate(0, 90);
-
-      // Diesel exhaust smoke puffs from upper-rear stack
-      for (let sm = 0; sm < 4; sm++) {
-        const ph = (time * (0.85 + speedFrac * 1.05) + sm * 0.25) % 1;
-        const sx = -216 - ph * (42 + speedFrac * 34);
-        const sy = -242 - ph * 52;
-        ctx.fillStyle = 'rgba(148, 163, 184, ' + ((1 - ph) * (0.30 + speedFrac * 0.20)).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(sx, sy, 8 + ph * 18, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.scale(vehicleScale,vehicleScale);
+      const speedFrac=Math.min(1,(van.curSpeed||0)/Math.max(1,van.speed||102));
+      const sp=van.suspPhase||0;
+      const roadBounce=(Math.sin(sp*2.1)*2.5+Math.sin(sp*4.7)*1.1)*speedFrac;
+      const idlePurr=Math.sin(time*32)*(van.blocked?1.1:.55);
+      const suspY=roadBounce+idlePurr;
+      const pitch=(van.pitch||0)+Math.sin(sp*1.7)*.007*speedFrac;
+      const blockedJoltX=van.blocked?Math.sin(time*40)*1.4:0;
+      if(frame){
+        ctx.save();ctx.translate(0,5);ctx.scale(sc,sc);
+        frame.runningGear(ctx,wheelImg,van,van.wheelRot||0);
+        ctx.restore();
       }
 
-      // Warm halogen high-beam headlight cone ahead of the armored ram plow!
+      // Only the sprung chassis pitches. All four tyres stay on the road.
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const beamG = ctx.createLinearGradient(246, -110, 620, -82);
-      beamG.addColorStop(0, 'rgba(254, 249, 195, 0.48)');
-      beamG.addColorStop(0.52, 'rgba(253, 224, 71, 0.18)');
-      beamG.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = beamG;
-      ctx.beginPath();
-      ctx.moveTo(244, -124);
-      ctx.lineTo(620, -200);
-      ctx.lineTo(620, 14);
-      ctx.lineTo(244, -84);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      ctx.translate(blockedJoltX,-90+suspY);
+      ctx.rotate(pitch);
+      ctx.translate(0,90);
+
+      for(let sm=0;sm<4;sm++){
+        const ph=(time*(.85+speedFrac*1.05)+sm*.25)%1;
+        const sx=-283-ph*(42+speedFrac*34);
+        const sy=-48-ph*(31+van.plough*26);
+        const size=20+ph*54;
+        global.District.mist(ctx,sx,sy+Math.sin(ph*5+sm)*7,size*1.65,size,
+          (1-ph)*(.36+speedFrac*.26));
+      }
+
+      global.PropLight.headlights(ctx,van.blocked);
 
       if (bodyImg && bodyImg.width) {
-        ctx.drawImage(bodyImg, -dw * 0.5, -dh + 8, dw, dh);
+        if(frame){
+          ctx.save();ctx.translate(0,8);ctx.scale(sc,sc);
+          frame.body(ctx,bodyImg,van);
+          ctx.restore();
+        }else global.PropLight.paint(ctx,bodyImg,-dw*.5,-dh+8,dw,dh,van.x);
+        global.PropLight.tail(ctx,van);
+        global.PropLight.plough(ctx,van,time,sc);
         if (van.hitFlash > 0 && this.whiteCache.prop_convoy_van_body) {
           ctx.save();
           ctx.globalAlpha *= global.VfxSystem.reduced ? .1 : .25;
+          ctx.beginPath();ctx.rect(-dw*.5,-dh+8,dw,dh*.76);ctx.clip();
           ctx.drawImage(this.whiteCache.prop_convoy_van_body, -dw * .5, -dh + 8, dw, dh);
           ctx.restore();
         }
@@ -1375,7 +1153,7 @@
       }
 
       // Live flashing amber roof emergency beacon strobe!
-      const strobe = Math.max(0, Math.sin(time * 11.5));
+      const strobe = global.VfxSystem.reduced ? .28 : Math.max(0, Math.sin(time * 9.5));
       if (strobe > 0.08) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -1391,64 +1169,46 @@
         ctx.restore();
       }
 
+      if(frame)frame.scratches(ctx,van);
       ctx.restore(); // end sprung chassis
 
-      // 2. Road-Planted Rotating Off-Road Armored Wheels (Rear & Front axles!)
-      if (wheelImg && wheelImg.width) {
-        const wheelDiam = 79.5 * sc; // ~115.6px diameter matching the wheel arches 1:1!
-        const rearWX = (121.5 - 210) * sc + blockedJoltX * 0.4;
-        const frontWX = (321.5 - 210) * sc + blockedJoltX * 0.4;
-        const baseWY = (164.0 - 205) * sc + 8;
-        const rearHop = Math.sin(sp * 5.2) * 1.4 * speedFrac;
-        const frontHop = Math.cos(sp * 5.2 + 0.9) * 1.4 * speedFrac;
-        const rot = van.wheelRot || 0;
-
-        const drawWheel = (wx, wy, rAng) => {
-          ctx.save();
-          ctx.translate(wx, wy);
-          ctx.rotate(rAng);
-          ctx.drawImage(wheelImg, -wheelDiam * 0.5, -wheelDiam * 0.5, wheelDiam, wheelDiam);
-          ctx.restore();
-        };
-        drawWheel(rearWX, baseWY + rearHop, rot);
-        drawWheel(frontWX, baseWY + frontHop, rot + 0.35);
+      if(frame){
+        ctx.save();ctx.translate(0,5);ctx.scale(sc,sc);
+        frame.tyres(ctx,wheelImg,van,van.wheelRot||0,speedFrac);
+        ctx.restore();
       }
-
-      // 3. Overhead Armored Van HP Bar + Blocked Alert Pill (positioned cleanly above roof cargo rack!)
       ctx.restore();
-      ctx.translate(0, (1-vehicleScale)*298);
-      const frac = Math.max(0, van.hp / van.maxHp);
-      ctx.fillStyle = 'rgba(9, 12, 20, 0.92)';
-      ctx.fillRect(-84, -308, 168, 13);
-      ctx.strokeStyle = van.blocked ? '#f97316' : '#facc15';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(-84, -308, 168, 13);
-      ctx.fillStyle = frac > 0.38 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(-82, -306, 164 * frac, 9);
-      if (global.GameEngine.touchLayout) {
+      ctx.restore();
+      if(frame && van.cables?.length)frame.ropes(ctx,van);
+    },
+
+    _drawPickup(ctx, item, time) {
+      if(item.type==='ammo'){
+        const D=global.District,z=item.height||0;
+        ctx.save();ctx.translate(item.x,item.y);
+        ctx.globalAlpha*=Math.min(1,Math.max(0,item.life*2));
+        ctx.drawImage(this._getSoftShadowSprite(),-29,-5,58,12);
+        D.glow(ctx,0,-6,82,33,'#8ffa38',.23+.065*Math.sin(time*5));
+        ctx.translate(0,-z-13);
+        const turn=Math.min(1,item.age/.36);
+        ctx.rotate(item.turn*((1-turn)*(1-turn)*3.1-.08));
+        ctx.lineJoin='round';
+        D.path(ctx,[-20,-9,12,-10,20,-7,19,10,12,13,-16,11,-20,7],'#263d23','#101b1c',3);
+        D.path(ctx,[12,-10,20,-7,19,10,12,13],'#405a2e','#172415',1.5);
+        for(let i=0;i<4;i++){
+          const x=-14+i*7,y=-16-(i%2)*2;
+          D.path(ctx,[x,y+3,x+2,y,x+4.5,y+3,x+4.5,-4,x,-4],'#de913c','#311d10',1.6);
+          D.line(ctx,x+1,y+3,x+1,-6,'#ffe68a',1.4);
+        }
+        D.path(ctx,[-20,-8,12,-8,12,11,-17,10,-20,7],'#657838','#0e240e',1.8);
+        D.line(ctx,-18,-6,10,-6,'#c7df79',2);
+        D.line(ctx,-14,-4,-14,8,'#465026',2);
+        D.line(ctx,8,-4,8,9,'#354819',2);
+        for(let i=-1;i<=1;i++)D.line(ctx,i*5-3,-2,i*5-3,6,'#eeff96',3);
+        D.glow(ctx,-4,-6,48,38,'#b1fd43',.25);
         ctx.restore();
         return;
       }
-
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const statusTxt = van.blocked
-        ? (lang === 'ru' ? '⚠ РАСЧИСТИ ПУТЬ ПЕРЕД ТАРАНОМ!' : '⚠ CLEAR THE PLOW!')
-        : ((lang === 'ru' ? 'БРОНЕФУРГОН ' : 'CONVOY VAN ') + Math.ceil(frac * 100) + '%');
-      ctx.font = '800 13px "Segoe UI", "Trebuchet MS", system-ui, sans-serif';
-      const pw = Math.max(156, ctx.measureText(statusTxt).width + 24);
-      ctx.fillStyle = van.blocked ? 'rgba(124, 45, 18, 0.95)' : 'rgba(9, 15, 28, 0.94)';
-      ctx.strokeStyle = van.blocked ? '#fb923c' : '#facc15';
-      ctx.lineWidth = 2.0;
-      this._roundRectPath(ctx, -pw * 0.5, -336, pw, 23, 6);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = van.blocked ? '#ffedd5' : '#fef9c3';
-      ctx.fillText(statusTxt, 0, -320);
-      ctx.restore();
-    },
-
-
-    _drawPickup(ctx, item, time) {
       const bob = item.type === 'medkit' ? .4*Math.sin(time*3) : Math.sin(time*5.5+item.x)*5;
       this._drawShadow(ctx, item.x, item.y + 2, 13);
       ctx.save();
@@ -1487,16 +1247,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      } else if (item.type === 'ammo') {
-        ctx.fillStyle = '#4d7c0f';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
-        ctx.fillRect(-12, -9, 24, 18);
-        ctx.strokeRect(-12, -9, 24, 18);
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-7, -4, 3.5, 8);
-        ctx.fillRect(-1.5, -4, 3.5, 8);
-        ctx.fillRect(4, -4, 3.5, 8);
       } else if (item.type === 'medkit') {
         ctx.fillStyle='rgba(6,10,17,.62)';
         ctx.beginPath();ctx.ellipse(0,10,19,4,0,0,Math.PI*2);ctx.fill();
@@ -1536,52 +1286,14 @@
     },
 
     _drawBioCase(ctx, bc, time) {
-      if (!bc || bc.collected || bc.unlocked === false) return;
-      const bob = Math.sin(time * 5.2 + (bc.pulsePhase || 0)) * 4;
-      this._drawShadow(ctx, bc.x, bc.y + 4, 38);
+      if (!bc || bc.collected || bc.unlocked === false || bc.fall || bc.raider?.raidCase?.lift) return;
       ctx.save();
-      ctx.translate(bc.x, bc.y);
-
-      // Vertical emerald biohazard beacon beam so active unlocked case is unmistakable down the street!
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const bg = ctx.createLinearGradient(0, -180, 0, -10);
-      bg.addColorStop(0, 'rgba(74, 222, 128, 0)');
-      bg.addColorStop(0.55, 'rgba(74, 222, 128, 0.20)');
-      bg.addColorStop(1, 'rgba(34, 197, 94, 0.48)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(-26, -180, 52, 175);
-      ctx.restore();
-
-      ctx.translate(0, -28 + bob);
-      const bcImg = this.images && this.images.prop_bio_case;
-      if (bcImg && (bcImg.naturalWidth || bcImg.width)) {
-        const iw = bcImg.naturalWidth || bcImg.width;
-        const ih = bcImg.naturalHeight || bcImg.height;
-        const dh = 76;
-        const dw = dh * (iw / ih);
-        ctx.drawImage(bcImg, -dw * 0.5, -dh * 0.56, dw, dh);
-      } else {
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#07090d';
-        ctx.lineWidth = 3.5;
-        this._roundRectPath(ctx, -34, -27, 68, 48, 8);
-        ctx.fill(); ctx.stroke();
+      ctx.translate(bc.x,bc.y);
+      const img=this.images?.prop_bio_case;
+      if(img?.width)global.Cargo.sample(ctx,bc,img,time);
+      else {
+        this._drawReserveProp(ctx,72,48,false);
       }
-
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const num = (bc.id || 0) + 1;
-      const lbl = (lang === 'ru' ? 'БИО-КЕЙС #' : 'BIO-CASE #') + num;
-      ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
-      const pw = Math.max(92, ctx.measureText(lbl).width + 18);
-      ctx.fillStyle = 'rgba(6, 36, 24, 0.94)';
-      ctx.strokeStyle = '#4ade80';
-      ctx.lineWidth = 2;
-      this._roundRectPath(ctx, -pw * 0.5, -64, pw, 20, 6);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#dcfce7';
-      ctx.fillText(lbl, 0, -50);
       ctx.restore();
     },
 
@@ -1595,28 +1307,17 @@
       signals.ground(ctx,0,4,92,ready ? .74+.16*pulse : .2,time,signals.frost);
       if (ready) signals.embers(ctx,0,0,signals.frost,time,66);
 
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
-      const txt = ready
-        ? (lang === 'ru' ? 'СДАЙ КЕЙС ЗДЕСЬ' : 'DELIVER CASE HERE')
-        : ((lang === 'ru' ? 'ТОЧКА СБОРА (' : 'DROP ZONE (') + collected + '/' + total + ')');
-      ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
-      const pw = Math.max(152, ctx.measureText(txt).width + 22);
-      const py = -175 + Math.sin(time * 5) * 4;
-      // Keep only the label inside the viewport. The beacon stays at the drop point.
-      const transform = ctx.getTransform();
-      if (transform.a > 0) {
-        const inset = (pw * 0.5 + 12) * transform.a;
-        const center = Math.max(inset, Math.min(ctx.canvas.width - inset, transform.e));
-        ctx.translate((center - transform.e) / transform.a, 0);
+      global.Drone.draw(ctx,global.PropsSystem,this.images.prop_bio_case,dropX,time);
+      if(ready&&carrying){
+        ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.lineCap='round';
+        for(const offset of [-1,1]){
+          const x=offset*(59+11*(1-pulse));
+          ctx.strokeStyle='#c2fbff';ctx.beginPath();
+          ctx.moveTo(x+offset*9,-24);
+          ctx.lineTo(x,-17);
+          ctx.lineTo(x+offset*9,-10);ctx.stroke();
+        }
       }
-      ctx.fillStyle = ready ? 'rgba(12, 57, 110, 0.95)' : 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = ready ? '#93ddff' : '#38bdf8';
-      ctx.lineWidth = 2.2;
-      this._roundRectPath(ctx, -pw * 0.5, py, pw, 24, 7);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(txt, 0, py + 16.5);
       ctx.restore();
     },
 
@@ -1628,7 +1329,8 @@
       // Roof walkway sits flush at groundY (with ~8px roof hatch lip); steel rails sit directly beneath bogie wheels!
       const carTopY = groundY - 8;
       const railY = carTopY + carH - 4;
-      const rattleY = Math.sin(time * 40) * 1.1;
+      const rattleY = Math.sin(scroll * .0435)*.84;
+      if (eng.rail) global.RailPass.parallel(ctx,eng,carImg);
 
       ctx.save();
       // 1. Dark Subway Trackbed Ballast & Rushing Wooden/Concrete Sleepers + Steel Rails!
@@ -1668,6 +1370,7 @@
           const cx = 360 + ci * carStep;
           if (cx + carW >= visLeft && cx <= visRight) {
             ctx.drawImage(carImg, cx, carTopY, carW, carH);
+            global.RailPass.windows(ctx,eng,cx,carTopY,carW,carH,ci);
           }
         }
       } else {
@@ -1833,33 +1536,27 @@
       return plate;
     },
 
-    _drawStreetHazard(ctx, hz, time) {
+    _drawStreetHazard(ctx, hz, time, lift = hz.y+6-global.GameEngine.groundY) {
       if (!hz || hz.exploded || hz.kind === 'shock_junction') return;
       const flash = hz.hitFlash > 0;
-      const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       ctx.save();
       ctx.translate(hz.x, hz.y);
 
       if (hz.kind === 'fuel_tank') {
-        this._drawShadow(ctx, 0, 7, 108);
-        const fImg = (flash && this.whiteCache.prop_fuel_tank) ? this.whiteCache.prop_fuel_tank : this.images.prop_fuel_tank;
+        const fImg = this.images.prop_fuel_tank;
         if (fImg && fImg.width) {
-          const dh = 152, dw = dh * (fImg.width / fImg.height);
-          ctx.drawImage(fImg, -dw * 0.5, -dh + 6, dw, dh);
+          global.PressureVessel.draw(ctx,hz,fImg,time,lift);
         } else {
           this._drawReserveProp(ctx, 184, 130, flash);
         }
       } else if (hz.kind === 'alarm_car') {
         // Keep the siren, reflections and plate in the same local coordinates.
         ctx.scale(.843,.843);
-        this._drawShadow(ctx, 0, 6, 202);
-        this._drawShadow(ctx, -127, 6, 54);
-        this._drawShadow(ctx, 131, 6, 54);
         const sirenOn = hz.triggered && hz.alarmTimer > 0;
-        const shakeX = sirenOn ? Math.sin(time * 48) * 2.4 : 0;
+        const shakeX = sirenOn && !global.VfxSystem.reduced ? Math.sin(time * 48) * 2.4 : 0;
         ctx.translate(shakeX, 0);
 
-        if (sirenOn && Math.sin(time * 18) > 0) {
+        if (sirenOn && !global.VfxSystem.reduced && Math.sin(time * 18) > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const rGrad = ctx.createLinearGradient(168, -52, 395, -52);
@@ -1884,15 +1581,10 @@
 
         const cImg = this._streetCar(this.images.prop_alarm_car);
         if (cImg && cImg.width) {
-          const dh = 208, dw = dh * (cImg.width / cImg.height);
-          ctx.drawImage(cImg, -dw * 0.5, -dh + 8, dw, dh);
-          if (flash) {
-            ctx.save();
-            ctx.globalAlpha = .25;
-            ctx.globalCompositeOperation='lighter';
-            ctx.drawImage(cImg, -dw * 0.5, -dh + 8, dw, dh);
-            ctx.restore();
-          }
+          const e=global.GameEngine;
+          ctx.save();ctx.translate(0,7);
+          global.Cruiser.car(ctx,cImg,e,hz.x,.843,lift,1,sirenOn&&(global.VfxSystem.reduced||Math.sin(time*18)>0),flash);
+          ctx.restore();
         } else {
           ctx.fillStyle = flash ? '#fef08a' : '#2563eb';
           ctx.strokeStyle = '#07090d'; ctx.lineWidth = 3.5;
@@ -1900,34 +1592,7 @@
           ctx.fill(); ctx.stroke();
         }
 
-        // Flashing red/blue police roof lightbar glow!
-        const phase = Math.sin(time * (sirenOn ? 26 : 6));
-        if (Math.abs(phase) > 0.15) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const isRed = phase > 0;
-          const rg = ctx.createRadialGradient(isRed ? -12 : 12, -186, 3, isRed ? -12 : 12, -186, sirenOn ? 64 : 28);
-          rg.addColorStop(0, isRed ? 'rgba(254, 202, 202, 0.94)' : 'rgba(191, 219, 254, 0.94)');
-          rg.addColorStop(0.5, isRed ? 'rgba(239, 68, 68, 0.45)' : 'rgba(59, 130, 246, 0.45)');
-          rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = rg;
-          ctx.beginPath(); ctx.arc(isRed ? -12 : 12, -186, sirenOn ? 64 : 28, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-
-        const tag = sirenOn
-          ? ((lang === 'ru' ? 'ПРИМАНКА  ' : 'LURE  ') + Math.ceil(hz.alarmTimer) + (lang === 'ru' ? ' с' : 's'))
-          : (lang === 'ru' ? 'СИГНАЛКА' : 'CAR ALARM');
-        ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
-        const tw = Math.max(92, ctx.measureText(tag).width + 18);
-        ctx.fillStyle = sirenOn ? 'rgba(127, 29, 29, 0.95)' : 'rgba(15, 23, 42, 0.90)';
-        ctx.strokeStyle = sirenOn ? '#ffbc52' : '#ad9272';
-        ctx.lineWidth = 2.0;
-        this._roundRectPath(ctx, -tw * 0.5, -218, tw, 22, 6);
-        ctx.fill(); ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(tag, 0, -203);
+        global.Cruiser.signal(ctx,hz,time,lift);
       }
       ctx.restore();
     }

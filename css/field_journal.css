@@ -1,0 +1,289 @@
+#app #comic-frame-1.has-field-photo > img {display:none!important}
+#app #comic-frame-1 #comic-field-photo {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#app #modal-comic .comic-page-num {
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;
+  font-family:var(--press);font-size:clamp(12px,1.9vh,16px);text-transform:uppercase;
+}
+@media (max-width:780px) and (orientation:portrait) and (max-height:835px) {
+  #app #modal-comic:not(.has-mission-dossier) #comic-strip-card {
+    padding:7px 8px 9px!important;gap:6px!important;max-height:96dvh!important;
+  }
+  #app #modal-comic:not(.has-mission-dossier) #comic-book-spread {
+    grid-template-rows:minmax(0,1fr) 4px minmax(0,1fr)!important;
+  }
+  #app #modal-comic:not(.has-mission-dossier) .comic-book-page {
+    padding:6px 9px 8px;gap:4px;min-height:0;
+  }
+  #app #modal-comic:not(.has-mission-dossier) .comic-panel-frame {flex:1 1 auto;min-height:89px}
+  #app #modal-comic:not(.has-mission-dossier) .comic-caption-box {
+    font-size:clamp(12px,1.97dvh,14px)!important;line-height:1.24!important;padding:5px 7px!important;
+  }
+  #app #modal-comic:not(.has-mission-dossier) #btn-comic-continue {padding-block:8px;min-height:40px}
+}
+@media (max-width:380px) and (orientation:portrait) {
+  #app #modal-comic .comic-page-num {letter-spacing:.027em;font-size:12px}
+}
+/* One stamped insignia follows a run from its briefing into the logbook. */
+.merit-seal {
+  --ribbon: transparent; --edge: currentColor; --coin: transparent; --etch: currentColor;
+  flex: none; width: 2em; height: auto; opacity: .58; overflow: visible;
+}
+.has-merit .merit-seal {
+  --ribbon: #be3024; --coin: #ffc551; --edge: #241a12; --etch: #5e3616; opacity: 1;
+}
+#app :is(#brief-decoration,#report-decoration,#pause-decoration,#journal-tally,.log-medal) {
+  display:flex; align-items:center; gap:.68em;
+}
+#app :is(#brief-decoration,#report-decoration) {
+  font:650 clamp(14px,2.1vh,16px)/1.24 var(--font-ui);
+  text-align:left; text-shadow:none; letter-spacing:0;
+}
+#app :is(#brief-decoration,#report-decoration) b {
+  display:block; font:650 1em/1.26 var(--press); text-transform:uppercase; letter-spacing:.04em;
+}
+#app #modal-briefing #brief-day-lbl {min-height:1.35em}
+#app #modal-briefing #brief-loc-badge {
+  position:static; color:var(--paper); max-width:46%; font:600 1em var(--press);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 .2em;
+  text-transform:uppercase; background:transparent;
+}
+#app #modal-briefing #brief-preview-box {
+  display:flex; flex-direction:column; background:#0a131b; min-width:0;
+}
+#app #modal-briefing #brief-preview-box::after {display:none}
+#app .brief-shot {position:relative;flex:1;overflow:hidden;min-height:0}
+#app #modal-briefing .brief-shot #brief-stage-img {width:100%;height:100%;object-position:center}
+#app #brief-decoration {
+  position:relative; flex:none; width:100%; z-index:5; color:#fff1d2;
+  padding:.65em .75em; border-top:1px solid #d5b4748a;
+  background:linear-gradient(105deg,#101820,#0b141fee); pointer-events:none; text-transform:none;
+}
+#app #brief-decoration b {color:#ffd27c}
+#app #brief-decoration>div {min-width:0}
+#app #brief-decoration .merit-seal {opacity:.85;color:#f4c274}
+#app #brief-decoration.has-merit .merit-seal {opacity:1}
+/* The single pack is optional. Its price, weapon, and reserve stay together. */
+#app #brief-reserve {
+  display:flex;align-items:center;gap:.62em;flex-shrink:0;
+  background:#e8d7b6;border-left:4px solid var(--pencil);color:var(--carbon);
+  margin:0 clamp(10px,1.8vw,22px) 7px;padding:3px 4px 3px 10px;
+  font:700 clamp(12px,1.95vh,15px)/1.18 var(--font-ui);
+}
+#app #brief-reserve.hidden {display:none!important}
+#app #brief-reserve svg {width:1.55em;flex:none;color:var(--pencil)}
+#app #brief-reserve strong {font-weight:800}
+#app #brief-wallet {margin-left:auto;font-weight:600;text-align:right}
+#app #brief-reserve button {
+  flex:none;min-height:36px;width:9.55em;border:0;border-radius:0;padding:0 .25em;
+  line-height:1.1;font-family:inherit;font-weight:800;font-size:1.04em;
+  background:#1b3c3a;color:#fff4d5;cursor:pointer;
+}
+#app #brief-reserve button:not(:disabled):hover {background:#20685a}
+#app #brief-reserve button:not(:disabled):active {transform:translateY(1px)}
+#app #brief-reserve button:disabled {background:#cbbb9d;color:#574838;cursor:default}
+#app #brief-reserve.filled {border-color:#1d6a53}
+@media (orientation:portrait) and (max-width:365px) {
+  #app #modal-briefing #brief-day-lbl {white-space:nowrap;gap:8px;letter-spacing:0}
+  #app #modal-briefing .zd-brief-head {padding-inline:10px 49px}
+  #app #modal-briefing #brief-day-lbl::before {width:1.55em}
+}
+@media (orientation:portrait) and (max-height:650px) {
+  #app #modal-briefing :is(.zd-brief-card,.zd-brief-wrap) {max-height:96vh}
+  #app #modal-briefing .zd-brief-body {padding:8px 10px;gap:5px}
+  #app #modal-briefing .zd-brief-body > * {flex:none}
+  #app #modal-briefing #brief-preview-box {min-height:100px;height:18.5vh}
+  #app #modal-briefing #brief-stage-title {font-size:19px!important}
+  #app #modal-briefing #brief-threat-card {gap:6px;padding:5px}
+  #app #modal-briefing #brief-threat-card .zd-brief-threat-thumb {width:46px;height:46px}
+  #app #modal-briefing #brief-threat-desc {font-size:12px;line-height:1.2}
+  #app #modal-briefing .zd-brief-foot {padding:0 10px 7px!important}
+  #app #modal-briefing #btn-accept-mission {padding-block:7px}
+}
+#app #brief-reserve.filled :is(svg,button,strong) {color:#18543d;background:none}
+@media (max-height:390px) {
+  #app #brief-reserve {margin-bottom:3px;padding-block:2px;gap:.42em}
+  #app #brief-reserve button {min-height:32px}
+}
+@media (max-width:480px) {
+  #app #brief-reserve {display:grid;grid-template-columns:1fr auto;gap:3px 4px;font-size:12px;min-height:54px}
+  #app #brief-reserve svg {display:none}
+  #app #brief-reserve button {grid-column:2;grid-row:1/3;height:100%;font-size:12px}
+  #app #brief-wallet {margin-left:0;text-align:left;font-size:11.5px}
+}
+#app #modal-briefing #brief-reward-row.from-log .zd-brief-reward-vals {display:none!important}
+#app #report-decoration {
+  padding:0 2px clamp(8px,1.9vh,18px); margin-bottom:clamp(7px,1.6vh,14px);
+  border-bottom:1px dashed #7b6f56;
+}
+#app #modal-briefing #brief-reward-row.from-log #brief-reward-lbl {
+  display:block; font-size:clamp(12px,2.1vh,18px); white-space:normal;
+}
+@media (max-width:540px) {
+  #app #modal-briefing .zd-brief-head {display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding-block:6px}
+  #app #modal-briefing #brief-day-lbl {font-size:14px}
+  #app #modal-briefing #brief-loc-badge {grid-column:1/-1;grid-row:2;max-width:100%;font-size:13px;text-align:left}
+  #app #modal-briefing #brief-reward-row.from-log #brief-reward-lbl {font-size:13px}
+}
+#app #report-decoration b {color:#765839}
+#app #modal-victory .field-report {
+  min-height:0;max-height:calc(100dvh - var(--edge-t,9px) - var(--edge-b,9px) - 3px);
+}
+#app.replaying :is(#btn-quit-journal,#btn-vic-journal,#btn-def-journal) {display:flex!important}
+#app #modal-victory .report-details [hidden],#app #modal-victory #vic-gems[hidden] {display:none!important}
+#app #report-decoration.has-merit b {color:#18604e}
+#app #report-decoration .report-extra {margin-left:auto;text-align:right}
+#app #report-decoration .report-extra span {font-weight:800;font-variant-numeric:tabular-nums}
+#app #report-decoration.new-merit .merit-seal {animation:merit-ink .35s ease-out both}
+@keyframes merit-ink {
+  0% {transform:scale(2.5) rotate(-35deg);opacity:0}
+  55% {transform:scale(1.02) rotate(-12deg);opacity:1}
+  73% {transform:scale(.88) rotate(-9deg)}
+  100% {transform:scale(1) rotate(-7deg)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #app #report-decoration.new-merit .merit-seal {animation:none}
+}
+#app #modal-victory:has(#report-decoration:not(.hidden)) .report-stats {margin-bottom:clamp(9px,1.75vh,15px)}
+#app #pause-decoration {
+  flex-wrap:wrap; justify-content:center; text-align:center; color:var(--carbon);
+  font:700 clamp(12px,1.93vh,16px)/1.2 var(--font-ui);text-shadow:none;text-transform:none;
+}
+#app #pause-decoration .merit-seal {width:1.55em}
+#app #pause-decoration small {font-size:.92em; font-weight:550; color:#695641}
+.touch-ui #app #pause-decoration {
+  font-size:12px; column-gap:4px; flex:1; row-gap:1px; min-width:118px;
+}
+.touch-ui #app #pause-decoration small {display:none}
+body[data-lesson=signal] #app #modal-victory #report-decoration {
+  font-size:clamp(11px,2.85vh,15px);padding-bottom:.55em;margin-bottom:.3em;
+}
+body[data-lesson=signal] #app #modal-victory #report-decoration b {
+  display:inline-block; margin-right:.6em;
+}
+body[data-lesson=signal] #app #modal-victory #report-decoration .merit-seal {width:1.8em}
+@media (orientation:portrait),(max-height:550px),(max-width:760px) {
+  #app #brief-decoration {font-size:clamp(11px,2.9vh,13px);padding:.38em .6em;gap:.55em}
+  #app #report-decoration {font-size:clamp(11px,3vh,14px);padding-bottom:.45em;margin-bottom:.45em}
+  #app #modal-victory:has(#report-decoration:not(.hidden)) .report-stats {margin-block:6px;padding-block:5px}
+}
+@media (max-height:350px) {
+  #app #modal-victory .field-report {--pad:6px;padding:4px}
+  #app #modal-victory .report-stats span {font-size:11px;margin-top:1px}
+  #app #modal-victory .report-stats b {font-size:18px}
+  #app #modal-victory #victory-title {margin-top:3px!important;font-size:13px}
+  #app #modal-victory .report-details {line-height:1.15}
+  #app #modal-victory .vic-vendor-note {margin:3px 0 0;font-size:11.5px}
+  #app #report-decoration :is(b,.report-extra b){display:inline-block;margin-right:5px}
+  #app #report-decoration {font-size:11.5px;line-height:1.12;padding-bottom:3px;margin-bottom:3px}
+  #app #report-decoration .merit-seal {width:1.45em}
+  #app #modal-victory:has(#report-decoration:not(.hidden)) .report-stats {margin-block:5px;padding-block:3px}
+}
+
+/* The journal and the nine radio recordings share a single map button. */
+#app #modal-signals .signals-card {
+  --gap:clamp(8px,2.2vh,18px);
+  display:grid;grid-template-columns:30% minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto; gap:var(--gap);
+  max-height:100%;width:min(920px,94vw);height:min(594px,89vh);max-width:100%;
+  margin:auto; padding:var(--gap);
+  color:#fbebc9; background:#141d26; box-shadow:7px 8px #030910ac;
+  border:3px solid #09101b; border-radius:0;text-shadow:none;text-align:left;
+}
+#app #modal-signals[data-page=runs] .signals-card {
+  grid-template-columns:21% minmax(0,1fr);
+}
+#app #modal-signals #btn-close-signals {
+  color:var(--paper); background:transparent; top:var(--gap); right:var(--gap);
+  height:42px;width:42px;padding:0;z-index:2;
+}
+#app #modal-signals #btn-close-signals:hover {background:#a93528}
+#app #modal-signals :is(button,#journal-pages,nav,article) {touch-action:pan-y}
+#app #modal-signals nav,#app #journal-pages {
+  min-height:0; max-height:none; grid-column:1;grid-row:2;
+  overscroll-behavior:contain; scrollbar-color:#837454 #0a121b;
+}
+#app #modal-signals article {grid-column:2;grid-row:2}
+#app #modal-signals aside {text-align:center;grid-column:1/-1;color:#d4c7ac;font-size:clamp(12px,1.98vh,15px)}
+#app .journal-tabs {
+  grid-column:1/-1; display:flex;align-items:center;min-height:44px;
+  padding-right:48px; background:#0b141d;gap:6px; font-family:var(--press);
+}
+#app #signals-title {
+  color:var(--paper);font:700 clamp(18px,3.8vh,29px)/1 var(--press);
+  margin:0 auto 0 .45em;letter-spacing:0;transform:skewX(-6deg);
+}
+#app .journal-tabs button {
+  appearance:none;border:none; background:none; color:var(--paper); cursor:pointer;
+  font:600 clamp(14px,2.66vh,19px)/1 var(--press);text-transform:uppercase;
+  padding:.55em .75em;min-height:42px;
+}
+#app .journal-tabs button:hover {background:#e2af421f}
+#app .journal-tabs button[aria-pressed=true] {background:var(--signal);color:var(--carbon)}
+#app #journal-tally {font:600 clamp(14px,2.56vh,19px)/1 var(--press);margin-right:1em;gap:.3em;color:#ffda8b}
+#app #journal-tally .merit-seal {width:1.6em}
+#app #modal-signals nav button {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px;
+  font:600 clamp(15px,2.58vh,19px)/1.18 var(--press);letter-spacing:.02em;
+}
+#app #modal-signals nav button small {font:700 .73em var(--font-ui);opacity:.83}
+#app #modal-signals nav button:enabled:not([aria-pressed=true]):hover {background-color:#2d3c47}
+#app #modal-signals nav button[aria-pressed=true] {background-color:#f6e5c4;color:var(--carbon)}
+#app #journal-pages {
+  grid-column:2;display:flex;flex-direction:column;justify-content:safe center;
+  overflow:auto;gap:var(--gap);padding-right:7px;
+}
+#app .old-run {
+  flex:none;display:grid;grid-template-columns:26% minmax(0,1fr) 7%;
+  align-items:center;gap:clamp(8px,1.45vw,18px);padding:5px;
+  position:relative; isolation:isolate; text-align:left;cursor:pointer;
+  color:var(--carbon);font:650 clamp(13px,1.93vh,16px)/1.2 var(--font-ui);
+  background:var(--leaf);border:none; box-shadow:4px 4px #070d15; text-shadow:none;
+}
+#app .old-run:hover {background:#ffedc5;box-shadow:4px 4px #cf953a}
+#app #modal-signals button:focus-visible {outline:3px solid var(--signal);outline-offset:-3px}
+#app .old-run .log-photo {
+  min-height:clamp(78px,16vh,128px);position:relative;align-self:stretch;
+  background:#10141e;border:2px solid var(--carbon);
+}
+#app .old-run img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+#app .old-run small {
+  display:block; font-size:.96em; font-weight:600; color:#5f513b; margin-top:.26em;
+}
+#app .old-run .log-photo small {
+  color:var(--signal);background:#070b13db;font:700 1.15em/1.18 Arial;
+  position:absolute;bottom:0;left:0;padding:3px 6px;letter-spacing:1px;
+}
+#app .old-run strong {
+  display:block; font:650 clamp(16px,2.98vh,23px)/1.14 var(--press);
+  text-transform:uppercase; transform:skewX(-5deg); letter-spacing:0;
+}
+#app .old-run .log-medal {
+  margin-top:.4em; padding-top:.35em; border-top:1px dashed #937c56; gap:7px; color:#695638;
+}
+#app .old-run .log-medal.has-merit {color:#155747}
+#app .old-run .merit-seal {width:1.58em}
+#app .old-run .log-arrow {text-align:center; font:750 1.8em/1 var(--press);color:var(--pencil)}
+@media(max-height:500px),(max-width:720px) {
+  #app #modal-signals .signals-card {--gap:7px;width:min(820px,100%);height:100%}
+  #app #signals-title {font-size:18px}
+  #app #journal-tally {margin-right:0}
+  #app .journal-tabs button {padding:.52em .65em}
+  #app .old-run {font-size:12px}
+  #app .old-run strong {font-size:16px}
+  #app #modal-signals aside {font-size:11.5px}
+}
+@media(max-width:635px) {
+  #app #signals-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+  #app .journal-tabs {gap:3px}
+  #app .journal-tabs button {font-size:13px;padding:5px}
+  #app .old-run {grid-template-columns:24% minmax(0,1fr) 7%;gap:7px}
+  #app .old-run .log-photo small {font-size:13px;padding:1px}
+  #app #modal-signals nav button {font-size:14px;padding:6px}
+}
+@media(orientation:portrait) {
+  #app #modal-signals[data-page] .signals-card {grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr) auto}
+  #app #modal-signals nav {display:flex;overflow:auto;touch-action:pan-x}
+  #app #modal-signals nav button {min-width:100px;flex-shrink:0;width:auto;touch-action:pan-x}
+  #app #modal-signals :is(#journal-pages,article) {grid-column:1;grid-row:3}
+  #app .old-run strong {font-size:17px}
+}

@@ -24,6 +24,16 @@
     exploder: [0.551, 0.957, 6.8, 1.17, 0.015],
   };
 
+  // The crews have different habits even as an idle group. Weight stays
+  // over the same foot solver. All of them still strike on the damage frame.
+  const shiftPose=[
+    null,
+    {spine:.058, neck:-.091, front:.49, rear:-.12, bob:.78, wind:.22},
+    {spine:-.086,neck:.113, front:-.17, rear:.56, bob:1.26,wind:-.25},
+    {spine:-.042,neck:-.08, front:.68, rear:.31, bob:1.1, wind:.12},
+    {spine:.035, neck:.064, front:-.35, rear:-.21, bob:.88,wind:-.19}
+  ];
+
   // Bias the weight transfer above the planted foot. Keep the ankle clock
   // independent of torso inertia and of the delayed knee compression on hit.
   const carriage = {
@@ -141,10 +151,18 @@
     const leap = key === 'leaper',
       run = key === 'runner';
     const z = o.actor;
+    const habit=key==='worker' && shiftPose[z?.uniform??o.fallen?.uniform];
     const flying = leap && z?.backLeapAir>0 && z.backLeapDur>0;
-    const arc = flying ? clamp(1-z.backLeapAir/z.backLeapDur) : 0;
-    const air = flying ? smooth(0,.27,arc)*(1-smooth(.71,1,arc))
-      : leap ? smooth(0, 92, max(0, o.jumpZ || 0)) : 0;
+    const raid=z?.ride;
+    const theft=run&&z?.raidCase;
+    const stoop=theft?.reach||0;
+    const grip=raid?.grip||0;
+    const pull=raid?.pull||0;
+    const board=z?.railJump;
+    const arc = board ? board.progress : flying ? clamp(1-z.backLeapAir/z.backLeapDur) : 0;
+    const air = raid ? raid.cable?1:smooth(0,.27,raid.arc) : board ? smooth(0,.27,arc)*(1-smooth(.71,1,arc)) : flying ? smooth(0,.27,arc)*(1-smooth(.71,1,arc))
+      : z?._postDrop ? smooth(0,71,z.jumpZ||0)*smooth(0,.15,time-(z.vaultAt??z.postBorn)) :
+        leap ? smooth(0, 92, max(0, o.jumpZ || 0)) : 0;
     const spitter = key === 'spitter';
     const shot = spitter && (z?.spit || z?.releasePose);
     const interrupted=z?.releasePose ? smooth(.76,.92,z.vent) : 1;
@@ -163,7 +181,13 @@
             ? smooth(.48, .135, z.backLeapWindup) * (.61 + .39*smooth(0,.105,z.backLeapWindup))
             : flying ? .61*(1-smooth(0,.098,arc)) : 0
           : clamp(o.duck ?? (o.crouchPose ? 1 : 0));
-    const landing = leap && z?.landedAt != null ? pulse(0, .079, .246, time - z.landedAt) : 0;
+    const throwPhase=z?.trainLaunched?clamp((z._trainFlightAge||0)/(z._trainFlightTime||.77)):0;
+    const tumble=pulse(0,.39,1,throwPhase);
+    const climb=o.climb||0;
+    const push=pulse(.03,.46,1,climb);
+    const landing = Math.max(
+      z?.landedAt != null ? pulse(0,.079,.246,time-z.landedAt) : 0,
+      z?._trainLandedAt!=null ? pulse(0,.068,.28,time-z._trainLandedAt) : 0);
     const urge = run ? duck : 0;
     const load = leap ? duck * (1 - air) : 0;
     const wind = pulse(0, 0.264, 0.51, a);
@@ -176,7 +200,8 @@
     const carriagePose = carriageFor(key, o.hasArmor);
     const compression = spitter ? 0 : (z?.flinchWeight || 0) * pulse(.03, carriagePose.delay, .17, age);
     const follow = direct * compression;
-    const kick = direct * hit * (2 - hit) * carriagePose.recoil - .17*follow;
+    const heightBias=clamp(((z?.hitHeight??.54)-.32)/.54)-.41;
+    const kick = direct * hit * (2 - hit) * carriagePose.recoil * (1+.34*heightBias) - .17*follow;
     // The renderer masks both wound flags when reduced effects are on.
     const detachable = key === 'worker' || spitter;
     const limp = !!o.legCrippled;
@@ -200,7 +225,7 @@
       3.1 * reach +
       urge * 3 +
       load * 10 +
-      landing * 7 +
+      landing * 7 + tumble*3 + push*14 - heightBias*compression*5 +
       18 * list + carriagePose.yieldY * compression * (1-air) + 1.65*rush -
       air * 3;
     if (limp) y += 2 + 2.6 * move * sin(w + 0.5);
@@ -216,6 +241,34 @@
       0.09 * load -
       0.09 * landing -
       0.043 * air;
+    if(theft){
+      lean-=.39*stoop+(theft.lift?.11:0);
+      y+=10*stoop;
+      x-=5.4*stoop;
+    }
+    const loose=habit?(1-air)*(1-reach)*(1-push):0;
+    if(loose){
+      lean+=habit.spine*loose;
+      y+=loose*move*bob*(1-habit.bob)*cycleHeight;
+    }
+    if(z?._parryAt!=null){
+      const rock=pulse(0,.15,.45,time-z._parryAt);
+      lean+=.34*rock*direct;
+      y+=4.5*rock;
+    }
+    lean-=push*.34;
+    if(raid){
+      lean-=.24*air+.13*pull-.08*grip;
+      x+=air*(3.3-6.2*pull);
+      y+=4.2*grip+1.5*pull;
+    }
+    if (board) {
+      const dt=board.car.age-board.release;
+      const crouch=pulse(-.38,-.095,.075,dt);
+      lean+=.29*crouch+(leap ? 0 : .21-.43*arc)*air;
+      y+=9.6*crouch-2.1*air;
+      x-=crouch*2.7;
+    }
     if (limp) lean -= 0.052 + 0.04 * move * sin(w + 0.23);
     if (leap) {
       // The torso rises out of the crouch. Shoulders lead on takeoff,
@@ -245,7 +298,9 @@
       let r = front ? mix(0.42, swing * swingPhase, move) : mix(-0.58, -swing * 0.95 * swingPhase, move);
       r += idle * 0.037 * sin(time * 2.7 + seed - 0.68) + move * 0.037 * sin(2 * w - 0.61);
       r += rush * (front ? .24 : .13) * (.5 - cos(w));
-      r = mix(r, front ? -0.24 : -0.94, wind);
+      if(loose)r+=loose*((front?habit.front:habit.rear)*(.92-.38*move*cos(w-.4))+
+        .098*sin(w+seed)*move);
+      r = mix(r, (front ? -0.24 : -0.94) + (habit ? habit.wind*(front?1:-1) : 0), wind);
       r = mix(r, front ? 1.98 : 0.88, reach);
       r = mix(r, front ? -0.31 : -1.14, load);
       r = mix(r, front ? 1.79 : 0.82, air);
@@ -253,6 +308,21 @@
         const swing=front ? 2.05-1.42*arc : .71-1.54*arc;
         r += air*(swing - (front ? 1.79 : .82));
       }
+      if(raid){
+        // The far arm holds the cable, then transfers to the door rail.
+        // The near hand lifts and rakes down across the steel.
+        const fall=smooth(0,.15,time-(raid.lastClaw??-1));
+        const swipe=(raid.claw||0)*pull;
+        const farHold=(key==='worker'?.84:.68)+.17*pull;
+        const nearHold=(run?2.16:1.93)+1.29*swipe-.77*(1-fall);
+        const raised=front?(run?4.52:key==='worker'?4.16:4.29)-lean:.53;
+        r=mix(r,mix(front?nearHold:farHold,raised,raid.hang||0),air);
+      }
+      if(z?._postDrop){
+        const u=(time-(z.vaultAt??z.postBorn))/.54;
+        r+=air*(front ? .31*sin(4*u+seed) : -.64*cos(3*u+seed));
+      }
+      if(z?._parryAt!=null)r+=pulse(.03,.18,.45,time-z._parryAt)*(front?.86:-.76);
       if (landing>0) r += landing*(front ? .32 : -.23);
       if (spitter) {
         const step = (front ? 1 : -1) * (swingPhase - .25) * .76;
@@ -265,6 +335,22 @@
         r += (front ? -.43 : high ? -.56 : -.15)*send + .29*vent;
       }
       r -= 0.27 * kick + (front ? .22 : .14)*follow;
+      r += tumble*(front ? .84:-.68) + landing*(front ? .43:-.36);
+      if(climb>0)r=mix(r,front ? .98-1.6*climb : -1.04+climb, push);
+      if(theft && front && theft.since!=null){
+        const caught=smooth(0,.125,time-theft.since);
+        const turn=smooth(.23,.66,time-theft.since);
+        // Keep the hand under the shoulder during the change of facing.
+        r=mix(r,1.53-2.04*turn+.11*sin(w-.4)*move-lean,caught);
+        const [ux,uy]=rotate(31.1,36.7,lean+r);
+        nodes.grip=[ax+ux,ay+uy];
+      }
+      if(front && raid?.hang>.98){
+        // Position of the knuckles on each source sleeve, not the head.
+        const hand=key==='worker'?[16.7,34.2]:run?[31.1,36.7]:[20.3,36.9];
+        const [ux,uy]=rotate(hand[0],hand[1],lean+r);
+        nodes.hook=[ax+ux,ay+uy];
+      }
       put('sleeve' + i, ax, ay, lean + r);
     }
     const legs = [];
@@ -297,6 +383,19 @@
         ankle.y = -part.footH(ankle.r);
         ankle.lift = max(0,ankle.lift+(i ? 7*gather-8*extend : -13*drive+4*gather-10*extend));
       }
+      if(raid&&air){
+        const drag=grip*(.5+.5*sin(time*12+i*2));
+        ankle.x=mix(ankle.x,i ? 16+8*drag:-13,air);
+        ankle.r=mix(ankle.r,i ? -.64-.3*drag:.22,air);
+        ankle.y=-part.footH(ankle.r);
+        ankle.lift=mix(ankle.lift,i?4+6*drag:10+9*grip,air);
+      }
+      if (tumble) {
+        ankle.x+=tumble*(i?16:-12);
+        ankle.lift+=tumble*(i?8:16);
+        ankle.r+=tumble*(i?-.35:.46);
+        ankle.y=-part.footH(ankle.r);
+      }
       const hip = [
         x + part.hip[0] + move * (i ? 1 : -1) * (-2.2 * cos(w)),
         y + part.hip[1] + move * 0.7 * sin(q * tau),
@@ -310,6 +409,7 @@
         min(room, rise) - feather * 0.25 * clamp(1 - Math.abs(room - rise) / (feather + 0.001)) ** 2
       );
       const l = solveLeg(part, hip, ankle);
+      if(ankle.lift<12 && o.actor)ankle.tx=part.footX(ankle.r);
       legs.push({ ...l, ankle });
       const showShin = !detachable || !limp || !i;
       const front = key !== 'worker' && key !== 'scientist';
@@ -342,9 +442,10 @@
       }
     } else if (!o.headless) {
       const tilt =
+        (loose ? habit.neck*loose*(1+.45*move*sin(w-1.6)) : 0) +
         0.011 * move * sin(2 * w - 1.11) +
         0.011 * idle * sin(time * 2.7 + seed - 1.2) +
-        kick * 0.063 + .137*follow + .027*sway - .52*list -
+        kick * (.063+.13*heightBias) + .137*follow + .027*sway - .52*list -
         0.033 * wind +
         0.047 * reach;
       const [cx, cy] = local([rig.eye[0] + 5, rig.eye[1] + 19]);
@@ -362,9 +463,9 @@
   }
   // Compute a resting pose once for each side, using the contact outlines
   // of this exact costume. A tall helmet and a bare head land differently.
-  function rest(rig, side, head) {
+  function rest(rig, side, head, variant=0) {
     if (!rig.rest) rig.rest = {};
-    const key = side + head;
+    const key = side + head + variant;
     if (rig.rest[key]) return rig.rest[key];
     const limit = (id, a) => global.InkBinding.support(rig.pieces[id].edge, a);
     const y = ([u, v], a) => u * sin(a) + v * cos(a);
@@ -405,10 +506,12 @@
     const legs = rig.legs.map((l, i) => {
       const hx = side * (i ? -2.8 : 1.9),
         hy = i ? -1.45 : 1.45;
-      const shoe = side * (side > 0 ? 1.18 : 0.93);
+      const high=variant===1 ? 0 : 1;
+      const shoe=side*((side>0?1.18:.93)+(variant ? (high===i?.24:-.13) : 0));
       const vertical = height - hy - limit('shoe' + i, shoe - l.pitch);
       let upper, lower;
-      for (let bend = i ? 0.7 : 0.33; bend > 0; bend -= 0.03) {
+      const flex=variant ? (i===high ? (variant===2?1.47:1.04) : .15) : (i?.7:.33);
+      for (let bend=flex; bend>0; bend-=.03) {
         const u = l.a + l.b * cos(bend),
           v = l.b * sin(bend);
         upper = side * acos(clamp(vertical / hypot(u, v), -1, 1)) + atan2(v, u);
@@ -427,15 +530,37 @@
   // Rotate each chain about its own attachment and support the falling body
   // on the actual outermost painted point, for either push direction.
   function collapse(rig, o, from) {
-    const t = clamp(o.fall),
-      side = (o.fallDir || o.flipX || 1) * (o.flipX || 1);
+    const side=(o.fallDir||o.flipX||1)*(o.flipX||1);
+    const hit=o.waking==null && o.fallen?.impact;
+    const mode=hit?.mode;
+    const flight=clamp((o.progress||0)/.82);
+    const rebound=sin(PI*smooth(.82,1,o.progress||0));
+    const power=hit?.power||0,lead=hit?.lead||1;
+    const fold=mode==='fold' || mode==='shock';
+    const swept=mode==='sweep';
+    const upperHit=mode==='head';
+    const airborne=mode==='throw' || swept;
+    // The torso is driven at the hit height, then caught by the leading
+    // shoulder. Knees buckle on a low-energy hit. A high hit rotates the
+    // head and trailing arm before either foot leaves the ground.
+    const t=!hit ? clamp(o.fall) : fold ? .38*flight+.62*flight**2.5 :
+      swept ? .64*flight+.36*flight*flight :
+      upperHit ? flight*(1.34-.34*flight) :
+      airborne ? flight*(.84+.16*flight) : flight*(.52+.48*flight);
+    const pulseA=hit?pulse(0,.15,.53,flight):0;
+    const pulseB=hit?pulse(.04,.40,.91,flight):0;
+    const hang=hit?pulse(.15,.55,1,flight):0;
+    const lift=swept?pulse(0,.33,.93,flight):0;
+    const sink=fold ? pulse(0,.54,.93,flight) : 0;
+    const current=mode==='shock'?Math.sin(flight*24.5)*pulse(0,.21,.76,flight):0;
+    const variation=hit ? hit.mix-.5 : 0;
     const spine = from.find((n) => n[0] === 'coat');
     const off = smooth(0, 0.95, t),
       tip = smooth(0, 1.14, t) / smooth(0, 1.14, 1);
     const hx = spine[1] + side * (rig.key==='spitter'?28:34) * off,
       hy = spine[2];
     const headId = rig.key === 'bucket' && o.hasArmor === false ? 'bare' : 'head';
-    const target = rest(rig, side, headId);
+    const target=rest(rig,side,headId,hit?.pose||0);
     // The shoulder recoils before the hips drop. Fold the airborne knee
     // first and leave the planted leg trailing until the body rolls over.
     const spitter = rig.key === 'spitter';
@@ -443,11 +568,14 @@
     const stagger = spitter ? 0 : rearRaised ? 1 : -1;
     // The fall clock accelerates toward the floor. Start the impulse early
     // enough to read on a short shotgun throw, then let the neck catch up.
-    const recoil = spitter ? 0 : carriageFor(rig.key, o.hasArmor).recoil;
+    const recoil = spitter || o.waking != null ? 0 : carriageFor(rig.key, o.hasArmor).recoil;
+    const brace = o.waking == null ? 0 : pulse(.05,.46,.98,t);
     const strike = recoil * pulse(0, .045, .34, t);
     const drag = recoil * pulse(.027, .155, .48, t);
     const back = mix(spine[3], target.angle, tip) + side * (
-      .098*pulse(0,.21,.56,t) + .164*strike
+      .098*pulse(0,.21,.56,t) + .164*strike - .42*brace +
+      power*(upperHit?.36:.19)*pulseA + .13*variation*hang -
+      .28*sink-.19*lift+.087*current-.087*power*rebound
     );
     const nodes = [];
     let low = -1e6;
@@ -456,10 +584,15 @@
       const ln = spitter ? smooth(.09,.92,t) : smooth(0.04, 1, t);
       const goal = target.legs[i];
       const leading = stagger * (i ? -1 : 1);
-      const fold = spitter ? .23 : .46 + .12*leading;
+      const pivot=i===0?lead:-lead;
+      const fold = (spitter ? .23 : .46 + .12*leading) + brace*(i?.19:.5);
+      const squeeze=(.69+.14*pivot)*sink+(airborne?(.23+.25*pivot)*pulseB:0);
+      const kick=side*(.56*lift+.14*hang*variation+.077*current+
+        (airborne?.13*power*pivot*hang:0));
+      const settle=power*rebound*(i?.12:.23);
       const buckle = drag * (.075 + .048*leading);
-      const upper = mix(leg.upper, goal.upper, ln) + fold * pulse(0, 0.45, 1, t) + buckle;
-      const lower = mix(leg.lower, goal.lower, ln) - fold * pulse(0, 0.5, 1, t) - buckle;
+      const upper = mix(leg.upper, goal.upper, ln) + fold*pulse(0,.45,1,t)+buckle+squeeze+kick+settle;
+      const lower = mix(leg.lower, goal.lower, ln) - fold*pulse(0,.5,1,t)-buckle-squeeze+kick-settle;
       const x = hx + mix(leg.x - spine[1], goal.hx, ln),
         y = hy + mix(leg.y - spine[2], goal.hy, ln);
       const kx = x - l.a * sin(upper),
@@ -469,7 +602,7 @@
       return {
         thigh: [x, y, upper - l.upper],
         shin: [kx, ky, lower - l.lower],
-        shoe: [dx, dy, mix(leg.ankle.r, goal.shoe, ln) - l.pitch],
+        shoe: [dx, dy, mix(leg.ankle.r,goal.shoe,ln)-l.pitch+kick-squeeze*.44+side*.093*current],
       };
     });
     for (const [paint, X, Y, A] of from) {
@@ -499,15 +632,25 @@
           const lag = abs(stagger) * (i ? .115 : .055);
           a = mix(A, target.arms[i], smooth(lag, 1, t)) + (i ? -0.33 : 0.25) * sin(PI * t);
           a += side * (i ? .32 : .18) * strike;
+          if(hit) {
+            const wind=i?lead:-lead;
+            a+=side*power*((i?.56:.7)*pulseA+(.28+.61*wind+variation)*hang);
+            a+=side*(.51*sink+.43*lift+.31*current-.18*rebound*wind);
+          }
+          // Plant the near hand first, then reach with the far arm while
+          // the knee folds under the pelvis and the spine comes upright.
+          if (brace) a = mix(a,i ? .04 : -.98,brace*(i ? .91 : .48));
         }
         if (id === 'head' || id === 'bare') {
           const [dx, dy] = rotate(rig.eye[0], rig.eye[1], back);
           x = mix(x, hx + dx, off);
           y = mix(y, hy + dy, off);
           a = mix(a, back, off);
-          if (strike || drag) {
+          if (strike || drag || hit) {
             // Rotate around the neck, not the eye used to register the art.
-            const neck = side * (.153*drag - .084*strike);
+            const neck=side*(.153*drag-.084*strike+
+              power*(upperHit?.38:.23)*pulseA-.17*pulseB+.15*current-
+              .165*lift-.13*sink-.105*rebound);
             const [px, py] = rotate(-5, -19, a);
             const [rx, ry] = rotate(-5, -19, a + neck);
             x += rx - px;
@@ -525,7 +668,7 @@
           y = mix(y, head[2] + dy, attach);
           a = mix(a,head[3],off);
         }
-        if (id === 'waist') a = mix(A, target.angle, off);
+        if (id === 'waist') a=mix(A,target.angle,off)+side*(.27*lift-.085*pulseA);
       }
       low = max(low, y + global.InkBinding.support(rig.pieces[id].edge, a));
       nodes.push([id, x, y, a]);
@@ -536,10 +679,21 @@
   }
   function sample(rig, o, scale = 1) {
     if (rig.key === 'firefighter') return global.Firefighter2D.sample(rig, o, scale);
+    if (o.waking != null && o.waking < 1) {
+      const base = standing(rig,o,scale);
+      const fall = 1-smooth(.025,1,o.waking);
+      const pose = collapse(rig,{...o,fall},base);
+      pose.rising={base,fall,dir:o.fallDir,progress:o.waking};
+      return pose;
+    }
     if (o.fall == null) return standing(rig, o, scale);
     // A fatal hit can occur on the first update after resuming with reduced
     // effects. The last painted pose may still be missing an arm or boot.
     const from = o.previous;
+    if (from?.rising) {
+      const a=from.rising;
+      return collapse(rig,{...o,waking:a.progress,fall:mix(a.fall,1,o.fall),fallDir:a.dir},a.base);
+    }
     const restore = from?.wounded && !o.armLost && !o.legCrippled;
     return collapse(rig, o, from && !restore ? from : standing(rig, o, scale));
   }

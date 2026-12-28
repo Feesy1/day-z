@@ -1,6 +1,13 @@
 (function (global) {
   'use strict';
 
+  // Local crews give each district a different mix. This is purely cosmetic
+  // and must never consume the simulation's stream of random numbers.
+  const shifts={
+    docks:[1,0,2,4,1,3,0,4], subway:[0,1,3,2,1,4,3,2], overpass:[3,0,2,4,0,1,3,1],
+    industrial:[3,4,2,3,1,0,4,0], factory:[4,3,0,1,3,2,1,0], reactor:[4,3,0,2,4,0,1,2],
+    streets:[2,1,0,3,4,1,2,0]
+  };
   // Signed delays combine direction and timing. Each base pattern totals
   // 5.82 times spawnRate, preserving the mean interval across two cycles.
   // Each variation keeps the same number of attackers on each side.
@@ -34,6 +41,7 @@
     screamerPullRange: 270 * .85,
     spawnTimer: 0.35,
     day1Spawned: 0,
+    workerIndex: 0,
     initialBurstDone: false,
     lastSpawnByType: {},
     miniBossSpawned: false,
@@ -44,6 +52,8 @@
       this.zombies = [];
       this.spawnTimer = 0.45;
       this.day1Spawned = 0;
+      this.workerIndex = 0;
+      this.sweeps=null;
       this.labPatrol = 0;
       this.waveBeat = 0;
       this.initialBurstDone = false;
@@ -63,7 +73,44 @@
     update(dt, eng) {
       this._updateSpawning(dt, eng);
       this._updateZombies(dt, eng);
+      if (eng.trainBrakeState==='brake') this._resolveTrainCollisions(eng);
       if (eng.shore) global.Shore.separate(eng);
+      else if(eng.mode!=='prologue')global.Crowd.after(eng,dt);
+    },
+
+    // A clean dodge turns an incoming body into a projectile. Resolve the
+    // first collision after movement, outside the mutable zombie iteration.
+    _resolveTrainCollisions(eng) {
+      const row=this.zombies;
+      for (let i=row.length-1;i>=0;i--) {
+        const body=row[i];
+        if (!body?.trainLaunched || !body._trainRicochet || body.hp<=0 || body.jumpZ>125) continue;
+        let target=null,front=Infinity;
+        for (const z of row) {
+          if (z._dead || z.hp<=0 || z.trainLaunched || z.isBoss || z.isMiniBoss || z.jumpZ>35) continue;
+          if (z.x>=body._trainSweepX-24 && z.x<=body.x+48 && z.x>body._trainTargetX+20 && z.x<front) {
+            target=z;front=z.x;
+          }
+        }
+        if (!target) continue;
+        eng.rail.collisions++;
+        eng.rail.hitAt=eng.time;
+        global.EventBus.emit('train:collision',target);
+        body._trainRicochet=false;
+        body.launchVx*=.32;
+        body.jumpVz=Math.min(-92,body.jumpVz);
+        body._trainFlightTime=body._trainFlightAge+
+          (body.jumpVz+Math.sqrt(body.jumpVz**2+2120*body.jumpZ))/1060;
+        const y=target.y-(global.ZDPuppet?.visualHeight(target)??target.height)*.48;
+        global.VfxSystem.addHitStar(target.x,y,false);
+        global.VfxSystem.spawnBurst(target.x,y,'#b4ecff',7,true);
+        eng.hitstop=Math.max(eng.hitstop,.032);
+        target.stagger=Math.max(.31,target.stagger||0);
+        const damage=Math.min(body.maxHp,Math.ceil(target.maxHp*.8));
+        global.CombatSystem.damageZombie(target,damage,264,1,true,{isDomino:true,_hitY:y},eng);
+        // Removing a target before the current body shifts its index down.
+        if (row[i]!==body) i--;
+      }
     },
 
     // Weighted Specialist Spawn Picker: keeps fodder (walker/runner) at ~75% and prevents Bucket-Head / Tank spam!
@@ -113,6 +160,7 @@
     },
 
     _campaignWave(eng, cfg, slots) {
+      if (eng.blitz && global.Blitz.pack(this,eng,cfg,slots)) return;
       const patterns = rhythms[cfg.type] || assault;
       const beat = this.waveBeat;
       const cycle = Math.floor(beat / patterns[0].length);
@@ -121,7 +169,8 @@
       const delay = rhythm[beat % rhythm.length];
       // On the return trip, put patrols between the carrier and the drop.
       const reverse = patterns === approach
-        ? cfg.type === 'bio_retrieval' && global.PropsSystem?.carryingBioCase
+        ? cfg.type === 'bio_retrieval' && global.PropsSystem?.drone &&
+          global.Extraction.target(global.PropsSystem)<eng.player.x
         : patterns !== hold && cycle % 2;
       const side = Math.sign(delay) * (reverse ? -1 : 1);
       const lead = this._pickWeightedZombie(cfg.pool, eng.elapsed, cfg);
@@ -155,6 +204,7 @@
 
     _updateSpawning(dt, eng) {
       if (eng.shore) return global.Shore.update(dt, eng, this);
+      if (eng.survival) return global.Survival.update(this,eng);
       if (eng.dayConfig?.missionId === 'd2_m0') {
         // A short trip to learn the colour code, then a guarded corridor in both directions.
         const props = global.PropsSystem;
@@ -177,9 +227,9 @@
       }
       // The relay route has fixed encounters, with a quiet stretch for learning dash.
       if (eng.dayConfig?.missionId === 'd1_m1') {
-        // Scout, two groups separated by clear running space, then a sentry.
-        const patrols = [[480,1140,'walker'],[850,1510,'walker'],[925,1650,'walker'],
-          [1480,2130,'walker'],[1590,2270,'walker'],[1740,2430,'walker'],[2270,2910,'walker']];
+        // The middle pair back up the sleepers under the first gate.
+        const patrols = [[480,1140,'walker'],[885,1750,'walker'],[1040,1930,'walker'],
+          [1640,2530,'walker'],[2280,2910,'walker']];
         const next = patrols[this.day1Spawned];
         if (next && eng.player.x >= next[0]) {
           this.spawnZombieAt(next[1], next[2], .88, eng);
@@ -187,6 +237,9 @@
         }
         return;
       }
+      // A set piece replaces the regular wave director while the lane is
+      // blocked. Resume from its current beat instead of saving up a burst.
+      if(eng.route?.posts?.current)return;
       const cfg = eng.mode === 'campaign' ? eng.dayConfig : null;
       const isDay1 = !!(cfg && cfg.day === 1);
 
@@ -217,22 +270,11 @@
           eng.bossSpawned = true;
           this.spawnBoss(cfg.bossId, cfg.hpScale, eng);
           this.spawnTimer = Math.max(this.spawnTimer, 2.4);
-          global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
 
-        // 2. 'hunt_elites' Mode: Spawn Marked Elite Mini-Boss Targets across the run!
-        if (cfg.type === 'hunt_elites' && this.huntSpawnedCount < cfg.target) {
-          this.huntNextTimer -= dt;
-          const activeTargets = this.zombies.filter((z) => z.isHuntTarget).length;
-          if (this.huntNextTimer <= 0 && activeTargets < 2) {
-            this.huntSpawnedCount += 1;
-            this.huntNextTimer = 9.5;
-            this.spawnMiniBoss(cfg.hpScale, eng, true, this.huntSpawnedCount);
-          }
-        }
+        if (cfg.type==='hunt_elites') global.Hunt.update(this,eng,dt);
 
-        // 3. Regular Mission Mid-Run Mini-Boss Ambush (Blitz spawns 2 Mini-Bosses!)
         if (cfg.spawnMiniBoss && cfg.type !== 'boss' && cfg.type !== 'hunt_elites') {
           if (!this.miniBossSpawned) {
             const midTrigger = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * (cfg.type === 'blitz' ? 0.35 : 0.52)))
@@ -246,7 +288,8 @@
             }
           } else if (cfg.type === 'blitz' && !this._secondBlitzMini && eng.kills >= Math.floor(cfg.target * 0.72)) {
             this._secondBlitzMini = true;
-            this.spawnMiniBoss(cfg.hpScale * 1.05, eng, false, 2);
+            const second=cfg.day===9?'executioner':cfg.day===23?'commando_z':'plague_doc';
+            this.spawnMiniBoss(cfg.hpScale * 1.05, eng, false, 2,second,-1);
           }
         }
 
@@ -396,41 +439,6 @@
           this.spawnZombie(tid, hpScale, eng, null);
           this.spawnTimer = rate * (0.82 + Math.random() * 0.36);
         }
-      } else {
-        // ENDLESS WAVE SURVIVAL MODE (Mini-Boss on Waves 3, 6, 9... & Full Boss on Waves 5, 10, 15...!)
-        const isMobEnd = !!(
-          global.__IS_MOBILE_DEVICE__ ||
-          (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
-          (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
-        );
-        const w = eng.endlessWave;
-        const maxAlive = Math.min(isMobEnd ? 16 : 22, 7 + Math.floor(w * 1.35));
-        const rate = Math.max(0.44, 1.35 - w * 0.065);
-        const hpScale = 0.95 + w * 0.16;
-
-        if (w % 5 === 0 && !eng.bossSpawned) {
-          eng.bossSpawned = true;
-          const bl = ['butcher', 'matriarch', 'warden', 'overlord'];
-          const bId = bl[Math.floor((w / 5 - 1)) % bl.length];
-          this.spawnBoss(bId, hpScale * 0.85, eng);
-          global.EventBus.emit('mission:banner', { text: global.I18n.t('bossIncoming') });
-          global.EventBus.emit('music:mode', { mode: 'boss' });
-        } else if (w >= 3 && w % 3 === 0 && !eng.bossSpawned) {
-          eng.bossSpawned = true;
-          this.spawnMiniBoss(hpScale * 0.9, eng, false, w);
-        }
-
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0 && this.zombies.length < maxAlive) {
-          const pool = ['walker', 'runner'];
-          if (w >= 2) pool.push('scientist', 'hound_z', 'leaper');
-          if (w >= 3) pool.push('bucket', 'hazmat', 'exploder');
-          if (w >= 4) pool.push('screamer', 'spitter', 'riot');
-          if (w >= 6) pool.push('tank');
-          const tid = this._pickWeightedZombie(pool, eng.elapsed);
-          this.spawnZombie(tid, hpScale, eng);
-          this.spawnTimer = rate * (0.80 + Math.random() * 0.40);
-        }
       }
     },
 
@@ -448,6 +456,7 @@
       if (z) {
         z.x = xPos;
         z.facing = xPos > eng.player.x ? -1 : 1;
+        return z;
       }
     },
 
@@ -461,6 +470,7 @@
       this.zombies.push({
         uid: Math.random().toString(36).slice(2),
         type: def.id,
+        uniform:def.id==='walker'?(shifts[eng.biomeKey]||shifts.streets)[this.workerIndex++%8]:0,
         immuneFlame: !!def.immuneFlame,
         spriteKey: def.sprite,
         tint: def.tint || null,
@@ -502,7 +512,7 @@
     },
 
     // 3 Exclusive Bespoke Elite Mini-Bosses (Unique Comic Models + Telegraphed Boss-Lite Abilities — NEVER scaled-up fodder!)
-    spawnMiniBoss(hpScale, eng, isHuntTarget, indexNum) {
+    spawnMiniBoss(hpScale, eng, isHuntTarget, indexNum, chosen, entry) {
       const variants = [
         {
           type: 'executioner', sprite: 'boss_butcher', eliteSkill: 'chainsaw_rush',
@@ -521,21 +531,19 @@
         }
       ];
       const dayNum = eng.dayConfig ? eng.dayConfig.day : 4;
-      let v = null;
-      if (eng.dayConfig && eng.dayConfig.featuredElite && (indexNum === undefined || indexNum <= 1)) {
+      let v = chosen && variants.find(it=>it.type===chosen);
+      if (!v && eng.dayConfig && eng.dayConfig.featuredElite && (indexNum === undefined || indexNum <= 1)) {
         v = variants.find((it) => it.type === eng.dayConfig.featuredElite) || null;
       }
       if (!v) {
         v = variants[(dayNum + (indexNum || 0)) % variants.length];
       }
       const earlyMult = dayNum <= 2 ? 0.64 : (dayNum === 3 ? 0.80 : 1.0);
-      const side = (eng.cameraX + eng.viewWidth < eng.worldWidth - 80) ? 1 : -1;
+      const side = entry || (eng.cameraX + eng.viewWidth < eng.worldWidth - 80 ? 1 : -1);
       const sx = this._pickOffscreenX(eng, side, 185);
       const sy = eng.groundY || eng.laneBottom;
       const maxHp = Math.round(v.hp * hpScale * earlyMult);
       const maxArmor = v.armor ? Math.round(v.armor * hpScale * earlyMult) : 0;
-      const lang = global.I18n.getLang();
-      const bannerTitle = (isHuntTarget ? '🎯 ' : '⚠ ') + (lang === 'ru' ? v.ru : v.en);
 
       this.zombies.push({
         uid: 'miniboss_' + Date.now() + '_' + Math.random(),
@@ -567,8 +575,8 @@
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
 
-      global.EventBus.emit('mission:banner', { text: bannerTitle + '!' });
       global.EventBus.emit('enemy:boss_spawned', { bossId: v.type });
+      return this.zombies[this.zombies.length-1];
     },
 
     fitBoss(z, eng) {
@@ -580,9 +588,9 @@
       z.width = Math.round(def.width * scale);
     },
 
-    spawnBoss(bossId, hpScale, eng) {
+    spawnBoss(bossId, hpScale, eng, entry) {
       const def = global.GameData.BOSSES[bossId] || global.GameData.BOSSES.butcher;
-      const bossSide = (eng.cameraX + eng.viewWidth < eng.worldWidth - 40) ? 1 : -1;
+      const bossSide = entry || (eng.cameraX + eng.viewWidth < eng.worldWidth - 40 ? 1 : -1);
       const sx = this._pickOffscreenX(eng, bossSide, 210);
       const sy = eng.groundY || eng.laneBottom;
       const maxHp = Math.round(def.hp * hpScale);
@@ -606,7 +614,9 @@
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
         burnTimer: 0, burnDps: 0, burnTick: 0, freezeTimer: 0
       });
-      this.fitBoss(this.zombies[this.zombies.length-1], eng);
+      const z=this.zombies[this.zombies.length-1];
+      this.fitBoss(z,eng);
+      global.Duel.init(z,eng);
       global.EventBus.emit('enemy:boss_spawned', { bossId: def.id });
     },
 
@@ -628,8 +638,19 @@
         }
       }
 
-      if (Math.abs(p.x - z.x) <= z.attackRange + (isColossus ? 56 : 36)) {
-        global.PlayerSystem.damagePlayer(Math.round(z.damage * (dmgMult || 1)), eng);
+      if(z.duel && !z.prologueUnkillable){
+        global.Crowd.sweep(eng,z,z.x-z.facing*28,z.x+z.facing*(z.attackRange+(isColossus?56:36)),
+          z.facing,isColossus?151:107,{rank:0});
+      }
+      const ahead=(p.x-z.x)*z.facing;
+      if (z.duel && !z.prologueUnkillable && global.Duel.dash(eng) &&
+          Math.abs(ahead)<=z.attackRange+64) {
+        global.Duel.vulnerable(eng,z,'cleave');
+      } else if (ahead>=-28 && ahead <= z.attackRange + (isColossus ? 56 : 36)) {
+        const before=p.hp;
+        global.PlayerSystem.damagePlayer(Math.round(z.damage * (dmgMult || 1)), eng,z.x);
+        if(z.duel && p.hp<before)global.Duel.shove(eng,z,z.facing,
+          isColossus?198:z.type==='juggernaut'?174:149);
       } else if (!z.prologueUnkillable) {
         // Boss/Mini-Boss whiffed because player stepped back -> open Frontal Counter Window!
         z.exposedTimer = z.isBoss ? 1.35 : 1.50;
@@ -644,19 +665,28 @@
       z.guardStrikePending = false;
       z._swingTarget = null;
       if (!t || t.dead || t.delivered || t.hp <= 0 || eng.ended) return;
-      const dx = (t.x - z.x) * z._strikeDir;
-      if (dx < -10 || dx > (z.ranged ? 96 : z.attackRange) + 14 || (t === p && p.dashTimer > 0)) {
+      // Resolve the same near edge used for the approach. A swing into a
+      // passing bumper can miss, but never needs to reach the middle seat.
+      const panel=t===props.convoyVan?207:t===props.generator?45:0;
+      const dx=(t.x-z.x)*z._strikeDir;
+      if (dx < -10-panel || dx > (z.ranged ? 96 : z.attackRange) + 14+panel || (t === p && p.dashTimer > 0)) {
         if (z._heavySwing && t === p) {
           z.exposedTimer = 1.55;
           vfx.spawnBurst(z.x + z.facing * 20, z.y - z.height * .65, '#38bdf8', 7, true);
         }
         return;
       }
-      if (t === props.convoyVan) props.damageConvoyVan(z.damage, eng);
-      else if (t === props.generator) props.damageGenerator(z.damage, eng);
+      if (t === props.convoyVan) props.damageConvoyVan(z.damage,eng,z.x);
+      else if (t === props.generator) props.damageGenerator(z.damage,eng,z.x);
       else if (t === p) {
+        if(!z.isBoss && p._bladeGuard && global.WeaponSystem.catchBlade(eng,z.x,p.y-91)){
+          z.exposedTimer=Math.max(z.exposedTimer||0,.78);
+          z.stagger=Math.max(z.stagger||0,.41);
+          z.vx=p.facing*311;
+          return;
+        }
         const pHp0 = p.hp;
-        global.PlayerSystem.damagePlayer(z.damage, eng);
+        global.PlayerSystem.damagePlayer(z.damage, eng,z.x);
         // Plague Hound Bite inflicts 1.5s Bleed.
         if (p.hp < pHp0 && p.hp > 0 && !p.inMech) {
           if (z.type === 'hound_z') {
@@ -743,6 +773,7 @@
         const z = this.zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
+        z._advance=0;
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z.acidTick>0) z.acidTick=Math.max(0,z.acidTick-dt);
         if (z.acidSlow>0) z.acidSlow=Math.max(0,z.acidSlow-dt);
@@ -784,19 +815,32 @@
           z.burnTick -= dt;
           if (z.burnTick <= 0) {
             z.burnTick = 0.32;
-            combat.damageZombie(z, Math.round(z.burnDps * 0.45), 0, z.facing, true, { id: 'flamer', isFlame: true }, eng);
+            combat.damageZombie(z, Math.round(z.burnDps * 0.45), 0, z.facing, true, { id: 'flamer', isFlame: true, burnTick:true }, eng);
             if (z.hp <= 0) continue;
           }
         }
 
+        if (z.climbAt!=null && eng.time-z.climbAt<.56)continue;
+
+        if (z.raidCase && global.Extraction.raider(eng,z,dt))continue;
+        if (z.ride && global.Convoy.rider(eng,z,dt))continue;
+        if (z.perch && global.Checkpoint.perch(eng,z,dt))continue;
+        if (z.railJump && global.Rail.flight(eng,z,dt)) continue;
         if (z.trainLaunched) {
           if (z.type==='leaper') z.backLeapWindup=z.backLeapAir=z.leapRecover=0;
           if (z.type==='spitter') z.spit=null;
-          // Emergency Train Braking Inertia Flight: zombie rockets across the train roof toward the hero!
-          z.x += (z.launchVx || 920) * dt;
-          z.jumpZ = Math.max(0, (z.jumpZ || 0) + (z.jumpVz || 0) * dt);
-          z.jumpVz = (z.jumpVz || 0) - 1060 * dt;
-          z.launchRot = Math.min(1.55, (z.launchRot || 0.35) + dt * 2.2);
+          if (z._trainLaunchDelay>0) {
+            z._trainLaunchDelay=Math.max(0,z._trainLaunchDelay-dt);
+            z._isMoving=false;
+            continue;
+          }
+          z._trainSweepX=z.x;
+          z.x += (z.launchVx || 920)*dt;
+          z._trainFlightAge=(z._trainFlightAge||0)+dt;
+          z.jumpZ=Math.max(0,(z.jumpZ||0)+(z.jumpVz||0)*dt-530*dt*dt);
+          z.jumpVz=(z.jumpVz||0)-1060*dt;
+          const arc=Math.min(1,z._trainFlightAge/(z._trainFlightTime||.77));
+          z.launchRot=Math.sin(arc*Math.PI)**.8*(1.17+.12*Math.sin(z.phaseOffset||0));
           z.facing = 1;
           z.animTime += dt * 4.2;
           z._isMoving = true;
@@ -811,30 +855,31 @@
           }
 
           if (p && !z._trainHitPlayer && !z._trainDodged && Math.abs(z.x - p.x) <= 66 && (z.jumpZ || 0) < 175) {
-            // ONLY [SHIFT / ⚡] Dash i-frames dodge the flying inertia zombie!
-            if (p.dashTimer > 0 || p.invuln > 0) {
+            if (p.dashTimer>0 || eng.time<(p.railEvadeUntil||0)) {
               z._trainDodged = true;
+              z._trainRicochet = true;
+              z._trainTargetX=p.x;
+              z.launchVx=Math.max(900,z.launchVx||0);
               if (!eng._trainDodgeRewardedThisBrake) {
-                eng._trainDodgeRewardedThisBrake = true;
-                if (global.SaveManager) global.SaveManager.addCoins(40);
-                eng.lootCash = (eng.lootCash || 0) + 40;
-                eng.combo = (eng.combo || 0) + 2;
-                eng.comboTimer = Math.max(eng.comboTimer || 0, 4.0);
-                global.VfxSystem.spawnRing(p.x, p.y - 98, 128, '#38bdf8');
-                const langD = global.I18n ? global.I18n.getLang() : 'ru';
-                global.VfxSystem.addText(p.x, p.y - 235, langD === 'ru' ? '⚡ УКЛОНЕНИЕ! +$40' : '⚡ PERFECT DODGE! +$40', '#38bdf8', true);
-                global.EventBus.emit('pickup:collected', { type: 'coin' });
+                eng._trainDodgeRewardedThisBrake=true;
+                global.Rail.reward(eng,'dodge');
+                global.VfxSystem.spawnRing(p.x,p.y-98,105,'#38bdf8');
+                eng.onHudUpdate?.(true);
               }
+            } else if (p.invuln>0) {
+              // Damage protection is not a second dodge or a cash reward.
+              z._trainDodged=true;
             } else {
               z._trainHitPlayer = true;
               const slamDmg = Math.max(18, Math.round((z.damage || 16) * 1.45));
-              global.PlayerSystem.damagePlayer(slamDmg, eng);
-              p.x += 26;
-              eng.addShake(9.5, 0.22);
-              global.VfxSystem.spawnBurst(p.x, p.y - 102, '#ef4444', 12, true);
-              global.VfxSystem.spawnRing(p.x, p.y - 96, 110, '#ef4444');
-              const langH = global.I18n ? global.I18n.getLang() : 'ru';
-              global.VfxSystem.addText(p.x, p.y - 228, langH === 'ru' ? '💥 СБИТ ИНЕРЦИЕЙ!' : '💥 INERTIA IMPACT!', '#fb7185', true);
+              const before=p.hp;
+              global.PlayerSystem.damagePlayer(slamDmg, eng,z.x);
+              if(p.hp<before){
+                p.x += 26;
+                eng.addShake(9.5, 0.22);
+                global.VfxSystem.spawnBurst(p.x, p.y - 102, '#ef4444', 12, true);
+                global.VfxSystem.spawnRing(p.x, p.y - 96, 110, '#ef4444');
+              }
               z.launchVx = (z.launchVx || 900) * 0.30;
               z.jumpVz = Math.max(120, z.jumpVz || 0);
             }
@@ -844,6 +889,8 @@
             z.jumpZ = 0;
             z.jumpVz = 0;
             z.trainLaunched = false;
+            z._trainRicochet = false;
+            z._trainLandedAt = eng.time;
             z.launchRot = 0;
             z._airBlend = 0;
             z.vx = (z.launchVx || 400) * 0.28;
@@ -857,17 +904,27 @@
           this._flyLeaper(z,dt,eng);
           continue;
         }
-        if (z.jumpZ > 0 || z.jumpVz > 0) {
+        if (z.state!=='overlord_jump' && (z.jumpZ > 0 || z.jumpVz > 0)) {
           z.jumpZ += z.jumpVz * dt;
           z.jumpVz -= 1050 * dt;
-          if (z.jumpZ <= 0) { z.jumpZ = 0; z.jumpVz = 0; }
+          if (z.jumpZ <= 0) {
+            if(z._postDrop){
+              z._postDrop=false;
+              z.landedAt=eng.time;
+              global.VfxSystem.spawnDust(z.x,z.y+1,z.vx*.6,5);
+              global.EventBus.emit('post:land',z);
+            }
+            z.jumpZ = 0;
+            z.jumpVz = 0;
+          }
         }
 
         const gen = (global.PropsSystem && global.PropsSystem.generator) ? global.PropsSystem.generator : null;
         const van = (global.PropsSystem && global.PropsSystem.convoyVan && !global.PropsSystem.convoyVan.delivered) ? global.PropsSystem.convoyVan : null;
-        const alarmLure = (!z.isBoss && !z.isMiniBoss && global.PropsSystem && global.PropsSystem.getActiveAlarmLure)
-          ? global.PropsSystem.getActiveAlarmLure(z.x)
-          : null;
+        const lure=eng.route?.posts?.current?.lure;
+        const alarmLure = z.isBoss || z.isMiniBoss ? null :
+          (lure && lure.until>eng.time && Math.abs(lure.x-z.x)<533) ? lure :
+            global.PropsSystem?.getActiveAlarmLure?.(z.x);
         let targetObj = p;
         let targetingGen = false;
         let targetingVan = false;
@@ -885,7 +942,8 @@
 
         const dx = targetObj.x - z.x;
         const dy = targetObj.y - z.y;
-        const absDx = Math.abs(dx);
+        const panel=targetingVan?207:targetingGen?45:0;
+        const absDx=Math.max(0,Math.abs(dx)-panel);
         const dir = dx >= 0 ? 1 : -1;
         const langU = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
         if (z._bioBuffTimer > 0) z._bioBuffTimer = Math.max(0, z._bioBuffTimer - dt);
@@ -897,7 +955,7 @@
         if (z.reactorShieldTimer > 0) z.reactorShieldTimer = Math.max(0, z.reactorShieldTimer - dt);
         if (z.backWeakTimer > 0) z.backWeakTimer = Math.max(0, z.backWeakTimer - dt);
 
-        // Resurrected zombies smoothly climb out of the asphalt for 0.55s before moving!
+        // Give the resurrected zombie time to push up on its elbows.
         if (z.riseTimer > 0) {
           z.riseTimer = Math.max(0, z.riseTimer - dt);
           z.facing = dir;
@@ -941,7 +999,7 @@
           }
           // Screamer 1.5s Sonic Hypnosis Pull: when her sonic aura reaches the hero, slowly pulls hero in & silences attacks!
           z._pullCd = (z._pullCd === undefined ? 1.4 : Math.max(0, z._pullCd - dt));
-          if (p && !p.inMech && z._pullCd <= 0 && !(p.screamerPullTimer > 0) && !(p.dashTimer > 0) && Math.abs(p.x - z.x) <= this.screamerPullRange && Math.abs(p.x - z.x) > 62) {
+          if (p && !p.inMech && eng.time>=(p.sonicGraceUntil||0) && z._pullCd <= 0 && !(p.screamerPullTimer > 0) && !(p.dashTimer > 0) && Math.abs(p.x - z.x) <= this.screamerPullRange && Math.abs(p.x - z.x) > 62) {
             p.screamerPullTimer = 1.5;
             p.screamerPullSource = z;
             z._pullCd = 7.5;
@@ -968,6 +1026,8 @@
           }
         }
         const slowFactor = (z.freezeTimer > 0 || z.shockTimer > 0 ? 0.32 : 1.0)
+          * (z.formation || 1)
+          * (z.nightSpeed || 1)
           * (z.legCrippled ? 0.56 : 1.0)
           * (z.acidSlow>0 ? .52 : 1)
           * ((z.sonicBoost > 0 && z.type !== 'screamer') ? 1.45 : 1.0)
@@ -1003,7 +1063,7 @@
         }
 
         if (z.isBoss) {
-          this._updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng);
+          global.Duel.step(eng,z,dt,dir,absDx,slowFactor);
         } else if (z.isMiniBoss) {
           this._updateEliteAI(z, dt, dir, absDx, slowFactor, eng);
         } else {
@@ -1016,6 +1076,9 @@
           const vfxZ = global.VfxSystem;
 
           if (z.explodes && absDx <= z.attackRange - 4) {
+            if (targetingVan)global.PropsSystem.damageConvoyVan(z.damage,eng,z.x);
+            if (targetingGen)global.PropsSystem.damageGenerator(z.damage,eng,z.x);
+            if(eng.ended || eng._finish)return;
             combat.killZombie(z, -dir, eng, false, { isExplosive: true });
             continue;
           }
@@ -1045,7 +1108,7 @@
                   vfxZ.attackText(z.x, z.y - z.height - 20, 'exposed', langU);
                 } else {
                   z._bashHit = true;
-                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng);
+                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng,z.x);
                   if (!p.inMech) p.x += (z._bashDir || dir) * 44;
                   eng.addShake(6.5, 0.16);
                   vfxZ.spawnBurst(p.x, p.y - 95, '#38bdf8', 10, true);
@@ -1090,7 +1153,7 @@
                 if (p.dashTimer > 0 || p.invuln > 0) {
                   z.exposedTimer = 1.60;
                 } else {
-                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.25), eng);
+                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.25), eng,z.x);
                   vfxZ.spawnBurst(p.x, p.y - 98, '#f87171', 10, true);
                 }
               }
@@ -1228,7 +1291,7 @@
                 eng.addShake(9.5, 0.22);
                 global.EventBus.emit('enemy:attack', { type: 'tank' });
                 if (p && !(p.dashTimer > 0) && Math.abs(p.x - (z.x + z.facing * 45)) <= 150) {
-                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.1), eng);
+                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.1), eng,z.x);
                   if (!p.inMech) p.x += z.facing * 52;
                 } else {
                   z.exposedTimer = 1.45;
@@ -1280,11 +1343,13 @@
             else z.brace=null;
           }
           if (!z._inMeleeRange) {
-            // Relentless Horde Rush: zombies NEVER wait politely in single file — every zombie charges straight in to stack & maul!
+            // Track the intended stride so a crowd can shorten it at contact.
             const travel = z.speed * slowFactor * dt;
             z.x += dir * travel;
             z.walkDistance = (z.walkDistance || 0) + travel;
-            z.animTime += dt * slowFactor * Math.max(0.65, z.speed / 112);
+            z._advance=travel;
+            z._clock=dt * slowFactor * Math.max(0.65, z.speed / 112);
+            z.animTime += z._clock;
             z._isMoving = true;
           } else {
             z.animTime += dt * slowFactor * 0.85;
@@ -1322,7 +1387,7 @@
         z._airBlend = (z._airBlend === undefined ? wantAir : z._airBlend + (wantAir - z._airBlend) * Math.min(1, dt * 14.0));
       }
 
-      // Only gently nudge regular fodder off giant Boss silhouettes (regular zombies CAN freely stack on top of each other to swarm & kill the player!)
+      // First free the boss silhouettes. Solve close pairs after every actor has moved.
       for (let i = 0; i < this.zombies.length; i++) {
         const a = this.zombies[i];
         if (!a || a._dead || a.hp <= 0 || (!a.isBoss && !a.isMiniBoss)) continue;
@@ -1343,10 +1408,10 @@
       const p = eng.player;
       const combat = global.CombatSystem;
       const vfx = global.VfxSystem;
-      const lang = global.I18n.getLang();
+      if (z.breakUntil>eng.time) return;
       z.eliteCd = (z.eliteCd === undefined ? 2.6 : z.eliteCd - dt);
       const onScreen = z.x > eng.cameraX - 40 && z.x < eng.cameraX + eng.viewWidth + 40;
-      const hpSc = eng.dayConfig ? eng.dayConfig.hpScale * 0.78 : 1.0;
+      const hpSc = eng.dayConfig ? eng.dayConfig.hpScale * 0.78 : eng.survival ? eng.survival.hpScale * .78 : 1;
 
       // =========================================================================
       // Э2. CHAINSAW EXECUTIONER: Overheat Phase at 50% HP + Saw Stuck in Asphalt (x2 DMG!)
@@ -1357,7 +1422,6 @@
           z.sawOverheat = true;
           vfx.spawnRing(z.x, z.y - z.height * 0.50, 175, '#f97316');
           vfx.spawnBurst(z.x + z.facing * 50, z.y - z.height * 0.45, '#fde047', 16, true);
-          vfx.addText(z.x, z.y - z.height - 32, lang === 'ru' ? '🔥 ПЕРЕГРЕВ ПИЛЫ!' : '🔥 SAW OVERHEAT!', '#f97316', true);
           eng.addShake(8.0, 0.22);
         }
         if (z.sawStuckTimer > 0) {
@@ -1378,6 +1442,7 @@
           z.attackAnim = 0.62;
           if (z.eliteTimer <= 0) {
             z.eliteState = 'rush';
+            z.rushAt=eng.time;
             z.eliteTimer = z.sawOverheat ? 0.64 : 0.58;
             z.rushDir = z.facing;
             z._rushHitDone = false;
@@ -1411,7 +1476,7 @@
           if (!z._rushHitDone && Math.abs(p.x - z.x) <= z.attackRange + 16) {
             if (!(p.dashTimer > 0) && !(p.invuln > 0)) {
               z._rushHitDone = true;
-              global.PlayerSystem.damagePlayer(Math.round(z.damage * (z.sawOverheat ? 1.28 : 1.15)), eng);
+              global.PlayerSystem.damagePlayer(Math.round(z.damage * (z.sawOverheat ? 1.28 : 1.15)), eng,z.x);
               vfx.spawnBurst(p.x, p.y - 95, '#fb923c', 12, true);
               eng.addShake(6.5, 0.18);
             }
@@ -1422,7 +1487,6 @@
               z.sawStuckTimer = 1.8;
               z.exposedTimer = 1.8;
               vfx.spawnDust(z.x + (z.rushDir || 1) * 52, z.y + 4, 0, 14);
-              vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '⚙ ПИЛА ЗАСТРЯЛА! ×2!' : '⚙ SAW JAMMED! ×2!', '#fde047', true);
             }
             z.eliteState = null;
             z.eliteCd = z.sawOverheat ? 4.0 : 4.6;
@@ -1433,8 +1497,8 @@
         if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx > 120 && absDx < 480) {
           z.facing = dir;
           z.eliteState = 'rev';
+          z.revAt=eng.time;
           z.eliteTimer = z.sawOverheat ? 0.48 : 0.58;
-          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '⚙ РЁВ БЕНЗОПИЛЫ!' : '⚙ CHAINSAW REV!', '#fb923c', true);
           return;
         }
       }
@@ -1451,7 +1515,6 @@
           z.jumpVz = 320;
           combat.toxicClouds.push({ x: z.x, y: z.y - 72, r: 125, life: 3.4, maxLife: 3.4, tickCd: 0.50 });
           vfx.spawnRing(z.x, z.y - 40, 210, '#84cc16');
-          vfx.addText(z.x, z.y - z.height - 32, lang === 'ru' ? '☠ ДЫМОВОЙ ОТСКОК!' : '☠ SMOKE ESCAPE!', '#a3e635', true);
           // Buff & heal nearby allies!
           for (let bi = 0; bi < this.zombies.length; bi++) {
             const oz = this.zombies[bi];
@@ -1489,7 +1552,6 @@
               vfx.spawnRing(rx, z.y - 8, 68, '#84cc16');
               vfx.spawnBurst(rx, z.y - 30, '#a3e635', 10, true);
             }
-            vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '☠ ВОСКРЕШЕНИЕ!' : '☠ RISE DEAD!', '#a3e635', true);
           }
           return;
         }
@@ -1501,10 +1563,11 @@
             z.eliteState = null;
             z.eliteCd = 4.6;
             z.attackAnim = 0.28;
+            z.firedAt=eng.time;
             global.EventBus.emit('enemy:attack', { type: 'spitter' });
             for (let k = 0; k < 3; k++) {
               combat.enemyProjectiles.push({
-                x: z.x + z.facing * 36, y: z.y - 118, groundY: p.y,
+                x: z.x + z.facing * 83, y: z.y - 131, groundY: p.y,
                 vx: z.facing * (230 + k * 95), vy: -145 - k * 28,
                 damage: Math.round(z.damage * 0.85), radius: 10, life: 2.5
               });
@@ -1521,7 +1584,6 @@
               }
             }
             vfx.spawnRing(z.x, z.y - 40, 220, '#84cc16');
-            vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? '☣ МУТАГЕННЫЙ ЗАЛП!' : '☣ MUTAGEN VOLLEY!', '#a3e635', true);
           }
           return;
         }
@@ -1533,6 +1595,7 @@
             z.eliteTimer = 0.65;
           } else {
             z.eliteState = 'brew';
+            z.brewAt=eng.time;
             z.eliteTimer = 0.54;
           }
           return;
@@ -1546,7 +1609,6 @@
         if (!z.phase2Triggered && z.hp <= z.maxHp * 0.50) {
           z.phase2Triggered = true;
           vfx.spawnRing(z.x, z.y - 24, 180, '#ef4444');
-          vfx.addText(z.x, z.y - z.height - 32, lang === 'ru' ? '🚨 ДЫМОВОЙ МАЯК!' : '🚨 SMOKE BEACON!', '#f87171', true);
           // Summon 2 fast reinforcements + instant 2-mortar volley!
           this.spawnZombie('runner', hpSc, eng, 1, 120);
           this.spawnZombie('hound_z', hpSc, eng, -1, 130);
@@ -1573,8 +1635,9 @@
           z.attackDur = 0.72;
           z.attackAnim = 0.56;
           if (z.eliteTimer <= 0) {
-            const startX = z.x + z.facing * 52;
-            const startY = z.y - 122;
+            const startX = z.x + z.facing * 79;
+            z.firedAt=eng.time;
+            const startY = z.y - 149;
             const tx = z.mortarTargetX !== undefined ? z.mortarTargetX : p.x;
             combat.launchMortar(startX,startY,tx,p.y,.68,Math.round(z.damage*1.15),12,true);
             vfx.spawnBurst(startX, startY, '#fb923c', 10, true);
@@ -1599,15 +1662,14 @@
             vx: dir * 240, vy: -190, gravity: 480,
             isFlashbang: true, damage: 0, radius: 10, life: 1.2
           });
-          vfx.addText(z.x, z.y - z.height - 26, lang === 'ru' ? '⚡ КУВЫРОК + ФЛЕШКА!' : '⚡ BACKFLIP + FLASH!', '#38bdf8', true);
           return;
         }
         if (onScreen && z.eliteCd <= 0 && z.attackAnim <= 0 && absDx > 155 && absDx < 620) {
           z.facing = dir;
           z.eliteState = 'aim';
+          z.aimAt=eng.time;
           z.eliteTimer = combat.mortarAimTime;
           z.mortarTargetX = p.x;
-          vfx.addText(z.x, z.y - z.height - 28, lang === 'ru' ? 'ГРАНАТА!' : 'GRENADE!', '#f87171', true);
           return;
         }
       }
@@ -1631,547 +1693,6 @@
         z.attackDur = 0.72;
         z.attackAnim = 0.72;
         z.attackTimer = z.attackCd / slowFactor;
-        z.strikePending = true;
-      }
-    },
-
-    _updateBossAI(z, dt, dir, absDx, dy, slowFactor, eng) {
-      const combat = global.CombatSystem;
-      const vfx = global.VfxSystem;
-      const p = eng.player;
-      const lang = global.I18n.getLang();
-      const hpPct = z.hp / Math.max(1, z.maxHp);
-      const hpSc = eng.dayConfig ? eng.dayConfig.hpScale * 0.80 : 1.2;
-      z.abilityCd -= dt;
-
-      // Exhaustion / Heavy Breathing Counter Window (after Bulldozer double charge or Whirlwind!)
-      if (z.exhaustedTimer > 0) {
-        z.exhaustedTimer = Math.max(0, z.exhaustedTimer - dt);
-        z._isMoving = false;
-        return;
-      }
-
-      // =========================================================================
-      // UNIQUE 50% HP RAGE PHASES FOR ALL 9 SECTOR BOSSES (+ 3-PHASE FINALE BEHEMOTH Z-0!)
-      // =========================================================================
-      if (!z.prologueUnkillable) {
-        if (z.type === 'overlord') {
-          // Б9. FINALE BEHEMOTH Z-0 — PHASE 2 (65% HP): Chest Core Beam + Elite Escort!
-          if (!z.phase2Triggered && hpPct <= 0.65) {
-            z.phase2Triggered = true;
-            z.state = 'beam_charge';
-            z.stateTimer = 0.85;
-            z.facing = dir;
-            vfx.spawnRing(z.x, z.y - z.height * 0.50, 240, '#c084fc');
-            global.EventBus.emit('mission:banner', { text: lang === 'ru' ? '⚡ ФАЗА II: ЯДРО БЕГЕМОТА Z-0!' : '⚡ PHASE II: BEHEMOTH CORE!' });
-            vfx.addText(z.x, z.y - z.height - 34, eng.touchLayout ? global.I18n.t('phoneBeam') : lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
-            combat.bossBeams.push({ owner: z, x: z.x + z.facing * 66, y: z.y - z.height * 0.50, dir: z.facing, length: 820, charge: 0.85, active: 1.15, damage: Math.round(z.damage * 0.45), tickCd: 0 });
-            if (this.zombies.length < 14) this.spawnMiniBoss(hpSc * 0.85, eng, false, 1);
-            return;
-          }
-          // Б9. FINALE BEHEMOTH Z-0 — PHASE 3 (30% HP): LAST STAND! Red Arena, Armor Shed, Double Jump-Slam + Falling Debris!
-          if (!z.phase3Triggered && hpPct <= 0.30) {
-            z.phase3Triggered = true;
-            eng.bossPhase3Red = true;
-            z.armor = 0;
-            z.speed = Math.round(z.speed * 1.28);
-            z.state = 'overlord_jump';
-            z.stateTimer = 0.72;
-            z._jumpsLeft = 1;
-            z.jumpVz = 540;
-            eng.addShake(15, 0.45);
-            vfx.spawnRing(z.x, z.y - 30, 290, '#ef4444');
-            global.EventBus.emit('mission:banner', { text: lang === 'ru' ? '🔥 ФАЗА III: ПОСЛЕДНИЙ РУБЕЖ Z-0!' : '🔥 PHASE III: FINAL STAND Z-0!' });
-            return;
-          }
-        } else if (!z.phase2Triggered && hpPct <= 0.50) {
-          z.phase2Triggered = true;
-          eng.addShake(11, 0.28);
-          global.EventBus.emit('enemy:boss_spawned', { bossId: z.type });
-
-          if (z.type === 'juggernaut') {
-            // Б1. RIOT JUGGERNAUT 50%: BULLDOZER DOUBLE CHARGE!
-            z.sirenActive = true;
-            z.state = 'charge';
-            z.stateTimer = 0.65;
-            z.chargeDir = dir;
-            z._doubleChargeLeft = 1;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 200, '#facc15');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '🚨 РЕЖИМ БУЛЬДОЗЕРА!' : '🚨 BULLDOZER MODE!', '#fde047', true);
-            return;
-          } else if (z.type === 'butcher') {
-            // Б2. BUTCHER 50%: BLOODLUST (+30% speed & faster swings + crimson aura!)
-            z.bloodlust = true;
-            z.speed = Math.round(z.speed * 1.30);
-            z.attackCd = +(z.attackCd * 0.78).toFixed(2);
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 210, '#ef4444');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '🩸 КРОВАВАЯ ЖАЖДА!' : '🩸 BLOODLUST!', '#f87171', true);
-          } else if (z.type === 'fire_chief') {
-            // Б3. FIRE CHIEF 50%: ROCKET TANK CHARGE!
-            z.state = 'rocket_charge';
-            z.stateTimer = 0.72;
-            z.chargeDir = dir;
-            z._rocketHit = false;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 210, '#f97316');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '🚀 РАКЕТНЫЙ ТАРАН!' : '🚀 ROCKET CHARGE!', '#fb923c', true);
-            return;
-          } else if (z.type === 'matriarch') {
-            // Б4. MATRIARCH 50%: ACID RAIN STORM (6 telegraphed acid drops across the arena!)
-            vfx.spawnRing(z.x, z.y - z.height * 0.6, 230, '#84cc16');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '☣ КИСЛОТНЫЙ ШТОРМ!' : '☣ ACID STORM!', '#a3e635', true);
-            for (let ar = 0; ar < 6; ar++) {
-              const rx = p.x + (ar - 2.5) * 145 + (Math.random() - 0.5) * 45;
-              combat.skyStrikes.push({ kind: 'acid_rain', x: rx, radius: 74, damage: Math.round(z.damage * 0.78), timer: 0.90 + ar * 0.14, maxTimer: 0.90 + ar * 0.14 });
-            }
-          } else if (z.type === 'warden') {
-            // Б5. IRON WARDEN 50%: RIOT WALL + SKY LIGHTNING STRIKE!
-            z.voltShieldTimer = 2.8;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 220, '#38bdf8');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '⚡ СТЕНА ОМОНА + МОЛНИЯ!' : '⚡ RIOT WALL + LIGHTNING!', '#38bdf8', true);
-            combat.skyStrikes.push({ kind: 'lightning', x: p.x, radius: 92, damage: Math.round(z.damage * 0.95), timer: 0.88, maxTimer: 0.88 });
-            this.spawnZombie('riot', hpSc * 0.75, eng, 1, 130);
-            this.spawnZombie('riot', hpSc * 0.75, eng, -1, 150);
-          } else if (z.type === 'general_z') {
-            // Б6. GENERAL Z 50%: ASSAULT ORDER (+35% speed gold buff to horde + 2 blitz lunges!)
-            for (let gi = 0; gi < this.zombies.length; gi++) {
-              const oz = this.zombies[gi];
-              if (oz && oz !== z && !oz._dead) oz._generalBuffTimer = 5.5;
-            }
-            z.state = 'blitz_dash';
-            z.stateTimer = 0.36;
-            z._blitzLeft = 1;
-            z.chargeDir = dir;
-            z._blitzHit = false;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 280, '#facc15');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '⚔ ПРИКАЗ «ШТУРМ»!' : '⚔ ASSAULT ORDER!', '#fde047', true);
-            return;
-          } else if (z.type === 'alpha_butcher') {
-            // Б7. ALPHA BUTCHER 50%: DEATH WHIRLWIND (spins across half arena then pants 1.6s!)
-            z.state = 'whirlwind';
-            z.stateTimer = 1.35;
-            z.chargeDir = dir;
-            z._whirlTick = 0;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 220, '#ef4444');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '🌪 ВИХРЬ СМЕРТИ!' : '🌪 DEATH WHIRLWIND!', '#f87171', true);
-            return;
-          } else if (z.type === 'colossus') {
-            // Б8. COLOSSUS 50%: REACTOR SHIELD (-50% regular dmg; shatter with crits/heavy!)
-            z.reactorShieldTimer = 4.8;
-            z.reactorShieldHp = Math.round(z.maxHp * 0.14);
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 240, '#f59e0b');
-            vfx.addText(z.x, z.y - z.height - 30, lang === 'ru' ? '🛡 ЩИТ РЕАКТОРА!' : '🛡 REACTOR SHIELD!', '#fbbf24', true);
-          }
-        }
-      }
-
-      // =========================================================================
-      // ACTIVE SPECIAL BOSS STATES
-      // =========================================================================
-      if (z.state === 'beam_charge') {
-        z.stateTimer -= dt;
-        z._isMoving = false;
-        if (z.stateTimer <= -1.15) {
-          z.state = 'chase';
-          z.abilityCd = 4.6;
-        }
-        return;
-      }
-      if (z.state === 'overlord_jump') {
-        z.stateTimer -= dt;
-        z.x += dir * z.speed * 2.1 * dt;
-        z._isMoving = true;
-        if (z.jumpZ <= 0 && z.stateTimer <= 0.18) {
-          eng.addShake(15, 0.34);
-          vfx.spawnRing(z.x, z.y - 10, 240, '#ef4444');
-          vfx.spawnDust(z.x, z.y + 4, 0, 26);
-          global.EventBus.emit('combat:explosion', { x: z.x, y: z.y });
-          if (Math.abs(p.x - z.x) <= 215 && !(p.dashTimer > 0)) {
-            global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.95), eng);
-          }
-          for (let d = 0; d < 4; d++) {
-            const dxD = p.x + (d - 1.5) * 165 + (Math.random() - 0.5) * 40;
-            combat.skyStrikes.push({ kind: 'debris', x: dxD, radius: 96, damage: Math.round(z.damage * 0.85), timer: 0.95 + d * 0.16, maxTimer: 0.95 + d * 0.16 });
-          }
-          if ((z._jumpsLeft || 0) > 0) {
-            z._jumpsLeft -= 1;
-            z.stateTimer = 0.72;
-            z.jumpVz = 520;
-          } else {
-            z.state = 'chase';
-            z.abilityCd = 4.2;
-          }
-        }
-        return;
-      }
-      if (z.state === 'rocket_charge') {
-        z.stateTimer -= dt;
-        z.x += (z.chargeDir || dir) * z.speed * 4.2 * slowFactor * dt;
-        z.animTime += dt * 3.2;
-        z._isMoving = true;
-        z.attackDur = 0.80;
-        z.attackAnim = 0.56;
-        if (Math.random() < 0.75) {
-          vfx.particles.push({
-            x: z.x - (z.chargeDir || 1) * 48, y: z.y - z.height * 0.52,
-            vx: -(z.chargeDir || 1) * 240, vy: (Math.random() - 0.5) * 60,
-            gravity: -20, size: 8.5, color: Math.random() < 0.5 ? '#f97316' : '#fef08a', life: 0.28, maxLife: 0.28
-          });
-        }
-        if (!z._rocketHit && Math.abs(p.x - z.x) < z.width * 0.56) {
-          if (!(p.dashTimer > 0) && !(p.invuln > 0)) {
-            z._rocketHit = true;
-            global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng);
-            if (!p.inMech) { p.burnTimer = 2.0; p.burnTick = 0.42; }
-          }
-        }
-        if (z.stateTimer <= 0) {
-          z.state = 'chase';
-          z.abilityCd = 4.8;
-          z.backWeakTimer = 2.6;
-          if (global.PropsSystem && global.PropsSystem.fires) {
-            global.PropsSystem.fires.push({ x: z.x - (z.chargeDir || 1) * 90, y: z.y + 2, halfW: 95, life: 4.0, maxLife: 4.0 });
-          }
-          vfx.attackText(z.x, z.y - z.height - 26, 'overheat', lang);
-        }
-        return;
-      }
-      if (z.state === 'whirlwind') {
-        z.stateTimer -= dt;
-        z.whirlSpin = (z.whirlSpin || 0) + dt * 22;
-        z.x += (z.chargeDir || dir) * z.speed * 2.75 * slowFactor * dt;
-        z._isMoving = true;
-        z._whirlTick = (z._whirlTick || 0) - dt;
-        if (z._whirlTick <= 0) {
-          z._whirlTick = 0.24;
-          vfx.spawnRing(z.x, z.y - z.height * 0.46, 135, '#ef4444');
-          if (Math.abs(p.x - z.x) < 138 && !(p.dashTimer > 0)) {
-            global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.62), eng);
-          }
-        }
-        if (z.stateTimer <= 0) {
-          z.state = 'chase';
-          z.abilityCd = 5.0;
-          z.exhaustedTimer = 1.6;
-          z.exposedTimer = 1.6;
-          vfx.addText(z.x, z.y - z.height - 26, lang === 'ru' ? '😮‍💨 ОДЫШКА! БЕЙ!' : '😮‍💨 EXHAUSTED! STRIKE!', '#38bdf8', true);
-        }
-        return;
-      }
-      if (z.state === 'blitz_dash') {
-        z.stateTimer -= dt;
-        z.x += (z.chargeDir || dir) * z.speed * 4.5 * slowFactor * dt;
-        z._isMoving = true;
-        z.attackDur = 0.60;
-        z.attackAnim = 0.46;
-        if (!z._blitzHit && Math.abs(p.x - z.x) < z.width * 0.56) {
-          if (!(p.dashTimer > 0) && !(p.invuln > 0)) {
-            z._blitzHit = true;
-            global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.95), eng);
-            vfx.spawnBurst(p.x, p.y - 100, '#f43f5e', 14, true);
-          }
-        }
-        if (z.stateTimer <= 0) {
-          if ((z._blitzLeft || 0) > 0) {
-            z._blitzLeft -= 1;
-            z.facing = p.x >= z.x ? 1 : -1;
-            z.chargeDir = z.facing;
-            z.stateTimer = 0.36;
-            z._blitzHit = false;
-            vfx.spawnRing(z.x, z.y - z.height * 0.5, 110, '#f43f5e');
-          } else {
-            z.state = 'chase';
-            z.abilityCd = 4.4;
-            if (!z._blitzHit) z.exposedTimer = 1.4;
-          }
-        }
-        return;
-      }
-
-      if (z.state === 'windup') {
-        z.stateTimer -= dt;
-        z.attackDur = 0.80;
-        z.attackAnim = 0.68;
-        if (z.stateTimer <= 0) {
-          z._skillCycle = ((z._skillCycle || 0) + 1);
-          const cyc = z._skillCycle;
-          const ab = z.ability || 'juggernaut_seismic';
-
-          if (ab === 'juggernaut_seismic') {
-            if (cyc % 2 === 1) {
-              // 3 Cascading Seismic Rubble Pillars!
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.34;
-              eng.addShake(12.5, 0.28);
-              global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 75, y: z.y });
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '⚡ СЕЙСМИЧЕСКАЯ ТРЕЩИНА!' : '⚡ SEISMIC RIFT!', '#facc15', true);
-              for (let sw = 1; sw <= 3; sw++) {
-                const sx = z.x + z.facing * (120 * sw);
-                vfx.spawnRing(sx, z.y - 10, 95 + sw * 16, sw === 1 ? '#fef08a' : '#ef4444');
-                vfx.spawnDust(sx, z.y + 4, 0, 16);
-              }
-              if (Math.abs(p.x - (z.x + z.facing * 200)) <= 205 && !(p.dashTimer > 0)) {
-                global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.05), eng);
-              } else if (!z.prologueUnkillable) {
-                z.exposedTimer = 1.3;
-              }
-            } else {
-              z.state = 'charge';
-              z.stateTimer = 0.66;
-              z.chargeDir = z.facing;
-              z._doubleChargeLeft = z.phase2Triggered ? 1 : 0;
-            }
-          } else if (ab === 'butcher_hook') {
-            if (cyc % 3 === 1) {
-              // Signature Chain Hook!
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.34;
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🪝 ЦЕПНОЙ КРЮК!' : '🪝 CHAIN HOOK!', '#f87171', true);
-              combat.enemyProjectiles.push({
-                x: z.x + z.facing * 64, y: z.y - 118, groundY: p.y + 80,
-                vx: z.facing * 590, vy: 0, noGravity: true, isButcherHook: true,
-                owner: z, damage: z.damage, radius: 18, life: 1.05
-              });
-            } else if (cyc % 3 === 2) {
-              // Spinning Meat Cleaver Throw
-              z.state = 'chase';
-              z.abilityCd = 4.2;
-              z.attackAnim = 0.32;
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🪓 БРОСОК ТЕСАКА!' : '🪓 CLEAVER HURL!', '#fb923c', true);
-              combat.enemyProjectiles.push({
-                x: z.x + z.facing * 68, y: z.y - 112, groundY: p.y + 80,
-                vx: z.facing * 540, vy: -14, noGravity: true, isSpinningCleaver: true, rot: 0,
-                damage: Math.round(z.damage * 0.92), radius: 22, life: 1.55
-              });
-            } else {
-              z.state = 'charge'; z.stateTimer = 0.64; z.chargeDir = z.facing;
-            }
-          } else if (ab === 'fire_chief_inferno') {
-            if (cyc % 2 === 1) {
-              // 3-Patch Rolling Flame Wave!
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.34;
-              eng.addShake(8.0, 0.22);
-              global.EventBus.emit('combat:explosion', { x: z.x + z.facing * 90, y: z.y });
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🔥 ОГНЕННЫЙ ВАЛ!' : '🔥 FLAME WAVE!', '#f97316', true);
-              let flameHit = false;
-              for (let fw = 1; fw <= 3; fw++) {
-                const fx = z.x + z.facing * (115 * fw);
-                vfx.spawnRing(fx, z.y - 12, 95, '#f97316');
-                if (global.PropsSystem && global.PropsSystem.fires) {
-                  global.PropsSystem.fires.push({ x: fx, y: z.y + 2, halfW: 68, life: 4.0, maxLife: 4.0 });
-                }
-                if (!flameHit && Math.abs(p.x - fx) < 62 && !(p.dashTimer > 0)) {
-                  flameHit = true;
-                  global.PlayerSystem.damagePlayer(Math.round(z.damage * 0.78), eng);
-                }
-              }
-            } else {
-              z.state = z.phase2Triggered ? 'rocket_charge' : 'charge';
-              z.stateTimer = 0.70;
-              z.chargeDir = z.facing;
-              z._rocketHit = false;
-            }
-          } else if (ab === 'matriarch_hive') {
-            if (cyc % 2 === 1) {
-              // 4-Round Acid Barrage
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.35;
-              global.EventBus.emit('enemy:attack', { type: 'spitter' });
-              for (let k = 0; k < 4; k++) {
-                combat.enemyProjectiles.push({
-                  x: z.x + z.facing * 42, y: z.y - 115, groundY: p.y,
-                  vx: z.facing * (260 + k * 85), vy: -155 - k * 25,
-                  damage: Math.round(z.damage * 0.72), radius: 11, life: 2.6
-                });
-              }
-            } else {
-              // Spawn 2 Shootable Live Bio-Cocoons (hatch in 4s if not crushed!)
-              z.state = 'chase';
-              z.abilityCd = 5.2;
-              z.attackAnim = 0.34;
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🥚 КЛАДКА КОКОНОВ!' : '🥚 BIO-COCOONS!', '#a3e635', true);
-              if (combat.bioCocoons.length < 4) {
-                for (let c = 0; c < 2; c++) {
-                  const cx = z.x + z.facing * (120 + c * 95);
-                  combat.bioCocoons.push({ x: cx, y: z.y, hp: 165, maxHp: 165, timer: 4.2, maxTimer: 4.2, hitFlash: 0 });
-                  vfx.spawnRing(cx, z.y - 12, 58, '#84cc16');
-                }
-              }
-            }
-          } else if (ab === 'warden_volt') {
-            if (cyc % 2 === 1) {
-              // Activate 2.5s Volt-Shield + Sky Lightning Strike!
-              z.state = 'chase';
-              z.abilityCd = 4.8;
-              z.attackAnim = 0.34;
-              z.voltShieldTimer = 2.6;
-              vfx.spawnRing(z.x, z.y - z.height * 0.5, 165, '#38bdf8');
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '⚡ ЭЛЕКТРО-ЩИТ + МОЛНИЯ!' : '⚡ VOLT SHIELD!', '#38bdf8', true);
-              combat.skyStrikes.push({ kind: 'lightning', x: p.x, radius: 90, damage: Math.round(z.damage * 0.92), timer: 0.88, maxTimer: 0.88 });
-            } else {
-              // 2-Round Mortar Volley
-              z.state = 'chase'; z.abilityCd = 4.8; z.attackAnim = 0.34;
-              for (let m = 0; m < 2; m++) {
-                const tx = p.x + (m === 0 ? -45 : 85) * z.facing;
-                const sx = z.x + z.facing * 56, sy = z.y - 135, tF = 0.72 + m * 0.12;
-                combat.launchMortar(sx,sy,tx,p.y,tF,Math.round(z.damage*.85),13);
-              }
-            }
-          } else if (ab === 'general_blade') {
-            if (cyc % 2 === 1) {
-              // 3 Crimson Energy Blade Waves!
-              z.state = 'chase';
-              z.abilityCd = 4.5;
-              z.attackAnim = 0.36;
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '⚔ АЛЫЕ ЭНЕРГО-ДУГИ!' : '⚔ ENERGY SLASHES!', '#f43f5e', true);
-              for (let w = 0; w < 3; w++) {
-                combat.enemyProjectiles.push({
-                  x: z.x + z.facing * (68 + w * 92), y: z.y - 108, groundY: p.y + 90,
-                  vx: z.facing * 560, vy: 0, noGravity: true, isEnergySlash: true,
-                  damage: Math.round(z.damage * 0.78), radius: 26, life: 1.55
-                });
-              }
-            } else {
-              z.state = 'blitz_dash';
-              z.stateTimer = 0.36;
-              z._blitzLeft = z.phase2Triggered ? 1 : 0;
-              z.chargeDir = z.facing;
-              z._blitzHit = false;
-            }
-          } else if (ab === 'alpha_boomerang') {
-            if (cyc % 2 === 1) {
-              // Boomerang Giant Cleaver (flies out & RETURNS!)
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.34;
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '🪓 ТЕСАК-БУМЕРАНГ!' : '🪓 BOOMERANG CLEAVER!', '#ef4444', true);
-              combat.enemyProjectiles.push({
-                x: z.x + z.facing * 72, y: z.y - 114, groundY: p.y + 90,
-                vx: z.facing * 560, vy: 0, noGravity: true, isBoomerangCleaver: true,
-                owner: z, rot: 0, age: 0, damage: Math.round(z.damage * 0.90), radius: 26, life: 1.9
-              });
-            } else if (z.phase2Triggered) {
-              z.state = 'whirlwind';
-              z.stateTimer = 1.35;
-              z.chargeDir = z.facing;
-              z._whirlTick = 0;
-            } else {
-              z.state = 'charge'; z.stateTimer = 0.66; z.chargeDir = z.facing;
-            }
-          } else if (ab === 'colossus_reactor') {
-            if (cyc % 2 === 1) {
-              // Orange Ground Reactor Wave!
-              z.state = 'chase';
-              z.abilityCd = 4.6;
-              z.attackAnim = 0.34;
-              eng.addShake(11, 0.25);
-              vfx.spawnRing(z.x + z.facing * 64, z.y - z.height * 0.50, 120, '#f59e0b');
-              vfx.addText(z.x, z.y - z.height * 0.82, lang === 'ru' ? '☢ РЕАКТОРНАЯ ВОЛНА!' : '☢ REACTOR WAVE!', '#fbbf24', true);
-              combat.enemyProjectiles.push({
-                x: z.x + z.facing * 78, y: z.y - 42, groundY: p.y + 120,
-                vx: z.facing * 510, vy: 0, noGravity: true, isReactorWave: true,
-                damage: Math.round(z.damage * 0.95), radius: 34, life: 1.65
-              });
-            } else {
-              z.state = 'charge'; z.stateTimer = 0.68; z.chargeDir = z.facing;
-            }
-          } else {
-            // Б9. FINALE OVERLORD BEHEMOTH Z-0: Cycles Acid Barrage, Core Beam (Phase 2+), Jump Debris (Phase 3), & Seismic Slam!
-            if (z.phase3Triggered && cyc % 3 === 0) {
-              z.state = 'overlord_jump';
-              z.stateTimer = 0.72;
-              z._jumpsLeft = 1;
-              z.jumpVz = 530;
-            } else if (z.phase2Triggered && cyc % 3 === 2) {
-              z.state = 'beam_charge';
-              z.stateTimer = 0.85;
-              vfx.addText(z.x, z.y - z.height * 0.84, eng.touchLayout ? global.I18n.t('phoneBeam') : lang === 'ru' ? '⚡ ЛУЧ ЯДРА! [SHIFT]!' : '⚡ CORE BEAM! [SHIFT]!', '#e879f9', true);
-              combat.bossBeams.push({ owner: z, x: z.x + z.facing * 66, y: z.y - z.height * 0.50, dir: z.facing, length: 820, charge: 0.85, active: 1.15, damage: Math.round(z.damage * 0.45), tickCd: 0 });
-            } else if (cyc % 3 === 1) {
-              z.state = 'chase'; z.abilityCd = 4.5; z.attackAnim = 0.34;
-              for (let k = 0; k < 4; k++) {
-                combat.enemyProjectiles.push({
-                  x: z.x + z.facing * 42, y: z.y - 115, groundY: p.y,
-                  vx: z.facing * (260 + k * 85), vy: -155 - k * 25,
-                  damage: Math.round(z.damage * 0.46), radius: 11, life: 2.6
-                });
-              }
-            } else {
-              z.state = 'charge'; z.stateTimer = 0.68; z.chargeDir = z.facing;
-            }
-          }
-        }
-        return;
-      }
-
-      if (z.state === 'charge') {
-        z.stateTimer -= dt;
-        z.x += z.chargeDir * z.speed * 3.6 * slowFactor * dt;
-        z.animTime += dt * 2.8;
-        z._isMoving = true;
-        z.attackDur = 0.80;
-        z.attackAnim = 0.55;
-        if (Math.abs(p.x - z.x) < z.width * 0.62 || z.stateTimer <= 0) {
-          const hitDirect = Math.abs(p.x - z.x) < z.width * 0.62;
-          this._triggerHeavyCleaveStrike(z, eng, hitDirect ? 1.25 : 1.0);
-          if ((z._doubleChargeLeft || 0) > 0) {
-            z._doubleChargeLeft -= 1;
-            z.facing = p.x >= z.x ? 1 : -1;
-            z.chargeDir = z.facing;
-            z.stateTimer = 0.62;
-            vfx.addText(z.x, z.y - z.height - 26, lang === 'ru' ? '🚨 ВТОРОЙ ТАРАН!' : '🚨 SECOND CHARGE!', '#fde047', true);
-          } else {
-            z.state = 'chase';
-            z.abilityCd = 4.4;
-            z.attackDur = 0.80;
-            z.attackAnim = 0.34;
-            if (z.type === 'juggernaut' && z.phase2Triggered) {
-              z.exhaustedTimer = 1.5;
-              z.exposedTimer = 1.5;
-              vfx.addText(z.x, z.y - z.height - 26, lang === 'ru' ? '😮‍💨 ОДЫШКА! КРИТУЙ!' : '😮‍💨 EXHAUSTED!', '#38bdf8', true);
-            }
-          }
-        }
-        return;
-      }
-
-      if (z.attackAnim <= 0) z.facing = dir;
-      if (z.abilityCd <= 0 && z.attackAnim <= 0 && absDx < 560 && absDx > 150) {
-        z.state = 'windup';
-        z.stateTimer = 0.66;
-        global.EventBus.emit('enemy:boss_spawned', { bossId: z.type });
-        return;
-      }
-
-      if (absDx > z.attackRange - 14) {
-        const moveMult = z.attackAnim > 0 ? 0.42 : 1.0;
-        z.x += dir * z.speed * moveMult * slowFactor * dt;
-        z.animTime += dt * slowFactor * (z.attackAnim > 0 ? 0.65 : 1.0);
-        z._isMoving = true;
-        if (z.isBoss) {
-          z._stompCd = (z._stompCd || 0) - dt;
-          if (z._stompCd <= 0) {
-            z._stompCd = (z.type === 'colossus' || z.type === 'overlord') ? 0.52 : 0.62;
-            eng.addShake((z.type === 'colossus' || z.type === 'overlord') ? 3.4 : 2.2, 0.08);
-            global.VfxSystem.spawnDust(z.x, z.y + 4, 0, 9);
-          }
-        }
-      } else {
-        z.animTime += dt * slowFactor * 0.55;
-        if (absDx > 82) {
-          z.x += dir * z.speed * 0.28 * slowFactor * dt;
-          z._isMoving = true;
-        }
-      }
-      if (absDx <= z.attackRange + 10 && z.attackTimer <= 0 && z.attackAnim <= 0) {
-        // Dramatic Boss Overhead Cleaver Windup -> Slam!
-        z.attackDur = 0.80;
-        z.attackAnim = 0.80;
-        z.attackTimer = z.attackCd + 0.35;
         z.strikePending = true;
       }
     },

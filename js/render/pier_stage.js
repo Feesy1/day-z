@@ -49,6 +49,69 @@
     ctx.drawImage(img,u,v,w0,h0,x-w*.5,y-h,w,h);
   }
 
+  function anchored(ctx,name,x,y,h) {
+    const [u,v,w0,h0,wharf]=sprites[name],w=h*w0/h0;
+    const source=global.GameRenderer.images[wharf?'pier_wharf':'pier_props'];
+    if(!source?.width)return;
+    let item=cache.get(name);
+    if(!item){
+      const size=Math.min(392,h0);
+      item=document.createElement('canvas');
+      item.width=Math.ceil(size*w0/h0);item.height=size;
+      item.getContext('2d').drawImage(source,u,v,w0,h0,0,0,item.width,item.height);
+      cache.set(name,item);
+    }
+    global.PropDepth.ground(ctx,x,y,item,h,w*.51,false);
+    global.PropLight.paint(ctx,item,x-w*.5,y-h,w,h,x);
+  }
+
+  // The sun, the nearest rescue light, and the barrel or signal box
+  // illuminate the same actors and planks. The back row is about 94
+  // units behind the collision line and projects like the deck mesh.
+  const behind=(x,center)=>center+(x-center)*(1080/1174);
+  function lighting(eng,w,sun,horizon){
+    const s=eng.shore,r=global.ArtRemaster,light=global.ArtLighting;
+    const camera=eng.cameraX,center=camera+w*.5;
+    const t=eng.time,dt=Math.min(.05,Math.max(0,t-(s.lightAt??t)));
+    const [sky,lantern,spot]=r._lampsCache;
+    sky.x=camera+sun;sky.y=horizon-45;sky.radius=668;sky.intensity=.93;
+    lantern.intensity=0;
+    let closest=Infinity;
+    for(const [offset,name,h] of still){
+      if(name!=='lifering'&&name!=='booth')continue;
+      const x=behind(s.start+offset,center),dx=Math.abs(eng.player.x-x);
+      if(dx>closest)continue;
+      closest=dx;
+      lantern.x=x;lantern.y=eng.groundY-30-h*.81;
+      lantern.radius=365;lantern.intensity=.96;
+    }
+    const bx=s.start+s.path.drum, cx=s.start+s.path.crate;
+    if(s.blast && t-s.blast.t<1.6){
+      spot.x=bx;spot.y=eng.groundY-61;
+      spot.radius=590;spot.intensity=2.1*(1-(t-s.blast.t)/1.6);
+    }else{
+      spot.x=s.pickAt==null?cx:bx;
+      spot.y=eng.groundY-63;spot.intensity=s.pickAt==null?.76:0;spot.radius=320;
+    }
+    const f=s.shot;
+    r._muzzleX=f?f.x+f.dir*75:eng.player.x;
+    r._muzzleFloor=f?clamp(1-(t-f.t)/.15):0;
+    const u=light?.uniforms;
+    if(!u)return;
+    if(s.lightAt==null)light._muzzleEnergy=0;
+    s.lightAt=t;
+    u.uCoolAmbient.value.set(.49,.63,.87);
+    u.uWarmColor.value.set(1,.57,.24);
+    u.uRedFanColor.value.set(.2,1,.85);
+    let lamp=null;
+    if(s.answerAt!=null){
+      lamp=r._accentCache;
+      lamp.x=s.start+s.path.lamps;lamp.y=eng.groundY-197;
+      lamp.radius=403;lamp.intensity=clamp((t-s.answerAt)*3.1)*1.17;
+    }
+    light.updateFrame(eng,dt,r._lampsCache,lamp);
+  }
+
   function cable(ctx,x,y,dx,dy,sag,width,color) {
     ctx.strokeStyle=color;
     ctx.lineWidth=width;
@@ -95,6 +158,7 @@
       ctx.fillStyle='#374d61';ctx.fillRect(-12,-12,w+24,top+24);
     }
     const sailTime=motion()?t:0;
+    global.Harbor.current(ctx,w,horizon,top,cam,sun,ferry,sailTime);
     // Reflected light is broken into isolated strokes, never a stretched
     // or displaced copy of the background texture.
     if (sun>-110) {
@@ -102,10 +166,12 @@
       glints(ctx,sun,horizon+6,91,top-horizon-5,'#ffda80',sailTime,.68);
     }
     if (ferry<w+120) {
+      global.Harbor.wreck(ctx,dx,dy,dw,dh,sailTime);
       glow(ctx,ferry,dy+dh*.56,39,'#ff6818',.39+Math.sin(sailTime*9)*.12);
       glints(ctx,ferry,horizon+3,64,top-horizon-2,'#ff8b38',sailTime,.63);
     }
     if (s.reply) {
+      if(motion())global.Harbor.answer(ctx,dx+dw*.523,horizon-22,3,t-s.answerAt-1.15);
       for (let i=0;i<2;i++) {
         const rx=dx+dw*(.514+i*.016);
         lit(ctx,rx,horizon-22,5,'#6effdf',t);
@@ -126,7 +192,7 @@
       const shade=band.shade=ctx.createLinearGradient(0,top,0,h);
       shade.addColorStop(0,'#11192308');
       shade.addColorStop(.5,'#0c151c00');
-      shade.addColorStop(1,'#010910a6');
+      shade.addColorStop(1,'#01091065');
     }
     ctx.fillStyle=band.grad; ctx.fillRect(-12,-12,w+24,top+13);
     if (motion()) {
@@ -155,12 +221,7 @@
         prop(ctx,'pilings',x,yy,50);
         glints(ctx,x,yy-3,60,8,'#92c4c6',sailTime,.52);
       } else if (i===0 || i===3) {
-        ctx.save();
-        ctx.translate(x,yy-15+Math.sin(2*sailTime)*2);
-        ctx.rotate(Math.sin(1.7*sailTime)*.024);
-        prop(ctx,'launch',0,0,i===0?47:38);
-        glints(ctx,0,0,96,10,'#96babc',sailTime,.67);
-        ctx.restore();
+        global.Harbor.launch(ctx,x,yy-15,sailTime,i===0?47:38,i,prop);
       }
     }
     ctx.restore();
@@ -181,37 +242,23 @@
       global.Transmissions.paperBoat(ctx,rx,top-24,sailTime,true);
     }
 
-    const deckH=Math.max(151,Math.min(201,(h-top)*.98));
-    const deckW=deckH*4.64;
-    const base=cam-start;
-    ctx.fillStyle='#081522';
-    ctx.fillRect(-12,top,w+24,h-top+14);
-    if (images.pier_deck) {
-      const i0=Math.floor((base-12)/deckW);
-      for (let i=i0; i*deckW-base < w+12; i++) {
-        const x=i*deckW-base;
-        ctx.save();
-        ctx.translate(x+(i%2?deckW:0),top);
-        if (i%2) ctx.scale(-1,1);
-        ctx.drawImage(images.pier_deck,-.25,0,deckW+.5,deckH);
-        ctx.restore();
-      }
-    }
-    ctx.fillStyle=band.shade; ctx.fillRect(-12,top,w+24,h-top+14);
-    ctx.fillStyle='#050f1d';ctx.fillRect(-12,top-5,w+24,6);
-    ctx.fillStyle='#8c8d87';ctx.fillRect(-12,top-2,w+24,1.4);
-    ctx.fillStyle='#ffcb6e';
-    for (let i=Math.floor(base/138); i*138-base<w+10; i++) ctx.fillRect(i*138-base,top-2,28,2);
+    lighting(eng,w,sun,horizon);
+    ctx.fillStyle='#061220';ctx.fillRect(-12,top,w+24,h-top+14);
+    ctx.save();ctx.translate(-cam,0);
+    global.RoadWorld.draw(ctx,eng,w,h,images.pier_deck,false);
+    ctx.restore();
+    ctx.fillStyle=band.shade;ctx.fillRect(-12,top,w+24,h-top+14);
     glow(ctx,sun,top+38,169,'#ff973d',.29,62);
     glints(ctx,sun,top+8,114,64,'#ffd991',sailTime,.36);
 
     ctx.save(); ctx.translate(-cam,0);
-    for (const [offset,name,ph] of still) {
-      const x=start+offset;
+    for (const [offset,name,actual] of still) {
+      const ph=actual*.92;
+      const x=behind(start+offset,cam+w*.5);
       if (x<cam-190 || x>cam+w+170) continue;
       const py=top+10;
       glow(ctx,x,py,ph*.66,'#030d17',.9,10);
-      prop(ctx,name,x,py,ph);
+      anchored(ctx,name,x,py,ph);
       if (name==='lifering') {
         lit(ctx,x,py-ph*.886,ph*.052,'#ff8a2e',sailTime);
         glow(ctx,x,py+27,62,'#ff933b',.36,48);
@@ -241,7 +288,7 @@
       // Only a player shot can rupture it, leaving the uprights and the scorch.
       const railY=top+7;
       if (!s.blast) {
-        prop(ctx,'rail',bx,railY,99);
+        anchored(ctx,'rail',bx,railY,99);
       } else {
         const a=t-s.blast.t;
         for (let i=0;i<2;i++) {
@@ -265,7 +312,7 @@
       }
       if (!s.blast) {
         glow(ctx,bx,y-8,90,'#020a11',.97,16);
-        prop(ctx,'drum',bx,y-3,105);
+        anchored(ctx,'drum',bx,y-3,105);
         const ready=s.ready;
         if (ready) lit(ctx,bx+17,y-99,7,'#ffaa30',t);
       }
@@ -276,7 +323,7 @@
       const age=s.pickAt==null ? -1 : t-s.pickAt;
       if (age<0) {
         glow(ctx,cx,cy-41,99,'#ffbc45',.31+.075*Math.sin(5*t),82);
-        prop(ctx,'case',cx,cy,73);
+        anchored(ctx,'case',cx,cy,73);
         glow(ctx,cx,cy-43,87,'#ffae46',.5,4);
         for (const dir of [-1,1]) {
           glow(ctx,cx+dir*36,cy-35,11,'#ff9b2b',.72);
@@ -301,7 +348,7 @@
       const age=s.answerAt==null?-1:t-s.answerAt;
       const ly=y-18, lh=219;
       glow(ctx,lx,ly,108,'#09141a',.91,17);
-      prop(ctx,'beacon',lx,ly,lh);
+      anchored(ctx,'beacon',lx,ly,lh);
       for (let i=0;i<2;i++) {
         const x=lx+(i?28:-28), glowY=ly-lh*.885;
         if (age>=i*.38) {
@@ -348,30 +395,43 @@
       if (s.ready && !s.blast && eng.player.facing>0) {
         sight(ctx,s.drum.x,eng.groundY-49,27+pulse);
       } else if (z && !z._dead) {
-        sight(ctx,z.x+z.facing*14,z.y-108,31+pulse);
+        const head=global.WeaponSystem.facePoint(z);
+        sight(ctx,head.x,head.y,31+pulse);
       }
     }
 
     const blast=s.blast, a=blast?t-blast.t:99;
     if (fx && a<1.38) {
-      // Breakaway boards turn end over end. Chips hit the planks with a
-      // smaller rebound, then fall over the fascia into the river.
-      ctx.save();
-      for (let i=0;i<30;i++) {
-        const k=i*7.61, vx=Math.cos(k)*(176+i%5*61);
-        const vy=184+Math.abs(Math.sin(k))*298;
-        const span=2*vy/990;
-        const x=blast.x+vx*a, start=eng.groundY-19;
-        const after=a-span;
-        const yy=after<0 ? start-vy*a+495*a*a : start-vy*.30*after+506*after*after;
-        if (yy>eng.groundY+47) continue;
-        ctx.save();ctx.translate(x,yy);ctx.rotate(k+vx*a*.035);
-        const plank=i<10;
-        const l=plank ? 24+(i%3)*15 : 6+i%4*3;
-        const h=plank?7:4;
-        ctx.fillStyle='#17111a';ctx.fillRect(-l/2,-h/2,l,h);
-        ctx.fillStyle=plank ? '#bc7040':'#ee5620';ctx.fillRect(-l/2+1,-h/2+1,l-2,h*.46);
-        ctx.fillStyle='#ffc45c';ctx.fillRect(-l/2+1,-h/2+1,l*.51,1.5);
+      // Breakaway rail. Each splinter starts at its place in the board,
+      // shows its charred edge as it tumbles and bounces once on the deck.
+      const total=global.VfxSystem.reduced ? 12 : 22;
+      ctx.save();ctx.lineJoin='round';
+      for(let i=0;i<total;i++){
+        const k=i*7.61+1.23;
+        const vx=Math.cos(k)*(117+i%5*61),vy=137+Math.abs(Math.sin(k))*295;
+        const floor=eng.groundY-5+11*Math.sin(k*3.1);
+        const rise=46+26*Math.sin(k*4);
+        const hit=(vy+Math.sqrt(vy*vy+1980*rise))/990;
+        const after=a-hit;
+        const x=blast.x+Math.cos(k)*91+vx*(a-.67*Math.max(0,after));
+        const y=after<0 ? floor-rise-vy*a+495*a*a : floor-(990*hit-vy)*.29*after+506*after*after;
+        if(y>floor+3)continue;
+        const plank=i<7,w=plank ? 12+3*(i%4) : 3+i%3*2;
+        const h=plank ? 3.2+i%3 : 1.8;
+        ctx.save();ctx.translate(x,y);
+        ctx.rotate(k+vx*(a-Math.max(0,after)*.6)*.037);
+        ctx.scale(1,.38+.68*Math.abs(Math.sin(k+a*11)));
+        ctx.fillStyle=plank?'#904023':'#67232a';ctx.strokeStyle='#21131a';ctx.lineWidth=1.65;
+        ctx.beginPath();ctx.moveTo(-w,-h*.71);ctx.lineTo(w*.92,-h);
+        ctx.lineTo(w*.49,-h*.07);ctx.lineTo(w,h*.36);ctx.lineTo(w*.57,h);
+        ctx.lineTo(-w*.78,h*.94);ctx.lineTo(-w*.6,h*.24);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-w*.81,-h*.51);ctx.lineTo(w*.72,-h*.7);
+        ctx.lineTo(w*.22,-.3);ctx.lineTo(-w*.42,h*.16);ctx.closePath();
+        ctx.fillStyle=a<.22?'#ffcd70':'#b9793b';ctx.fill();
+        if(plank){
+          ctx.strokeStyle='#422124';ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(-w*.71,h*.46);ctx.lineTo(w*.68,h*.55);ctx.stroke();
+        }
         ctx.restore();
       }
       ctx.restore();
@@ -380,7 +440,7 @@
     if (fx && s.impact && !s.impact.barrel && t-s.impact.t<.15) {
       const hit=s.impact, f=(t-hit.t)/.15;
       ctx.save();ctx.globalAlpha=(1-f)*.82;
-      ctx.translate(hit.x,eng.groundY-84);ctx.scale(hit.dir,1);
+      ctx.translate(hit.x,hit.y??eng.groundY-84);ctx.scale(hit.dir,1);
       for (let i=-3;i<=3;i++) {
         const len=(65+28*Math.cos(i*8))*(.62+f*.7);
         const x=19+f*len*.43;
@@ -406,7 +466,9 @@
       const strip=document.createElement('canvas');
       strip.height=rh;
       const g=strip.getContext('2d');
-      r=s.reflection={strip,g,stage:global.createCanvasStage(true),camera:{left:0,top:0}};
+      const fade=g.createLinearGradient(0,0,0,rh);
+      fade.addColorStop(0,'#00071520');fade.addColorStop(1,'#010612f8');
+      r=s.reflection={strip,g,fade,stage:global.createCanvasStage(true),camera:{left:0,top:0}};
     }
     const {strip,g,stage,camera}=r;
     if (strip.width!==rw) strip.width=rw;
@@ -425,6 +487,14 @@
       ctx.drawImage(strip,0,rh*(.9-off),rw,rh*.10,
                     ripple,-depth*(off+.10),w,depth*.10-(i%3===2?.9:.2));
     }
+    // A real pose, including limbs in flight, projects onto the planks.
+    g.globalCompositeOperation='source-in';g.fillStyle=r.fade;
+    g.fillRect(0,0,rw,rh);g.globalCompositeOperation='source-over';
+    const daylight=global.ArtRemaster._lampsCache[0];
+    const shadow=Math.min(.94,Math.max(-.94,(eng.player.x-daylight.x)/258));
+    ctx.globalAlpha=.6;
+    ctx.transform(1,0,-shadow,1,0,0);
+    ctx.drawImage(strip,0,-43,w,43);
     ctx.restore();
   }
 
@@ -517,6 +587,6 @@
       eng.shore.bands={};
       this.preload();
     },
-    background,drawAction,foreground,reflect
+    background,drawAction,foreground,reflect,sight
   };
 })(window);

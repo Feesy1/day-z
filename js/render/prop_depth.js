@@ -79,7 +79,7 @@
       ctx.globalAlpha *= .56;
       ctx.drawImage(silhouette(img), -width / 2, -height, width, height);
       ctx.restore();
-      if (!eng.shore && eng.dayConfig?.type !== 'subway_train' &&
+      if (eng.dayConfig?.type !== 'subway_train' &&
           global.ArtQuality?.get().reflections === 'full') {
         ctx.drawImage(reflection(img), -width / 2, 0, width, Math.min(26, height * .24));
       }
@@ -94,6 +94,8 @@
     }
     ctx.restore();
   }
+
+  global.PropDepth={ground};
 
   // Light pools sit beyond the contact shadow, underneath the actor pass.
   function spill(ctx, x, y, width, rgb, intensity) {
@@ -117,7 +119,7 @@
   Object.assign(renderer, {
     _drawBioNest(ctx, nest, time) {
       const beat = Math.sin(time * 5 + (nest.pulsePhase || 0));
-      ground(ctx, nest.x, nest.y + 6, this.images.prop_cocoon, 178, 106, false);
+      ground(ctx, nest.x, nest.y + 6, global.RootsPass.skin(nest,this.images.prop_cocoon), 178, 106, false);
       spill(ctx, nest.x, nest.y + 7, 182 + beat * 9, '251, 64, 101',
         nest.hitFlash > 0 && !global.VfxSystem?.reduced ? .36 : .19 + beat * .055);
       _drawBioNest.call(this, ctx, nest, time);
@@ -161,16 +163,17 @@
     },
     _drawStreetHazard(ctx, hz, time) {
       if (!hz || hz.exploded) return;
+      if (hz.kind === 'rail') return global.RoutePass.rail(ctx,hz,time);
       // In escort missions use the near lane for shootable props. The van
       // passes behind them, keeping the alarm countdown and fuel visible.
       const nearLane = global.GameEngine.convoyVan;
       if (nearLane) {
         ctx.save();
-        ctx.translate(0, 28);
+        ctx.translate(0, 37);
       }
       if (hz.kind === 'fuel_tank') {
         ground(ctx, hz.x, hz.y + 6, this.images.prop_fuel_tank, 152, 108, hz.hitFlash > 0);
-        feet(ctx, hz.x - 2, hz.y + 4, 46, 88);
+
       } else if (hz.kind === 'alarm_car') {
         const active = hz.triggered && hz.alarmTimer > 0;
         const phase = global.VfxSystem?.reduced ? 0 : Math.sin(time * (active ? 26 : 6));
@@ -180,15 +183,22 @@
         ground(ctx, hz.x - 107, hz.y + 6, null, 0, 31, hz.hitFlash > 0);
         ground(ctx, hz.x + 110, hz.y + 6, null, 0, 31, hz.hitFlash > 0);
       }
-      _drawStreetHazard.call(this, ctx, hz, time);
+      _drawStreetHazard.call(this,ctx,hz,time,hz.y+6-global.GameEngine.groundY+(nearLane?37:0));
       if (nearLane) ctx.restore();
     },
     _drawConvoyVan(ctx, van, time) {
       // Match the projected cone on the sprung chassis without lifting the tyres.
       spill(ctx, van.x + 365, van.y + 2, 357, '255, 218, 112', .21);
       spill(ctx, van.x - 218, van.y + 3, 107, '254, 67, 45', van.blocked ? .25 : .09);
-      // Far tyres are painted into the body, one lane edge behind the rotating pair.
-      feet(ctx, van.x - 68, van.y - 9, 114, 85);
+      // The van casts its own far and near axle shadows.
+      const body = this.images.prop_convoy_van_body || this.images.prop_convoy_van;
+      if(body?.width && global.ArtQuality?.get().reflections==='full'){
+        const width=250*body.width/body.height;
+        ctx.save();
+        ctx.globalAlpha=.75;
+        ctx.drawImage(reflection(body),van.x-width*.5,van.y-1,width,43);
+        ctx.restore();
+      }
       ground(ctx, van.x - 108, van.y, null, 0, 48, false);
       ground(ctx, van.x + 136, van.y, null, 0, 48, false);
       _drawConvoyVan.call(this, ctx, van, time);

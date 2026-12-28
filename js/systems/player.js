@@ -48,7 +48,8 @@
         const existingIdx = equipped.indexOf(trialW);
         if (existingIdx !== -1) equipped.splice(existingIdx, 1);
         equipped.unshift(trialW);
-        if (equipped.length > 4) equipped.length = 4;
+        // Keep the chosen weapon available as a backup during the trial.
+        if (equipped.length>4)equipped.splice(equipped[4]===save.state.lastWeaponId?3:4,1);
       }
 
       const mags = global.WeaponSystem.initMagazines(equipped, trialW, trialAmmo);
@@ -92,7 +93,15 @@
     update(dt, eng) {
       const p = eng.player;
       if (p.invuln > 0) p.invuln -= dt;
-      if (p.fireCooldown > 0) p.fireCooldown -= dt;
+      // Preserve the fraction of a frame past the next shot, but only
+      // during a continuous burst. Waiting in cover earns no extra rounds.
+      const wasReloading=p.reloading;
+      const shotDebt=p.fireCooldown>0 && !wasReloading && p._prevWantShoot
+        ? Math.max(0,dt-p.fireCooldown) : 0;
+      if(p.fireCooldown>0) {
+        p.fireCooldown-=dt;
+        if(p.fireCooldown<1e-8)p.fireCooldown=0;
+      }
       if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
       if (p.meleeComboTimer > 0) {
         p.meleeComboTimer = Math.max(0, p.meleeComboTimer - dt);
@@ -139,7 +148,7 @@
         }
         if (p.burnTick <= 0 && !eng.ended) {
           p.burnTick = 0.42;
-          if (!p.inMech && p.hp > 1) {
+          if (!p.inMech && p.hp > 1 && !(global.PropsSystem?.shieldTimer > 0)) {
             const bDmg = 3;
             p.hp = Math.max(1, p.hp - bDmg);
             eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.22);
@@ -168,7 +177,7 @@
         }
         if (p.bleedTick <= 0 && !eng.ended) {
           p.bleedTick = 0.45;
-          if (!p.inMech && p.hp > 1) {
+          if (!p.inMech && p.hp > 1 && !(global.PropsSystem?.shieldTimer > 0)) {
             const blDmg = 2;
             p.hp = Math.max(1, p.hp - blDmg);
             eng.hurtFlash = Math.max(eng.hurtFlash || 0, 0.14);
@@ -207,7 +216,12 @@
         }
       }
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
-      if (p.shotKickAnim > 0) p.shotKickAnim = Math.max(0, p.shotKickAnim - dt * 5.6);
+      if (p.shotKickAnim>0) {
+        const w=p.activeWeaponId;
+        const settle=w==='doublebarrel'?3.85:w==='spas12'||w==='sniper'?4.48:
+          w==='deagle'||w==='railgun'?4.95:w==='pistol'?6.32:5.6;
+        p.shotKickAnim=Math.max(0,p.shotKickAnim-dt*settle);
+      }
       if (p.pumpCycleAnim > 0) p.pumpCycleAnim = Math.max(0, p.pumpCycleAnim - dt * 2.8);
       if (p.boltCycleAnim > 0) p.boltCycleAnim = Math.max(0, p.boltCycleAnim - dt * 2.1);
       if (p.gunSpinTimer > 0) p.gunSpinTimer = Math.max(0, p.gunSpinTimer - dt * 3.1);
@@ -252,8 +266,18 @@
         }
       }
 
+      if(p._bladeGuard && eng.time>p._bladeGuard.until)p._bladeGuard=null;
+      if(p.sawBite>0)p.sawBite=Math.max(0,p.sawBite-dt*7.5);
+      if(p._cycleEject && (p._cycleEject.delay-=dt)<=0){
+        global.WeaponSystem.eject(eng,p._cycleEject);
+        p._cycleEject=null;
+      }
       if (p.reloading && !p.inMech) {
         p.reloadTimer -= dt;
+        if(p._reloadDrop && p.reloadTimer<=p.reloadTotal*.816) {
+          global.WeaponSystem.eject(eng,p._reloadDrop);
+          p._reloadDrop=null;
+        }
         if (p.reloadTimer <= 0) global.WeaponSystem.finishReload(eng, false);
       }
 
@@ -276,7 +300,9 @@
       touch.fireTap = eng.keys.fireTap = eng.keys.pointerTap = false;
       // Walking between pier encounters locks the gun, not the held trigger.
       const triggerDown = !sonicPulled && !!(mouseFire || keyFire || touchFire);
-      const wantShoot = triggerDown && (!eng.shore || eng.shore.phase === 'fight');
+      const betweenWaves = eng.survival?.restUntil>eng.time && !eng.zombies.length;
+      const wantShoot = triggerDown && (!eng.shore || eng.shore.phase === 'fight') &&
+        (!betweenWaves || p.reloading || tapped || !p._prevWantShoot);
       const fireJustPressed = wantShoot && (tapped || !p._prevWantShoot);
       p._prevWantShoot = triggerDown;
 
@@ -285,6 +311,8 @@
         global.WeaponSystem.tryActiveReload(eng);
       }
 
+      let travel=null;
+      p.dashFrom=null;
       if (sonicPulled && p.screamerPullSource) {
         const pullDir = p.screamerPullSource.x >= p.x ? 1 : -1;
         p.facing = pullDir;
@@ -298,7 +326,7 @@
         if (mouseFire) {
           const worldX = eng.pointerScreenX + eng.cameraX;
           p.facing = worldX >= p.x ? 1 : -1;
-        } else if (touchFire && touch.aim && p.dashTimer <= 0) {
+        } else if (touchFire && touch.aim) {
           p.facing = touch.aim;
         } else if (mx !== 0) {
           p.facing = mx > 0 ? 1 : -1;
@@ -309,29 +337,42 @@
         if (eng.shore && eng.shore.phase !== 'fight') p.facing = 1;
         const backpedaling = mx !== 0 && (mx * p.facing < 0);
         const speedBuff = (global.PropsSystem && global.PropsSystem.speedTimer > 0) ? 1.28 : 1.0;
-        const carryWeight = (global.PropsSystem && global.PropsSystem.carryingBioCase) ? 0.92 : 1.0;
+        const props=global.PropsSystem;
+        const boost=props?.carryingBioCase && props.drone && eng.time-props.drone.pulseAt<2.1 &&
+          mx*(props.bioDropZoneX-p.x)>0;
+        const carryWeight = boost ? 1.38 : props?.carryingBioCase ? .92 : 1;
         const wid = p.activeWeaponId;
         const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
         const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
-        const spd = backpedaling ? baseSpd * 0.74 : baseSpd;
+        const mobileFire = wantShoot && (wid === 'uzi' || wid === 'mp5');
+        const spd = backpedaling ? baseSpd * (mobileFire ? .93 : .74) : baseSpd;
 
         if (p.dashTimer > 0) {
-          p.dashTimer = Math.max(0, p.dashTimer - dt);
-          p.vx = p.dashDir * 1040;
-          p._ghostTick = (p._ghostTick || 0) - dt;
-          if (p._ghostTick <= 0) {
-            p._ghostTick = 0.045;
-            global.VfxSystem.addDashGhost(p.x, p.y);
+          const sprint=Math.min(dt,p.dashTimer);
+          p.dashFrom=p.x;
+          p.dashTimer=Math.max(0,p.dashTimer-dt);
+          if(p.dashTimer<1e-8)p.dashTimer=0;
+          p.vx=p.dashDir*1040;
+          // Walk normally for the remainder of the final frame. A slow
+          // display must not give the dash a longer reach or a sixth image.
+          travel=p.vx*sprint+mx*spd*(dt-sprint);
+          p._ghostTick-=sprint;
+          while(p._ghostTick<=0){
+            const offset=Math.max(0,sprint+p._ghostTick);
+            const sx=p.x+p.vx*offset;
+            global.VfxSystem.addDashGhost(eng.mode==='campaign'
+              ? Math.max(68,Math.min(eng.worldWidth-68,sx)) : sx,p.y);
+            p._ghostTick+=.045;
           }
         } else {
           p.vx = mx * spd;
         }
-        p.animDir = p.dashTimer > 0 ? 1 : (backpedaling ? -1 : 1);
+        p.animDir=p.dashFrom!=null ? p.dashDir*p.facing : backpedaling ? -1 : 1;
       }
       p.vy = 0;
 
       const previousX = p.x;
-      const nextX = previousX + (p.vx + (p.meleeLungeVx || 0)) * dt;
+      const nextX=previousX+(travel??p.vx*dt)+(p.meleeLungeVx||0)*dt;
       p.x = eng.mode === 'campaign' ? Math.min(eng.worldWidth - 68, Math.max(68,nextX)) : nextX;
       p.y = eng.groundY || eng.laneBottom;
 
@@ -340,7 +381,12 @@
         p.x = Math.min((current?.x || 2380)+135, Math.max(205,p.x));
       }
 
+      if(eng.nests?.length)global.Roots.move(eng,previousX);
+      if(eng.route?.posts)global.Checkpoint.move(eng);
+      if(!eng.shore && eng.mode!=='prologue')global.Crowd.move(eng,previousX,dt);
+      if (eng.route) global.Route.move(eng,previousX,dt);
       if (eng.shore) global.Shore.move(eng,dt);
+      if (p.shove) global.Duel.slide(eng,dt);
       const stepDistance = Math.abs(p.x - previousX);
       if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
@@ -351,7 +397,7 @@
       p._leanBlend = (p._leanBlend === undefined ? p.animDir : p._leanBlend + (p.animDir - p._leanBlend) * Math.min(1, dt * 12.0));
 
       const alex = !p.inMech && global.ZDPuppet?._resolveHeroKey(global.SaveManager?.state?.selectedSurvivor) === 'ref_alex';
-      const contact = alex ? global.AlexMotion.advance(p, stepDistance, dt) : 0;
+      const contact = alex ? global.AlexMotion.advance(p, stepDistance, dt, eng) : 0;
       if (isRunningNow) {
         const previousFoot = Math.floor(p.animTime * 13 / Math.PI);
         p.animTime += Math.min(70,stepDistance) / 260 * p.animDir;
@@ -361,12 +407,13 @@
             const wet = eng.biomeKey === 'suburbs' || global.GameData.BIOMES[eng.biomeKey]?.rain;
             const dir = Math.sign(p.vx);
             p._leftStep = alex ? contact < 0 : !p._leftStep;
+            const heel = alex ? p._alexMotion.contactX : p.x+12*dir;
             if (wet) {
               const steps = p._footprints || (p._footprints = []);
               if (steps.length === 5) steps.shift();
-              steps.push({x:p.x-12*dir, y:p.y+(p._leftStep?2:-3), dir, t:eng.time});
+              steps.push({x:heel, y:p.y+(p._leftStep?-1:1), dir, t:eng.time});
             } else {
-              global.VfxSystem.spawnDust(p.x - dir * 16, p.y + 3, p.vx, 5);
+              global.VfxSystem.spawnDust(heel, p.y + 3, p.vx, 5);
             }
             global.AudioEngine.playStep(wet,p._leftStep);
           }
@@ -374,7 +421,19 @@
       }
 
 
-      if (wantShoot && !p.reloading && p.fireCooldown <= 0) {
+      global.WeaponSystem.updateSight(eng);
+      // A quick tap just before the bolt closes should count. Remember
+      // only that tap, never a released automatic burst. A turn, a weapon
+      // switch, a reload or a pause discards it together with input state.
+      const q=eng.keys.nextShot;
+      if(q && (tapped || q.wid!==p.activeWeaponId || q.dir!==p.facing ||
+          eng.time>q.until || sonicPulled || wasReloading || p.reloading))
+        eng.keys.nextShot=null;
+      if(tapped && wantShoot && !eng.shore && !p.inMech && !wasReloading &&
+          p.fireCooldown>0 && p.fireCooldown<=.085)
+        eng.keys.nextShot={wid:p.activeWeaponId,dir:p.facing,until:eng.time+.14};
+      if ((wantShoot || eng.keys.nextShot) && !p.reloading && p.fireCooldown <= 0) {
+        eng.keys.nextShot=null;
         // Only assist a held trigger on the pier. A new press can always fire early.
         const pier = eng.shore;
         const assist = pier && !fireJustPressed;
@@ -383,7 +442,8 @@
         // Save the two trial shells for the same close-range cue shown in the HUD.
         const waitForAim = assist && p.activeWeaponId === 'doublebarrel' &&
           (!pier.focus || pier.focus._dead || (pier.focus.x - p.x) * p.facing < 0);
-        if (!waitForPack && !waitForAim) global.WeaponSystem.fireActive(eng);
+        if (!waitForPack && !waitForAim)
+          global.WeaponSystem.fireActive(eng,fireJustPressed||!wantShoot||pier?0:shotDebt);
       }
 
       // Physical hot-barrel cooldown + thin rising gunsmoke wisps right after sustained bursts!
@@ -418,11 +478,17 @@
       }
     },
 
+    crossedOnDash(p,left,right) {
+      if(p.dashFrom==null && !(p.dashTimer>0))return false;
+      const from=p.dashFrom??p.x;
+      return Math.max(p.x,from)>=left && Math.min(p.x,from)<=right;
+    },
+
     triggerJump() {},
 
     triggerDash(eng) {
       const p = eng && eng.player;
-      if (!p || eng.paused || eng.ended || (p.screamerPullTimer || 0) > 0) return false;
+      if (!p || eng.paused || eng.ended || eng._finish || p.hp<=0) return false;
       if (p.dashCdTimer > 0 || p.dashTimer > 0) return false;
 
       const leftHeld = !!(eng.keys['KeyA'] || eng.keys['ArrowLeft'] || eng.touchState.left);
@@ -430,31 +496,59 @@
       let dir = 0;
       if (leftHeld && !rightHeld) dir = -1;
       else if (rightHeld && !leftHeld) dir = 1;
+      else if (p.screamerPullTimer>0 && p.screamerPullSource) dir=p.x<p.screamerPullSource.x?-1:1;
       else dir = eng.lastMoveDir || p.facing || 1;
 
+      eng.keys.nextShot=null;
       p.dashDir = dir;
-      p.facing = dir;
-      p.dashTimer = 0.21;
+      // Movement owns the dash, but a committed aim still owns the gun.
+      const manual=eng.pointerShooting ? (eng.pointerScreenX+eng.cameraX>=p.x?1:-1)
+        : eng.touchState.fire && eng.touchState.aim;
+      p.facing=manual||dir;
+      p.dashTimer=.21;
+      p.evadeUntil=eng.time+.31;
+      if (eng.dayConfig?.type==='subway_train') {
+        // A dash during the last chevron of the warning can clear the first
+        // incoming body, even if its centre crosses after the dash itself.
+        p.railEvadeUntil=eng.time+(eng.trainBrakeState==='warn' && eng.trainBrakeTimer<=.30 ?
+          eng.trainBrakeTimer+.36 : .36);
+      }
       p.dashCdTimer = p.dashCooldown || 2.4;
-      p._ghostTick = 0;
+      p._ghostTick = .052;
       p.invuln = Math.max(p.invuln || 0, 0.36);
 
       const vfx = global.VfxSystem;
       const langD = global.I18n ? global.I18n.getLang() : 'ru';
       const hOffDash = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 156 : 228;
+      // A prepared dash can break the scream as well as a butcher hook.
+      // No new input is needed. The screamer loses its attack for a beat.
+      if (p.screamerPullTimer>0) {
+        const src=p.screamerPullSource;
+        p.screamerPullTimer=0;
+        p.screamerPullSource=null;
+        p.sonicGraceUntil=eng.time+.68;
+        if (src && !src._dead) {
+          src._pullCd=Math.max(src._pullCd || 0,3.8);
+          src.stagger=Math.max(src.stagger || 0,.46);
+          src.exposedTimer=.88;
+          vfx.spawnRing(src.x,src.y-109,97,'#79efff');
+        }
+        vfx.spawnRing(p.x,p.y-86,102,'#79efff');
+      }
       // Dash still breaks the Butcher hook.
       if (p.hookPullTimer > 0) {
         const bSrc = p.hookPullSource;
         p.hookPullTimer = 0;
         p.hookPullSource = null;
-        if (bSrc && !bSrc._dead && bSrc.hp > 0) {
+        if (bSrc?.duel) global.Duel.vulnerable(eng,bSrc,'hook');
+        else if (bSrc && !bSrc._dead && bSrc.hp > 0) {
           bSrc.exposedTimer = Math.max(bSrc.exposedTimer || 0, 1.85);
           bSrc.stagger = Math.max(bSrc.stagger || 0, 0.85);
           bSrc.exhaustedTimer = Math.max(bSrc.exhaustedTimer || 0, 1.25);
           vfx.spawnBurst(bSrc.x, bSrc.y - bSrc.height * 0.55, '#facc15', 14, true);
         }
         vfx.spawnRing(p.x, p.y - 95, 115, '#38bdf8');
-        vfx.addText(p.x, p.y - hOffDash - 6, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
+        if(!bSrc?.duel) vfx.addText(p.x, p.y - hOffDash - 6, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
       }
       vfx.spawnDust(p.x, p.y + 4, -dir * 260, 8);
       vfx.addDashGhost(p.x, p.y);
@@ -467,23 +561,15 @@
           tut.dashDone = true;
           global.SaveManager.addCoins(100);
           const lang = global.I18n ? global.I18n.getLang() : 'en';
-          vfx.addText(p.x, p.y - hOffDash - 6, lang === 'ru' ? '⚡ РЫВОК ОСВОЕН! +100$' : '⚡ DASH MASTERED! +$100', '#38bdf8', true);
+          vfx.addText(p.x, p.y - hOffDash - 6, lang === 'ru' ? 'Рывок +$100' : 'Dash +$100', '#38bdf8', true);
         }
       }
 
-      // Shove regular zombies out of your lane as you burst through an encirclement!
-      const zs = global.EnemySystem && global.EnemySystem.zombies;
-      if (zs) {
-        for (let i = 0; i < zs.length; i++) {
-          const z = zs[i];
-          if (!z || z._dead || z.hp <= 0 || z.isBoss || z.trainLaunched || (z.backLeapAir>0 && z.jumpZ>138)) continue;
-          const dx = (z.x - p.x) * dir;
-          if (dx >= -45 && dx <= 235) {
-            z.vx = -dir * 165;
-            z.stagger = Math.max(z.stagger || 0, 0.16);
-          }
-        }
-      }
+      p.shove=null;
+      if(p.struck)p.struck.slide=0;
+      p._dashNo=(p._dashNo||0)+1;
+      p._countered=false;
+      global.Crowd.cross(eng,p.x);
       if (eng.onHudUpdate) eng.onHudUpdate(true);
       return true;
     },
@@ -507,9 +593,29 @@
       if (eng.onHudUpdate) eng.onHudUpdate(true);
     },
 
-    damagePlayer(amount, eng) {
+    damagePlayer(amount, eng,fromX) {
       const p = eng.player;
-      if (p.invuln > 0 || eng.ended || eng._finish || p.hp <= 0) return;
+      if (p.invuln > 0 || eng.ended || eng._finish || p.hp <= 0 || amount <= 0) return;
+      // Overlapping zombie swings and shots from the same volley count
+      // as one impact. Hazard ticks never mask a heavy blow.
+      if (eng.mode==='campaign' && eng.dayConfig?.day>=2) {
+        const channel=amount>=13 ? 'hurtUntil':'hazardUntil';
+        if (p[channel]>eng.time) return;
+        p[channel]=eng.time+(amount>=13 ? .275 : .16);
+      }
+      const props=global.PropsSystem;
+      // The golden shield spends time per impact. Hazard ticks and a bite
+      // in the same frame are one impact, and a dash never spends a charge.
+      const side=Math.sign(fromX-p.x)||p.facing;
+      if (props?.shieldTimer > 0) {
+        props.shieldTimer=Math.max(0,props.shieldTimer-2.25);
+        p.shieldHitAt=eng.time;
+        p.shieldHitDir=side;
+        p.invuln=.22;
+        global.VfxSystem.spawnBurst(p.x+side*47,p.y-78,'#ffc251',7,true);
+        global.EventBus.emit('shield:absorb',p);
+        return;
+      }
       // One grace window per hit on the training route, including overlapping attackers.
       if (eng.dayConfig?.missionId === 'd2_m0') p.invuln = .78;
       if (eng.dayConfig?.day === 1) {
@@ -517,13 +623,18 @@
         amount = Math.max(1, Math.round(amount * .65));
       }
       p.hp = Math.max(0, p.hp - amount);
-      eng.hurtFlash = 1.0;
-      const now = performance.now();
-      if (!p._hurtSfxUntil || now >= p._hurtSfxUntil) {
-        p._hurtSfxUntil = now + 130;
-        eng.addShake(6, 0.14);
-        global.EventBus.emit('player:hurt', { amount: amount, hp: p.hp, maxHp: p.maxHp });
+      if(amount>=10 || !(p.struck?.t>eng.time-.22)) {
+        const strength=Math.min(1,.17+amount/34);
+        p.struck={t:eng.time,side,strength:strength*(global.VfxSystem.reduced?.68:1)};
       }
+      eng.hurtFlash = 1.0;
+      // A real hit always counts for a clean delivery. Sound and haptic
+      // feedback throttle themselves; the wall clock never filters a hit.
+      if (!(p.shakeUntil>eng.time)) {
+        p.shakeUntil=eng.time+.13;
+        eng.addShake(6,.14);
+      }
+      global.EventBus.emit('player:hurt', { amount, hp: p.hp, maxHp: p.maxHp });
       const hOff = (global.ArtRemaster && global.ArtRemaster.isActive(eng)) ? 148 : 210;
       global.VfxSystem.addText(
         p.x - p.facing*67, p.y - hOff + 23,

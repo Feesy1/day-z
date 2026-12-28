@@ -224,21 +224,29 @@
       const footH = (r) => support(boot.edge, r - pitch);
       // Integrate the radius of the actual sole. At contact the displacement
       // caused by ankle rotation cancels the rolling velocity of the outsole.
-      const table = new Float32Array(401);
+      const table = new Float32Array(401), height = new Float32Array(401);
+      for(let i=0;i<height.length;i++)height[i]=footH((i-200)*.01);
       for (let j = 1; j <= 200; j++)
         for (const sign of [-1, 1]) {
           const v = sign * j;
-          table[200 + v] = table[200 + v - sign] + sign * 0.005 * (footH(0.01 * v) + footH(0.01 * (v - sign)));
+          table[200 + v] = table[200 + v - sign] + sign * 0.005 * (height[200+v]+height[200+v-sign]);
         }
       function roll(r) {
         const q = max(0, min(399.999, 200 + 100 * r)),
           i = Math.floor(q);
         return table[i] + (table[i + 1] - table[i]) * (q - i);
       }
+      // The derivative of the rotated outline's height gives the X of
+      // the loaded edge. Average over several tread blocks on a flat sole.
+      function footX(r){
+        const i=max(5,min(395,Math.round(200+100*r)));
+        return (height[i+5]-height[i-5])*10;
+      }
       return {
         hip,
         pitch,
         footH,
+        footX,
         roll,
         a: hypot(dx, dy),
         b: hypot(fx, fy),
