@@ -94,9 +94,11 @@
     }
   }
 
-  function resizeCanvas() {
-    const width = app.clientWidth || window.innerWidth;
-    const height = app.clientHeight || window.innerHeight;
+  function resizeCanvas(zoomOnly) {
+    // A scripted camera move does not change CSS, controls or orientation.
+    const reuse = zoomOnly === true && viewW > 1 && viewH > 1;
+    const width = reuse ? viewW : app.clientWidth || window.innerWidth;
+    const height = reuse ? viewH : app.clientHeight || window.innerHeight;
     // Some mobile hosts expose a temporary 1×1 surface when remounting
     // a view. Keep the last camera, orientation and touches until it settles.
     if (width < 2 || height < 2) return;
@@ -110,13 +112,15 @@
     }
     const wv = computeWorldViewport(viewW, viewH);
     const pier = eng.active && eng.dayConfig?.missionId === 'd1_m0';
-    const scale = pier ? Math.max(1, Math.min(1.48, wv.h / (isMobileFast()?409:458), wv.w/745)) : 1;
+    const closeup = pier ? Math.max(1, Math.min(1.48, wv.h / (isMobileFast()?409:458), wv.w/745)) : 1;
+    const scale=1+(closeup-1)*(eng.journey?.zoom??1);
     worldZoom = wv.zoom*scale;
     worldW = wv.w/scale;
     worldH = wv.h/scale;
     global.__WORLD_ZOOM__ = worldZoom;
     resizeBuffers();
-    eng.setViewport(worldW, worldH, !!global.GameUI?.touchVisible);
+    eng.setViewport(worldW, worldH, !!global.GameUI?.touchVisible, reuse);
+    if (reuse) return;
     if (global.GameUI && global.GameUI.syncRotateHint) {
       global.GameUI.syncRotateHint();
     }
@@ -363,10 +367,12 @@
           frozenCombatDrawn = false;
         }
 
+        // Advancing the simulation can move the camera through a gate.
+        // Set all three transforms from the resulting viewport in this frame.
+        eng.update(dt);
         const ratio = global.__WORLD_DPR__;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         if (fxCtx) fxCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        eng.update(dt);
         global.GameRenderer.renderWorld(ctx, worldW, worldH, eng, fxCtx);
         if (isMob) {
           if (eng.paused || eng.ended || !eng.active) global.MobileControls.resetFps();
@@ -481,6 +487,9 @@
     global.GameUI.init();
     bindInputHandlers();
     resizeCanvas();
+    // Prepare the physical actor buffer at the menu's settled resolution.
+    // Zooming into the pier only changes the camera frustum.
+    if(isMobileFast())global.SpineWebGL?.resize(worldW,worldH);
 
     setLoadProg(100);
 

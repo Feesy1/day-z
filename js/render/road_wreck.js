@@ -158,7 +158,7 @@
   }
   function draw(c,h,t){
     const e=global.GameEngine;
-    const lift=e.convoyVan?37:0;
+    const lift=(h.vanLane??!!e.convoyVan)?37:0;
     const age=t-h.ruinedAt;
     if(!Number.isFinite(age)||age<0)return;
     c.save();c.translate(h.x,h.y+6+lift);c.lineJoin='round';

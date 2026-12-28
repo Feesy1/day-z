@@ -25,6 +25,11 @@
   function hud(eng,z,ru){
     const d=z.duel,t=eng.time, lang=ru?0:1;
     const prefix=names[z.type]?.[lang]||z.type;
+    if(z.entrance){
+      const behind=z.x<eng.player.x;
+      return {who:prefix,action:behind?(ru?'← За спиной':'← Behind you'):(ru?'Отойди ←':'Fall back ←'),
+        tone:'danger',pct:100,progress:0};
+    }
     const phase=d.phase===3?'III':d.phase===2?'II':'I';
     const pct=Math.min(100,Math.max(1,Math.ceil(z.hp/z.maxHp*100)));
     const who=prefix+' '+phase+' · '+pct+'%';
@@ -68,6 +73,26 @@
       id='armor';progress=d.plates/2;
     } else if (t-d.releaseAt<1 && d.action) {
       id=d.action;tone='danger';
+    }
+    if(d.steel&&z.state==='windup'){
+      const left=z.chargeDir<0;
+      const goal=ru?'Отходи с огнём':'Back up firing';
+      return {who,action:left?'← '+goal:goal+' →',tone:'danger',pct,progress:Math.round(100*progress)};
+    }
+    if(eng.journey && (d.day===24||d.day===30)&&d.action==='charge' && (z.state==='windup'||z.state==='charge')){
+      const dir=z.chargeDir;
+      const limit=d.targetX+dir*(d.radius+18);
+      const blocked=limit<(eng.worldLeft||0)+86||limit>eng.worldWidth-86;
+      const reached=(eng.player.x-limit)*dir>0;
+      const step=ru?'За линию':'Cross line';
+      const action=blocked?(ru?'Рывок':'Dash'):reached?(ru?'Стреляй':'Fire'):dir<0?'← '+step:step+' →';
+      return {who,action,tone:reached?'break':'danger',pct,progress:Math.round(100*progress)};
+    }
+    const plate=eng.journey?.grid?.active;
+    if(plate && !plate.pending && (id==='wait'||id==='armor'||id==='charge'||(id==='weak'&&progress<.23))){
+      const left=plate.x<eng.player.x;
+      const goal=ru?'На контакт':'Step on pad';
+      return {who,action:left?'← '+goal:goal+' →',tone:'danger',pct,progress:Math.round(100*Math.max(0,1-Math.abs(plate.x-eng.player.x)/640))};
     }
     const label=(prompts[id]||prompts.wait)[lang];
     const action=z.x<eng.player.x ? '‹ '+label : label+' ›';
@@ -122,6 +147,26 @@
     ctx.restore();
   }
 
+  function runout(ctx,eng,z){
+    const d=z.duel;
+    if(!eng.journey || d.action!=='charge' || d.day!==24&&d.day!==30)return;
+    const dir=z.chargeDir,y=eng.groundY;
+    const safe=d.targetX+dir*(d.radius+18);
+    if(safe<(eng.worldLeft||0)+86 || safe>eng.worldWidth-86)return;
+    const fx=global.CombatSignals;
+    ctx.save();ctx.translate(safe,y);ctx.scale(dir,1);
+    fx.glow(ctx,44,0,124,39,'#4ef5b9',.48);
+    ctx.strokeStyle='#13202a';ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(-2,12);ctx.lineTo(4,-17);ctx.stroke();
+    ctx.strokeStyle='#9fffd4';ctx.lineWidth=3.4;ctx.stroke();
+    for(let i=0;i<3;i++){
+      const n=19+i*22;
+      ctx.beginPath();ctx.moveTo(n,-12);ctx.lineTo(n+10,-4);ctx.lineTo(n,5);
+      ctx.strokeStyle='#13202a';ctx.lineWidth=7;ctx.stroke();
+      ctx.strokeStyle='#83ffd5';ctx.lineWidth=3.7;ctx.stroke();
+    }
+    ctx.restore();
+  }
   function ground(ctx,eng,z){
     const fx=global.CombatSignals,d=z.duel,t=eng.time,x=z.x,y=z.y+3;
     if (z.state==='beam_charge'){
@@ -146,6 +191,7 @@
       const u=1-z.stateTimer/d.duration;
       if (global.BossAttacks.rushes[d.action]) {
         lane(ctx,x,y,d.targetX,d.radius,u,t,fx.heat);
+        runout(ctx,eng,z);
       } else if (d.action==='rift'||d.action==='flame'){
         lane(ctx,x,y,x+z.facing*d.reach,0,u,t,fx.heat);
       } else if (d.action==='leap'){
@@ -157,6 +203,7 @@
     } else if(global.BossAttacks.rushes[d.action]?.[0]===z.state){
       // Keep the remaining danger visible until the vehicle or body stops.
       lane(ctx,x,y,d.targetX,d.radius,1,t,fx.heat);
+      runout(ctx,eng,z);
     } else if (z.state==='overlord_jump'){
       fx.ground(ctx,d.targetX,y,d.radius,1-.61*z.stateTimer/d.active,t);
     } else if (z.state==='breaker'){
@@ -241,6 +288,15 @@
       const color=['acid','brood','rain'].includes(d.action) ? fx.toxin :
         ['volt','wall'].includes(d.action)?fx.frost:
         ['slash','cross'].includes(d.action)?'#ff3143':fx.amber;
+      if(d.steel && wind && d.steel.force){
+        const steel=d.steel;
+        const pct=steel.force/steel.need;
+        const col=pct===1?'#96ffee':'#ffc04e';
+        ctx.save();ctx.lineWidth=4;ctx.strokeStyle=col;
+        ctx.beginPath();ctx.arc(pt.x,pt.y,22,-Math.PI/2,Math.PI*(pct*2-.5));ctx.stroke();
+        fx.glow(ctx,pt.x,pt.y,80,74,col,.28+.44*pct);
+        ctx.restore();
+      }
       fx.embers(ctx,pt.x,pt.y,color,t,18+u*26);
       ctx.save();ctx.globalCompositeOperation='lighter';
       fx.glow(ctx,pt.x,pt.y,92,79,color,.21+u*.58);

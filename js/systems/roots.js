@@ -148,7 +148,7 @@
     const dx=a.dir*dt*a.speed;
     const last=a.x;
     a.x+=dx;
-    if(a.age>1.82 || a.x<40||a.x>e.worldWidth-40){
+    if(a.age>1.82 || a.x<(e.worldLeft||0)+40||a.x>e.worldWidth-40){
       r.pulse=null;
       return;
     }
@@ -237,7 +237,7 @@
       if(z.isBoss||z.isMiniBoss||z._dead||Math.abs(dx)>421||z.jumpZ>50)continue;
       const flip=r.cut!=null;
       z.x+=Math.sign(dx)*(flip?-1:1)*Math.min(Math.abs(dx),k*dt*(flip?253:157));
-      z.x=Math.max(44,Math.min(e.worldWidth-44,z.x));
+      z.x=Math.max((e.worldLeft||0)+44,Math.min(e.worldWidth-44,z.x));
     }
     if(!r.air&&r.cut!=null){
       n.root.snap=e.time;

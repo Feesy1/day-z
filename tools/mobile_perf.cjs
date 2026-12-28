@@ -48,6 +48,16 @@ module.exports = async function mobilePerf(browser, url) {
     if (fallback) assert.equal(info.backend,'Canvas');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpu});
+    if (process.argv.includes('--night')) {
+      await require('./mobile_night.cjs')(page,seconds,info.backend);
+      assert.deepEqual(errors,[]);
+      return;
+    }
+    if (process.argv.includes('--gates')) {
+      await require('./mobile_gates.cjs')(page,info.backend);
+      assert.deepEqual(errors,[]);
+      return;
+    }
     for (const scene of ['street','mixed','wave']) {
       const result = await page.evaluate(async ({scene,seconds}) => {
         const eng = GameEngine, enemies = EnemySystem, renderer = GameRenderer;

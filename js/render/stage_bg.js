@@ -21,31 +21,39 @@
   const floorLines = {docks:512,suburbs:491,industrial:523,downtown:528,
       overpass:481,subway:484,highway:576,slaughter:501,factory:500,
       quarantine:550,reactor:476};
-  // Composite both vertical washes into one thin strip when the layout changes.
+  const veils=new WeakMap();
   function addFog(ctx,cfg,curb,h,train) {
-    const veil=document.createElement('canvas');
-    veil.width=4;veil.height=144;
-    const v=veil.getContext('2d');
-    const fog=v.createLinearGradient(0,0,0,144);
-    fog.addColorStop(0,cfg[0]+'00');
-    fog.addColorStop(.38,cfg[0]+'23');
-    fog.addColorStop(.56,cfg[0]+'45');
-    fog.addColorStop(.66,cfg[0]+'09');
-    fog.addColorStop(.72,'#07122800');
-    fog.addColorStop(1,'#030916b8');
-    v.fillStyle=fog;v.fillRect(0,0,4,144);
+    let veil=veils.get(cfg);
+    if(!veil){
+      veil=document.createElement('canvas');
+      veil.width=4;veil.height=144;
+      const v=veil.getContext('2d');
+      const fog=v.createLinearGradient(0,0,0,144);
+      fog.addColorStop(0,cfg[0]+'00');
+      fog.addColorStop(.38,cfg[0]+'23');
+      fog.addColorStop(.56,cfg[0]+'45');
+      fog.addColorStop(.66,cfg[0]+'09');
+      fog.addColorStop(.72,'#07122800');
+      fog.addColorStop(1,'#030916b8');
+      v.fillStyle=fog;v.fillRect(0,0,4,144);
+      veils.set(cfg,veil);
+    }
     ctx.drawImage(veil,0,0,4,96,0,curb-288,4,288);
     if (!train && h>curb) ctx.drawImage(veil,0,96,4,48,0,curb,4,h-curb+12);
   }
 
-  let field, profile, lightScale;
+  // A gate draws both tiles in the same frame. Hold the two current
+  // light maps so the two districts don't evict each other every tick.
+  let recent,previous;
   function paintDepth(ctx,w,curb,scroll,period,cfg,train,scaleX) {
-    if (profile!==cfg || lightScale!==scaleX) {
-      lightScale=scaleX;
-      // Only the current low-resolution light map is retained. The overlap on both
-      // ends allows a light at the edge to spill onto the neighbouring tile.
-      profile=cfg;
-      field=document.createElement('canvas');
+    if(recent?.cfg!==cfg || recent.scaleX!==scaleX){
+      const hit=previous?.cfg===cfg&&previous.scaleX===scaleX?previous:null;
+      previous=recent;
+      recent=hit||{cfg,scaleX};
+    }
+    let field=recent.canvas;
+    if(!field){
+      field=recent.canvas=document.createElement('canvas');
       field.width=480; field.height=144;
       const c=field.getContext('2d');
       function pool(x,y,rx,ry,col,opacity) {
@@ -101,7 +109,7 @@
       ctx.restore();
     },
 
-    _drawSeamlessBg(ctx, w, h, img, scrollX, tint, groundY) {
+    _drawSeamlessBg(ctx, w, h, img, scrollX, tint, groundY, eng=global.GameEngine) {
       const iw = img ? (img.naturalWidth || img.width) : 0;
       const ih = img ? (img.naturalHeight || img.height) : 0;
       if (!img || !iw || !ih) {
@@ -112,7 +120,6 @@
       // Exact 1:1 viewport-height Zombie Diary 2 wall framing so the built-in floor line sits cleanly at ~72% Y!
       // Painted wall/floor boundary on the 720 px reference plates. All nearby
       // objects now use world units on rotation, just like actors and props.
-      const eng = global.GameEngine;
       const train = eng?.dayConfig?.type === 'subway_train';
       const floor = floorLines[eng?.biomeKey] || 506;
       const tileH = train ? Math.min(h,760) : 702;
@@ -197,9 +204,15 @@
       const cfg = isRemBg && lighting[eng?.biomeKey];
       if (!this._bgDepthGrad || this._bgDepthH !== h || this._bgDepthCurb !== curbLine ||
           this._bgDepthProfile !== cfg || this._bgDepthTrain !== train) {
-        const c = document.createElement('canvas');
-        c.width = 4; c.height = Math.max(64, h);
-        const g = c.getContext('2d');
+        let c = this._bgDepthGrad;
+        if(!c){
+          c=document.createElement('canvas');
+          c.width=4;
+        }
+        const rows=Math.max(64,Math.floor(h));
+        if(c.height<rows)c.height=Math.ceil(rows/256)*256;
+        const g=c.getContext('2d');
+        g.clearRect(0,0,4,c.height);
         // Soft moody sky-to-horizon atmosphere so buildings recede slightly and foreground characters POP!
         const grd = g.createLinearGradient(0, 0, 0, h);
         grd.addColorStop(0, 'rgba(6, 9, 18, 0.34)');
@@ -219,7 +232,7 @@
         this._bgDepthCurb = curbLine;
       }
       if (cfg) global.District.paint(ctx,eng,img,w,h,scrollX,plate);
-      ctx.drawImage(this._bgDepthGrad, 0, 0, w, h);
+      ctx.drawImage(this._bgDepthGrad,0,0,4,Math.max(64,Math.floor(h)),0,0,w,h);
       if (cfg) paintDepth(ctx,w,curbLine,scrollX,tileW,cfg,train,plate.artWidth / tileW);
     },
 

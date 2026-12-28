@@ -169,6 +169,36 @@ try {
       assert.equal(broken,1,id+' broke the same cocoon twice');
       assert.equal(combat.bioCocoons.length,0);
     }
+    // A road can run for three screens before district coordinate zero.
+    // Moving the local origin must not change flight time or damage.
+    for(const hz of [20,30,60,120])for(const id of ['rpg','crossbow','cryo','grenadelauncher']){
+      const fireAt=x=>{
+        start(id,dir);
+        e.worldLeft=x-1280;e.worldWidth=x+1780;
+        e.player.x=x;e.cameraX=x-640;
+        const z=spawn(id==='cryo'?251:347);
+        fire();
+        const active=()=>combat.grenades[0]||combat.bullets[0];
+        const b=active();
+        assert(b,id+' did not create a projectile');
+        const origin=b.x;
+        let ticks=0;
+        while(ticks<hz*2&&z.hp===10000){
+          combat._updateBullets(1/hz,e);
+          combat._updateGrenades(1/hz,e);
+          ticks++;
+          if(ticks===1){
+            assert.equal(active(),b,id+' expired at the wrong wall');
+            assert.ok(Math.abs((b.x-origin)-b.vx/hz)<.1,id+' crossed the old origin in one tick');
+          }
+        }
+        assert.ok(z.hp<10000,id+' missed the target at '+x);
+        return {ticks,damage:10000-z.hp};
+      };
+      const indoors=fireAt(1280);
+      assert.deepEqual(fireAt(-2150),indoors);
+      assert.deepEqual(fireAt(4821),indoors);
+    }
     for(const mode of ['endless','training'])for(const id of ['sniper','railgun','grenadelauncher']){
       start(id,dir);
       e.mode=mode;e.dayConfig=null;

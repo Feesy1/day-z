@@ -235,7 +235,7 @@
   }
   function queueLimb(item,part) {
     const key = item.rigKey || item.type;
-    if (key !== 'spitter' && key !== 'firefighter' && key !== 'walker') return false;
+    if (key !== 'walker' && !global.InkFrames[key]) return false;
     if (key !== 'spitter' && !global.ZDPuppet._isArtRemasterOn()) return false;
     const art=key==='walker'?workerOutfit(item.uniform):atlases[key];
     return queueFragment(global.ZDPuppet, global.SpineWebGL, 'ink_' + part + '_' + key,
@@ -263,48 +263,96 @@
     root.rotation.z = -a;
     return true;
   }
+  // Decoding an image element again on each CPU/GPU canvas can take a
+  // whole frame even for a small crop. Decode once, then cut on ordinary
+  // canvases, whose antialiased masks also define the collision outline.
+  let lastBake=Promise.resolve();
+  async function prepare(work) {
+    // All incoming sheets share the same time budget. A single mask is
+    // atomic. Subsequent masks wait for another frame if the budget ran out.
+    while(global.GameEngine?.active&&!document.hidden) {
+      await new Promise(requestAnimationFrame);
+      const until=performance.now()+3.8;
+      do {
+        const part=work.next();
+        if(part.done)return part.value;
+      }while(performance.now()<until);
+    }
+    return global.InkBinding.finish(work);
+  }
   function page(key) {
     if (pending[key]) return pending[key];
     const main = key === 'worker';
     const layout = main ? cells : global.InkFrames[key];
     if (!layout) return null;
-    return (pending[key] = new Promise((resolve) => {
-      const img = new Image();
-      img.onerror = () => {
+    const src = main
+      ? './assets/art_ref/ref_walker/worker.webp?v=v75'
+      : './assets/art_ref/ink/' + key + (key === 'firefighter' ? '.webp?v=v82' : key === 'spitter' ? '.webp?v=v80' : '.webp?v=v75');
+    const playing=!main&&global.__IS_MOBILE_DEVICE__&&
+      (global.GameEngine?.active||global.GameUI?.currentScreen==='game');
+    function* assemble(img){
+      const rig = yield* global.InkBinding.steps(key, img, layout, registration);
+      yield;
+      const tex = textureFactory(rig.page, key==='firefighter' ? 1400 : 1024);
+      const flash = impactFactory(tex);
+      flash.side = T.FrontSide;
+      yield;
+      const atlas = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };
+      // Contours and material cutouts are fixed. Prepare them with the
+      // actor rather than forcing a pixel read on the first fatal hit.
+      for (const part of ['arm', 'leg']) {
+        yield;
+        if (key === 'firefighter') {
+          const { c, w, h, edge } = global.Firefighter2D.fragment(rig, part);
+          atlas[part] = { geo: new T.PlaneGeometry(w, h), mat: paintedMaterial(textureFactory(c, 320)), edge };
+        } else if (!main) atlas[part] = cutFragment(rig, part);
+      }
+      if(key==='bucket')hat=makeHelmet(img,layout);
+      if(main)fitWorker(atlas);
+      return atlas;
+    }
+    async function loadSource(blob){
+      if(blob){
+        try { return await createImageBitmap(blob); }
+        catch { /* The HTML image decoder may still support this format. */ }
+      }
+      return new Promise(resolve=>{
+        const img=new Image();
+        img.onerror=()=>resolve(null);
+        img.onload=()=>{
+          img.onload=img.onerror=null;
+          resolve(img);
+        };
+        img.src=src;
+      });
+    }
+    async function bake(blob){
+      let img;
+      try{
+        img=await loadSource(blob);
+        if(!img||Object.values(layout).some(([x,y,w,h])=>x+w>img.width||y+h>img.height))return null;
+        const work=assemble(img);
+        const atlas=playing?await prepare(work):global.InkBinding.finish(work);
+        return atlases[key]=atlas;
+      }catch(error){
+        console.warn('Using the existing fallback for '+key,error);
+        return null;
+      }finally{
+        img?.close?.();
         // A dropped mobile connection must not poison this page until reload.
-        delete pending[key];
-        resolve(null);
-      };
-      img.onload = () => {
-        if (Object.values(layout).some(([x, y, w, h]) => x + w > img.naturalWidth || y + h > img.naturalHeight))
-          return resolve(null);
-        try {
-          const rig = global.InkBinding.bind(key, img, layout, registration);
-          const tex = textureFactory(rig.page, key==='firefighter' ? 1400 : 1024);
-          const flash = impactFactory(tex);
-          flash.side = T.FrontSide;
-          const atlas = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };
-          // Contours and material cutouts are fixed. Prepare them with the
-          // actor rather than forcing a pixel read on the first fatal hit.
-          for (const part of ['arm', 'leg']) {
-            if (key === 'firefighter') {
-              const { c, w, h, edge } = global.Firefighter2D.fragment(rig, part);
-              atlas[part] = { geo: new T.PlaneGeometry(w, h), mat: paintedMaterial(textureFactory(c, 320)), edge };
-            } else if (key === 'spitter') atlas[part] = cutFragment(rig, part);
-          }
-          if(key==='bucket')hat=makeHelmet(img,layout);
-          if(main)fitWorker(atlas);
-          atlases[key] = atlas;
-          resolve(atlas);
-        } catch (error) {
-          console.warn('Using the existing fallback for ' + key, error);
-          resolve(null);
-        }
-      };
-      img.src = main
-        ? './assets/art_ref/ref_walker/worker.webp?v=v75'
-        : './assets/art_ref/ink/' + key + (key === 'firefighter' ? '.webp?v=v82' : key === 'spitter' ? '.webp?v=v80' : '.webp?v=v75');
-    }));
+        if(!atlases[key])delete pending[key];
+      }
+    }
+    if(!playing)return pending[key]=bake(null);
+    // Fetch concurrently, but keep at most one full decoded sheet in
+    // memory during a crowd change. Local games still use image elements.
+    const source=global.createImageBitmap&&/^https?:/.test(location.protocol)
+      ?fetch(src).then(r=>r.ok?r.blob():null).catch(()=>null):Promise.resolve(null);
+    return pending[key]=source.then(blob=>{
+      const job=lastBake.then(()=>bake(blob));
+      lastBake=job.then(()=>{},()=>{});
+      return job;
+    });
   }
 
   function prefetch(types) {
@@ -315,14 +363,14 @@
     }
     return Promise.all(pages);
   }
-  async function load(makeTex, makeWhiteFlashMat) {
+  async function load(makeTex, makeWhiteFlashMat, opening) {
     textureFactory = makeTex;
     impactFactory = makeWhiteFlashMat;
     // Both missions on the pier use only the walker. Keep the runner ready
     // for the prologue. The map and post-mission report warm the next roster.
     const starter = global.__IS_MOBILE_DEVICE__ && global.SaveManager.state.unlockedDay === 1 &&
       !/[?&]art_test=1/.test(location.search);
-    await prefetch(starter ? ['worker', 'runner'] : ['worker', ...Object.keys(global.InkFrames)]);
+    await prefetch(opening ? opening.cast : starter ? ['worker', 'runner'] : ['worker', ...Object.keys(global.InkFrames)]);
     return atlases.worker;
   }
 
@@ -476,14 +524,31 @@
     ctx.save();ctx.translate(z.x,z.y-(z.jumpZ||0));ctx.scale(-z.facing,1);
     ctx.beginPath();ctx.rect(-128,-192,256,194);ctx.clip();
     ctx.translate(0,fall*128);
+    paintClipped(ctx,rig,pose);
+    ctx.restore();
+    return true;
+  }
+  function paintClipped(ctx,rig,pose){
     for(const [id,x,y,angle] of pose){
       const p=rig.pieces[id];
       ctx.save();ctx.translate(x,y);ctx.rotate(angle);
       ctx.drawImage(rig.page,p.u,p.v,p.w,p.h,p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);
       ctx.restore();
     }
-    ctx.restore();
-    return true;
   }
-  global.Walker2D = { helmet:()=>hat, fragmentPose, climb, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
+  function immersed(ctx,v,time,wake){
+    const rig=workerOutfit(v.uniform)?.rig||global.ZDPuppet._worker?.rig;
+    if(!rig)return;
+    const pose=global.InkMotion.sample(rig,{
+      actor:v,time,flipX:-v.facing,phaseSeed:v.phaseOffset,walkDistance:0,moveBlend:0,wake
+    });
+    ctx.save();ctx.scale(-v.facing,1);
+    paintClipped(ctx,rig,pose);
+    ctx.restore();
+  }
+  function ready(id){
+    const type=id.startsWith('ref_')?id.slice(4):id;
+    return !!atlases[type==='walker'?'worker':type];
+  }
+  global.Walker2D = { ready, helmet:()=>hat, fragmentPose, climb, immersed, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
 })(window);

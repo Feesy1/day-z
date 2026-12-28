@@ -241,10 +241,13 @@
       b.beamAt=t;
       b.nextBeam=t+2.21;
       if(p.x<b.x-795)return;
-      const reflect=p.dashTimer>0 || p.evadeUntil>t;
+      // A runner can bait the emitter into a nearer shot. A full dodge
+      // still parries on contact, even if the mark is against a crowd.
+      const bait=b.stopX!=null&&p.x<b.stopX;
+      const reflect=bait || p.dashTimer>0 || p.evadeUntil>t;
       if(reflect){
         b.echo=t;
-        b.reflectX=p.x;
+        b.reflectX=bait?b.stopX:p.x;
         scatter(eng,b,b.x-98,518,303,1);
         eng.hitstop=Math.max(.052,eng.hitstop);
       }else global.PlayerSystem.damagePlayer(17,eng);
@@ -253,6 +256,7 @@
     }
     if(!b.armed&&t>=b.nextBeam&&p.x>b.x-680){
       b.armed=true;
+      b.stopX=eng.journey?Math.max(b.x-771,p.x-132):null;
       b.fire=t+1.17;
       global.EventBus.emit('post:warn',b);
     }

@@ -133,7 +133,7 @@
     for (const ep of c.enemyProjectiles) {
       if (!ep.isIncendiaryMortar || ep.targetX+r<left || ep.targetX-r>right) continue;
       const t = ep.flightAge/ep.flightTime;
-      ground(ctx,ep.targetX,y+3,r,ep.aimed ? .45+.55*t : t,eng.time);
+      ground(ctx,ep.targetX,y+3,ep.spotter?186:r,ep.aimed ? .45+.55*t : t,eng.time,ep.spotter?mint:heat);
     }
   }
 
@@ -377,6 +377,58 @@
     ctx.restore();
   }
 
-  global.CombatSignals = {edge,counter,blitz,heat,amber,frost,toxin,violet,mint,glow,streak,
+  function footwork(ctx,eng){
+    const p=eng.player,r=p.stepOut,s=p.frontKick;
+    if(r?.ready&&!s){
+      const k=clamp((eng.time-r.ready)*13)*clamp((r.until-eng.time)*4.1);
+      const slide=7*(1-k);
+      ctx.save();
+      ctx.translate(p.x,p.y-2);ctx.scale(r.dir,1);
+      ctx.globalAlpha*=k;
+      glow(ctx,6,0,143,26,amber,.62);
+      ctx.fillStyle='#ffcb6e';
+      ctx.strokeStyle='#191920';ctx.lineWidth=1.6;
+      for(let j=0;j<2;j++){
+        const x=35+j*15-slide;
+        ctx.beginPath();ctx.moveTo(x,7);ctx.lineTo(x+10,1);ctx.lineTo(x-1,-5);
+        ctx.lineTo(x+9,-5);ctx.lineTo(x+20,1);ctx.lineTo(x+10,7);
+        ctx.closePath();ctx.fill();ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(!s)return;
+    const age=eng.time-s.at;
+    if(age<.209&&!global.VfxSystem.reduced){
+      const k=clamp((age-.038)/.099),a=Math.sin(Math.PI*clamp((age-.024)/.187));
+      const x=14+k*57,y=-27-(s.low?11:35)*k;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(s.dir,1);
+      ctx.globalAlpha*=a*.83;
+      for(let j=0;j<2;j++){
+        ctx.fillStyle=j?'#ffeeaf':'#dc8b37';
+        ctx.beginPath();ctx.moveTo(-14,-4-10*j);
+        ctx.quadraticCurveTo(x*.78,y+24-7*j,x,y-5*j);
+        ctx.quadraticCurveTo(x*.76,y+33-7*j,-14,-4-10*j);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if(!s.hit||eng.time-s.hit>.192)return;
+    const k=clamp((eng.time-s.hit)/.192);
+    ctx.save();ctx.translate(s.x,s.y);ctx.scale(s.dir,1);
+    ctx.globalAlpha*=1-k*k;
+    glow(ctx,0,0,89,73,amber,.85);
+    for(let i=0;i<6;i++){
+      const a=i*1.04-.37;
+      const r=4+31*k,tip=r+(1-k)*(i%2?17:28);
+      ctx.save();ctx.rotate(a);
+      ctx.fillStyle=i%2?'#ffbf57':'#fffed4';
+      ctx.beginPath();ctx.moveTo(r,-.6);
+      ctx.lineTo(r+6,-3.3);ctx.lineTo(tip,0);ctx.lineTo(r+4,.91);ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  global.CombatSignals = {edge,footwork,counter,blitz,heat,amber,frost,toxin,violet,mint,glow,streak,
     ground,mortars,embers,motion,shield,sweep,pull,cable,flash};
 })(window);

@@ -1106,6 +1106,35 @@
       }
     },
 
+    // The ink atlas contains all poses and detachable parts. On phones,
+    // fetch a second drawing only when the preferred one couldn't be built.
+    // Keep a walker on hand while a new cast arrives over a slow connection.
+    prepareRig(cid, tick) {
+      if (!IS_MOB_PUPPET || !this._isArtRemasterOn())
+        return this._loadCharRig(cid, tick);
+      const key = cid.startsWith('ref_') ? cid.slice(4) : cid;
+      // A decoded atlas is also a complete emergency rig. Load the
+      // classic sprite set only if we actually need it on this device.
+      if(key==='alex')return this._loadCharRig('ref_alex',tick).then(()=>{
+        if(!this._templates.ref_alex)return this._loadCharRig('alex',tick);
+      });
+      if(cid==='walker'){
+        if(global.Walker2D.ready('walker'))return Promise.resolve();
+        return global.Walker2D.prefetch(['walker']).then(([ready])=>{
+          if(!ready)return this._loadCharRig('walker',tick);
+        });
+      }
+      const base = key === 'leaper' ? 'runner' : key === 'fire_chief' ? 'firefighter' : key;
+      const ref = 'ref_' + base;
+      if (!CHAR_RIGS[ref]) return this._loadCharRig(cid, tick);
+      const fallback = () => this._loadCharRig(ref, tick).then(() => {
+        if (!this._templates[ref]) return this._loadCharRig(base, tick);
+      });
+      if (key !== 'walker' && !global.InkFrames[key]) return fallback();
+      if (global.Walker2D.ready(key)) return Promise.resolve();
+      return global.Walker2D.prefetch([key]).then(([art]) => art ? undefined : fallback());
+    },
+
     _loadCharRig(cid, onPartTick) {
       const baseCid = (cid === 'leaper') ? 'runner'
         : (cid === 'alpha_butcher' ? 'butcher'
@@ -1150,14 +1179,16 @@
       return p;
     },
 
-    preloadAll(onProgress) {
+    preloadAll(onProgress,opening) {
       const allIds = Object.keys(CHAR_RIGS).filter((k) => !CHAR_RIGS[k].isRefRig);
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
       const curDay = (st && st.unlockedDay) || 1;
       // Fast Critical-Path Rigs: Hero + Prologue & Day N enemies (cuts cold-start boot ~3x!)
-      const critSet = curDay === 1 ? {alex:true,walker:true,runner:true} : { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
+      const critSet = opening ? {alex:true,walker:true} : curDay === 1 ? {alex:true,walker:true,runner:true} : { alex: true, walker: true, runner: true, hazmat: true, screamer: true, hound_z: true, overlord: true };
       if (st && st.hasCyberDog) critSet.dog = true;
-      if (global.GameData && global.GameData.getDayMissions) {
+      if(opening){
+        for(const actor of opening.cast)critSet[actor]=true;
+      } else if (global.GameData && global.GameData.getDayMissions) {
         (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
           (m.pool || []).forEach((z) => {
             const zk = this._resolveZombieKey(z);
@@ -1175,19 +1206,19 @@
           }
         });
       }
-      const critIds = allIds.filter((cid) => !!critSet[cid]);
+      const critIds = opening ? Object.keys(critSet) : allIds.filter((cid) => !!critSet[cid]);
       this._deferredCharIds = allIds.filter((cid) => !critSet[cid]);
 
       let total = 0;
       let done = 0;
-      critIds.forEach((cid) => { total += CHAR_RIGS[cid].partsList.length; });
+      critIds.forEach((cid) => { total += CHAR_RIGS[cid]?.partsList.length || 0; });
       const tick = () => {
         done++;
         if (onProgress && total > 0) onProgress(done / total);
       };
 
-      const worker = global.Walker2D.load(makeTex, makeWhiteFlashMat, critSet).then(parts => { this._worker = parts; });
-      return Promise.all([worker, ...critIds.map((cid) => this._loadCharRig(cid, tick))]).then(() => {
+      const worker = global.Walker2D.load(makeTex, makeWhiteFlashMat, opening).then(parts => { this._worker = parts; });
+      return Promise.all([worker, ...critIds.map((cid) => this.prepareRig(cid, tick))]).then(() => {
         this._buildDerivedVariants();
         this.ready = Object.keys(this._templates).length > 0;
         if (onProgress) onProgress(1);
@@ -1249,6 +1280,7 @@
     hasZombie(typeKey) {
       if (!this.ready) return false;
       const k = this._resolveZombieKey(typeKey);
+      if (this._isArtRemasterOn() && global.Walker2D.ready(k)) return true;
       return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z'));
     },
 
@@ -1558,7 +1590,7 @@
       let tpl = this._templates[id];
       if (!tpl) {
         this._loadCharRig(id, null);
-        tpl = this._templates.alex;
+        tpl = this._templates.alex || this._templates.ref_alex;
       }
       if (!tpl) return;
 
@@ -2392,16 +2424,25 @@
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
       if (k === 'ref_hound_z' || k === 'hound_z') return global.Canine2D.queue(this,sp,opts);
+      if ((k.startsWith('ref_') || this._isArtRemasterOn()) &&
+          global.Walker2D.queue(this, sp, opts, STATURE, k)) return;
       let tpl = this._templates[k];
       if (!tpl) {
-        this._loadCharRig(k, null);
-        tpl = this._templates.walker;
+        // An offline or slow request must not enqueue another attempt
+        // per enemy on every frame. Mission entry also retries missing art.
+        const next=this._retryRig || (this._retryRig=Object.create(null));
+        const now=performance.now();
+        if(!next[k] || next[k]<=now){
+          next[k]=now+4000;
+          this.prepareRig(k);
+        }
+        tpl = this._templates.walker || this._templates.ref_walker;
+        if(!tpl && k!=='walker' && k!=='ref_walker'){
+          global.Walker2D.queue(this,sp,opts,STATURE,'walker');
+          return;
+        }
       }
       if (!tpl) return;
-      if (this._worker && (k.startsWith('ref_') || this._isArtRemasterOn()) &&
-          global.Walker2D.queue(this, sp, opts, STATURE, k)) {
-        return;
-      }
       const rec = this._acquire('zdp_z_' + (tpl.id || k), () => this._createPuppetInst(tpl));
       if (!rec) return;
       const rig = tpl.rig;
@@ -2623,6 +2664,8 @@
         rec.shieldM.rotation.z = -torsoRotZ * 0.65 + (moving ? Math.sin(stride) * 0.05 : 0);
       }
 
+      if(opts.actor?.castSlab||opts.actor?.slabRelease!=null)
+        global.RubblePass.pose(rec,rig,opts,global.GameEngine.time);
       if (opts.actor?.duel && rig.isBossRig) global.FoeMotion.boss(rec,rig,opts);
       if (rig.isBossRig && (k==='general_z' || k.endsWith('fire_chief'))) {
         global.BossGear.attach(rec,opts,baseOrd,makeTex,makeMat,createSkinnedArmGeo);
@@ -2641,9 +2684,9 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
+      if (this._isArtRemasterOn() && global.Walker2D.queueHead(this,sp,k,x,y,flipX,rot,floorY,uniform)) return;
       const tpl = this._templates[k];
       if (!tpl) return;
-      if (this._isArtRemasterOn() && global.Walker2D.queueHead(this,sp,k,x,y,flipX,rot,floorY,uniform)) return;
       // A detached helmet already has its own trajectory.
       const headPart = tpl.parts.head_bare || tpl.parts.head || tpl.parts.torso;
       const rec = this._acquire('zdp_head_' + k, () => {

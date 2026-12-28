@@ -2,6 +2,15 @@
   'use strict';
 
   const PlayerSystem = {
+    startX(m,width) {
+      switch(m?.type){
+        case 'reach':case 'purge_nests':case 'convoy':return 280;
+        case 'subway_train':return 2610;
+        case 'bio_retrieval':return 340;
+        case 'defend':return width*.5-125;
+        default:return width*.5;
+      }
+    },
     createPlayer(eng) {
       const save = global.SaveManager;
       const heroStats = save.getHeroStats();
@@ -53,12 +62,7 @@
       }
 
       const mags = global.WeaponSystem.initMagazines(equipped, trialW, trialAmmo);
-      let startX = eng.worldWidth * 0.5;
-      if (eng.dayConfig && (eng.dayConfig.type === 'reach' || eng.dayConfig.type === 'purge_nests' || eng.dayConfig.type === 'convoy')) {
-        startX = 280;
-      } else if (eng.dayConfig && eng.dayConfig.type === 'defend') {
-        startX = eng.worldWidth * 0.5 - 125;
-      }
+      const startX=this.startX(eng.dayConfig,eng.worldWidth);
       const groundY = eng.groundY || eng.laneBottom;
       let initSlot = 0;
       if (!trialW && save.state.lastWeaponId) {
@@ -218,7 +222,7 @@
       if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 32);
       if (p.shotKickAnim>0) {
         const w=p.activeWeaponId;
-        const settle=w==='doublebarrel'?3.85:w==='spas12'||w==='sniper'?4.48:
+        const settle=w==='deagle'&&p._lastVolley?.heavyRound?3.72:w==='doublebarrel'?3.85:w==='spas12'||w==='sniper'?4.48:
           w==='deagle'||w==='railgun'?4.95:w==='pistol'?6.32:5.6;
         p.shotKickAnim=Math.max(0,p.shotKickAnim-dt*settle);
       }
@@ -300,7 +304,7 @@
       touch.fireTap = eng.keys.fireTap = eng.keys.pointerTap = false;
       // Walking between pier encounters locks the gun, not the held trigger.
       const triggerDown = !sonicPulled && !!(mouseFire || keyFire || touchFire);
-      const betweenWaves = eng.survival?.restUntil>eng.time && !eng.zombies.length;
+      const betweenWaves = (eng.survival?.restUntil>eng.time || eng.travelling) && !eng.zombies.length;
       const wantShoot = triggerDown && (!eng.shore || eng.shore.phase === 'fight') &&
         (!betweenWaves || p.reloading || tapped || !p._prevWantShoot);
       const fireJustPressed = wantShoot && (tapped || !p._prevWantShoot);
@@ -329,7 +333,7 @@
         } else if (touchFire && touch.aim) {
           p.facing = touch.aim;
         } else if (mx !== 0) {
-          p.facing = mx > 0 ? 1 : -1;
+          p.facing = eng.journey && triggerDown && !eng.shore ? global.Journey.face(eng,p,mx) : (mx > 0 ? 1 : -1);
         }
 
         // The pier guides the player toward the next flare. Once both arrows
@@ -361,7 +365,7 @@
             const offset=Math.max(0,sprint+p._ghostTick);
             const sx=p.x+p.vx*offset;
             global.VfxSystem.addDashGhost(eng.mode==='campaign'
-              ? Math.max(68,Math.min(eng.worldWidth-68,sx)) : sx,p.y);
+              ? Math.max((eng.worldLeft||0)+68,Math.min(eng.worldWidth-68,sx)) : sx,p.y);
             p._ghostTick+=.045;
           }
         } else {
@@ -373,20 +377,24 @@
 
       const previousX = p.x;
       const nextX=previousX+(travel??p.vx*dt)+(p.meleeLungeVx||0)*dt;
-      p.x = eng.mode === 'campaign' ? Math.min(eng.worldWidth - 68, Math.max(68,nextX)) : nextX;
+      p.x = eng.mode === 'campaign' ? Math.min(eng.worldWidth - 68, Math.max((eng.worldLeft||0)+68,nextX)) : nextX;
       p.y = eng.groundY || eng.laneBottom;
 
-      if (eng.dayConfig?.missionId === 'd2_m0') {
+      if (eng.onRoad)global.March.move(eng,previousX);
+      else if(eng.journey?.push&&!eng.travelling)global.Breakthrough.move(eng,previousX);
+      if (!eng.travelling && eng.dayConfig?.missionId === 'd2_m0') {
         const current = global.PropsSystem.bioCases[global.PropsSystem.bioCasesCollected];
         p.x = Math.min((current?.x || 2380)+135, Math.max(205,p.x));
       }
 
-      if(eng.nests?.length)global.Roots.move(eng,previousX);
-      if(eng.route?.posts)global.Checkpoint.move(eng);
+      if(!eng.travelling&&eng.nests?.length)global.Roots.move(eng,previousX);
+      if(!eng.travelling&&eng.route?.posts)global.Checkpoint.move(eng);
       if(!eng.shore && eng.mode!=='prologue')global.Crowd.move(eng,previousX,dt);
-      if (eng.route) global.Route.move(eng,previousX,dt);
-      if (eng.shore) global.Shore.move(eng,dt);
+      if (!eng.travelling && eng.route) global.Route.move(eng,previousX,dt);
+      if (eng.shore && !eng.atExit) global.Shore.move(eng,dt);
       if (p.shove) global.Duel.slide(eng,dt);
+      if(eng.journey?.roof&&!eng.travelling)global.RoofRun.move(eng);
+      if(eng.journey)global.Crowd.footwork(eng,previousX,mx,hookPulled||sonicPulled);
       const stepDistance = Math.abs(p.x - previousX);
       if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;

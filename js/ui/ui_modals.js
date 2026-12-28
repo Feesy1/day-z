@@ -629,6 +629,12 @@
         const day = document.getElementById('hud-day-label').textContent;
         document.getElementById('pause-goal').textContent = [day, objective].filter(Boolean).join(' · ');
       }
+      const journey=!!global.GameEngine.journey;
+      const ru=global.I18n.getLang()==='ru';
+      document.getElementById('btn-restart-mission').textContent=journey?
+        global.TrailMap.restart(global.GameEngine,ru?0:1):global.I18n.t('btnRestart');
+      document.getElementById('btn-quit-journal').textContent=journey?
+        (ru?'Архив и снаряжение':'Archive and gear'):global.I18n.t('btnQuitJournal');
       global.FieldJournal.pause(global.GameEngine);
       document.getElementById('modal-pause').classList.remove('hidden');
     },
@@ -637,6 +643,7 @@
       if (document.hidden || global.YandexSDK.adActive) return;
       document.getElementById('modal-controls').classList.add('hidden');
       document.getElementById('modal-pause').classList.add('hidden');
+      document.getElementById('journey-log').replaceChildren();
       global.GameEngine.setPaused(false);
     },
 
@@ -656,6 +663,26 @@
       requestAnimationFrame(step);
     },
 
+    _defeatInstruction(e) {
+      const tips = {
+        boss: e.dayConfig?.type === 'boss' ? this._bossDefeatTip(e) : null,
+        subway_train: ['При торможении зомби летят слева. Береги рывок до удара тормозов.', 'Braking flings zombies from the left. Save your dash for the jolt.'],
+        blackout_hold: ['Убей четверых в луче фонаря. Сигнальная ракета остановит врагов за спиной.', 'Four kills in the beam ignite a flare that slows your pursuers.'],
+        hunt_elites: e.dayConfig?.day===6||e.dayConfig?.day===17
+          ? ['Пуля в якорь заклинит пилу. Стреляй в Палача, пока он вытаскивает её.', 'Shoot the anchor to jam the saw. Hit the Executioner while he pulls it free.']
+          : e.dayConfig?.day===4||e.dayConfig?.day===20
+            ? ['Стреляй в колбу Хирурга. Брызги ослабят заражённых рядом.', 'Shoot the Surgeon’s vial. The spray slows nearby infected.']
+            : ['Выстрел в красный маяк вернёт миномётный залп в отряд Штурмовика.', 'Shoot the red beacon to turn the mortar strike on the Commando’s squad.'],
+        bio_retrieval: ['Неси кейс к лучу дрона. Стрелка показывает, в какую сторону идти.', 'Bring the case to the drone beam. Follow the arrow to each new drop zone.'],
+        convoy: ['Держись у фургона. Убей троих поблизости, чтобы водитель пошёл на таран.', 'Keep up with the van. Three kills nearby send it charging through the crowd.'],
+        reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],
+        defend: ['Следи за обеими сторонами генератора.', 'Watch both sides of the generator.'],
+        purge_nests: ['Разрушай коконы, пока из них не вышло подкрепление.', 'Break the cocoons before reinforcements hatch.']
+      };
+      return e.shore
+        ? this._pierDefeatTip(e)
+        : e.survival ? this._waveDefeatTip(e) : tips[e.dayConfig?.type] || ['Оставь место для отхода. Рывок помогает вырваться из окружения.', 'Leave room to retreat. Dash to escape a crowd.'];
+    },
     _pierDefeatTip(eng) {
       const s = eng.shore;
       switch (s.beat) {
@@ -900,21 +927,7 @@
         if (coachEl) {
           if (res.mode !== 'training') {
             const e = global.GameEngine;
-            const tips = {
-              boss: e.dayConfig?.type === 'boss' ? this._bossDefeatTip(e) : null,
-              subway_train: ['При торможении зомби летят слева. Береги рывок до удара тормозов.', 'Braking flings zombies from the left. Save your dash for the jolt.'],
-              blackout_hold: ['Убей четверых в луче фонаря. Сигнальная ракета остановит врагов за спиной.', 'Four kills in the beam ignite a flare that slows your pursuers.'],
-              hunt_elites: ['Для победы нужны только элитные цели. Расчисти себе линию огня.', 'Only elite kills count. Clear a line of fire to your target.'],
-              bio_retrieval: ['Неси кейс к лучу дрона. Стрелка показывает, в какую сторону идти.', 'Bring the case to the drone beam. Follow the arrow to each new drop zone.'],
-              convoy: ['Держись у фургона. Убей троих поблизости, чтобы водитель пошёл на таран.', 'Keep up with the van. Three kills nearby send it charging through the crowd.'],
-              reach: ['Прорывайся вправо. Рывок поможет пройти сквозь толпу.', 'Move right. Dash through the crowd.'],
-              defend: ['Следи за обеими сторонами генератора.', 'Watch both sides of the generator.'],
-              purge_nests: ['Разрушай коконы, пока из них не вышло подкрепление.', 'Break the cocoons before reinforcements hatch.']
-            };
-            const tip = e.shore
-              ? this._pierDefeatTip(e)
-              : e.survival ? this._waveDefeatTip(e) : tips[e.dayConfig?.type] || ['Оставь место для отхода. Рывок помогает вырваться из окружения.', 'Leave room to retreat. Dash to escape a crowd.'];
-            coachEl.textContent = tip[lang === 'ru' ? 0 : 1];
+            coachEl.textContent = this._defeatInstruction(e)[lang === 'ru' ? 0 : 1];
             coachEl.classList.remove('hidden');
           } else {
             coachEl.classList.add('hidden');

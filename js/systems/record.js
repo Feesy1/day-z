@@ -6,7 +6,7 @@
     focus:['Точные выстрелы','Precise shots'],
     best:['Лучшая серия','Best streak'],
     clean:['Кейсы без урона','Clean deliveries'],
-    pulse:['Разряды кейса','Case discharges'],
+    pulse:['Заряды кейса','Case charges'],
     rupture:['Взорвано ядер','Cores ruptured'],
     pierce:['Пробития насквозь','Piercing hits'],
     turn:['Импульсы отражены','Pulses returned'],
@@ -53,9 +53,12 @@
         ['reflected',d===27?2:1]:['duel',d<12?1:2];break;
     }
     const [key,target]=spec||['best',8];
-    return {key,target,percent:key==='generator'||key==='van'};
+    const g={key,target,percent:key==='generator'||key==='van'};
+    if(key==='pulse')g.cargo=global.CaseEffect?.kinds[d];
+    return g;
   }
   function text(g,lang){
+    if(g.cargo)return global.CaseEffect.title(g.cargo,lang);
     return labels[g.key][lang==='en'?1:0];
   }
   const int=x=>Math.min(99999,Math.max(0,Math.floor(+x||0)));
@@ -137,7 +140,7 @@
     const m=e.dayConfig,r=e.record;
     if(!r)return null;
     const best=Math.max(r.best,e.combo||0);
-    const time=Math.max(1,Math.round(e.elapsed*10));
+    const time=Math.max(1,Math.round((e.elapsed+(e.journey?.startSeconds||0))*10));
     if(!m || e.mode!=='campaign')return {best,time};
     const g=goal(m);
     let value=r[g.key]||0;
@@ -146,7 +149,7 @@
     if(g.key==='generator')value=percent(e.generator);
     if(g.key==='van')value=percent(e.convoyVan);
     if(g.key==='wire')value=e.rail?.reflected||0;
-    if(g.key==='brake')value=(e.rail?.evaded||0)+(e.rail?.cleared||0);
+    if(g.key==='brake')value=e.rail?.clean||0;
     const score=int(value);
     const state=global.SaveManager.state;
     const marks=state.fieldMarks||(state.fieldMarks={});

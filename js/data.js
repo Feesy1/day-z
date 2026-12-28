@@ -231,7 +231,8 @@
     const ownedMap = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.ownedWeapons)
       ? global.SaveManager.state.ownedWeapons
       : null;
-    const rawLv = overrideLv !== undefined ? overrideLv : (ownedMap ? ownedMap[base.id] : 1);
+    const fieldLevel=global.GameEngine?.journey?.levels?.[base.id]||0;
+    const rawLv = overrideLv !== undefined ? overrideLv : Math.max(fieldLevel, ownedMap?.[base.id]||1);
     const lv = Math.max(1, Math.min(5, Math.floor(Number(rawLv) || 1)));
     const u = lv - 1;
     const isEvo = (lv >= 5);
@@ -249,7 +250,7 @@
     let bossMult = base.bossMult || 1.0;
     let splashRadius = base.splashRadius || 0;
     let dualWield = false;
-    let evoPierceChance = 0;
+    let evoMagnum = false;
     let evoBurnChance = 0;
     let evoCritRefund = false;
     let evoArmorMult = 1.0;
@@ -267,9 +268,9 @@
       evoLabelEn = 'Crit chance boosted to 50%!';
       if (isEvo) bonusCrit = 0.42; // 8% base + 42% = 50% crit!
     } else if (base.id === 'deagle') {
-      evoLabelRu = '20% шанс пробить врагов навылет!';
-      evoLabelEn = '20% chance for piercing through-shots!';
-      if (isEvo) evoPierceChance = 0.20;
+      evoLabelRu = 'Два попадания заряжают выстрел ×3 по трём целям.';
+      evoLabelEn = 'Land two hits for 3× damage to up to 3 targets.';
+      evoMagnum = isEvo;
     } else if (base.id === 'uzi') {
       evoLabelRu = 'Парные УЗИ ×2 (+50% урона и магазина)!';
       evoLabelEn = 'Dual UZI ×2 (+50% dmg & mag)!';
@@ -404,7 +405,7 @@
       bossMult: bossMult,
       splashRadius: splashRadius,
       dualWield: dualWield,
-      evoPierceChance: evoPierceChance,
+      evoMagnum,
       evoBurnChance: evoBurnChance,
       evoCritRefund: evoCritRefund,
       evoArmorMult: evoArmorMult,
@@ -870,8 +871,8 @@
     2: [
       { biome: 'industrial', type: 'bio_retrieval', target: 2, comic: 'lab', threat: 'scientist', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'scientist'],
         title: { ru: 'СИГНАЛ ИЗ «ГЕНОМА-Z»', en: 'A CALL FROM GENOME Z' },
-        ru: 'В лаборатории уцелели два образца антидота. Забери ближний кейс и вернись к синему маяку.\nОтнеси дрону {n} кейса по одному',
-        en: 'Two antidote samples survived in the lab. Take the nearest case back to the blue beacon.\nBring the drone {n} cases, one at a time' },
+        ru: 'Отнеси антидот к синему маяку. Когда возьмёшь второй кейс, следи за трещинами на капсулах.\nОтнеси дрону {n} кейса по одному',
+        en: 'Carry the antidote to the blue beacon. Watch for cracks in the tanks when you take the second case.\nBring the drone {n} cases, one at a time' },
       { biome: 'downtown', type: 'purge_nests', target: 3, comic: 'crypt', threat: 'raider', debut: true, trialWeapon: 'doublebarrel', spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'raider'],
         title: { ru: 'КОРНИ ПОД КЛАДБИЩЕМ', en: 'ROOTS UNDER THE GRAVES' },
         ru: 'Зараза попала в воду через старые могилы. Убей зомби у кокона и выстрели в открытое ядро.\nРазбей {n} кокона',
@@ -898,8 +899,8 @@
         en: 'The lights die as the door opens. Kill four in the flashlight beam to light a flare behind you.\nSurvive in the dark for {n} s' },
       { biome: 'industrial', type: 'hunt_elites', target: 2, comic: 'plague_doc', threat: 'plague_doc', debut: true, elite: 'plague_doc', pool: ['walker', 'scientist', 'firefighter'],
         title: { ru: 'ЗАПЕРТЫЙ АРХИВ', en: 'THE SEALED ARCHIVE' },
-        ru: 'За дверью архива спрятан диск. Сначала стреляй в охранника с батареей на синем кабеле.\nУбей обоих Чумных хирургов',
-        en: 'There’s a disk behind the archive door. Follow the blue cable and shoot the guard carrying the battery.\nKill both Plague Doctors' },
+        ru: 'Диск спрятан в архиве. Разбей зелёную колбу выстрелом, пока из неё не вылез заражённый.\nУбей обоих Чумных хирургов',
+        en: 'The disk is in the archive. Shoot the green vial before an infected crawls out.\nKill both Plague Doctors' },
       { biome: 'suburbs', type: 'defend', target: 35, comic: 'day1_street', threat: 'hazmat', debut: true, spawnMiniBoss: false, allowSurge: false, pool: ['walker', 'runner', 'hazmat', 'hound_z'],
         title: { ru: 'ПОСЛЕДНЯЯ ЧАСТОТА', en: 'THE LAST FREQUENCY' },
         ru: 'Передатчик считывает диск. Если искры пойдут по кабелю к генератору, пробеги по люку у другого конца.\nЗащищай генератор {n} с',
@@ -908,8 +909,8 @@
     5: [
       { biome: 'suburbs', type: 'bio_retrieval', target: 3, comic: 'bio', threat: 'bucket', debut: true, elite: 'plague_doc', pool: ['walker', 'runner', 'bucket', 'firefighter'],
         title: { ru: 'ПОД СТАРОЙ СКОТОБОЙНЕЙ', en: 'BELOW THE SLAUGHTERHOUSE' },
-        ru: 'Хладагент хранится в бункере. На обратном пути убей двоих рядом с кейсом. Разряд расчистит путь.\nПередай дрону {n} кейса',
-        en: 'The coolant is in the bunker. With a case on your back, kill two nearby enemies to trigger a drone strike.\nDeliver {n} cases to the drone' },
+        ru: 'Хладагент в бункере. Убей двоих рядом, пока несёшь кейс. Заражённые замёрзнут на ледяном следе.\nПередай дрону {n} кейса',
+        en: 'Pick up the coolant. Two close kills while carrying it leave a trail of ice that freezes pursuers.\nDeliver {n} cases to the drone' },
       { biome: 'slaughter', type: 'defend', target: 45, comic: 'butcher', threat: 'exploder', debut: true, spawnMiniBoss: false, pool: ['walker', 'runner', 'bucket', 'exploder'],
         title: { ru: 'ЛЁД В ЗАМКАХ', en: 'FROZEN LOCKS' },
         ru: 'Замки оттаивают. Пока люк дрожит, проскочи по нему рывком и запри заражённых внизу.\nЗащищай генератор {n} с',
@@ -922,8 +923,8 @@
     6: [
       { biome: 'docks', type: 'hunt_elites', target: 2, comic: 'executioner', threat: 'executioner', debut: true, elite: 'executioner', trialWeapon: 'm4laser', pool: ['walker', 'runner', 'firefighter', 'hound_z'],
         title: { ru: 'НОМЕР ПРИЧАЛА', en: 'A CHALK MARK' },
-        ru: 'Номер причала мелом вывели на ящике. Два Палача отрезали путь к барже. Испытай найденный карабин.\nУбей двух Палачей',
-        en: 'A pier number is chalked on the lid. Try the rifle from the crate on the two Executioners at the barge.\nKill both Executioners' },
+        ru: 'Палачи перекрыли путь к барже. Выстрели из карабина по якорю на цепи, чтобы заклинить пилу.\nУбей двух Палачей',
+        en: 'The Executioners block the barge. Shoot the anchor on the end of the chain to jam the saw.\nKill both Executioners' },
       { biome: 'subway', type: 'subway_train', target: 48, comic: 'train', threat: 'leaper', debut: true, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z'],
         title: { ru: 'НА ЮЖНУЮ ЗАСТАВУ', en: 'SOUTHBOUND' },
         ru: 'Последний вагон забит патронами. Перед торможением очисти левый край крыши или уйди рывком.\nУдержи крышу поезда {n} с',
@@ -942,8 +943,8 @@
     8: [
       { biome: 'downtown', type: 'hunt_elites', target: 2, comic: 'commando', threat: 'commando_z', debut: true, elite: 'commando_z', trialWeapon: 'grenadelauncher', pool: ['walker', 'runner', 'hound_z', 'spitter'],
         title: { ru: 'МИНОМЁТЫ У ВОРОТ', en: 'MORTAR ALLEY' },
-        ru: 'Дорогу на завод пристреляли миномётчики. Попади из М79 прямо в броню, чтобы заряд взорвался дважды.\nУбей двух Штурмовиков',
-        en: 'Mortars cover the factory gate. Land a direct M79 hit on an armored target for a second detonation.\nKill both Commandos' },
+        ru: 'Миномёты бьют по дороге на завод. Разбей красный маяк из М79, и мины полетят в Штурмовика.\nУбей двух Штурмовиков',
+        en: 'Mortars cover the factory gate. Smash the red beacon with your M79 to turn the barrage on the Commando.\nKill both Commandos' },
       { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'plague_doc', threat: 'plague_doc', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'screamer', 'spitter', 'hazmat'],
         title: { ru: 'УЛЕЙ ПОД ЗАВОДОМ', en: 'THE HIVE BELOW' },
         ru: 'Корни проломили пол лаборатории. Разорви связь с заражённым и добей кокон до выброса спор.\nРазбей {n} кокона',
@@ -962,8 +963,8 @@
     10: [
       { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'hazmat', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'hazmat', 'firefighter', 'exploder'],
         title: { ru: 'ЧЕРТЕЖИ Z-0', en: 'THE Z-0 BLUEPRINTS' },
-        ru: 'Чертежи ядра спрятаны у печей. Со вторым кейсом беги дальше вправо. Дрон уже перелетел за печь.\nПередай дрону {n} кейса',
-        en: 'The core plans are by the furnace. Keep going right with the second case. The drone has moved ahead.\nDeliver {n} cases to the drone' },
+        ru: 'Сбей бегуна с чертежами. Два убийства вблизи с кейсом пустят разряд по трём врагам.\nПередай дрону {n} кейса',
+        en: 'Stop the runner with the plans. Two close kills while carrying them will shock up to three enemies.\nDeliver {n} cases to the drone' },
       { biome: 'highway', type: 'reach', meters: 62, comic: 'warden', threat: 'riot', debut: true, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'bucket', 'spitter'],
         title: { ru: 'ЩИТЫ У ПОДЪЁМНИКОВ', en: 'SHIELD LINE' },
         ru: 'Подъёмники перекрыты щитоносцами. Выбей первый щит огнём в упор, чтобы сбить с ног следующий ряд.\nПробейся через {n} м коридора',
@@ -996,8 +997,8 @@
         en: 'A cable hangs loose in the tunnel. Dash as it sparks to send the current through the infected on the roof.\nHold the train roof for {n} s' },
       { biome: 'factory', type: 'bio_retrieval', target: 3, comic: 'foundry', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'hazmat', 'spitter'],
         title: { ru: 'ПЛАЗМЕННЫЕ ЯЧЕЙКИ', en: 'PLASMA CELLS' },
-        ru: 'Без плазмы не вскрыть броню Z-0. От первого ящика иди вправо. Не задерживайся под красным прицелом.\nДоставь дрону {n} ячейки',
-        en: 'We need plasma to pierce the Z-0 armor. Head right with the first case. Keep clear of the red laser.\nDeliver {n} cells to the drone' }
+        ru: 'С первым кейсом иди вправо. Два убийства вблизи пустят вперёд волну плазмы. За ней не страшны плевки.\nДоставь дрону {n} ячейки',
+        en: 'Go right with the first cell. Two close kills send a plasma wave ahead. It burns through incoming spit.\nDeliver {n} cells to the drone' }
     ],
     14: [
       { biome: 'industrial', type: 'purge_nests', target: 4, comic: 'tank', threat: 'tank', debut: true, elite: 'plague_doc', trialWeapon: 'sniper', pool: ['walker', 'runner', 'tank', 'spitter', 'riot'],
@@ -1062,12 +1063,12 @@
     20: [
       { biome: 'docks', type: 'bio_retrieval', target: 4, comic: 'bio', threat: 'spitter', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'spitter', 'riot', 'hound_z', 'tank'],
         title: { ru: 'ЧЁРНЫЕ ЯЩИКИ', en: 'BLACK BOXES' },
-        ru: 'В ящиках коды наведения эскадрильи. После каждой передачи ищи синий маяк на новом месте.\nПередай дрону {n} кейса',
-        en: 'The flight codes are in the cases. Look for the blue beacon in a new spot after each handoff.\nDeliver {n} cases to the drone' },
+        ru: 'Чёрные ящики передают координаты. Убей двоих вблизи, пока несёшь кейс, и лётчики расчистят путь.\nПередай дрону {n} кейса',
+        en: 'The boxes broadcast coordinates. Two close kills with a case call in an airstrike on the route to the beacon.\nDeliver {n} cases to the drone' },
       { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'plague_doc', threat: 'plague_doc', debut: false, elite: 'plague_doc', pool: ['walker', 'runner', 'hazmat', 'riot', 'screamer'],
         title: { ru: 'РАДИОМОЛЧАНИЕ', en: 'RADIO SILENCE' },
-        ru: 'У ангаров снова пропал сигнал. Между двумя хирургами идёт штурмовик. Остерегайся ядовитого облака.\nУбей {n} офицеров',
-        en: 'The signal cuts out at the hangars. A Commando covers two doctors. Step out of the toxic cloud before firing.\nKill {n} officers' }
+        ru: 'У ангаров снова пропал сигнал. Второй Хирург бросает две колбы. Одна упадёт за спиной.\nУбей {n} офицеров',
+        en: 'The signal cuts out at the hangars. The second Surgeon throws two vials. One lands behind you.\nKill {n} officers' }
     ],
     21: [
       { biome: 'subway', type: 'subway_train', target: 58, comic: 'train', threat: 'leaper', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'leaper', 'hound_z', 'exploder', 'riot'],
@@ -1086,8 +1087,8 @@
         en: 'The lathe is cutting tungsten cores. While the flare burns, sweep both ends of the corridor with the minigun.\nSurvive in the dark for {n} s' },
       { biome: 'industrial', type: 'bio_retrieval', target: 4, comic: 'lab', threat: 'hazmat', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'hazmat', 'spitter', 'tank', 'exploder'],
         title: { ru: 'ВОЛЬФРАМ ДЛЯ БЕГЕМОТА', en: 'TUNGSTEN ROUNDS' },
-        ru: 'Сердечники готовы. С третьим кейсом на спине береги дистанцию. Дорогу перекроет подрывник.\nПередай дрону {n} кейса',
-        en: 'The cores are ready. Watch for a bomber on the way back with the third case. Keep your distance.\nDeliver {n} cases to the drone' }
+        ru: 'Дрон вооружён вольфрамовыми пулями. Два убийства вблизи с кейсом дадут сигнал к залпу.\nПередай дрону {n} кейса',
+        en: 'The drone carries tungsten rounds. Score two close kills while carrying a case to call for covering fire.\nDeliver {n} cases to the drone' }
     ],
     23: [
       { biome: 'docks', type: 'convoy', meters: 72, comic: 'convoy', threat: 'commando_z', debut: false, elite: 'commando_z', pool: ['walker', 'runner', 'riot', 'tank', 'hound_z', 'spitter'],
@@ -1112,8 +1113,8 @@
     25: [
       { biome: 'factory', type: 'bio_retrieval', target: 4, comic: 'foundry', threat: 'executioner', debut: false, elite: 'executioner', pool: ['walker', 'runner', 'tank', 'riot', 'firefighter', 'exploder'],
         title: { ru: 'ПОДЗЕМНАЯ КУЗНИЦА', en: 'THE UNDERGROUND FORGE' },
-        ru: 'Для тесла-пушки нужны энергоячейки. На обратном пути с последней ячейкой обойди танка рывком.\nДоставь дрону {n} ячейки',
-        en: 'The Tesla gun needs power cells. Dash past the Tank on the way back with the last cell.\nDeliver {n} cells to the drone' },
+        ru: 'Два убийства вблизи зарядят ячейку. Рывком протяни трос под током сквозь толпу.\nДоставь дрону {n} ячейки',
+        en: 'Two close kills charge the Tesla cell. Dash through a crowd to drag the live cable across it.\nDeliver {n} cells to the drone' },
       { biome: 'quarantine', type: 'hunt_elites', target: 3, comic: 'commando', threat: 'commando_z', debut: false, elite: 'commando_z', trialWeapon: 'tesla', pool: ['walker', 'runner', 'riot', 'hound_z', 'spitter', 'tank'],
         title: { ru: 'ГЛУШИЛКИ БАСТИОНА', en: 'SIGNAL JAMMERS' },
         ru: 'Три глушилки мешают принять код шахты. Пускай молнию через охрану к батареям за спинами офицеров.\nУбей {n} офицеров',

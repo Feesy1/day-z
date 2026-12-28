@@ -293,7 +293,23 @@
           usedAdditive = wantAdd;
         }
         ctx.globalAlpha = alpha;
-        if (p.machRing || p.ring) {
+        if(p.machRing&&p.vent){
+          // A narrow vapour front expands along the shot. Leave a gap
+          // at eye height so the silhouette survives a point-blank hit.
+          const age=1-alpha, height=p.size*(.48+.92*age), radius=height*.36;
+          ctx.save();ctx.translate(p.x+age*29*p.vent,p.y);
+          ctx.scale(p.vent,1);
+          ctx.globalAlpha=alpha*(reduced?.31:.63);
+          ctx.fillStyle='#ffedbb';
+          for(const s of [-1,1]){
+            ctx.beginPath();
+            ctx.moveTo(-radius*.73,s*height);
+            ctx.quadraticCurveTo(radius*.76,s*height*.83,radius,s*height*.12);
+            ctx.quadraticCurveTo(radius*.28,s*height*.79,-radius*.73,s*height);
+            ctx.fill();
+          }
+          ctx.restore();
+        }else if (p.machRing || p.ring) {
           signals.flash(ctx,p.x,p.y,p.size,p.machRing ? '#ddeaff' : p.color,alpha);
         } else if (p.cloud) {
           const r = Math.max(3.5, p.size * (1.02 - alpha * 0.35));
@@ -656,6 +672,26 @@
         const a=mark.life/mark.maxLife;
         const t=1-a*a*.84;
         const dx=mark.x2-mark.x1,dy=mark.y2-mark.y1;
+        if(mark.contact){
+          // Hitscan has already made contact on the first frame. Show
+          // a taper ending at the wound, not a dot still approaching it.
+          const span=Math.hypot(dx,dy),weight=mark.width;
+          const tail=Math.min(156,span*.97)*(.29+.71*a);
+          ctx.save();ctx.translate(mark.x2,mark.y2);ctx.rotate(Math.atan2(dy,dx));
+          ctx.fillStyle=mark.color;
+          ctx.globalAlpha=(weight>3?.45:.31)*a*a;
+          ctx.beginPath();ctx.moveTo(-span,0);
+          ctx.lineTo(-tail*.55,-weight*.42);ctx.lineTo(0,0);
+          ctx.lineTo(-tail*.55,weight*.42);ctx.fill();
+          ctx.globalAlpha=Math.min(.91,a*1.35);
+          ctx.beginPath();ctx.moveTo(-tail,0);
+          ctx.lineTo(-tail*.12,-weight*.49);ctx.lineTo(1,0);
+          ctx.lineTo(-tail*.12,weight*.49);ctx.fill();
+          ctx.fillStyle='#fff9d1';
+          ctx.fillRect(-tail*.52,-.47,tail*.52,.94);
+          ctx.restore();
+          continue;
+        }
         const x=mark.x1+dx*t, y=mark.y1+dy*t;
         const length=Math.min(83,Math.hypot(dx,dy)*t*.72);
         ctx.save();
@@ -1224,10 +1260,7 @@
         const jh = jw * (jetImg.height / jetImg.width);
         ctx.drawImage(jetImg, -jw * 0.52, -jh * 0.52, jw, jh);
       } else {
-        ctx.fillStyle = '#475569'; ctx.strokeStyle = '#090b10'; ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(-160, -18); ctx.lineTo(130, -8); ctx.lineTo(195, 6); ctx.lineTo(120, 22); ctx.lineTo(-160, 18);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
+        global.AirSupport.fighter(ctx,time,.26+.085*Math.sin(time*3.1),false);
       }
       ctx.restore();
 
@@ -1738,13 +1771,13 @@
         ctx.translate(ep.x,ep.y);
         ctx.rotate(Math.atan2(ep.vy,ep.vx));
         const trail = Math.min(42,ep.flightAge*510);
-        signals.glow(ctx,-5,0,55,24,signals.heat,.82);
-        signals.streak(ctx,-trail,0,-6,0,3.8,signals.amber);
+        signals.glow(ctx,-5,0,55,24,ep.spotter?'#48ffda':signals.heat,.82);
+        signals.streak(ctx,-trail,0,-6,0,3.8,ep.spotter?'#88fff5':signals.amber);
         signals.streak(ctx,-trail*.77,0,-6,0,1.65,'#fff1c4');
         ctx.fillStyle = '#211e26';
         ctx.beginPath();ctx.moveTo(-10,-5);ctx.lineTo(3,-5);
         ctx.quadraticCurveTo(16,0,3,5);ctx.lineTo(-10,5);ctx.fill();
-        ctx.fillStyle = '#a24017';ctx.fillRect(-8,-3.6,11,7);
+        ctx.fillStyle = ep.spotter?'#297e89':'#a24017';ctx.fillRect(-8,-3.6,11,7);
         ctx.fillStyle = '#ffc45e';ctx.fillRect(-4,-3.6,3,7);
         ctx.fillStyle = '#ffe4a3';ctx.fillRect(-7,-3.5,11,1.4);
         ctx.restore();

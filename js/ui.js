@@ -279,19 +279,8 @@
         this.startPrologueSequence();
       }, 'accept');
 
-      click('btn-play-campaign', () => {
-        const st = global.SaveManager.state;
-        if (st.unlockedDay === 1) {
-          const mission = global.SaveManager.getDayStageState(1).activeMission;
-          if (mission) {
-            this.launchMission({ mode: 'campaign', mission });
-            return;
-          }
-        }
-        this.mapChapterId = null;
-        this.showScreen('journal');
-        this._maybeShowChapterComic();
-      }, 'accept');
+      click('btn-play-campaign', () => this.launchMission(global.Journey.options()), 'accept');
+
       click('btn-open-armory', () => this._openArmoryOnTab('weapons'), 'tap');
       click('btn-play-endless', () => this.launchMission({ mode: 'endless' }), 'accept');
       click('btn-daily-bonus', () => {
@@ -430,10 +419,7 @@
         });
       });
 
-      click('btn-armory-play', () => {
-        this.mapChapterId = null;
-        this.showScreen('journal');
-      }, 'accept');
+      click('btn-armory-play', () => this.launchMission(global.Journey.options()), 'accept');
       click('btn-ad-cash', () => {
         global.YandexSDK.showRewardedAd(() => {
           global.SaveManager.addCoins(2000);
@@ -460,6 +446,11 @@
       click('btn-restart-mission', () => {
         this.hideAllModals();
         const eng = global.GameEngine;
+        if(eng.journey){
+          eng.stopMission();
+          this.launchMission(global.Journey.options(true));
+          return;
+        }
         const opts = eng.mode === 'prologue'
           ? { mode: 'prologue' }
           : (eng.mode === 'endless'
@@ -714,7 +705,14 @@
       if (bm) bm.style.opacity = global.AudioEngine.isMusicOff() ? '0.4' : '1';
     },
 
-    syncTouchVisibility() {
+    syncTouchVisibility(entering = false) {
+      // The button sizes and safe insets were measured at boot or on
+      // the last resize. Opening the HUD does not move either of them.
+      if (entering && global.__IS_MOBILE_DEVICE__ && this.touchVisible &&
+          global.GameEngine.touchLayout && Number.isFinite(global.GameEngine.touchLayout.bottom)) {
+        global.refreshGameViewport(true);
+        return;
+      }
       if (!this._touchToggledManually) {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         const touchScreen = !!(navigator.maxTouchPoints && navigator.maxTouchPoints > 0 && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 920);
@@ -739,21 +737,22 @@
       const s = global.SaveManager.state;
       const surv = global.SaveManager.getSelectedSurvivor();
       const ru = global.I18n.getLang() === 'ru';
-      const stage = global.SaveManager.getDayStageState(s.unlockedDay);
-      const fresh = s.unlockedDay === 1 && stage.activeIdx === 0;
-      const title = stage.activeMission?.storyTitle;
-      const day = String(s.unlockedDay).padStart(2, '0');
-      document.querySelector('.ink-logo').setAttribute('aria-label', ru ? 'День Z' : 'Day Z');
-      document.getElementById('issue-label').textContent = (ru ? 'ДЕНЬ ' : 'DAY ') + day + '  /  30';
-      document.querySelector('#btn-open-dev span').textContent = ru ? 'ТЕСТ' : 'TEST';
-      document.getElementById('cover-story').textContent = fresh
-        ? (ru ? 'К берегу прибило бумажный кораблик. На борту надпись «Если вы живы, зажгите два огня».' : 'A paper boat washed ashore with a message. “If you’re alive, light two lamps.”')
-        : (title ? title[ru ? 'ru' : 'en'] : (ru ? 'Город спасён' : 'The city is safe'));
-      document.getElementById('cover-location').textContent = s.unlockedDay < 9
-        ? (ru ? 'Старый город' : 'Old town') : s.unlockedDay < 19
-          ? (ru ? 'Промзона' : 'Foundry') : (ru ? 'Военный порт' : 'Naval port');
-      document.getElementById('cover-action').textContent = fresh
-        ? (ru ? 'Начать игру' : 'Start game') : (ru ? 'Продолжить' : 'Continue');
+      const route=global.Journey.cover(ru);
+      const day=String(route.day).padStart(2,'0');
+      document.querySelector('.ink-logo').setAttribute('aria-label',ru?'День Z':'Day Z');
+      document.getElementById('issue-label').textContent=route.tour?
+        (ru?'ДОЗОР ':'PATROL ')+Math.ceil(route.tour/6):(ru?'ДЕНЬ ':'DAY ')+day+'  /  30';
+      document.querySelector('#btn-open-dev span').textContent=ru?'ТЕСТ':'TEST';
+      document.getElementById('cover-story').textContent=route.hint;
+      document.getElementById('cover-action').textContent=route.action;
+      document.getElementById('cover-site').textContent=route.name;
+      document.getElementById('cover-step').textContent=String(route.step).padStart(2,'0')+' / '+route.total;
+      const progress=document.getElementById('cover-route');
+      progress.style.setProperty('--position',100*(route.step-1)/(route.total-1)+'%');
+      progress.style.setProperty('--marks',route.total);
+      document.getElementById('cover-location').textContent=route.area||(
+        route.day<9?(ru?'Старый город':'Old town'):route.day<19?
+          (ru?'Промзона':'Foundry'):(ru?'Военный сектор':'Military sector'));
       document.getElementById('btn-play-prologue').textContent = ru ? 'Осада моста  /  Пролог' : 'Bridge siege  /  Prologue';
       const maxDayEl = document.getElementById('menu-max-day');
       const bestEndEl = document.getElementById('menu-best-endless');
@@ -786,7 +785,7 @@
       const avatar = document.getElementById('hud-avatar');
       if (avatar) avatar.src = surv.portraitPath || surv.imgPath;
       this.showScreen('game');
-      this.syncTouchVisibility();
+      this.syncTouchVisibility(true);
       global.GameEngine.startMission(options);
       document.getElementById('app').classList.toggle('replaying',global.GameEngine.isReplay);
     },

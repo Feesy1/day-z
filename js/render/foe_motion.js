@@ -56,8 +56,17 @@
       bend(rec,rig,a*.52);
       brace(rec,a,-.3+.64*u,.21-u*.63,-.43+.75*u,.65);
       h.x+=Math.sin(u*Math.PI*2)*4;
+    } else if(z.ambush?.stage==='wind'){
+      const u=smooth((t-z.ambush.at)/z.ambush.wind);
+      const draw=Math.sin(Math.PI*u);
+      const chain=state==='anchor';
+      const go=smooth((u-.56)*2.28);
+      bend(rec,rig,draw*.39+go*.25);
+      brace(rec,smooth(u*4),-.32*draw+.29*go,chain?.53-.48*go:.32+.71*draw-.08*go,
+        -.19*draw+.18*go,.38*draw-.73*go);
+      h.x+=draw*3.1-go*4.8;
     } else if (z.type==='executioner'){
-      const rev=state==='rev', run=state==='rush';
+      const rev=state==='rev', run=state==='rush'||state==='haul';
       if (rev||run){
         const wind=rev ? smooth((t-z.revAt)/.21) : 1;
         const u=run ? smooth((t-z.rushAt)/.15) : 0;
@@ -65,6 +74,12 @@
         bend(rec,rig,wind*(1-u)*.55);
         h.x+=wind*(2.5-u*8);
         brace(rec,wind,-.15+u*.48,.6-.37*u+jitter,.19-.18*u,.48-u*.66);
+      } else if (z.ambush?.stage==='recover'){
+        const d=z.ambush.device;
+        const u=smooth((t-d.start)/.24),tug=smooth((t-d.land)/d.fuse);
+        bend(rec,rig,.49*u);
+        brace(rec,u,.09-.42*tug,-.28+.47*tug,.06+.11*tug,-.82+.87*tug);
+        h.x+=(-4+9*tug)*u;
       } else if (z.sawStuckTimer>0){
         const f=smooth((1.8-z.sawStuckTimer)/.15)*smooth(z.sawStuckTimer/.24);
         bend(rec,rig,.56*f);
@@ -121,7 +136,15 @@
     const heavy=z.type==='colossus'||z.type==='overlord';
     const tumble=global.BossAttacks.rushes[move];
     const broken=t-d.breakAt;
-    if (broken<.98 || z.exhaustedTimer>0){
+    if(z.entrance || z.entranceLanded!=null && t-z.entranceLanded<.32){
+      const landing=z.entranceLanded!=null;
+      const weight=landing?1-smooth((t-z.entranceLanded)/.32):smooth((t-z.entrance.release)*5.3);
+      bend(rec,rig,weight*(landing?.91:.49));
+      rec.thighFG.rotation.z-=weight*(landing?.63:.45);
+      rec.shinFG.rotation.z+=weight*.54;
+      rec.thighBG.rotation.z+=weight*.18;
+      brace(rec,1,.28-.3*weight,-.2-.48*weight,.06,-.66*weight);
+    }else if (broken<.98 || z.exhaustedTimer>0){
       const f=broken<.98 ? smooth(broken*13)*smooth((.98-broken)*4) : smooth(z.exhaustedTimer*3);
       bend(rec,rig,.64*f);
       const shock=broken<.29 ? Math.sin(Math.PI*broken/.29) : 0;

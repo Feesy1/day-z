@@ -53,6 +53,7 @@
       // A manual selection takes precedence over an emergency fallback.
       p._backupSlot=null;
       const wid = p.equipped[index];
+      if(eng.journey)p.manual=true;
       if (wid !== p.trialWeapon && global.SaveManager?.state.ownedWeapons[wid]) {
         global.SaveManager.state.lastWeaponId = wid;
         global.SaveManager.save();
@@ -64,6 +65,7 @@
       const p = eng.player;
       if (global.AudioEngine && global.AudioEngine.stopAllStreams) global.AudioEngine.stopAllStreams();
       if(eng.keys)eng.keys.nextShot=null;
+      if(p._cycleEject?.brass)this.eject(eng,p._cycleEject);
       p.slotIndex = index;
       p.activeWeaponId = wid;
       p.overchargeRounds = 0;
@@ -138,7 +140,13 @@
       const s=global.SpineWebGL?.ready ? global.ZDPuppet?.shotSocket(eng) : null;
       const dir=p.facing;
       const x=s?.chamberX??p.x+dir*27,y=s?.chamberY??p.y-84;
-      if(job.shells) {
+      if(job.brass){
+        const shell=job.brass;
+        if(s?.portX!=null){shell.x=s.portX;shell.y=s.portY;}
+        else{shell.x=x;shell.y=y-10;}
+        shell.vx=-dir*Math.abs(shell.vx)+(p.vx||0)*.16;
+        global.VfxSystem.pushShell(shell);
+      }else if(job.shells) {
         for(let i=0;i<job.shells;i++)global.VfxSystem.pushShell({
           x:x+dir*i*4,y:y-i*4,groundY:p.y+6,
           vx:-dir*(79+Math.random()*65+i*30),vy:-109-Math.random()*61-i*24,
@@ -200,13 +208,18 @@
       // Contextual One-Time Active Reload Sweet-Spot Tutorial on player's very first reload!
       if (global.SaveManager && global.SaveManager.state) {
         const tut = global.SaveManager.state.tutorialsDone || (global.SaveManager.state.tutorialsDone = {});
-        if (!tut.activeReload && eng.mode !== 'prologue' && !eng.rail && !eng.getActiveBoss?.()) {
+        const teach=!eng.journey||!eng.travelling&&!(eng.time<eng.journey.cue?.end)&&
+          !eng.zombies.some(z=>!z._dead&&Math.abs(z.x-p.x)<253);
+        if (!tut.activeReload && teach && eng.mode !== 'prologue' && !eng.rail && !eng.getActiveBoss?.()) {
           tut.activeReload = true;
           global.SaveManager.save();
           const lang = global.I18n.getLang();
           global.EventBus.emit('mission:radio', {
             sender: global.GameUI.touchVisible ? global.I18n.t('phoneReloadTitle') : lang === 'ru' ? 'ПЕРЕЗАРЯДКА' : 'RELOAD',
-            text: global.GameUI.touchVisible ? global.I18n.t('phoneReloadTip') : lang === 'ru'
+            text: eng.journey ?
+              (lang==='ru'?'В жёлтой зоне нажми огонь ещё раз. Магазин сразу заполнится.':
+                'Tap fire again in the yellow zone to finish reloading.') :
+              global.GameUI.touchVisible ? global.I18n.t('phoneReloadTip') : lang === 'ru'
               ? 'Нажми R в жёлтой зоне для мгновенной перезарядки.'
               : 'Press R in the yellow zone for an instant reload.',
             portrait: './assets/radio.svg'
@@ -369,7 +382,7 @@
         const d=(z.x-p.x)*dir;
         if (d < -48 || z._dead || z.hp<=0 || d>238 || z.backLeapAir>0) continue;
         if (z.ride?.cable && z.jumpZ>203)continue;
-        if (z.railJump && (z.x<eng.cameraX+14||z.x>eng.cameraX+eng.viewWidth-14)) continue;
+        if ((z.wire||z.railJump) && (z.x<eng.cameraX+14||z.x>eng.cameraX+eng.viewWidth-14)) continue;
         const edge=Math.max(-24,d-Math.min(34,z.width*.24));
         if (edge<front) {front=edge;target=z;}
       }
@@ -408,6 +421,13 @@
         rested:(ws.id==='pistol'||ws.id==='deagle') && eng.time-(p._lastFireAt??-1)>.57,
         startKills:eng.kills
       };
+      if(ws.evoMagnum){
+        // A charge stays in this pistol across turns and reloads. A fired
+        // round is spent even if it misses. Dry fire never enters a volley.
+        volley.magnum=true;
+        volley.heavyRound=p.eagleHits===2;
+        if(volley.heavyRound)p.eagleHits=0;
+      }
       p._lastVolley=volley;
       p._focusTarget=null;
       return {...ws,volley};
@@ -433,18 +453,21 @@
           z.lastFlinchDir=dir;
         }
       }
+      if(volley.magnum && !volley.heavyRound && (volley.hit||volley.structure)){
+        p.eagleHits=Math.min(2,(p.eagleHits||0)+1);
+      }
       if (!volley.hit) return;
       const focus=volley.precise;
-      const stop=volley.scatter ? (kills>1 ? .052 : .034) :
+      const stop=volley.heavyRound ? .049 : volley.scatter ? (kills>1 ? .052 : .034) :
         focus ? .046 : kills>1 ? .042 : volley.weapon==='deagle' ? .027 : 0;
       if (stop && eng.time-(p._lastPunchAt??-1)>.25) {
         eng.hitstop=Math.max(eng.hitstop||0,stop);
         p._lastPunchAt=eng.time;
       }
-      const kick=volley.scatter ? 256 : focus ? 154 : volley.weapon==='deagle' ? 140 :
+      const kick=volley.heavyRound ? 244 : volley.scatter ? 256 : focus ? 154 : volley.weapon==='deagle' ? 140 :
         volley.through ? 81 : kills ? 52 : 0;
       if (kick) eng.cameraImpulse=Math.max(-310,Math.min(310,(eng.cameraImpulse||0)+dir*kick));
-      if (focus || volley.scatter || volley.exit || kills>=2) {
+      if (focus || volley.heavyRound || volley.scatter || volley.exit || kills>=2) {
         global.EventBus.emit('combat:volley',{weapon:volley.weapon,x:volley.firstX,
           kills,focus:!!focus,through:!!volley.exit,range:volley.range});
       }
@@ -473,6 +496,13 @@
           if (ws.infiniteAmmo || this._getReserve(p, wid, ws) > 0) {
             this.triggerReload(eng);
           } else {
+            const loan=eng.journey?.main;
+            if(loan&&loan!==wid&&wid===p.trialWeapon&&p.equipped.includes(loan) &&
+               this._getReserve(p,loan,global.GameData.WEAPON_MAP[loan])>0){
+              p.manual=false;p._backupSlot=null;
+              this._switchWeapon(eng,p.equipped.indexOf(loan),loan);
+              return;
+            }
             p.fireCooldown = 0.35;
             this._dryFire(eng, wid);
             if(!eng.shore){
@@ -506,14 +536,15 @@
       }else p.blastGuard=null;
       p.gunSpinTimer=0;
       p._focusTarget=null;
-      const shotDmg = shotSource.damage;
-      const shotKb = shotSource.knockback;
+      const heavyRound=!!shotSource.volley?.heavyRound;
+      const shotDmg = shotSource.damage * (heavyRound?3:1);
+      const shotKb = heavyRound ? 366 : shotSource.knockback;
       const shotPierce = shotSource.pierce || 1;
 
       p.fireCooldown=Math.max(.001,1/ws.fireRate-frameDebt);
       p.muzzleFlash = (ws.isFlame || ws.isCryo) ? 0.04 : 0.075;
       const baseKick = wid === 'deagle' ? 11.5 : (wid === 'pistol' ? 6.8 : (ws.isFlame || ws.isCryo ? 2.4 : (wid === 'uzi' || wid === 'mp5' ? 6.0 : Math.max(5.8, Math.min(12, ws.knockback * 0.04)))));
-      p.recoilOffset = baseKick;
+      p.recoilOffset = heavyRound ? 15.4 : baseKick;
       p.shotKickAnim = 1.0;
       p.kickPhase = (p.kickPhase || 0) + 1;
 
@@ -568,7 +599,7 @@
         bladeStyleIdx = (p.meleeComboStep || 0) % 4;
         firePitch = [0.96, 1.08, 1.22, 0.92][bladeStyleIdx] || 1.0;
       }
-      global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false, pitch: firePitch });
+      global.EventBus.emit('weapon:fired', { weaponId: wid, isMech: false, pitch: firePitch, heavyRound });
 
       // Screen shake ONLY on true heavy explosive / railgun warheads — regular gunfire uses weapon recoilOffset so background NEVER jitters!
       if (wid === 'rpg' || wid === 'railgun') {
@@ -642,7 +673,7 @@
         const rail=!!ws.isRailgun,life=rail?.32:.21;
         const maxX=muzzleX+p.facing*effRange;
         const beam={
-          x1:muzzleX,y1:muzzleY,x2:eng.mode==='campaign'?Math.max(20,Math.min(eng.worldWidth-20,maxX)):maxX,
+          x1:muzzleX,y1:muzzleY,x2:eng.mode==='campaign'?Math.max((eng.worldLeft||0)+20,Math.min(eng.worldWidth-20,maxX)):maxX,
           y2:muzzleY,isRailgun:rail,life,maxLife:life,dir:p.facing,contacts:[]
         };
         // Reuse the damage traversal for the luminous path too. It must end
@@ -659,7 +690,7 @@
         // CheyTac M200 .408: Visible Supersonic Copper-Gold Piercing Bullet streaking from barrel through 6 targets!
         // (ZERO blue/cyan sci-fi laser beam!)
         vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, 'deagle', '#fde047', true);
-        vfx.spawnMachRing(muzzleX + p.facing * 24, muzzleY, 18);
+        vfx.spawnMachRing(muzzleX + p.facing * 24, muzzleY, 22,p.facing);
         p._cycleEject={id:wid,shells:1,delay:.185};
         combat.bullets.push({
           x: muzzleX,
@@ -688,20 +719,26 @@
           // 100% Instant Hitscan from player body outward — full screen reach on pistols/rifles/MGs!
           vfx.addMuzzleDecal(muzzleX + p.facing * 6, muzzleY, p.facing, wid, isOvercharged ? '#f59e0b' : (ws.color || '#fde047'), true);
           if(wid==='spas12'||wid==='shotgun')p._cycleEject={id:wid,shells:1,delay:.135};
-          else if(wid!=='doublebarrel'||eng.shore)vfx.pushShell({
-            x: m3d?.chamberX??p.x+p.facing*18, y:m3d?.chamberY??muzzleY+2, groundY:p.y+6,
-            vx: -p.facing * (78 + Math.random() * 88), vy: -148 - Math.random() * 92,
-            rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 18,
-            color: (wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') ? '#dc2626' : '#facc15',
-            life: 3.6
-          });
+          else if(wid!=='doublebarrel'||eng.shore){
+            const shell={
+              x: m3d?.chamberX??p.x+p.facing*18, y:m3d?.chamberY??muzzleY+2, groundY:p.y+6,
+              vx: -p.facing * (78 + Math.random() * 88), vy: -148 - Math.random() * 92,
+              rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 18,
+              color: (wid === 'shotgun' || wid === 'spas12' || wid === 'doublebarrel') ? '#dc2626' : '#facc15',
+              life: 3.6
+            };
+            // Draw the brass only once the slide exposes the ejection port.
+            if(wid==='pistol'||wid==='deagle')
+              p._cycleEject={id:wid,brass:shell,delay:wid==='pistol'?.031:heavyRound?.052:.039};
+            else vfx.pushShell(shell);
+          }
           const pellets = ws.pellets || 1;
-          // Lv.5 Evolution Desert Eagle: 20% chance for piercing through-shot (+2 pierce + mach shock ring!)
+          // The gold round has two exits. A shield can still stop it.
           let effPierce = pellets > 1 ? (ws.pierce || 1) : shotPierce;
-          if (ws.evoPierceChance && Math.random() < ws.evoPierceChance) {
+          if (heavyRound) {
             effPierce += 2;
-            vfx.spawnMachRing(muzzleX + p.facing * 28, muzzleY, 17);
-            vfx.spawnBurst(muzzleX + p.facing * 14, muzzleY, '#fef08a', 6, true);
+            vfx.spawnMachRing(muzzleX + p.facing * 28, muzzleY, 27,p.facing);
+            vfx.spawnBurst(muzzleX + p.facing * 14, muzzleY, '#fef08a', 6, true,p.facing);
           }
           for (let k = 0; k < pellets; k++) {
             const yJitter = (Math.random() - 0.5) * (pellets > 1 ? 46 : Math.max(8, (ws.spread || 0.04) * 240));
@@ -1027,7 +1064,7 @@
         }
         if (z.x < eng.cameraX - 48 || z.x > eng.cameraX + eng.viewWidth + 48) continue;
         if (z.ride?.cable && z.jumpZ>203)continue;
-        if (z.railJump && (z.x<eng.cameraX+14||z.x>eng.cameraX+eng.viewWidth-14)) continue;
+        if ((z.wire||z.railJump) && (z.x<eng.cameraX+14||z.x>eng.cameraX+eng.viewWidth-14)) continue;
         if (z.backLeapAir>0 && z.y-z.jumpZ<startY-8) continue;
         const signedFromBody = (z.x - bodyX) * dir;
         if (signedFromBody >= -48 && signedFromBody <= maxRange + 90 + z.width * 0.45) {
@@ -1063,7 +1100,8 @@
         const length = Math.min(maxRange, (stopX - traceX) * dir);
         if (length > (dog || point ? 24 : 85)) {
           global.VfxSystem.addBulletSnap(traceX, traceY, traceX + dir * length, aimY ?? startY,
-            source?.id === 'm4laser' ? '#9feaff' : (aimed ? '#ffe5a0' : '#ffb452'), aimed || source?.pellets > 1 ? 2.4 : 1.8);
+            source?.volley?.heavyRound ? '#ffe895' : source?.id === 'm4laser' ? '#9feaff' : (aimed ? '#ffe5a0' : '#ffb452'),
+            source?.volley?.heavyRound ? 4.2 : aimed || source?.pellets > 1 ? 2.4 : 1.8,!!point);
         }
       }
       const volley=source?.volley;
@@ -1074,6 +1112,27 @@
         const t = targets[i];
         // An earned follow-through cannot waste a trap behind a target.
         if (bonus && t.kind!=='zombie') break;
+        // Never set off an unseen barrel behind a pierced enemy.
+        if (volley?.magnum){
+          const ref=t.ref;
+          if(ref._dead||ref.destroyed||ref.exploded||ref.triggered||ref.hp<=0)continue;
+          if(t.kind==='barrel'||t.kind==='hazard'){
+            if(remPierce<pierce)break;
+          }else if(t.kind!=='zombie')volley.structure=true;
+          if(volley.heavyRound){
+            const blocked=t.kind==='zombie'&&ref.hasShield&&ref.armor>0&&dir!==ref.facing&&!(ref.exposedTimer>0);
+            const aim=this._rayPoint(t,aimed&&ref===victim,startY,dir);
+            const x=blocked?ref.x-dir*34:aim?.x??ref.x,y=aim?.y??startY;
+            const prev=volley.exitPoint;
+            if(prev){
+              volley.exit=true;
+              if((x-prev.x)*dir>17)global.VfxSystem.addBulletSnap(prev.x,prev.y,x,y,'#ffe895',3.3,true);
+            }
+            volley.exitPoint={x,y};
+            if(!blocked&&remPierce>1&&t.kind==='zombie')
+              global.VfxSystem.spawnMachRing(x+dir*14,y,23,dir);
+          }
+        }
         if(beam){
           const ref=t.ref;
           if(ref._dead||ref.destroyed||ref.exploded||ref.triggered||ref.hp<=0)continue;
@@ -1145,7 +1204,7 @@
               volley.exit=true;
               amount=Math.round(damage*.65);
               if (Math.abs(prevX-z.x)>32)
-                global.VfxSystem.addBulletSnap(prevX,prevY,z.x,hitY,'#fff2a1',3);
+                global.VfxSystem.addBulletSnap(prevX,prevY,z.x,hitY,'#fff2a1',3,true);
             } else if (volley.sweep && !z.armor && !z.isBoss && !z.isMiniBoss) {
               force=Math.max(force,183);
             }

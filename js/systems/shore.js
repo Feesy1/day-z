@@ -63,6 +63,7 @@
   }
 
   const Shore = {
+    path,
     init(eng) {
       const active = eng.mode === 'campaign' && eng.dayConfig?.missionId === 'd1_m0';
       eng.shore = null;

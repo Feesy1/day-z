@@ -82,17 +82,20 @@ async function check(browser, url, canvas) {
     for (let i=0; i<1800; i++) e.update(1/30);
     if (e.ended || e.zombies.length || e.shore.phase !== 'walk' || e.player.x !== e.shore.start)
       throw Error('The pier advanced without input');
-    for (let i=0; i<2700 && !e.ended; i++) {
+    for (let i=0; i<2700 && !e.journey.wait; i++) {
       e.keys.KeyD = e.shore.phase === 'walk';
       e.update(1/30);
     }
-    return [e.ended,GameUI.lastResult?.victory,e.kills,e.shore.shots,SaveManager.isPinCleared('d1_m0'),SaveManager.state.unlockedDay];
+    // Death returns to a safe post without a defeat modal or another tap.
+    if(!e.journey.wait || !e.journey.returning || e.ended || GameUI.currentScreen!=='game')throw Error('Checkpoint recovery');
+    for(let i=0;i<800;i++)e.update(1/30);
+    return [e.journey.attempt,e.kills,e.shore.shots,SaveManager.isPinCleared('d1_m0'),SaveManager.state.unlockedDay];
   });
-  assert.deepEqual(idle,[true,false,0,0,false,1]);
-  const tip = page.locator('#defeat-coach-tip');
+  assert.deepEqual(idle,[1,0,0,false,1]);
+  const tip = page.locator('#hud-onboard-bar');
   assert(await tip.isVisible());
   assert.doesNotMatch(await tip.innerText(), /бочк|drum|barrel/i);
-  await page.click('#btn-def-retry');
+  assert(!await page.isVisible('#modal-defeat'));
   await page.waitForFunction(() => GameEngine.shore?.phase === 'walk' && !GameEngine.ended);
 
   const firstDay = await page.evaluate(() => {
@@ -106,7 +109,7 @@ async function check(browser, url, canvas) {
       if (weaponId === 'doublebarrel') shells.push(s.beat);
       if (s.beat === 'crossfire' && p.facing === -1) rearShot = true;
     });
-    for (let i=0; i<1800 && !e.ended; i++) {
+    for (let i=0; i<1800 && !e.ended && !e.atExit; i++) {
       const z = e.zombies[0], dx = z ? Math.abs(z.x-p.x) : Infinity;
       const drum = s.beat === 'drum' && !s.drum.exploded;
       const shotgun = p.activeWeaponId === 'doublebarrel';
@@ -118,7 +121,7 @@ async function check(browser, url, canvas) {
     }
     off();
     return {
-      kills:e.kills, cleared:SaveManager.isPinCleared('d1_m0'), rank:GameUI.lastResult?.rank,
+      kills:e.journey.lastField?.kills, cleared:SaveManager.isPinCleared('d1_m0'), rank:e.journey.lastField?.rank,
       rearShot, barrel:s.barrelKills, shells, reply:s.reply,
       weapon:p.activeWeaponId, inventoryKept:inventory() === before, day:save.unlockedDay
     };
@@ -127,15 +130,21 @@ async function check(browser, url, canvas) {
     kills:16, cleared:true, rank:'S', rearShot:true, barrel:4,
     shells:['firstSalvo','lastStand'], reply:true, weapon:'pistol', inventoryKept:true, day:1
   });
-  await page.click('#btn-vic-next');
+  assert(!await page.isVisible('#modal-victory'));
   const nextDay = await page.evaluate(() => {
     const e = GameEngine;
-    for (let i=0; i<1200 && !e.ended; i++) {
-      e.keys.KeyD = true;
-      e.keys.Space = true;
-      if (i===46) e.triggerDash();
+    const held=e.keys;
+    e.keys.KeyD=e.keys.Space=true;
+    let road=false,field=false;
+    for (let i=0; i<1600 && !e.ended && e.dayConfig.day===1; i++) {
+      if(e.keys!==held||!e.keys.KeyD||!e.keys.Space||GameUI.currentScreen!=='game')throw Error('Interrupted walk');
+      if(!e.shore&&e.onRoad)road=true;
+      if(!e.shore&&!e.travelling)field=true;
+      if(i===186)e.triggerDash();
       e.update(1/30);
     }
+    if(!road||!field||!e.onRoad||e.dayConfig.missionId!=='d2_m0')throw Error('Missed exit');
+    if(SaveManager.state.journey.id!=='d2_m0')throw Error('Stale checkpoint');
     return SaveManager.state.unlockedDay;
   });
   assert.equal(nextDay,2);
@@ -721,6 +730,22 @@ async function main() {
   try {
     browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined, args:['--mute-audio','--enable-unsafe-swiftshader']});
     const url = 'http://127.0.0.1:' + server.address().port + '/';
+    if (process.argv.includes('--cover')) {
+      await require('./cover_smoke.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--trail-map')) {
+      await require('./trail_map_smoke.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--mobile-start')) {
+      await require('./mobile_start.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--mobile-assets')) {
+      await require('./mobile_assets.cjs')(browser, url);
+      return;
+    }
     if (process.argv.includes('--scenery')) {
       await require('./scenery_smoke.cjs')(browser, url);
       return;

@@ -5,7 +5,8 @@ body[data-lesson]:not([data-lesson=""]) #app #hud {
   background:linear-gradient(180deg,#06152654,transparent 23%,transparent 77%,#020b175c);
 }
 body[data-lesson]:not([data-lesson=""]) #app #hud :is(.zd-portrait-hex,.zd-mini-segments,
-  .zd-obj-icon,.zd-brain-ico,.objective-track,#hud-weapons,#phone-ammo,.field-captions) {
+  .zd-obj-icon,.zd-brain-ico,.objective-track,#hud-weapons,#phone-ammo),
+body[data-lesson]:not([data-lesson=""]) #app #hud:not(.at-checkpoint) .field-captions {
   display:none!important;
 }
 body[data-lesson]:not([data-lesson=""]) #app #hud .zd-hero-row {

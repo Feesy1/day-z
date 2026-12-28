@@ -36,7 +36,8 @@
     const leave=props.bioCasesDelivered ? ease(clamp((age-.55)/.49)) : 0;
     const teaching=e.dayConfig?.day===2 && e.touchLayout;
     const h=(teaching ? 177 : Math.min(251,e.groundY*.56))+travel*34+Math.sin(t*3.2)*4+leave*94;
-    const dx=Math.cos(t*1.73)*5;
+    const shift=global.CaseEffect.sortie(e,d);
+    const dx=Math.cos(t*1.73)*5+shift;
     const glow=global.GameRenderer._getGlowSprite('54, 184, 255');
     const pickup=d.handoff && age<.68;
     const lift=ease(clamp(age/.49)), hook=pickup?lift:1;
@@ -48,7 +49,7 @@
     const cone=g.createLinearGradient(0,-h,0,0);
     cone.addColorStop(0,'#83ecffe0');cone.addColorStop(.28,'#69ccff2a');
     cone.addColorStop(.82,'#44cbff55');cone.addColorStop(1,'#52d4ff99');
-    g.globalAlpha=(scan?.8:.38)*(1-travel*.84)*(1-leave);
+    g.globalAlpha=(scan?.8:.38)*(1-travel*.84)*(1-leave)*(1-clamp(Math.abs(shift)/160));
     g.fillStyle=cone;
     g.beginPath();g.moveTo(dx-6,-h+18);g.lineTo(-86,0);
     g.quadraticCurveTo(0,19,86,0);g.lineTo(dx+6,-h+18);g.fill();
@@ -72,7 +73,9 @@
       g.drawImage(glow,-dw,-dh,dw*2,dh*2);
       g.restore();
     }
-    const bank=Math.sign(d.to-d.from)*travel*.17;
+    if(e.dayConfig?.day===22&&!pickup)global.CasePass.gun(g,e,d,dx,14-h);
+    const bank=Math.sign(d.to-d.from)*travel*.17+(shift?Math.sign(shift)*.14*
+      (d.field.withdraw!=null?-1:clamp(1-(t-d.field.start)/.52)):0);
     g.translate(dx,-h);g.rotate(bank+.035*Math.sin(t*2.7));
     for(const dir of [-1,1]){
       g.save();g.scale(dir,1);
@@ -145,19 +148,20 @@
 
   function pack(g,w,t,d){
     if(!d)return;
-    const x=-w*.494, flash=t-d.pulseAt<2.1, glow=global.GameRenderer._getGlowSprite('32, 240, 216');
+    const x=-w*.494, flash=t-d.pulseAt<2.1;
+    const fx=global.CaseEffect, tint=fx.colours[fx.kinds[global.GameEngine.dayConfig.day]]||'#79f6dc';
     g.fillStyle='#101c27';g.fillRect(x-1,-11,7,23);
     for(let i=0;i<2;i++){
-      g.fillStyle=i<d.charge?'#c3fff4':'#245866';g.fillRect(x,2-i*11,5,8);
+      g.fillStyle=i<d.charge?tint:'#245866';g.fillRect(x,2-i*11,5,8);
     }
     if(!d.charge)return;
     g.save();g.globalCompositeOperation='lighter';
     g.globalAlpha=flash?.91:.42;
-    g.drawImage(glow,x-25,-32,56,64);
+    global.CombatSignals.glow(g,x+3,0,56,64,tint,1);
     if(flash) {
       for(let j=0;j<5;j++) {
         const u=(t*2.75+j*.618)%1;
-        g.fillStyle='#67fff2';g.globalAlpha=.78*(1-u);
+        g.fillStyle=tint;g.globalAlpha=.78*(1-u);
         g.fillRect(x-78*u,14*Math.sin(j+u),3+12*u,1.3);
       }
     }

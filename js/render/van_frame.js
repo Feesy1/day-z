@@ -285,14 +285,14 @@
       // Edge trim, worn safety paint and some metal fasteners.
       for(let i=0;i<42;i++){
         const x=65+i*73.9%225,y=112+i*7.7%12;
-        line(c,x,y,x+i%8,y-2,i%3+1,i%4?'#16192160':'#f3d9ad47');
+        line(c,x,y,x+i%8,y-2,i%4?'#16192160':'#f3d9ad47',i%3+1);
       }
       for(const x of [39,63,151,225,234,300]){
         const y=x===151?92:136;
         oval(c,x,y+1,2.7,2.5,'#8e826e');
         oval(c,x,y,2.7,2.5,ink);oval(c,x-.7,y-.8,1.1,1,'#94989e');
       }
-      for(const x of [79,118,141])line(c,x,43,x+6,53,1.25,'#d7c6a954');
+      for(const x of [79,118,141])line(c,x,43,x+6,53,'#d7c6a954',1.25);
       if(!foe){
         // Recessed status lights below the doors mirror the driver's
         // instrument panel. The objective already gives the exact percent.
@@ -323,7 +323,7 @@
           const r=1.6+i%3;
           for(let q=0;q<5;q++){
             const angle=q*5.1+i;
-            line(c,x,y,x+cos(angle)*r*2,y+sin(angle)*r*2,1.2,'#23202a');
+            line(c,x,y,x+cos(angle)*r*2,y+sin(angle)*r*2,'#23202a',1.2);
           }
           oval(c,x,y+1.6,r+.9,r+.5,'#a18663');
           oval(c,x,y,r+.7,r+.6,ink);oval(c,x-.5,y-.4,r*.61,r*.53,'#47322a');

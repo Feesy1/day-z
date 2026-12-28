@@ -6,11 +6,58 @@
     executioner:['Палач','Executioner'],plague_doc:['Хирург','Surgeon'],commando_z:['Штурмовик','Commando'],
     rev:['Рывок пилой','Saw rush'],rush:['Рывок пилой','Saw rush'],jam:['Заклинило ×2','Jammed ×2'],
     overload:['Пробой ×1,5','Breach ×1.5'],brew:['Ядовитый залп','Toxic volley'],
-    aim:['Миномёт','Mortar'],backflip:['Вспышка','Flash'],smoke_hop:['Дым','Smoke'],raise:['Подъём','Raise dead']
+    anchor:['Бей по якорю','Hit the anchor'],haul:['На цепи','Chain rush'],
+    serum:['Разбей колбу','Break the vial'],beacon:['Бей по маяку','Hit the beacon'],
+    cable:['Батарея','Power cell'],other:['Ответный огонь','Mortar returned'],
+    attack:['Огонь','Fire'],aim:['Миномёт','Mortar'],backflip:['Вспышка','Flash'],smoke_hop:['Дым','Smoke'],raise:['Подъём','Raise dead']
   };
+  function primary(e){
+    let target=null;
+    for(const z of e.zombies){
+      if(z.isHuntTarget&&!z._dead&&(!target||Math.abs(z.x-e.player.x)<Math.abs(target.x-e.player.x)))target=z;
+    }
+    return target;
+  }
+  // The head of a tall officer reaches the weapon slots on a phone.
+  // Reserve the existing objective plaque for the primary target. Point
+  // at the actual weak point even when it lands behind the player.
+  function hud(e,z,ru){
+    const t=e.time;
+    const lang=ru?0:1;
+    const hp=Math.max(0,Math.ceil(100*z.hp/z.maxHp));
+    const who=labels[z.type][lang]+' · '+(e.elitesKilled||0)+'/'+e.dayConfig.target;
+    let aim=z.x,tone='ready',key=z.eliteState||'attack',q=0;
+    const a=z.ambush;
+    const device=global.CombatSystem.devices.find(d=>d.owner===z&&d.phase!=='spent'&&d.phase!=='redirect');
+    if(device){
+      const d=device;
+      aim=d.tx;
+      key=d.kind;tone='danger';
+      q=d.phase==='pull'?1:1-(d.until-t)/(d.fuse+d.duration);
+    }else if(a?.stage==='wind'){
+      key=a.kind;tone='danger';aim=a.player-a.dir*a.row[0];
+    }else if(z.sawStuckTimer>0){
+      key='jam';tone='break';q=z.sawStuckTimer/1.8;
+    }else if(a?.kind==='beacon'&&t-a.device?.broken<1.17){
+      key='other';tone='break';q=1-(t-a.device.broken)/1.17;
+    }else if(z.eliteState){
+      tone='danger';
+      q=1-z.eliteTimer/(z.eliteState==='aim'?global.CombatSystem.mortarAimTime:.63);
+    }else if(z.overloadUntil>t){
+      key='overload';tone='break';q=(z.overloadUntil-t)/1.65;
+    }else if(z.cell){
+      key='cable';aim=z.cell.x;q=z.charge/z.capacity;
+    }else if(z.armor>0)q=z.armor/z.maxArmor;
+    const label=(labels[key]||labels.attack)[lang];
+    const action=aim<e.player.x?'‹ '+label:label+' ›';
+    return {action,tone,who,pct:hp,progress:Math.round(Math.max(0,Math.min(1,q||0))*100)};
+  }
   function badge(ctx,eng,z,h){
+    if(eng.dayConfig?.type==='hunt_elites'&&z===primary(eng))return;
     const t=eng.time;
-    const warning=z.sawStuckTimer>0 ? 'jam' : z.eliteState || (z.overloadUntil>t ? 'overload' : '');
+    const device=z.ambush?.device;
+    const warning=z.sawStuckTimer>0?'jam':z.eliteState||
+      (device&&['toss','armed'].includes(device.phase)?device.kind:z.overloadUntil>t?'overload':'');
     const key=labels[warning] || labels[z.type];
     const label=key?.[global.I18n.getLang()==='ru' ? 0 : 1] || z.type;
     const c=warning==='jam'||warning==='overload' ? '#95ffef' : warning ? '#ffc06a' : z.isHuntTarget ? '#ffd4dd' : '#fff3ce';
@@ -24,7 +71,25 @@
     const top=armor ? -6 : 0;
     const safeTop=eng.viewHeight*(compact ? (edge ? .21 : .17) : .138);
     const show=y+top-26>=safeTop;
-    if (safeTop>y+18 && !show) return;
+    // If the head is behind the HUD, dock a short health strip by
+    // the outer shoulder. The top rail still belongs to the buttons.
+    if(safeTop>y+18&&!show){
+      const half=36;
+      const dir=sx>width*.5?-1:1;
+      const ax=z.x+dir*94-half,ay=Math.max(safeTop+6,z.y-h*.78-(z.jumpZ||0));
+      const r=global.GameRenderer;
+      if(r._labelTop(ax-1,ay-1,2*half+2,11,safeTop,true)===null)return;
+      r._reserveLabel(ax-1,ay-1,2*half+2,11);
+      ctx.save();
+      ctx.fillStyle='#0c1522';ctx.fillRect(ax-2,ay-2,2*half+4,11);
+      ctx.fillStyle='#ff6146';ctx.fillRect(ax,ay+2,2*half*Math.max(0,z.hp/z.maxHp),5);
+      if(armor||z.cell){
+        ctx.fillStyle='#77ebff';
+        ctx.fillRect(ax,ay-1,2*half*(z.cell?z.charge/z.capacity:z.armor/z.maxArmor),2);
+      }
+      ctx.restore();
+      return;
+    }
     const r=global.GameRenderer;
     const rise=(show?25:1)-top;
     const by=r._labelTop(x-w/2-2,(show?y:Math.max(y,safeTop))-rise,w+4,rise+12,safeTop+top-2);
@@ -121,7 +186,7 @@
     if (state==='aim'||state==='brew') {
       fx.embers(ctx,x,y,state==='aim'?fx.heat:fx.toxin,t,state==='aim'?26:42);
     }
-    if (state==='rush'||state==='rev'||z.sawStuckTimer>0){
+    if (state==='rush'||state==='rev'||state==='haul'||z.sawStuckTimer>0){
       ctx.save();ctx.globalCompositeOperation='lighter';
       fx.glow(ctx,x,y,59,39,fx.amber,.51);
       for(let i=0;i<6;i++){
@@ -155,5 +220,5 @@
     }
   }
 
-  global.ElitePass={draw,badge,ground};
+  global.ElitePass={draw,badge,ground,hud,primary};
 })(window);

@@ -318,5 +318,5 @@
     }
     if(gen.returning)returning(g,gen,e.time);
   }
-  global.DefensePass={housing,draw,panel,front};
+  global.DefensePass={housing,draw,panel,front,hatch};
 })(window);

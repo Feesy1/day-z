@@ -203,6 +203,7 @@
     },
 
     _updateSpawning(dt, eng) {
+      if (eng.travelling) return;
       if (eng.shore) return global.Shore.update(dt, eng, this);
       if (eng.survival) return global.Survival.update(this,eng);
       if (eng.dayConfig?.missionId === 'd2_m0') {
@@ -266,9 +267,12 @@
 
         // 1. Dedicated Sector Boss Spawn (enters once ~45% of the zombie horde quota is cleared or after 16s!)
         const bossQuota = cfg.killQuota || 45;
-        if (cfg.type === 'boss' && !eng.bossSpawned && (eng.kills >= Math.floor(bossQuota * 0.45) || eng.elapsed >= 16.0)) {
+        const gate=eng.journey?.approach;
+        if (cfg.type === 'boss' && !eng.bossSpawned && (gate?global.BossEntry.ready(eng):
+            eng.kills >= Math.floor(bossQuota * 0.45) || eng.elapsed >= 16.0)) {
           eng.bossSpawned = true;
-          this.spawnBoss(cfg.bossId, cfg.hpScale, eng);
+          if(gate)global.BossEntry.spawn(eng,this);
+          else this.spawnBoss(cfg.bossId, cfg.hpScale, eng);
           this.spawnTimer = Math.max(this.spawnTimer, 2.4);
           global.EventBus.emit('music:mode', { mode: 'boss' });
         }
@@ -300,7 +304,7 @@
         );
         const effMaxAlive = isMobSpawn ? Math.min(cfg.maxAlive, 16) : cfg.maxAlive;
 
-        const quota = cfg.type === 'kills' || cfg.type === 'blitz' ? cfg.target - eng.kills : Infinity;
+        const quota = eng.journey?.push ? Infinity : cfg.type === 'kills' || cfg.type === 'blitz' ? cfg.target - eng.kills : Infinity;
         const surgeCap = Math.min(effMaxAlive + 5, quota);
 
         // 3b. Mid-Mission Tactical Surge + Spec-Ops Overdrive Weapon Crate!
@@ -348,7 +352,8 @@
           // Once the boss arrives, leave a clear line of fire for counters.
           // Phase attacks can still summon their own scripted reinforcements.
           const boss = this.getActiveBoss();
-          if (!eng.bossSpawned) rem = bossQuota - eng.kills - aliveFodder;
+          if(gate?.day===27 && (gate.trigger!=null || eng.journey.atBoss))rem=0;
+          else if (!eng.bossSpawned) rem = bossQuota - eng.kills - aliveFodder;
           else if (!boss || boss.exposedTimer > 0 || boss.exhaustedTimer > 0) rem = 0;
           else rem = (boss.phase2Triggered ? 2 : 4) - aliveFodder;
         }
@@ -701,7 +706,7 @@
     // landing space. Once launched, no homing or reset to an absolute X.
     _leapRoom(p,dir,eng) {
       if (eng.mode!=='campaign') return 124;
-      return Math.min(124,dir>0 ? eng.worldWidth-60-p.x : p.x-60);
+      return Math.min(124,dir>0 ? eng.worldWidth-60-p.x : p.x-(eng.worldLeft||0)-60);
     },
 
     _takeOff(z,p,eng) {
@@ -746,7 +751,7 @@
         z.vx*=Math.exp(-k*d);
         z.stagger-=d;
       }
-      if(eng.mode==='campaign') z.x=Math.max(44,Math.min(eng.worldWidth-44,z.x));
+      if(eng.mode==='campaign') z.x=Math.max((eng.worldLeft||0)+44,Math.min(eng.worldWidth-44,z.x));
       const u=1-z.backLeapAir/z.backLeapDur;
       z.jumpZ=4*z.leapPeak*u*(1-u);
       z._airBlend=1;
@@ -774,6 +779,7 @@
         if (!z || z._dead || z.hp <= 0) continue;
         z._isMoving = false;
         z._advance=0;
+        if(z.entrance){global.BossEntry.motion(eng,z,dt);continue;}
         if (z.hitFlash > 0) z.hitFlash -= dt;
         if (z.acidTick>0) z.acidTick=Math.max(0,z.acidTick-dt);
         if (z.acidSlow>0) z.acidSlow=Math.max(0,z.acidSlow-dt);
@@ -782,6 +788,7 @@
         if (z.exposedTimer > 0) z.exposedTimer = Math.max(0, z.exposedTimer - dt);
         if (z.attackTimer > 0) z.attackTimer -= dt;
         if (z.freezeTimer > 0) z.freezeTimer = Math.max(0, z.freezeTimer - dt);
+        if(z.brittle && z.freezeTimer<=0)z.brittle=false;
         if (z.shockTimer > 0) z.shockTimer = Math.max(0, z.shockTimer - dt);
         if (Math.abs(z.recoilV || 0) > .5) {
           const decay = Math.exp(-13 * dt);
@@ -823,6 +830,7 @@
         if (z.climbAt!=null && eng.time-z.climbAt<.56)continue;
 
         if (z.raidCase && global.Extraction.raider(eng,z,dt))continue;
+        if (z.wire && global.Wire.slide(eng,z,dt))continue;
         if (z.ride && global.Convoy.rider(eng,z,dt))continue;
         if (z.perch && global.Checkpoint.perch(eng,z,dt))continue;
         if (z.railJump && global.Rail.flight(eng,z,dt)) continue;
@@ -868,8 +876,10 @@
               }
             } else if (p.invuln>0) {
               // Damage protection is not a second dodge or a cash reward.
+              global.Rail.collide(eng);
               z._trainDodged=true;
             } else {
+              global.Rail.collide(eng);
               z._trainHitPlayer = true;
               const slamDmg = Math.max(18, Math.round((z.damage || 16) * 1.45));
               const before=p.hp;
@@ -1026,6 +1036,7 @@
           }
         }
         const slowFactor = (z.freezeTimer > 0 || z.shockTimer > 0 ? 0.32 : 1.0)
+          * (z.approach || 1)
           * (z.formation || 1)
           * (z.nightSpeed || 1)
           * (z.legCrippled ? 0.56 : 1.0)
@@ -1257,6 +1268,7 @@
 
           // --- 7. MUTANT TANK: Concrete Chunk Toss (ranged) + Two-Fisted Ground Slam (close)! ---
           if (z.type === 'tank') {
+            if(eng.journey&&global.Rubble.act(eng,z,dt,onScreenZ&&targetObj===p,absDx))continue;
             if (z.rockWindup > 0) {
               z.rockWindup -= dt;
               z._isMoving = false;
@@ -1394,6 +1406,9 @@
         for (let j = 0; j < this.zombies.length; j++) {
           const b = this.zombies[j];
           if (!b || b === a || b._dead || b.hp <= 0 || b.isBoss || b.isMiniBoss || b.backLeapAir>0) continue;
+          // Never slide a worker out of a hatch or move a hand away
+          // from a vehicle, a suspended cable or a stolen case.
+          if(b.ride||b.railJump||b.raidCase||b.perch||(b.climbAt!=null&&eng.time-b.climbAt<.56))continue;
           const dx = b.x - a.x;
           const absD = Math.abs(dx);
           if (absD < 52) {
@@ -1411,6 +1426,7 @@
       if (z.breakUntil>eng.time) return;
       z.eliteCd = (z.eliteCd === undefined ? 2.6 : z.eliteCd - dt);
       const onScreen = z.x > eng.cameraX - 40 && z.x < eng.cameraX + eng.viewWidth + 40;
+      if(z.ambush&&global.HuntDevices.step(eng,z,dt,slowFactor,onScreen))return;
       const hpSc = eng.dayConfig ? eng.dayConfig.hpScale * 0.78 : eng.survival ? eng.survival.hpScale * .78 : 1;
 
       // =========================================================================

@@ -90,10 +90,32 @@
     return true;
   }
 
+  // Back away from a committed lunge with the sights on the General.
+  // The firing line has to be clear. A dash still uses its own counter.
+  function turnBlade(eng,z){
+    const d=z.duel,a=d.steel,p=eng.player;
+    if(!a||z.state!=='windup'||dash(eng)||!p||p.hp<=0)return false;
+    const stride=(p.x-d.markX)*z.chargeDir;
+    if(a.force<a.need||stride<(d.repeat?32:55)||p.facing===z.chargeDir)return false;
+    if(!vulnerable(eng,z,'blade'))return false;
+    const fx=global.VfxSystem;
+    const tip=z.toolTip?.frame>=eng.time-.1?z.toolTip:{x:z.x+z.chargeDir*91,y:z.y-143};
+    fx.spawnBurst(tip.x,tip.y,'#ffe9a8',12,true);
+    fx.addHitStar(tip.x,tip.y,43,'#fff8dd');
+    fx.spawnDust(z.x,z.y-3,-z.chargeDir*110,9);
+    global.EventBus.emit('boss:clash',tip);
+    return true;
+  }
   function impact(eng,z,dmg,dir,secondary,source){
     const d=z.duel;
     if (d.weakUntil>eng.time || source?.returned) return dmg;
     const front=dir!==z.facing;
+    if(d.steel && front && z.state==='windup' && dmg>0 &&
+       !source?.burnTick && !source?.isBarrel && (!secondary||source?.weaponId||source?.id)){
+      const steel=d.steel;
+      steel.force=Math.min(steel.need,steel.force+dmg);
+      steel.at=eng.time;
+    }
     const c=d.coil;
     if(c && !c.grounded && front && !source?.burnTick && !source?.isBarrel &&
        (!secondary || source?.id || source?.weaponId) && dmg>0){
@@ -150,6 +172,8 @@
       released:false,grounded:false
     } : null;
     d.energy=d.total=0;
+    d.steel=eng.journey && z.type==='general_z' && (move==='blade'||move==='command')
+      ? {need:repeat?104:197,force:0,at:-1}:null;
     d.follow=null;
     d.markX=p.x;
     d.markY=p.y;
@@ -196,6 +220,7 @@
       return;
     }
     if (d.follow) return begin(z,eng,d.follow,dir,true);
+    if (d.steel && turnBlade(eng,z))return;
     if (z.state!=='chase') return global.BossAttacks.step(eng,z,dt,slow);
     if (z.strikePending) return;
     if (z.attackAnim<=0) {
@@ -244,8 +269,8 @@
   // and a dash cancels the rest of the skid immediately.
   function shove(eng,z,dir,length){
     const p=eng.player;
-    if(!z.duel || z.prologueUnkillable || p.inMech || p.hp<=0 || p.dashTimer>0 || !dir)return;
-    const margin=eng.mode==='campaign'?(dir>0?eng.worldWidth-p.x-68:p.x-68):length;
+    if((!z.duel&&!z.wire&&!z.runaway&&!z.slab) || z.prologueUnkillable || p.inMech || p.hp<=0 || p.dashTimer>0 || !dir)return;
+    const margin=eng.mode==='campaign'?(dir>0?eng.worldWidth-p.x-68:p.x-(eng.worldLeft||0)-68):length;
     const distance=Math.min(length,Math.max(0,margin));
     p.hurtUntil=Math.max(p.hurtUntil||0,eng.time+.49);
     if(p.struck)p.struck.slide=Math.min(1,distance/130);
@@ -265,7 +290,7 @@
     k.u=Math.min(1,u+dt/k.span);
     const step=k.dir*k.distance*((1-u)**1.72-(1-k.u)**1.72);
     p.x+=step;
-    if(eng.mode==='campaign')p.x=clamp(68,eng.worldWidth-68,p.x);
+    if(eng.mode==='campaign')p.x=clamp((eng.worldLeft||0)+68,eng.worldWidth-68,p.x);
     // Stagger the first rank behind Alex. No damage or score for being hit.
     for(const a of eng.zombies){
       if(a._dead || a.isBoss || a.isMiniBoss || a.ride || a._bumped===k || a.jumpZ>84)continue;
@@ -373,6 +398,17 @@
     ep.life-=dt;
     if(z._dead || z.hp<=0 || ep.life<=0)return true;
     const dx=z.x-ep.x,dy=z.y-z.height*.47-(z.jumpZ||0)-ep.y,len=Math.hypot(dx,dy);
+    if(eng.journey && ep.isEnergySlash){
+      // A returning cut shatters the approaching blades of its own volley
+      // at their crossing. Do not cancel a later attack or an earlier hit.
+      for(const other of global.CombatSystem.enemyProjectiles){
+        if(!other.isEnergySlash||other===ep||other.vanished||other.owner!==z||other.serial!==ep.serial||
+           other.returned||other.delay>0||other._hitPlayer)continue;
+        if(Math.abs(other.x-ep.x)>41+dt*1560)continue;
+        other.vanished=true;
+        global.VfxSystem.spawnBurst(other.x,other.y,'#c5ffff',7,true);
+      }
+    }
     if(len<=dt*960+z.width*.23){
       vulnerable(eng,z,'return');
       const damage=Math.max(80,Math.round(z.maxHp*(ep.disrupted?.026:.043)));
@@ -495,5 +531,5 @@
   }
 
   global.Duel={init,step,begin,dash,shove,slide,charged,hitWave,vulnerable,impact,bonus,parryable,clash,deflect,flyBack,cocoon,sky,end,after,
-    limit:(eng,x)=>eng.mode==='campaign' ? clamp(77,eng.worldWidth-77,x) : x};
+    limit:(eng,x)=>eng.mode==='campaign' ? clamp((eng.worldLeft||0)+77,eng.worldWidth-77,x) : x};
 })(window);

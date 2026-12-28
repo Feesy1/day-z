@@ -64,15 +64,19 @@
 
   function raid(eng,n){
     const wave=n.plan[n.raid], ai=global.EnemySystem, cfg=eng.dayConfig;
-    if (!wave || eng.time<wave[0]) return;
+    if (!wave || (eng.elapsed??eng.time)<wave[0]) return;
     n.raid++;
-    const side=-(eng.player.facing||1);
+    const running=eng.journey?.push;
+    const side=running && n.raid%2===1?1:-(eng.player.facing||1);
     for(let i=1;i<wave.length && ai.zombies.length<Math.min(cfg.maxAlive,16);i++){
       const type=ai._pickWeightedZombie([wave[i]],eng.time,cfg);
       if (!type) continue;
       ai.spawnZombie(type,cfg.hpScale,eng,i===3 ? -side : side,i===2 ? 262 : 132);
       const z=ai.zombies[ai.zombies.length-1];
       z.stalker=true;
+      if(running && z.x<eng.player.x && (z.type==='runner'||z.type==='leaper')){
+        z.speed=z.baseSpeed=297;
+      }
     }
     ai.spawnTimer=Math.max(ai.spawnTimer,cfg.spawnRate*1.35);
   }

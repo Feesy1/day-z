@@ -64,17 +64,23 @@
 
   function windows(ctx,eng,x,y,w,h,index){
     const rail=eng.rail;
-    if(!rail)return;
+    if(!rail||x+w<eng.cameraX-5||x>eng.cameraX+eng.viewWidth+5)return;
+    const roof=eng.journey?.roof||eng.roof;
+    // The solid abutment covers everything below the walkway at the
+    // terminus. No passengers, animated window panes or bogies past it.
+    if(roof&&x>=roof.finish+202)return;
     const scroll=eng.trainScrollX,speed=eng.trainSpeedMult,braking=eng.trainBrakeState==='brake';
     const tones=routes[eng.dayConfig.day]||routes[3];
     ctx.save();ctx.translate(x,y);ctx.scale(w/960,h/354);
-    for(let i=0;i<panes.length;i++)glass(ctx,index,i,eng.time,scroll,tones,braking);
+    for(let i=0;i<panes.length;i++)glass(ctx,index,i,global.District.clock(eng),scroll,tones,braking);
     // Number stencil and line stripe are different for neighbouring cars.
     ctx.save();ctx.globalAlpha=.86;ctx.fillStyle=tones[1];ctx.fillRect(377,176,208,15);
     ctx.restore();
     ctx.fillStyle='#121a22';ctx.fillRect(446,167,75,31);
     ctx.fillStyle=tones[2];ctx.font='900 17px monospace';ctx.textAlign='center';
-    ctx.fillText(tones[3]+' / '+String(Math.abs(index%12)+1).padStart(2,'0'),484,189,68);
+    const number=roof||eng.preview?index-2:Math.abs(index%12)+1;
+    const suffix=number<1?'–':roof&&number>roof.cars?'→':String(number).padStart(2,'0');
+    ctx.fillText(tones[3]+' / '+suffix,484,189,68);
     // Highlights follow the actual angular motion, slowing to a halt on braking.
     for(const wx of [159,309,642,793]){
       ctx.save();ctx.translate(wx,306);ctx.rotate(scroll/31);
@@ -193,7 +199,12 @@
     const tone=routes[eng.dayConfig.day]||routes[3];
     ctx.save();ctx.globalCompositeOperation='lighter';
     const a=tone[0];
-    const end=max(0,1-(eng.dayConfig.target-eng.elapsed)/3.2);
+    // Let the station lights recede as the player leaves the train.
+    const fade=eng.atExit?max(0,1-(t-eng.journey.wonAt)/1.31):1;
+    if(!fade){ctx.restore();return;}
+    ctx.globalAlpha*=fade*fade*(3-2*fade);
+    const q=eng.journey?.roof;
+    const end=q?min(1,max(0,1-(q.finish-eng.player.x)/764)):max(0,1-(eng.dayConfig.target-eng.elapsed)/3.2);
     if(end>0)fx.glow(ctx,x+w,y-134,w*1.57,eng.viewHeight*1.35,tone[2],.54*end);
     for(let i=-1;i<4;i++){
       const px=x+i*562+562-frac((scroll+x)/562)*562;

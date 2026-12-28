@@ -13,19 +13,19 @@
 
   // A concrete tactic sits next to the numeric target. Both are localised.
   const how={
-    focus:['Стреляй по метке у головы','Fire at the head cue'],
+    focus:['Жди метку. Стреляй из пистолета','Wait for the cue. Use your pistol'],
     best:['Не прерывай серию убийств','Keep the kill streak going'],
     clean:['Донеси кейс без ранений','Take no hits while carrying a case'],
-    pulse:['С кейсом убей двоих рядом','Kill two nearby with a case'],
+    pulse:['С грузом убей двоих вблизи','Carry a case. Kill two up close'],
     rupture:['Добей кокон с открытым ядром','Finish an exposed cocoon'],
     pierce:['Пробей зомби и кокон насквозь','Shoot through a zombie into a nest'],
     turn:['Рывком навстречу импульсу','Dash into a pulse'],
     cut:['Убей зомби на привязи','Kill the tethered zombie'],
-    hit:['Дай отвалу сбить зомби','Leave targets for the plough'],
+    hit:['При разгоне оставь цели впереди','Leave targets ahead for the ram'],
     charge:['Убей троих возле фургона','Kill three near the van'],
     van:['Защити броню фургона','Protect the van'],
     generator:['Сбереги генератор','Keep the generator intact'],
-    brake:['Уходи рывком при торможении','Dash as the brakes hit'],
+    brake:['Сбей летящих или уйди рывком','Shoot flying foes or dash clear'],
     wire:['Рывок в момент разряда','Dash into the live wire'],
     gate:['Пройди преграды рывком','Dash through barricades'],
     vent:['Попади до плевка','Fire as it prepares to spit'],
@@ -35,10 +35,10 @@
     hook:['Рывком сорвись с крюка','Dash free of the hook'],
     nest:['Разбей кокон до вылупления','Break a cocoon before it hatches'],
     flare:['Убей четверых в луче','Kill four in the beam'],
-    lit:['Убивай в свете ракет','Kill enemies in the flare light'],
-    elite:['Убей носителя батареи','Kill the battery carrier'],
-    shut:['Закрой люк рывком','Dash over a rattling hatch'],
-    spark:['Убивай у генератора','Kill near the generator'],
+    lit:['Дай врагам войти в круг света','Let them enter the flare light'],
+    elite:['Рывком пересеки синий кабель','Dash through the blue tether'],
+    shut:['Рывком по дрожащему люку','Dash over a rattling hatch'],
+    spark:['После 5 убийств подпусти врага','After 5 kills let one get close'],
     chain:['Убей бегуна перед толпой','Knock a runner into the horde'],
     3:['Уйди с пути ударной волны','Get clear of the shock wave'],
     7:['Рывком сквозь волну огня','Dash through the wall of fire'],
@@ -98,8 +98,62 @@
       byId('btn-accept-mission').textContent=ru()?'Повторить →':'Replay →';
     }
   }
+  function routeStrip(e,strip,summary){
+    const t=e.journey,sm=global.SaveManager,s=sm.state,loc=ru()?0:1;
+    const plan=global.Itinerary;
+    const to=e.atExit?t.after:t.post;
+    const tour=t.patrol+(e.atExit&&(t.patrol||t.post.id==='d30_m1')?1:0);
+    const current=tour?plan.stops.length+tour-1:to.index;
+    const next=i=>i>=plan.stops.length?global.Journey.patrol(i-plan.stops.length+1):plan.stops[i];
+    const chapter=plan.mission(to.id).day;
+    const dist=Math.floor(plan.meters(t.walked));
+    const remaining=e.atExit?(t.gate-e.player.x+to.length)/(t.gate-t.from+to.length):
+      e.onRoad?(t.site-e.player.x)/(t.lengthIn||to.length):0;
+    const subject=tour?(ru()?'Дозор ':'Patrol ')+tour:
+      (ru()?'День ':'Day ')+chapter+' · '+(ru()?'Пост ':'Post ')+(current+1)+' / '+plan.stops.length;
+    summary.classList.remove('hidden','has-merit');
+    summary.replaceChildren();
+    add(summary,'span',subject);
+    strip.replaceChildren();
+    global.TrailMap.paint(strip,to,tour,remaining,loc,e);
+    const first=Math.max(0,current-1);
+    const row=add(strip,'div','','route-plan');
+    for(let i=first;i<first+3;i++){
+      const post=i===current?to:next(i);
+      const part=add(row,'div','','route-stop');
+      if(i===current){
+        part.classList.add('route-target');
+        part.setAttribute('aria-current','step');
+      }
+      if(i<current)part.classList.add('route-behind');
+      add(part,'span',post.name[loc]);
+    }
+    const air=!e.atExit&&(t.tape?.n||t.lastCall);
+    const tip=air?global.Transmissions.brief(air,ru()):global.Journey.story(to,tour,ru());
+    add(strip,'div',tip,'route-note');
+    const tally=add(strip,'div','','route-party');
+    const distance=dist>=1000?(dist/1000).toFixed(2).replace('.',ru()?',':'.')+(ru()?' км':' km'):
+      dist+(ru()?' м':' m');
+    add(tally,'span',distance);
+    add(tally,'span',(ru()?'Спасено ':'Saved ')+global.LiftCrew.count(t.people)+'/10');
+    if(t.rescued)add(tally,'span',ru()?'Боцман':'Bosun','route-dog');
+    add(tally,'span','FM '+(s.signals||0)+'/9');
+    const stats=add(strip,'div','','route-stats');
+    const active=s.heroLevel,xp=s.heroXp,goal=sm.getXpForNextLevel(active);
+    add(stats,'b',(ru()?'Алекс · ур. ':'Alex · lv. ')+active);
+    add(stats,'i','');
+    add(stats,'b',xp+' / '+goal+' XP');
+    stats.style.setProperty('--xp',Math.min(100,Math.round(100*xp/goal))+'%');
+  }
   function pause(e){
     const el=byId('pause-decoration'),p=log.summary(e,false);
+    const strip=byId('journey-log');
+    byId('modal-pause').classList.toggle('with-route',!!e.journey);
+    strip.classList.toggle('hidden',!e.journey);
+    if(e.journey){
+      routeStrip(e,strip,el);
+      return;
+    }
     if (!p?.goal || e.dayConfig.biome==='art_test' || e.shore && !e.isReplay){
       el.classList.add('hidden');
       return;

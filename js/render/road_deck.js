@@ -153,6 +153,26 @@
     camera.top=sp.viewH-y+66*w/rw;
     stage.render(group,camera,g);
     ctx.save();ctx.translate(e.cameraX,y+1);ctx.scale(1,-1);
+    project(e,train,full,canvasBands(ctx,g,buffer.fade,w));
+    ctx.restore();
+  }
+
+  // The GPU and Canvas paths share source rows, contact points, ripples
+  // and penumbra. v=0 is the sole, v=1 the upper edge of the mirror.
+  function canvasBands(ctx,g,fade,w){
+    const src=g.canvas;
+    return (x0,x1,y0,y1,v0,v1,alpha,shade)=>{
+      if(shade){
+        g.globalCompositeOperation='source-in';g.fillStyle=fade;
+        g.fillRect(0,0,src.width,src.height);g.globalCompositeOperation='source-over';
+        ctx.transform(1,0,(x0-x1)/(y1-y0),1,0,0);
+      }
+      ctx.globalAlpha=alpha;
+      ctx.drawImage(src,0,(1-v1)*src.height,src.width,(v1-v0)*src.height,x0,-y1,w,y1-y0);
+    };
+  }
+  function project(e,train,full,band){
+    const w=e.viewWidth;
     // Keep each reflection attached to the soles. Break it up in the water.
     const mat=surfaces[e.biomeKey]||surfaces.suburbs;
     const budget=full?1:.76;
@@ -160,15 +180,10 @@
     const t=global.VfxSystem?.reduced ? 0 : e.time*2;
     const step=train?1.4:(47-mat.height*.8)/9;
     for(let i=0;i<9;i++){
-      const gap=i%3===2;
-      ctx.globalAlpha=opacity*(1-i/10)*(gap ? .58 : 1);
-      ctx.drawImage(canvas,0,60-i*6,rw,6,Math.sin(i*4+t)*i*.25,-(i+1)*step,w,gap?step*.77:step);
+      const gap=i%3===2,x=Math.sin(i*4+t)*i*.25;
+      const end=(i+1)*step;
+      band(x,x,end-(gap?step*.77:step),end,i/11,(i+1)/11,opacity*(1-i/10)*(gap?.58:1),0);
     }
-
-    // Reuse the silhouette of the live pose as a shadow on the global ground
-    // plane. Smooth the direction across adjacent lamps, including at a seam.
-    g.globalCompositeOperation='source-in';g.fillStyle=buffer.fade;
-    g.fillRect(0,0,rw,66);g.globalCompositeOperation='source-over';
     let dir=.08, intensity=0;
     const x=e.player?.x??e.cameraX+w/2;
     const art=global.ArtRemaster;
@@ -181,10 +196,7 @@
     const shot=art._muzzleFloor*(global.VfxSystem?.reduced ? .12 : .46);
     dir+=shot*Math.max(-1,Math.min(1,(x-art._muzzleX)/100));
     const depth=train?14:46, skew=(train ? .54:1.04)*dir/(.45+intensity);
-    ctx.globalAlpha=Math.min(.57,.37+intensity*.15+shot*.24)*budget;
-    ctx.transform(1,0,-skew,1,0,0);
-    ctx.drawImage(canvas,0,-depth,w,depth);
-    ctx.restore();
+    band(0,skew*depth,0,depth,0,1,Math.min(.57,.37+intensity*.15+shot*.24)*budget,1);
   }
-  global.RoadDeck={draw,reflect};
+  global.RoadDeck={draw,reflect,project,canvasBands};
 })(window);

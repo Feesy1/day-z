@@ -10,12 +10,11 @@
     const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
     for(let i=0;i<w;i++){
       const u=i/w, falloff=1-smooth((u-.59)/.41);
+      const red=211+40*(1-u)**5,green=230+14*(1-u)**4,blue=255-84*(1-u)**6;
       for(let j=0;j<h;j++){
         const d=Math.abs(2*j/h-1)/(.019+.915*u), k=(i+j*w)*4;
         const skirt=smooth(1-d), spill=smooth((.85-d)*2.1);
-        c[k]=211+40*(1-u)**5;
-        c[k+1]=230+14*(1-u)**4;
-        c[k+2]=255-84*(1-u)**6;
+        c[k]=red;c[k+1]=green;c[k+2]=blue;
         c[k+3]=255*Math.min(1,.50*skirt+.65*spill+.12*smooth((.91-d)*10))*falloff;
       }
     }
@@ -33,16 +32,24 @@
     ctx.restore();
   }
 
+  // Radii have fixed world sizes except for the six moving wisps. Cache
+  // only fixed profiles, with the original scale and analytical falloff.
+  const pools=new Map();
   function glow(ctx,x,y,r,h,paint,opacity){
     if (opacity<=.003) return;
+    const key=paint==='#000000'?r:paint;
+    let g=pools.get(key);
+    if(!g){
+      g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,paint);
+      g.addColorStop(.33,paint+'a9');
+      g.addColorStop(1,paint+'00');
+      if(paint!=='#ff6632')pools.set(key,g);
+    }
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(1,h/r);
     ctx.globalAlpha*=opacity;
-    const g=ctx.createRadialGradient(0,0,0,0,0,r);
-    g.addColorStop(0,paint);
-    g.addColorStop(.33,paint+'a9');
-    g.addColorStop(1,paint+'00');
     ctx.fillStyle=g;
     ctx.fillRect(-r,-r,r*2,r*2);
     ctx.restore();
@@ -54,8 +61,22 @@
     const recoil=Math.min(1,(p.muzzleFlash||0)*13);
     glow(dc,px,py-(p.inMech?145:93),p.inMech?176:123,p.inMech?262:155,'#000000',.68);
     if (recoil>.02) glow(dc,x,y,239,195,'#000000',recoil*.57);
+    const run=eng.journey?.push;
+    if(run?.dark)for(const h of run.hatches)if(h.queued||h.openedAt>eng.time-2.5)
+      glow(dc,h.x-eng.cameraX,eng.groundY-37,167,154,'#000000',.91);
+    if(run?.dark)for(const lamp of run.nodes){
+      const dx=lamp.x-eng.cameraX;
+      if(dx< -390||dx>eng.viewWidth+390)continue;
+      glow(dc,dx,eng.groundY-231,171,105,'#000000',.96);
+      if(lamp.lit==null){
+        glow(dc,dx+35,eng.groundY-88,151,154,'#000000',.65);
+      }else{
+        glow(dc,dx,eng.groundY-132,384,294,'#000000',.96);
+        glow(dc,dx,eng.groundY-12,252,116,'#000000',.86);
+      }
+    }
     const f=eng.night?.flare;
-    if (f) {
+    if (f&&f.x>=eng.cameraX-353&&f.x<=eng.cameraX+eng.viewWidth+353) {
       const fx=f.x-eng.cameraX;
       glow(dc,fx,eng.groundY-f.h-64,352,306,'#000000',f.glow);
       glow(dc,fx,eng.groundY-5,249,84,'#000000',f.glow*.86);
@@ -75,6 +96,7 @@
 
   function ground(ctx,eng){
     const f=eng.night.flare;
+    if(f.x<eng.cameraX-468||f.x>eng.cameraX+eng.viewWidth+468)return;
     const y=eng.groundY, weight=f.glow*(1-Math.min(.83,f.h/187));
     ctx.save();
     ctx.globalCompositeOperation='lighter';

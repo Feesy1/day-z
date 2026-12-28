@@ -277,9 +277,9 @@
     },
 
     // A single short tracer for the centre of each volley.
-    addBulletSnap(x1, y1, x2, y2, color, width) {
+    addBulletSnap(x1, y1, x2, y2, color, width, contact=false) {
       this.snaps.push({
-        x1: x1, y1: y1, x2: x2, y2: y2,
+        x1: x1, y1: y1, x2: x2, y2: y2, contact,
         color: color || '#e0f2fe',
         width: width || 2.4,
         life: 0.073,
@@ -395,12 +395,12 @@
       if (this.hitStars.length > MAX_HITSTARS) this.hitStars.shift();
     },
 
-    spawnMachRing(x, y, size) {
+    spawnMachRing(x, y, size, dir=0) {
       this.particles.push({
         x: x, y: y, vx: 0, vy: 0,
         size: size || 16,
         color: 'rgba(241, 245, 249, 0.78)',
-        machRing: true,
+        machRing: true, vent:dir,
         life: 0.16, maxLife: 0.16
       });
       if (this.particles.length > MAX_PARTICLES) this.particles.shift();
@@ -551,7 +551,7 @@
       if (!deferTrim && this.corpses.length > MAX_CORPSES) this.corpses.shift();
     },
 
-    spawnBurst(x, y, color, count, additive) {
+    spawnBurst(x, y, color, count, additive, vent=0) {
       if (!additive && (color === '#dc2626' || color === '#ef4444' || color === '#b91c1c' || color === '#84cc16')) {
         this.spawnBloodSpray(x, y, Math.random() < 0.5 ? 1 : -1, color, count, 0.95);
         return;
@@ -561,13 +561,13 @@
         const spd = 75 + Math.random() * 250;
         this.particles.push({
           x: x, y: y,
-          vx: Math.cos(ang) * spd,
+          vx: vent ? vent*(139+Math.abs(Math.cos(ang))*spd) : Math.cos(ang)*spd,
           vy: Math.sin(ang) * spd - 70,
-          size: 3 + Math.random() * 4.5,
+          size: (3 + Math.random() * 4.5)*(vent?.42:1),
           color: color,
-          additive: !!additive,
-          life: 0.30 + Math.random() * 0.28,
-          maxLife: 0.58
+          additive: !!additive, shard:!!vent,
+          life: (0.30 + Math.random() * 0.28)*(vent?.35:1),
+          maxLife: vent?.203:.58
         });
       }
       if (this.particles.length > MAX_PARTICLES) {

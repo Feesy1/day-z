@@ -258,7 +258,7 @@
       }
     },
 
-    preloadCampaignRefRigs() {
+    preloadCampaignRefRigs(opening) {
       if (this._classic || !global.ZDPuppet || !global.ZDPuppet._loadCharRig) return Promise.resolve();
       const refIds = [
         'ref_alex', 'ref_walker', 'ref_runner', 'ref_bucket', 'ref_riot',
@@ -266,13 +266,15 @@
         'ref_exploder', 'ref_spitter', 'ref_tank', 'ref_screamer', 'ref_hound_z'
       ];
       const firstDay = global.SaveManager.state.unlockedDay === 1 && !/[?&]art_test=1/.test(location.search);
-      const essential = firstDay ? refIds.slice(0,3) : refIds;
-      this._laterRigs = refIds.slice(essential.length);
+      const essential = opening ? refIds.filter(id=>id==='ref_alex'||opening.cast.has(id.slice(4))) :
+        firstDay ? refIds.slice(0,3) : refIds;
+      this._laterRigs = refIds.filter(id=>!essential.includes(id));
       const tasks = essential.map((id) => {
-        try { return global.ZDPuppet._loadCharRig(id); } catch (_) { return Promise.resolve(); }
+        try { return global.ZDPuppet.prepareRig(id); } catch (_) { return Promise.resolve(); }
       });
       if (global.ArtCharMaterials && global.ArtCharMaterials.preloadHdParts) {
-        tasks.push(global.ArtCharMaterials.preloadHdParts(firstDay));
+        const hd=opening&&['executioner','overlord','colossus'].some(id=>opening.cast.has(id));
+        tasks.push(global.ArtCharMaterials.preloadHdParts(opening?!hd:firstDay));
       }
       return Promise.all(tasks).then(() => {
         if (global.ArtCharMaterials && global.ArtCharMaterials.hdActive) {
@@ -385,14 +387,14 @@
       const cfg = CAMPAIGN_BIOMES[bk] || CAMPAIGN_BIOMES.suburbs;
       const scene = global.District?.illumination(eng);
       const cooling = scene?.coolant || 0;
-      const t = eng.time || 0;
+      const t = global.District?.clock(eng) || eng.time || 0;
       const dt = Math.max(0.001, Math.min(0.05, t - this._lastTime));
       this._lastTime = t;
       const q = global.ArtQuality?.get() ?? { godRays: true, reflections: 'full', dynamicMuzzleLight: true };
       const isMob = !!global.__IS_MOBILE_DEVICE__;
 
       // Compute exact seamless tile geometry matching _drawSeamlessBg (1280x720 -> scaled to h)
-      const plate = global.GameRenderer._stageProjection;
+      const plate = eng.projection || global.GameRenderer._stageProjection;
       const tileW = plate?.tileW || Math.ceil(1280 / 720 * h);
       const artWidth = plate?.artWidth || tileW;
       const mapY = ny => (plate?.drawY || 0) + ny * (plate?.tileH || h);
@@ -511,7 +513,7 @@
 
       ctx.restore();
 
-      if (global.ArtLighting && global.ArtLighting.uniforms) {
+      if (!eng.preview && global.ArtLighting && global.ArtLighting.uniforms) {
         const U = global.ArtLighting.uniforms;
         if (cfg.coolAmbient && U.uCoolAmbient) {
           U.uCoolAmbient.value.set(cfg.coolAmbient[0], cfg.coolAmbient[1], cfg.coolAmbient[2]);
@@ -536,7 +538,7 @@
       if (global.__IS_MOBILE_DEVICE__ || global.VfxSystem?.reduced || !this._motes || q?.fgParallax === false) return;
       const count = Math.min(q?.maxDust ?? 24, Math.round(this._motes.length * (q?.particleScale ?? 1)));
 
-      const t = eng.time || 0;
+      const t = global.District?.clock(eng) || eng.time || 0;
       const camX = eng.cameraX || 0;
       const bk = eng.biomeKey || 'suburbs';
       const isCold = (bk === 'slaughter' || bk === 'docks' || bk === 'downtown');

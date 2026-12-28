@@ -166,7 +166,8 @@
       if (hz.kind === 'rail') return global.RoutePass.rail(ctx,hz,time);
       // In escort missions use the near lane for shootable props. The van
       // passes behind them, keeping the alarm countdown and fuel visible.
-      const nearLane = global.GameEngine.convoyVan;
+      const nearLane = hz.vanLane ?? !!global.GameEngine.convoyVan;
+      time+=hz.clockOffset||0;
       if (nearLane) {
         ctx.save();
         ctx.translate(0, 37);

@@ -21,6 +21,11 @@
     paused: false,
     ended: false,
     mode: 'campaign',
+    journey:null,
+    worldLeft:0,
+    get onRoad(){return this.journey?.mode==='road';},
+    get atExit(){return this.journey?.mode==='out';},
+    get travelling(){return !!this.journey && this.journey.mode!=='field';},
     dayConfig: null,
     biomeKey: 'suburbs',
     worldWidth: 2600,
@@ -129,10 +134,10 @@
       return Math.max(250, Math.min(h - 72, Math.floor(h * (pier ? .865 : .836))));
     },
 
-    setViewport(w, h, hasTouch) {
+    setViewport(w, h, hasTouch, zoomOnly = false) {
       const oldGround = this.groundY;
       const previousWidth = this.viewWidth;
-      this.touchLayout = hasTouch ? global.MobileControls.readLayout(global.__WORLD_ZOOM__ || 1) : null;
+      this.touchLayout = hasTouch ? global.MobileControls.readLayout(global.__WORLD_ZOOM__ || 1, zoomOnly) : null;
       if (this.active && this.player && previousWidth > 0 && previousWidth !== w) {
         // Keep Alex at the same horizontal fraction instead of panning in from off-screen.
         const fraction = (this.player.x - this.cameraX) / previousWidth;
@@ -169,7 +174,7 @@
       };
       for (const list of [props.barrels, props.streetHazards, props.crates, props.nests, props.bioCases,
         props.acidPools, props.fires, props.shockZones, props.buffDrops, global.WeaponSystem.turrets,
-        combat.bullets, combat.pickups, combat.grenades, combat.toxicClouds, combat.bioCocoons,
+        combat.bullets, combat.pickups, combat.grenades, combat.toxicClouds, combat.bioCocoons, combat.devices,
         fx.corpses, fx.decals, fx.shells, fx.gibs, fx.particles, fx.texts, fx.dashGhosts,
         fx.flyingHeads, fx.flyingLegs, fx.flyingArms, fx.impactDecals, fx.muzzleDecals,
         fx.bloodBursts, fx.hitStars, fx.explosions, this.player?._footprints]) {
@@ -211,6 +216,9 @@
         this.dayConfig = global.SaveManager.getDayStageState(global.SaveManager.state.unlockedDay).activeMission;
       }
 
+      this.worldLeft=0;
+      this.journey=global.Journey?.begin(this,options)||null;
+      if(this.journey)global.TrailKit.rank(this);
       // Prepare only the pages that can be used by the next crowd.
       global.Walker2D?.prefetch(this.dayConfig?.pool ||
         (this.mode === 'prologue' ? ['walker','runner'] : Object.keys(global.InkFrames || {})));
@@ -257,7 +265,7 @@
 
       this.active = true;
       // Resize the projection once at the cut, keeping all three canvases at native resolution.
-      if (this.shore || this.dayConfig?.missionId === 'd1_m0') global.refreshGameViewport?.();
+      if (this.shore || this.dayConfig?.missionId === 'd1_m0') global.refreshGameViewport?.(true);
       this.paused = false;
       this.ended = false;
       this._finish = null;
@@ -321,11 +329,6 @@
 
       this.player = global.PlayerSystem.createPlayer(this);
       global.BattlePrint?.start(this);
-      if (this.dayConfig && this.dayConfig.type === 'subway_train') {
-        this.player.x = 2610;
-      } else if (this.dayConfig && this.dayConfig.type === 'bio_retrieval') {
-        this.player.x = 340;
-      }
       this.cameraX = this.player.x - this.viewWidth * 0.45;
       global.Shore.init(this);
       // The companion must spawn relative to the final mission start.
@@ -341,7 +344,7 @@
       this.touchState = { left: false, right: false, up: false, down: false, fire: false };
       this.pointerShooting = false;
 
-      global.YandexSDK.gameplayStart();
+      if(!options.carry)global.YandexSDK.gameplayStart();
       global.EventBus.emit('music:mode', {
         mode: (this.mode === 'prologue' || (this.dayConfig && this.dayConfig.type === 'boss')) ? 'boss' : 'combat'
       });
@@ -384,7 +387,7 @@
         if (this.dayConfig.trialWeapon && global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon]) {
           const twObj = global.GameData.WEAPON_MAP[this.dayConfig.trialWeapon];
           const twName = twObj.name[lang] || twObj.name.ru;
-          global.EventBus.emit('mission:banner', {
+          if(!this.journey)global.EventBus.emit('mission:banner', {
             text: (lang === 'ru' ? 'На пробу • ' : 'Trial • ') + twName
           });
           // Teach switching on the first trial only. Later trials retain the weapon label.
@@ -432,9 +435,9 @@
               : 'Three kills near the van trigger a ram.',
             p: './assets/radio.svg'
           });
-        } else if (mType==='hunt_elites' && (this.dayConfig.day===4 || this.dayConfig.day===8)) {
+        } else if (mType==='hunt_elites' && this.dayConfig.day===4) {
           this._radioEvents.push({
-            t:2.55, s:lang==='ru'?'ОХОТА':'HUNT',
+            t:1.45, s:lang==='ru'?'ОХОТА':'HUNT',
             m:lang==='ru' ? 'Убей носителя батареи или порви провод рывком.'
               : 'Kill the battery carrier or dash through the cable.',
             p:'./assets/radio.svg'
@@ -453,14 +456,14 @@
             t: 2.1,
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru'
-              ? 'С кейсом убей двоих рядом, чтобы ускориться.'
-              : 'Two close kills while carrying a case boost your speed.',
+              ? 'С кейсом убей двоих вблизи и оставь ледяной след.'
+              : 'Two close kills with a case give you speed and an ice trail.',
             p: './assets/radio.svg'
           });
         } else if (mType === 'boss') {
           const cue = bossRadio[this.dayConfig.day] || (this.dayConfig.isDebut && bossRadio[this.dayConfig.bossId]);
-          if (cue) this._radioEvents.push({
-            t: 12.35, beforeKills: Math.max(1,Math.floor((this.dayConfig.killQuota||45)*.45)-6),
+          if (cue && !(this.journey&&(options.resume?.atBoss || this.dayConfig.day>=24))) this._radioEvents.push({
+            t: this.journey?.5:12.35, beforeKills: this.journey?0:Math.max(1,Math.floor((this.dayConfig.killQuota||45)*.45)-6),
             s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: cue[lang] || cue.ru,
             p: './assets/radio.svg'
@@ -472,12 +475,15 @@
         }
       }
 
+      if(this.journey)global.Journey.enter(this,options);
       if (this.onHudUpdate) this.onHudUpdate(true);
     },
 
     stopMission() {
       if (this.player) global.SaveManager.save();
       this.isReplay = false;
+      this.journey=null;
+      this.worldLeft=0;
       this.active = false;
       if (this.shore) {
         this.shore = null;
@@ -566,6 +572,7 @@
 
     update(dt) {
       if (!this.active || this.paused || this.ended) return;
+      if(this.journey?.wait&&!global.Journey.ready(this))return;
       const slow = this.shore && this.time < this.shore.slowUntil && !global.VfxSystem.reduced;
       let step = Math.min(dt, 0.05) * (slow && !this.hitstop ? .59 : 1);
 
@@ -595,7 +602,8 @@
       }
 
       this.time += step;
-      this.elapsed += step;
+      if(!this.travelling)this.elapsed += step;
+      if(this.journey)global.Journey.before(this,step);
       if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - step);
       if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - step * 2.6);
       if (this.screenSplatter > 0) this.screenSplatter = Math.max(0, this.screenSplatter - step * 0.52);
@@ -629,14 +637,14 @@
             global.VfxSystem.spawnSmoke(lx, 62, 10);
           }
           const lang = global.I18n.getLang();
-          if (!this.survival && (this.night || this.dayConfig?.day<=6)) global.EventBus.emit('mission:banner', {
+          if (!this.survival && !this.journey?.push && (this.night || this.dayConfig?.day<=6)) global.EventBus.emit('mission:banner', {
             text: this.night
               ? (lang==='ru' ? '4 убийства в луче · факел за спиной' : '4 kills in the beam light a rear flare')
               : (lang==='ru' ? 'В темноте комбо ×2' : 'Double combo in the dark')
           });
         }
       }
-      if (this._radioEvents && this._radioEvents.length) {
+      if (!this.travelling && this._radioEvents && this._radioEvents.length) {
         for (let ri = this._radioEvents.length - 1; ri >= 0; ri--) {
           const ev = this._radioEvents[ri];
           if (this.elapsed>=ev.t || (ev.beforeKills && this.kills>=ev.beforeKills)) {
@@ -684,10 +692,17 @@
         }
       }
 
-      if (this.dayConfig && this.dayConfig.type === 'subway_train') {
+      if (!this.travelling && this.dayConfig && this.dayConfig.type === 'subway_train') {
         global.Rail.update(this);
         if (this._finish || this.ended) return;
         this._updateSubwayTrainBraking(step);
+        // Roll into the station gradually. Walking left cannot accelerate
+        // the cars again when the last bogie is already at the platform.
+        const roof=this.journey?.roof;
+        if(roof){
+          const k=Math.max(0,Math.min(1,(roof.finish-roof.furthest-18)/736));
+          this.trainSpeedMult=Math.min(this.trainSpeedMult,.12+.88*k*k*(3-2*k));
+        }
         const tSpd = this.trainSpeedMult !== undefined ? this.trainSpeedMult : 1.0;
         this.trainScrollX = (this.trainScrollX || 0) + 920 * tSpd * step;
         if (tSpd > 0.25) {
@@ -699,16 +714,16 @@
         }
       }
 
-      if(this.nests.length)global.Roots.approach(this);
+      if(!this.travelling && this.nests.length)global.Roots.approach(this);
       global.PlayerSystem.update(step, this);
       if (this._finish || this.ended) return;
       global.WeaponSystem.updateTurrets(step, this);
-      if (this.dayConfig?.type === 'defend') {
+      if (!this.travelling && this.dayConfig?.type === 'defend') {
         this._updateCoil(global.PropsSystem.generator);
         if (this._finish || this.ended) return;
       }
-      if (this.night) global.Night.update(this,step);
-      if (this.route) global.Route.update(this,step);
+      if (this.night&&!this.travelling) global.Night.update(this,step);
+      if (this.route&&!this.travelling) global.Route.update(this,step);
       global.EnemySystem.update(step, this);
       if (this._finish || this.ended) return;
       global.CombatSystem.update(step, this);
@@ -725,8 +740,14 @@
           }
         }
       }
-      global.Transmissions.update(this,step);
-      this._checkMissionObjective();
+      if(!this.travelling)global.Transmissions.update(this,step);
+      if(this.journey && global.Journey.update(this,step))return;
+      if(!this.travelling)this._checkMissionObjective();
+      if(this.travelling){
+        global.Journey.camera(this,step);
+        this.onHudUpdate?.(false);
+        return;
+      }
       // The boss collapse has already committed the final HUD. Do not
       // run the free camera or dispatch another HUD tick in that frame.
       if(this.ended || (this._finish && this.dayConfig?.type==='boss'))return;
@@ -736,8 +757,17 @@
         this.onHudUpdate?.(false);
         return;
       }
+      if(this.journey?.roof){
+        const q=this.journey.roof,lock=q.locks[q.index];
+        const back=lock?.live||this.trainBrakeState==='warn';
+        const ratio=back?.562:this.player.vx<-1?.505:.385;
+        const to=this.player.x-this.viewWidth*ratio;
+        this.cameraX+=(to-this.cameraX)*(1-Math.exp(-step*5.25));
+        this.onHudUpdate?.(false);
+        return;
+      }
       const screenX = this.player.x - this.cameraX;
-      const forwardPush = this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'convoy');
+      const forwardPush = !!this.journey?.push || this.journey?.approach&&!this.bossSpawned || this.dayConfig && (this.dayConfig.type === 'reach' || this.dayConfig.type === 'convoy');
       const leftMargin = this.viewWidth * (forwardPush ? 0.24 : 0.28);
       const rightMargin = this.viewWidth * (forwardPush ? .40 : .68);
       let desiredCam = this.cameraX;
@@ -745,7 +775,12 @@
       else if (screenX > rightMargin) desiredCam = this.player.x - rightMargin;
       const duel = this.mode==='campaign' && this.bossSpawned && this.getActiveBoss();
       const van=this.convoyVan;
-      if(van && !van.delivered && this.dayConfig?.type==='convoy'){
+      const entry=this.journey?.approach;
+      if(entry?.side===-1 && entry.warn!=null && entry.hit==null){
+        const pan=Math.max(0,Math.min(1,(this.player.x-entry.goal+487)/490));
+        const framing=this.player.x-this.viewWidth*(.4+.243*pan);
+        this.cameraX+=(framing-this.cameraX)*(1-Math.exp(-step*5.7));
+      }else if(van && !van.delivered && this.dayConfig?.type==='convoy'){
         // Keep the rear ladder in view even with Alex at the bonnet. Shift
         // the frame gradually on an ambush without tracking the leaping body.
         const span=this.viewWidth;
@@ -757,17 +792,27 @@
         this.cameraX+=(center-this.cameraX)*(1-Math.exp(-step*rate));
       }else if(this.dayConfig?.type==='bio_retrieval'||this.dayConfig?.type==='purge_nests'){
         this._followObjective(step);
+      }else if(this.dayConfig?.type==='hunt_elites'){
+        // Frame the patrol as a pair. Nameplates and wind-ups must have
+        // space inside the viewport even before the officer starts a rush.
+        const unit=this.zombies.find(z=>z.isHuntTarget&&!z._dead);
+        const w=this.viewWidth,x=this.player.x;
+        const ahead=unit?Math.max(-.155*w,Math.min(.155*w,(unit.x-x)*.35)):0;
+        const shift=x-w*.5+ahead-this.cameraX;
+        const speed=desiredCam===this.cameraX?(unit?3.9:2.5):8.3;
+        this.cameraX+=shift*(1-Math.exp(-step*speed));
       }else if (duel?.duel) {
         // Keep both fighters clear of the touch controls. Allow either
         // fighter to cross the other without a camera flip or a snap.
         const span=duel.x-this.player.x;
-        const pad=this.viewWidth*.186;
-        const offset=Math.max(-pad,Math.min(pad,span*.42));
+        const bus=this.journey?.grid;
+        const pad=this.viewWidth*(bus?.last?.spent>this.time-.62?.283:.186);
+        const offset=Math.max(-pad,Math.min(pad,span*(bus?.last?.spent>this.time-.62?.48:.42)));
         const framing=this.player.x-this.viewWidth*.5+offset;
         const slack=this.viewWidth*.026;
         const drift=framing-this.cameraX;
         if(Math.abs(drift)>slack){
-          const speed=desiredCam===this.cameraX ? 3.1 : 8;
+          const speed=bus&&Math.abs(span)>this.viewWidth*.54?8.2:desiredCam===this.cameraX ? 3.1 : 8;
           this.cameraX+=Math.sign(drift)*(Math.abs(drift)-slack)*(1-Math.exp(-step*speed));
         }
       } else {
@@ -823,17 +868,20 @@
       const p = this.player;
       if (!p || this.ended) return;
       const cfg = this.dayConfig || {};
-      const timeLeft = (cfg.target || 45) - (this.elapsed || 0);
+      const roof=this.journey?.roof;
+      const railTime = roof?.clock ?? this.elapsed;
+      const timeLeft = (cfg.target || 45) - railTime;
       const zombies = (global.EnemySystem && global.EnemySystem.zombies) ? global.EnemySystem.zombies : [];
       const visLeft = this.cameraX - 45;
 
       if (this.trainBrakeState === 'cruise') {
         this.trainSpeedMult = Math.min(1.0, (this.trainSpeedMult || 1.0) + step * 1.4);
-        if (this.elapsed >= this.trainNextBrakeAt && timeLeft > 5.5) {
+        if (railTime >= this.trainNextBrakeAt && timeLeft > 5.5 && (!roof || roof.finish-roof.furthest>754)) {
           this.trainBrakeState = 'warn';
           this.trainBrakeTimer = this.rail.schedule.warn;
           this.rail.brakes++;
           this.rail.brakePay=false;
+          this.rail.brakeFailed=false;
           this._trainDodgeRewardedThisBrake = false;
           this._trainCleared = false;
           global.EventBus.emit('train:brake_warn', {});
@@ -917,6 +965,13 @@
       } else if (this.trainBrakeState === 'brake') {
         this.trainBrakeTimer -= step;
         this.trainSpeedMult = 0.05;
+        // A shot in mid-air or a step clear also counts. Resolve as soon
+        // as the last body is gone so the warning never outlives the danger.
+        if (!this.rail.brakePay && !this.rail.brakeFailed &&
+            (this.trainBrakeTimer<=0 || !zombies.some(z=>z.trainLaunched && !z._dead && z.hp>0))) {
+          this._trainCleared=true;
+          global.Rail.reward(this,'clear');
+        }
         if (this.trainBrakeTimer <= 0) {
           this.trainBrakeState = 'recover';
           this.trainBrakeTimer = 1.65;
@@ -939,6 +994,11 @@
       if (this.ended || this._finish) return;
       // A piercing round can kill another zombie after the boss in the same frame.
       const bossWin = victory && this.dayConfig?.type === 'boss';
+      if(this.journey){
+        if(!victory)return global.Journey.fall(this);
+        if(this.travelling)return;
+        if(!bossWin)return this.endMission(true);
+      }
       const last = (bossWin && this.corpses.find(c => c.bossId)) || this.corpses[this.corpses.length-1];
       if (bossWin) this.player.invuln = 0;
       const delivery = this.dayConfig?.type === 'bio_retrieval' && global.PropsSystem.bioCasesDelivered;
@@ -950,7 +1010,7 @@
       this._finish = { victory, seconds, time:0 };
       if (bossWin && last?.bossId) global.Duel.end(this,last);
       this.hitstop = 0;
-      this.pointerShooting = false;
+      if(!this.journey)this.pointerShooting = false;
       for (const body of this.corpses) body.dominoActive = false;
       const p = this.player;
       p.vx = p.vy = p.dashTimer = p.meleeLungeVx = 0;
@@ -974,14 +1034,25 @@
       this.hurtFlash = Math.max(0,this.hurtFlash-dt*3.2);
       if(f.duel) global.Duel.after(this,dt);
       global.VfxSystem.update(dt, this.laneBottom);
-      if (phase >= 1) this.endMission(f.victory);
+      if (phase >= 1){
+        if(f.returning)return global.Journey.restart(this);
+        this.endMission(f.victory);
+      }
     },
 
     _checkMissionObjective() {
       if (this.mode !== 'campaign' || !this.dayConfig) return;
       const cfg = this.dayConfig;
       if (this.shore) {
-        if (this.shore.answerAt != null && this.time-this.shore.answerAt >= 2.65) this._finishOnContact(true);
+        if (this.shore.answerAt != null && this.time-this.shore.answerAt >= (this.journey?1.32:2.65)) this._finishOnContact(true);
+        return;
+      }
+      if(this.journey?.roof){
+        if(this.journey.roof.ready)this._finishOnContact(true);
+        return;
+      }
+      if(this.journey?.push){
+        if(this.journey.push.finished)this._finishOnContact(true);
         return;
       }
       if (cfg.type === 'kills' && this.kills >= cfg.target) {
@@ -1070,16 +1141,31 @@
         this.finishPrologue();
         return;
       }
-      this.ended = true;
-      this._victoryBannerShown = false;
-      this.pointerShooting = false;
-      this.keys = {};
-      this.touchState = { left: false, right: false, up: false, down: false, fire: false };
-      if (global.resetAllInputs) global.resetAllInputs();
-      if (this.onHudUpdate) this.onHudUpdate(true);
-      global.YandexSDK.gameplayStop();
-      global.EventBus.emit('music:mode', { mode: 'none' });
+      if(this.journey){
+        if(!victory)return global.Journey.fall(this);
+        if(this.travelling)return;
+      }else{
+        this.ended = true;
+        this._victoryBannerShown = false;
+        this.pointerShooting = false;
+        this.keys = {};
+        this.touchState = { left: false, right: false, up: false, down: false, fire: false };
+        if (global.resetAllInputs) global.resetAllInputs();
+        if (this.onHudUpdate) this.onHudUpdate(true);
+        global.YandexSDK.gameplayStop();
+        global.EventBus.emit('music:mode', { mode: 'none' });
+      }
 
+      if(this.journey?.patrol){
+        global.Journey.bank(this);
+        const s=global.SaveManager;
+        s.state.coins+=Math.round(this.lootCash);s.state.gems+=this.lootGems||0;
+        s.state.totalKills+=this.kills;s.state.dailyKillsToday+=this.kills;
+        this.kills=this.lootCash=this.lootGems=0;
+        s.save();
+        this.onHudUpdate?.(true);
+        return;
+      }
       const performance=global.FieldLog.summary(this,victory);
       if (victory) {
         const hpRatio = this.player.hp / this.player.maxHp;
@@ -1106,6 +1192,7 @@
           const save=global.SaveManager;
           save.state.brokenFeeds=Math.max(global.Roots.armorLoss(save)/20,feeds);
         }
+        if(this.journey)global.Journey.bank(this);
         const progRes = this.isReplay ?
           global.SaveManager.completeReplay(mId, stars, this.kills, totalCash) :
           global.SaveManager.completeDay(
@@ -1117,6 +1204,12 @@
           mId,
           this.dayConfig.type === 'boss'
         );
+        if(this.journey){
+          this.journey.lastField={rank,stars,kills:this.kills+(this.journey.fieldKills||0),totalCash,totalGems,performance};
+          this.kills=this.lootCash=this.lootGems=0;
+          this.onHudUpdate?.(true);
+          return;
+        }
         global.EventBus.emit('mission:ended', { victory: true });
         if (this.onMissionEnd) {
           this.onMissionEnd({
@@ -1165,7 +1258,7 @@
   // objective until the end-of-tick check, after loot and corpses are recorded.
   global.EventBus.on('enemy:killed', ({ zombie }) => {
     const eng = GameEngine;
-    if (eng.dayConfig?.type === 'defend' && eng.mode === 'campaign' && !eng.ended && !eng._finish) {
+    if (!eng.travelling && eng.dayConfig?.type === 'defend' && eng.mode === 'campaign' && !eng.ended && !eng._finish) {
       global.Defense.onKill(eng,global.PropsSystem.generator,zombie);
     }
     if (!zombie.isBoss || eng.mode !== 'campaign' || eng.dayConfig?.type !== 'boss' ||

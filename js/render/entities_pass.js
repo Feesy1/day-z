@@ -357,6 +357,7 @@
           const stream = id === 'flamer' || id === 'cryo';
           const scatter = activeW?.category === 'SHOTGUN';
           const fast = activeW?.category === 'SMG' || id === 'minigun';
+          const gold = id==='deagle'&&p._lastVolley?.heavyRound;
           const reduced = global.VfxSystem.reduced;
           const life = Math.min(1, p.muzzleFlash / (stream ? .04 : p.inMech ? .06 : .075));
           const age = 1 - life;
@@ -381,7 +382,7 @@
           ctx.globalCompositeOperation = 'lighter';
           const power = (reduced ? .55 : 1) * Math.min(1, life * 1.4) * clear;
           if (sprite) {
-            const r = (p.inMech ? 68 : fast ? 24 : scatter ? 44 : 33) * (.8 + .2 * life);
+            const r = (p.inMech ? 68 : gold ? 56 : fast ? 24 : scatter ? 44 : 33) * (.8 + .2 * life);
             ctx.globalAlpha = power * (stream ? .57 : .43);
             ctx.drawImage(sprite, -r * .72, -r * .78, r * 2.2, r * 1.56);
           }
@@ -389,8 +390,8 @@
             // One stable silhouette per shot. The gas contracts as the embers fly out.
             const shot = p.kickPhase || 0;
             const variation = Math.sin(shot * 2.4);
-            const reach = fast ? 34 : id === 'pistol' ? 42 : id === 'sniper' || cold ? 78 : scatter ? 52 : 62;
-            const width = scatter ? 25 : cold ? 8 : fast ? 9 : id === 'deagle' ? 19 : 14;
+            const reach = gold ? 85 : fast ? 34 : id === 'pistol' ? 42 : id === 'sniper' || cold ? 78 : scatter ? 52 : 62;
+            const width = gold ? 28 : scatter ? 25 : cold ? 8 : fast ? 9 : id === 'deagle' ? 19 : 14;
             const length = Math.min(Math.max(10, room), reach * (1 + .1 * variation) * (.36 + .64 * life));
             const h = width * (.55 + .45 * life) * Math.sqrt(clear);
             ctx.scale(length, shot % 2 ? h : -h);
@@ -536,7 +537,7 @@
         }
         if (z.freezeTimer > 0) {
           ctx.save();
-          const bx = z.x, by = z.y, bw = z.width * .52, bh = drawH * .89;
+          const bx = z.x, by = z.y - jumpOff, bw = z.width * .52, bh = drawH * .89;
           const ig = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by);
           ig.addColorStop(0, 'rgba(224, 242, 254, 0.72)');
           ig.addColorStop(0.45, 'rgba(56, 189, 248, 0.45)');
@@ -1381,7 +1382,7 @@
 
       // 3. Flying Orange Friction Sparks Shooting from Visible Rail Bogies (EXPLODES into fiery brake showers during Emergency Braking!)
       const isBraking = (eng.trainBrakeState === 'warn' || eng.trainBrakeState === 'brake');
-      const sparkCount = isBraking ? 8 : 2;
+      const sparkCount = eng.trainSpeedMult<.15 ? 0 : isBraking ? 8 : 2;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = isBraking ? 'rgba(254, 240, 138, 0.96)' : 'rgba(251, 191, 36, 0.78)';

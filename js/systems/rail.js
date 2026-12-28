@@ -42,7 +42,7 @@
     const schedule=lines[eng.dayConfig.day]||lines[3];
     eng.trainNextBrakeAt=schedule.stops[0];
     return {schedule,brakes:0,cars:0,arcs:0,cleared:0,evaded:0,repelled:0,
-      reflected:0,intercepted:0,collisions:0,hitAt:-3,brakePay:false};
+      reflected:0,intercepted:0,collisions:0,hitAt:-3,brakePay:false,brakeFailed:false,clean:0};
   }
 
   function approaching(eng,rail,run){
@@ -61,7 +61,7 @@
     const a=clamp(0,1,t/1.05),b=Math.max(0,t-1.42);
     car.x=car.origin+(car.target-car.origin)*a*(2-a)-car.side*(Math.min(t,1.42)*28+b*(28+369*b));
     const crew=car.team;
-    for(let i=car.board;i<crew.length;i++){
+    for(let i=car.board;!eng.atExit&&i<crew.length;i++){
       const anchor=car.side*(i-(crew.length-1)*.5)*121;
       const x=car.x+anchor;
       if(t<.12 || car.side>0 && x>eng.cameraX+eng.viewWidth+61 || car.side<0 && x<eng.cameraX-61)break;
@@ -73,6 +73,13 @@
       car.board++;
     }
     if (t>3.74)eng.rail.car=null;
+  }
+
+  // At the cab, already visible riders must land. Finish the passing
+  // train's motion but admit no new riders after the objective is banked.
+  function coast(eng){
+    const c=eng.rail?.car;
+    if(c)passing(eng,c);
   }
 
   function flight(eng,z,dt){
@@ -143,11 +150,12 @@
     const rail=eng.rail;
     if(!rail)return;
     const {cars,arcs}=rail.schedule;
-    if(rail.cars<cars.length && eng.elapsed>=cars[rail.cars][0]){
+    const time=eng.journey?.roof?.clock??eng.elapsed;
+    if(rail.cars<cars.length && time>=cars[rail.cars][0]){
       approaching(eng,rail,cars[rail.cars++]);
     }
     if(rail.car)passing(eng,rail.car);
-    if(rail.arcs<arcs.length && eng.elapsed>=arcs[rail.arcs]){
+    if(rail.arcs<arcs.length && time>=arcs[rail.arcs]){
       const x=eng.player.x;
       rail.arc={x,at:eng.time,duration:eng.dayConfig.day===13?1.66:1.45,radius:118,spent:false};
       rail.arcs++;
@@ -161,10 +169,20 @@
     }
   }
 
+  // A dash pays immediately. The medal counts the entire salvo, including
+  // zombies that arrive later. A late collision only disallows this mark.
+  function collide(eng){
+    const rail=eng.rail;
+    if(!rail || rail.brakeFailed)return;
+    rail.brakeFailed=true;
+    if(rail.brakePay)rail.clean--;
+  }
+
   function reward(eng,kind){
     const rail=eng.rail;
-    if(!rail || rail.brakePay)return;
+    if(!rail || rail.brakePay || rail.brakeFailed)return;
     rail.brakePay=true;
+    rail.clean++;
     if(kind==='dodge')rail.evaded++;else rail.cleared++;
     eng.lootCash=(eng.lootCash||0)+40;
     eng.combo=(eng.combo||0)+2;
@@ -175,5 +193,5 @@
     global.EventBus.emit('pickup:collected',{type:'coin'});
   }
 
-  global.Rail={create,update,flight,reward};
+  global.Rail={create,update,flight,reward,collide,coast};
 })(window);

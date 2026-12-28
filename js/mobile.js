@@ -294,20 +294,28 @@
     byId('btn-reset-save').textContent = global.I18n.t('btnResetSave');
   }
 
-  function readLayout(zoom) {
-    // Resizing without rotating keeps captured thumbs, even when the pad moves.
-    if (movementFinger) {
-      const midpoint = padMidpoint();
-      for (const finger of fingers.values()) if (!finger.fire) finger.midpoint = midpoint;
+  let layoutPixels;
+  function readLayout(zoom, zoomOnly = false) {
+    if (!zoomOnly || !layoutPixels) {
+      // Only a viewport or layout change can move a captured thumb in CSS space.
+      if (movementFinger) {
+        const midpoint = padMidpoint();
+        for (const finger of fingers.values()) if (!finger.fire) finger.midpoint = midpoint;
+      }
+      const hud = getComputedStyle(byId('hud'));
+      const fire = getComputedStyle(byId('touch-fire-btn'));
+      layoutPixels = {
+        left: parseFloat(hud.paddingLeft), right: parseFloat(hud.paddingRight),
+        top: parseFloat(hud.paddingTop) + (innerHeight > innerWidth ? 165 : 92),
+        bottom: parseFloat(hud.paddingBottom) + parseFloat(fire.height) + 4
+      };
     }
-    const hud = getComputedStyle(byId('hud'));
-    const fire = getComputedStyle(byId('touch-fire-btn'));
     const scale = 1 / zoom;
     return {
-      left: Math.round(parseFloat(hud.paddingLeft) * scale),
-      right: Math.round(parseFloat(hud.paddingRight) * scale),
-      textTop: Math.ceil((parseFloat(hud.paddingTop) + (innerHeight > innerWidth ? 165 : 92)) * scale),
-      bottom: Math.ceil((parseFloat(hud.paddingBottom) + parseFloat(fire.height) + 4) * scale),
+      left: Math.round(layoutPixels.left * scale),
+      right: Math.round(layoutPixels.right * scale),
+      textTop: Math.ceil(layoutPixels.top * scale),
+      bottom: Math.ceil(layoutPixels.bottom * scale),
       scale
     };
   }

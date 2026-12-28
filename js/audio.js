@@ -253,6 +253,56 @@
     return buf;
   }
 
+  // Thick pressure glass splits once, then the smaller pieces ring
+  // separately as they hit the grating. No live oscillators on retries.
+  function bakeGlass(ctx){
+    const sr=24000,n=18600,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0);
+    let seed=341,low=0;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<n;i++){
+      const t=i/sr,v=random()*2-1;
+      low+=.18*(v-low);
+      const pop=(low*.74+Math.sin(970*t)*.42)*Math.exp(-29*t);
+      const spray=.27*Math.exp(-5*t)*Math.min(1,t*17);
+      a[i]=Math.min(1,i/12,(n-i-1)/420)*(pop+spray*low+(v-low)*.56*Math.exp(-54*t));
+    }
+    for(let chip=0;chip<27;chip++){
+      const t0=chip<13?.008+random()*.063:.283+random()*.335;
+      const start=Math.round(t0*sr);
+      const rate=(1200+random()*3430)*6.283/sr;
+      const energy=(chip<13?.106:.067)*(.5+random()*.65);
+      const decay=(17+random()*35)/sr;
+      for(let j=0;j+start<n&&j<6400;j++){
+        const ring=Math.sin(rate*j)+.36*Math.sin(1.924*rate*j);
+        a[start+j]+=ring*energy*Math.min(1,j/6,(n-start-j-1)/192,(6400-j)/120)*Math.exp(-j*decay);
+      }
+    }
+    return b;
+  }
+
+  // The pawl speeds up as the loaded chain pulls tight. This is a
+  // short mechanical effect, so it cannot outlive a paused sound loop.
+  function bakeWinch(ctx){
+    const sr=22050,n=14333;
+    const b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0);
+    let seed=381,phase=0,count=0,lo=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const r=seed/2147483648-1;
+      const rate=11+52*t;
+      phase+=rate/sr;
+      if(phase>=1){phase-=1;count++;}
+      lo+=.18*(r-lo);
+      const age=phase/rate,ring=Math.sin(age*(count%2?10993:8667));
+      const clack=(r*.49+ring*.24)*Math.exp(-age*118);
+      const motor=(lo*.72+.12*Math.sin(6.283*(60+162*t)*t));
+      const gate=Math.min(1,i/69,(n-i-1)/1945);
+      a[i]=(clack+motor)*gate;
+    }
+    return b;
+  }
+
   function bakeCoil(ctx) {
     const sr=16000, buffer=ctx.createBuffer(1,2800,sr), data=buffer.getChannelData(0);
     let seed=4127, low=0;
@@ -458,6 +508,26 @@
       if(audio._canPlay() && audio.getLevel('effects') && audio._throttle('body_hit',165))
         audio._playBuf('body_land',.23,.83,null,0,panFor(z));
     });
+    bus.on('journey:windup',p=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('dash_air',.28,1.63,null,0,panFor(p));
+    });
+    bus.on('rubble:split',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const side=panFor(b);
+      audio._playBuf('armor_break',.55,.76,null,0,side,true);
+      audio._playBuf('armor_hit',.3,1.3,null,audio.ctx.currentTime+.048,side);
+    });
+    bus.on('rubble:land',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('body_land',.66,.68,null,0,panFor(b),true);
+    });
+    bus.on('journey:kick',h=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const side=panFor(h);
+      audio._playBuf(h.solid?'armor_hit':'hit_flesh_2',.62,h.solid?.81:.9,null,0,side,true);
+      audio._playBuf('body_land',.59,.66,null,audio.ctx.currentTime+.012,side,true);
+    });
     bus.on('dash:counter',z=>{
       if(!audio._canPlay() || !audio.getLevel('effects'))return;
       const side=panFor(z);
@@ -574,6 +644,166 @@
       if(!audio._canPlay() || !audio.getLevel('effects'))return;
       const pan=panFor(cue),at=audio.ctx.currentTime;
       fn(cue,(id,vol,rate,delay=0,priority=false)=>audio._playBuf(id,vol,rate,null,at+delay,pan,priority));
+    });
+    // The arch and road switch are parts of the scene. The warnings
+    // follow their position, even while the player is moving backwards.
+    cueSfx('journey:lamp',(_,play)=>{
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      play('gun_lock',.24,.78);play('coil',.25,1.14,.067);
+    });
+    cueSfx('journey:shove',(_,play)=>{
+      play('pot_clang',.35,.76);play('gun_lock',.32,.68,.054);
+    });
+    cueSfx('journey:jam',(_,play)=>play('armor_break',.29,.89));
+    cueSfx('journey:relay',(_,play)=>{
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      play('gun_lock',.32,1.18);play('coil',.28,1.42,.053);
+    });
+    cueSfx('journey:trip',(c,play)=>{
+      play('armor_hit',.3,.52);
+      play('zombie_snarl_0',.32,.81,.13);
+    });
+    cueSfx('journey:crash',(_,play)=>{
+      play('armor_break',.52,.68,0,true);
+      play('body_land',.49,.57,.066,true);
+      play('pot_clang',.25,.83,.15);
+    });
+    cueSfx('journey:thud',(_,play)=>play('body_land',.31,.84));
+    cueSfx('journey:crack',(_,play)=>{
+      if(!audio.buffers.glass)audio.buffers.glass=bakeGlass(audio.ctx);
+      play('glass',.35,.96);
+      play('armor_hit',.3,.81,.047);
+    });
+    cueSfx('journey:power',({grid,gear},play)=>{
+      if(gear==='drum'){
+        play('gun_lock',.41,.63,0,true);
+        for(let i=0;i<5;i++){
+          play(i%2?'case_mag':'armor_hit',.24+i*.024,.52+i*.085,.13+.25*i-.017*i*i);
+        }
+        return;
+      }
+      if(gear==='cold'){
+        if(!audio.buffers.glass)audio.buffers.glass=bakeGlass(audio.ctx);
+        play('gun_lock',.35,.69,0,true);
+        play('sp_vent',.53,.81,.093,true);
+        play('glass',.31,.68,.32);
+        return;
+      }
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      play('gun_lock',.38,.75,0,true);
+      play('coil',grid?.34:.53,grid?.83:1.04,.018,true);
+      if(!grid)play('armor_break',.22,.81,.177);
+    });
+    cueSfx('journey:rumble',(a,play)=>{
+      play('armor_hit',.36,.54);
+      play('pot_clang',.19,.67,.126);
+      if(a.kind==='hook')play('case_mag',.27,.62,.27);
+    });
+    cueSfx('journey:release',(a,play)=>{
+      if(a.kind==='tube'){
+        if(!audio.buffers.glass)audio.buffers.glass=bakeGlass(audio.ctx);
+        play('glass',.54,.71,.28,true);
+      }else if(a.kind==='hive')play('zombie_snarl_0',.47,.56);
+      else play('armor_break',.42,.78,.26,true);
+    });
+    cueSfx('journey:land',(_,play)=>play('armor_hit',.48,.53,0,true));
+    cueSfx('van:start',(_,play)=>{
+      if(!audio.buffers.patrol)audio.buffers.patrol=bakeGate(audio.ctx,true);
+      play('patrol',.27,.72);
+      play('dash_air',.53,.39,.39);
+    });
+    cueSfx('van:break',(_,play)=>{
+      play('armor_break',.52,.62,0,true);
+      play('gun_lock',.37,.68,.092);
+    });
+    cueSfx('van:open',(_,play)=>{
+      play('case_mag',.44,.55);
+      play('zombie_snarl_0',.32,.93,.12);
+    });
+    cueSfx('van:bounce',(_,play)=>play('body_land',.37,.74));
+    cueSfx('van:kick',(r,play)=>play('dash_air',r.power===2?.61:.3,.83));
+    cueSfx('van:slam',(_,play)=>{
+      play('body_land',.5,.51,0,true);
+      play('armor_hit',.4,.74,.03);
+    });
+    cueSfx('wire:start',(_,play)=>{
+      play('pot_clang',.3,.77);
+      play('zombie_snarl_0',.32,1.08,.12);
+    });
+    cueSfx('wire:mark',(_,play)=>play('gun_lock',.37,1.47));
+    cueSfx('wire:drop',(_,play)=>play('dash_air',.42,.84));
+    cueSfx('wire:cut',(_,play)=>play('armor_break',.42,1.16,0,true));
+    cueSfx('wire:land',(d,play)=>{
+      play('body_land',d.hit?.61:.44,.72,0,true);
+      play('pot_clang',.27,.63,.079);
+    });
+    cueSfx('wire:arc',(d,play)=>play('gun_rail',d.n?.38:.23,1.46,0,true));
+    cueSfx('crew:signal',(_,play)=>{
+      play('radio_in',.38,1.05);
+      play('case_mag',.19,1.64,.24);
+    });
+    cueSfx('crew:follow',(_,play)=>play('gun_lock',.21,1.16));
+    cueSfx('crew:lift',(_,play)=>{
+      play('gate',.52,1.22,0,true);
+      play('armor_hit',.32,.68,.22);
+      play('coil',.21,.58,.34);
+    });
+    cueSfx('crew:shot',(_,play)=>{
+      play('gun_sniper',.37,.96,0,true);
+      play('case_1',.19,.9,.13);
+    });
+    cueSfx('crew:throw',(_,play)=>play('dash_air',.26,.84));
+    cueSfx('crew:heal',(_,play)=>play('pick_health',.43,1.03));
+    cueSfx('rescue:collar',(_,play)=>{
+      play('case_mag',.19,1.42);
+      play('case_mag',.14,1.67,.097);
+    });
+    cueSfx('rescue:gate',(_,play)=>{
+      play('gun_lock',.37,.81);
+      play('pot_clang',.27,.64,.14);
+      play('case_mag',.22,.96,.33);
+    });
+    cueSfx('rescue:delivery',({repair},play)=>{
+      play(repair?'armor_hit':'pick_health',.41,repair?1.13:1);
+    });
+    cueSfx('ferry:cover',(_,play)=>{
+      play('gun_m4a1',.33,.81);
+      play('gun_m4a1',.27,.87,.067);
+    });
+    cueSfx('ferry:lit',(_,play)=>play('gun_lock',.3,1.22));
+    cueSfx('ferry:answer',(_,play)=>{
+      play('radio_in',.38,1.06);
+      for(const dt of [.16,.42,.68])play('patrol',.19,.58,dt);
+    });
+    cueSfx('roof:catch',(_,play)=>{
+      play('case_mag',.39,.69);
+      play('gun_lock',.24,.71,.084);
+    });
+    cueSfx('roof:open',(g,play)=>{
+      play('armor_break',.42,.74,0,true);
+      if(g.type==='air')play('dash_air',.68,.54,.028);
+      if(g.type==='arc')play('gun_rail',.39,1.18,.023);
+      if(g.type==='gun')play('case_mag',.39,.84,.12);
+    });
+    cueSfx('roof:fire',(_,play)=>play('gun_m4a1',.33,.79));
+    cueSfx('journey:latch',(_,play)=>{
+      play('case_mag',.19,.67);
+      play('armor_hit',.18,.59,.274);
+    });
+    cueSfx('journey:pin',(_,play)=>play('gun_lock',.18,1.37,.11));
+    cueSfx('journey:site',(_,play)=>{
+      play('gun_lock',.21,1.36);
+      play('case_mag',.17,1.41,.1);
+    });
+    cueSfx('journey:kit',({equipped},play)=>{
+      play('case_mag',.39,.89);
+      if(equipped)play('gun_lock',.32,1.15,.106);
+    });
+    cueSfx('journey:supplies',(_,play)=>{
+      play('case_mag',.27,.85);play('gun_lock',.19,1.26,.083);
+    });
+    cueSfx('journey:clear',(_,play)=>{
+      play('gun_lock',.24,.54,.041);play('pot_clang',.125,.86,.27);
     });
     const bossSfx=(event,fn)=>cueSfx('boss:'+event,fn);
     bossSfx('ground',(_,play)=>{
@@ -693,6 +923,37 @@
       play('body_land',.47,.66,.085);
       play('case_mag',.23,.87,.23);
     });
+    cueSfx('hunt:deploy',(z,play)=>{
+      if(z.type==='plague_doc')play('sp_pressure',.39,1.25);
+      else if(z.type==='executioner')play('chainsaw',.44,.68);
+      else play('gun_lock',.46,.82);
+    });
+    cueSfx('hunt:arm',(d,play)=>{
+      if(d.kind==='anchor'){
+        play('pot_clang',.39,.67);
+        play('gun_lock',.27,.87,.11);
+      }else if(d.kind==='beacon'){
+        play('radio_in',.34,1.24);
+        play('case_mag',.33,.75);
+      }else play('cryo_crump',.32,1.29);
+    });
+    cueSfx('hunt:pull',(_,play)=>{
+      if(!audio.buffers.winch)audio.buffers.winch=bakeWinch(audio.ctx);
+      play('winch',.47,1,0,true);
+    });
+    cueSfx('hunt:stop',(d,play)=>play(d.jam?'armor_break':'body_land',.37,d.jam?.68:.84));
+    cueSfx('hunt:patient',(_,play)=>play('zombie_snarl_0',.38,1.24));
+    cueSfx('hunt:counter',(d,play)=>{
+      if(d.kind==='serum'){
+        if(!audio.buffers.glass)audio.buffers.glass=bakeGlass(audio.ctx);
+        play('glass',.54,1.41);
+        play('sp_splat',.42,1.19,.084);
+      }else if(d.kind==='beacon'){
+        if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+        play('coil',.36,1.18,0,true);
+      }else play('pot_clang',.29,1.26,.11);
+    });
+    cueSfx('hunt:blast',(d,play)=>play('gun_grenade',.38,d.broken!=null?1.17:.83));
     bus.on('hunt:break',pos=>{
       if(!audio._canPlay() || !audio.getLevel('effects'))return;
       if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
@@ -716,11 +977,28 @@
       if(!audio._canPlay()||!audio.getLevel('effects')||pos.taken)return;
       audio._playBuf('case_mag',.35,.76,null,audio.ctx.currentTime+.23,panFor(pos));
     });
-    bus.on('bio:pulse',pos=>{
-      if(!audio._canPlay() || !audio.getLevel('effects'))return;
-      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
-      audio._playBuf('coil',.33,1.21,null,0,panFor(pos));
+    cueSfx('lab:warn',(_,play)=>{
+      play('gun_lock',.37,.64);
+      play('cryo_crump',.25,1.42,.24);
     });
+    cueSfx('lab:release',(v,play)=>{
+      if(!audio.buffers.glass)audio.buffers.glass=bakeGlass(audio.ctx);
+      play('glass',.68,.87+v.number*.052,0,true);
+      play('zombie_snarl_0',.32,1.05-v.number*.067,.051);
+    });
+    cueSfx('bio:pulse',({kind},play)=>{
+      if(kind==='coolant'){
+        play('cryo_start',.38,1.08);play('cryo_crump',.22,.93,.1);
+      }else if(kind==='strike')play('jet_pass',.29,1.28);
+      else if(kind==='plasma')play('gun_plasma',.32,.81);
+      else if(kind==='tungsten')play('gun_lock',.32,.79);
+      else{
+        if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+        play('coil',.33,kind==='arc'?1.21:.81);
+        if(kind==='tesla')play('gun_tesla',.27,.79,.07);
+      }
+    });
+    cueSfx('bio:cover',(_,play)=>play('gun_rail',.26,1.46,0,true));
     const playGeneratorPulse=pos=>{
       if (!audio._canPlay() || !audio.getLevel('effects') || !audio._throttle('coil',250)) return;
       if (!audio.buffers.coil) audio.buffers.coil=bakeCoil(audio.ctx);
@@ -1420,6 +1698,12 @@
         return;
       }
       const [name,vol,pitch,fadeEnd]=shots[weaponId] || shots.pistol;
+      if(weaponId==='deagle'&&opts?.heavyRound){
+        this._playBuf(name,.92,.79,this.gunGain);
+        this._playBuf('gun_lock',.24,.75,this.gunGain,this.ctx.currentTime+.084);
+        this._playBuf(name,.13,.69,this.gunGain,this.ctx.currentTime+.112,-.21,false,.22);
+        return;
+      }
       if (weaponId==='doublebarrel' && global.GameEngine?.shore) {
         this._playBuf(name,.89,.92,this.gunGain);
         // Single short reflection from the quay, below the direct shot.

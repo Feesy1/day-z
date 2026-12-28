@@ -10,10 +10,18 @@
     overpass:[[904,-110],[1864,-117]],
     quarantine:[[66,-114],[706,-122],[1346,-113]]
   };
-  let run;
+  // The wall on the other side of a gate owns a different origin.
+  // Keep the old debris spinning there while the player walks away.
+  const states=new WeakMap();
+  function follow(e,v){
+    const a=states.get(e.player);
+    if(a)states.set(v.player,a);
+  }
   function state(e){
-    if(!run||run.hero!==e.player){
-      run={hero:e.player,tiles:new Map(),events:[],lastVan:0};
+    let run=states.get(e.player);
+    if(!run){
+      run={tiles:new Map(),events:[],lastVan:0};
+      states.set(e.player,run);
     }
     return run;
   }
@@ -84,9 +92,9 @@
       a:o.angle,b,up,t,time:max(.33,Math.sqrt(8*up/(paper?592:1160))/.64)};
     o.last=t;
   }
-  function lightAt(x){
-    const art=global.ArtRemaster,blast=global.Detonation.light;
-    let light=.85+.52*blast.power*clamp(1-abs(x-blast.x)/358);
+  function lightAt(x,e){
+    const art=e.previewLight||global.ArtRemaster,blast=global.Detonation.light;
+    let light=.85+.52*blast.power*clamp(1-abs(x-blast.x-(e.localOffset||0))/358);
     light+=art._muzzleFloor*.36*clamp(1-abs(x-art._muzzleX)/320);
     for(const l of art._lampsCache)light+=l.intensity*.36*clamp(1-abs(x-l.x)/347);
     return min(1.48,light);
@@ -115,13 +123,13 @@
     path(c,[4,-6,14,-4+u,11,6,6,4],'#615d58');
     line(c,4,-5,13,-4+u,'#e1d8b8',1.5);
   }
-  function small(c,o,camera,t){
+  function small(c,o,camera,t,e){
     const k=1080/(1080-o.z),x=(o.x-camera)*k,y=.345*o.z*k;
     c.save();c.translate(x,y);c.scale(k,k);
     const h=o.height;
     c.globalAlpha=.75/(1+h*.058);
     oval(c,1,2,o.kind==='can'?13:16,3.6,'#010815');
-    const light=lightAt(o.x);
+    const light=lightAt(o.x,e);
     c.globalAlpha=min(1,.8*light);
     if(o.kind==='can'){
       c.translate(0,-6-h);c.rotate(o.yaw+sin(o.angle)*.32);
@@ -141,8 +149,10 @@
     const a=state(e),first=Math.floor((e.cameraX-504)/w),last=Math.floor((e.cameraX+e.viewWidth+504)/w);
     const camera=e.cameraX+e.viewWidth*.5;
     const reduced=global.VfxSystem.reduced,low=global.ArtQuality?.level==='low';
-    const t=e.time;
+    const t=e.time,age=global.District.clock(e);
     const van=e.convoyVan;
+    const seam=e.preview?e.gate:e.atExit?e.journey.gate:e.journey?.post?.length?e.journey.entry:null;
+    const leftOf=e.preview?!e.ahead:e.atExit;
     c.save();c.translate(camera,e.groundY);
     for(let n=first;n<=last;n++){
       let row=a.tiles.get(n);
@@ -163,8 +173,9 @@
           kick(o,t,energy*.248,Math.sign(e.player.vx));
         sample(o,t);
         if(abs(o.x-camera)>e.viewWidth*.59+66)continue;
-        if(o.kind==='cone')global.RoadCone.draw(c,o,camera,lightAt(o.x));
-        else small(c,o,camera,t);
+        if(seam!=null&&(leftOf?o.x>seam+51:o.x<seam-51))continue;
+        if(o.kind==='cone')global.RoadCone.draw(c,o,camera,lightAt(o.x,e));
+        else small(c,o,camera,age,e);
       }
     }
     if(van)a.lastVan=van.x+265;
@@ -172,5 +183,5 @@
     for(const q of a.events)if(q.t>t)a.events[kept++]=q;
     a.events.length=kept;c.restore();
   }
-  global.RoadScatter={draw};
+  global.RoadScatter={draw,follow};
 })(window);

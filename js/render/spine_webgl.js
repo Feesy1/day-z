@@ -146,21 +146,27 @@
       return true;
     },
 
-    warmCombat(save) {
+    warmCombat(save,opening) {
       const r = this.renderer;
       if (!r || this._combatReady || this._activeFrame) return;
       const T = global.THREE, rigs = global.ZDPuppet;
       const staged = [];
-      const weapon = save?.equipped?.includes(save.lastWeaponId) ? save.lastWeaponId : save?.equipped?.[0];
+      const weapon = opening?.first || (save?.equipped?.includes(save.lastWeaponId) ? save.lastWeaponId : save?.equipped?.[0]);
+      const previewLevel=opening?.gear.get(weapon);
       // Reuse the actual first pool slots. This primes the live canvases and
       // the hound's static paint without starting a mission or firing a shot.
       rigs.beginFrame();
       let geometry;
       try {
         if (rigs._templates.ref_alex && weapon) {
-          global.Alex2D.queue(rigs, this, {
-            x: 180, y: 430, player: { activeWeaponId: weapon, facing: 1 }, time: 0
-          });
+          const hero={activeWeaponId:weapon,facing:1,x:180,y:430,vx:0,walkDistance:0,mags:{[weapon]:0}};
+          const o={x:180,y:430,player:hero,time:.19,previewLevel};
+          if(opening){
+            global.AlexMotion.advance(hero,0,1/60);
+            o.moveBlend=0;o.leanBlend=1;o.flipX=1;o.moving=false;
+            o.airBlend=0;o.height=212;
+          }
+          global.Alex2D.queue(rigs,this,o);
         }
         if (rigs._templates.ref_hound_z || rigs._templates.hound_z) {
           global.Canine2D.queue(rigs, this, { x: 350, y: 430, moving: true });
@@ -181,7 +187,14 @@
             staged.push(mesh);
           }
           rigs.updateActiveMatrices();
-          r.render(this.scene, this.camera);
+          const lit=global.WetStage?.before(this,{
+            viewWidth:this.viewW,groundY:430,cameraX:0,time:0
+          },false,false,this._usedCount);
+          try {
+            r.render(this.scene, this.camera);
+          } finally {
+            if(lit) global.WetStage.after();
+          }
           r.clear();
         }
         this._combatReady = true;
@@ -207,8 +220,13 @@
       this.viewW = w;
       this.viewH = h;
       this._lastDpr = dpr;
-      this.renderer.setPixelRatio(dpr);
-      if (!direct) this.renderer.setSize(w, h, false);
+      // During a dolly the world dimensions and scale change together.
+      // Set the backing store in physical pixels only when *those* change.
+      // setPixelRatio(dpr) would resize once at the previous world size
+      // and setSize would immediately throw that framebuffer away.
+      if (direct) this.renderer.setPixelRatio(dpr);
+      else if (this.canvas.width !== rw || this.canvas.height !== rh)
+        this.renderer.setSize(rw, rh, false);
       this._applyCameraFrustum(w, h, this._shakeX, this._shakeY);
     },
 
@@ -257,14 +275,14 @@
       img.src = global.WeaponGallery?.selectedArt(wid,1) || './assets/weapons/' + wid + '.png?v=v51';
     },
 
-    preloadWeapons(onProgress) {
+    preloadWeapons(onProgress,opening) {
       if (!this.init()) return Promise.resolve();
       if (!this._weaponLoading) this._weaponLoading = {};
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
-      const critSet = st?.unlockedDay === 1 ? {pistol:true} : { pistol: true, minigun: true, spas12: true, flamer: true, katana: true };
+      const critSet = opening ? {pistol:true} : st?.unlockedDay === 1 ? {pistol:true} : { pistol: true, minigun: true, spas12: true, flamer: true, katana: true };
       if (st && st.equipped) st.equipped.forEach((id) => { critSet[id] = true; });
       const curDay = (st && st.unlockedDay) || 1;
-      if (global.GameData && global.GameData.getDayMissions) {
+      if (!opening && global.GameData && global.GameData.getDayMissions) {
         (global.GameData.getDayMissions(curDay) || []).forEach((m) => {
           if (m.trialWeapon) critSet[m.trialWeapon] = true;
           if (m.recommend && m.recommend.kind === 'weapon') critSet[m.recommend.id] = true;
@@ -315,7 +333,7 @@
       if (global.ZDPuppet && global.ZDPuppet.beginFrame) global.ZDPuppet.beginFrame();
     },
 
-    flushTo2D(ctx2d, w, h) {
+    flushTo2D(ctx2d, w, h, wet, pier, train, actorsEnd) {
       if (!this._activeFrame || !this.ready || !this.renderer) return;
       this._activeFrame = false;
       if (this._usedCount === 0) {
@@ -329,7 +347,12 @@
         if (ctx2d) this.renderer.render(this.scene, this.camera, ctx2d);
         return;
       }
-      this.renderer.render(this.scene, this.camera);
+      const reflected = !!wet && global.WetStage.before(this,wet,pier,train,actorsEnd);
+      try {
+        this.renderer.render(this.scene, this.camera);
+      } finally {
+        if (reflected) global.WetStage.after();
+      }
       this._wasEmptyCleared = false;
       // Zero-Copy Hardware Path: when #puppet-canvas is mounted in DOM, OS GPU compositor overlays it directly with ZERO drawImage stall!
       if (!this.inDom && ctx2d) {
@@ -337,6 +360,7 @@
         ctx2d.drawImage(this.canvas, 0, 0, w, h);
         ctx2d.restore();
       }
+      return reflected;
     }
   };
 

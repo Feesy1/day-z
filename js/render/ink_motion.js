@@ -153,6 +153,8 @@
     const z = o.actor;
     const habit=key==='worker' && shiftPose[z?.uniform??o.fallen?.uniform];
     const flying = leap && z?.backLeapAir>0 && z.backLeapDur>0;
+    const wire=z?.wire;
+    const slam=run&&z?._wireLanded!=null?pulse(-.09,.075,.49,time-z._wireLanded):0;
     const raid=z?.ride;
     const theft=run&&z?.raidCase;
     const stoop=theft?.reach||0;
@@ -160,7 +162,7 @@
     const pull=raid?.pull||0;
     const board=z?.railJump;
     const arc = board ? board.progress : flying ? clamp(1-z.backLeapAir/z.backLeapDur) : 0;
-    const air = raid ? raid.cable?1:smooth(0,.27,raid.arc) : board ? smooth(0,.27,arc)*(1-smooth(.71,1,arc)) : flying ? smooth(0,.27,arc)*(1-smooth(.71,1,arc))
+    const air = wire ? 1-smooth(.68,1,wire.progress) : raid ? raid.cable?1:smooth(0,.27,raid.arc) : board ? smooth(0,.27,arc)*(1-smooth(.71,1,arc)) : flying ? smooth(0,.27,arc)*(1-smooth(.71,1,arc))
       : z?._postDrop ? smooth(0,71,z.jumpZ||0)*smooth(0,.15,time-(z.vaultAt??z.postBorn)) :
         leap ? smooth(0, 92, max(0, o.jumpZ || 0)) : 0;
     const spitter = key === 'spitter';
@@ -183,6 +185,17 @@
           : clamp(o.duck ?? (o.crouchPose ? 1 : 0));
     const throwPhase=z?.trainLaunched?clamp((z._trainFlightAge||0)/(z._trainFlightTime||.77)):0;
     const tumble=pulse(0,.39,1,throwPhase);
+    const swingAge=z?._bootAt==null?1:time-z._bootAt;
+    const toss=swingAge<.53?(z._bootForce||1)*pulse(-.014,.147,.408,swingAge):0;
+    const lag=swingAge<.53?(z._bootForce||1)*pulse(.022,.194,.461,swingAge):0;
+    const buckle=swingAge<.53?(z._bootForce||1)*pulse(.26,.368,.526,swingAge):0;
+    const away=(z?._bootDir||1)*(o.flipX||1);
+    // A worker hangs limp in the serum, braces against the glass and
+    // releases the raised arm over the first part of the drop.
+    const immersed=o.wake!=null?1:z?.labAt!=null?1-smooth(0,.24,time-z.labAt):0;
+    const wake=o.wake??1;
+    const drift=immersed*(1-smooth(.03,.84,wake));
+    const shove=immersed*smooth(.28,.92,wake);
     const climb=o.climb||0;
     const push=pulse(.03,.46,1,climb);
     const landing = Math.max(
@@ -251,10 +264,20 @@
       lean+=habit.spine*loose;
       y+=loose*move*bob*(1-habit.bob)*cycleHeight;
     }
+    if(toss||buckle){
+      lean+=(.49*toss-.245*buckle)*away;
+      x+=(6.3*toss-1.6*buckle)*away;
+      y+=4.5*toss+8*buckle;
+    }
     if(z?._parryAt!=null){
       const rock=pulse(0,.15,.45,time-z._parryAt);
       lean+=.34*rock*direct;
       y+=4.5*rock;
+    }
+    if(immersed){
+      lean+=(-.123+.05*breath)*drift+.085*shove;
+      y+=4.5*immersed*sin(PI*wake);
+      x-=4.2*shove;
     }
     lean-=push*.34;
     if(raid){
@@ -262,6 +285,12 @@
       x+=air*(3.3-6.2*pull);
       y+=4.2*grip+1.5*pull;
     }
+    if(wire){
+      lean+=(-.31+.087*sin(wire.age*7.7)+.53*wire.progress)*air;
+      x+=air*(5-8*wire.progress);
+      y+=air*(2.5*sin(6.7*wire.age)-2.5);
+    }
+    if(slam){lean+=.31*slam;y+=16*slam;x-=4.2*slam;}
     if (board) {
       const dt=board.car.age-board.release;
       const crouch=pulse(-.38,-.095,.075,dt);
@@ -318,6 +347,11 @@
         const raised=front?(run?4.52:key==='worker'?4.16:4.29)-lean:.53;
         r=mix(r,mix(front?nearHold:farHold,raised,raid.hang||0),air);
       }
+      if(wire){
+        const strike=front?2.16-1.47*wire.progress:.67-.91*wire.progress;
+        const hold=front?4.52-lean+.12*sin(wire.age*7.7):-.87-.42*sin(wire.age*5.2);
+        r=mix(r,mix(strike,hold,wire.hang),air);
+      }
       if(z?._postDrop){
         const u=(time-(z.vaultAt??z.postBorn))/.54;
         r+=air*(front ? .31*sin(4*u+seed) : -.64*cos(3*u+seed));
@@ -335,6 +369,7 @@
         r += (front ? -.43 : high ? -.56 : -.15)*send + .29*vent;
       }
       r -= 0.27 * kick + (front ? .22 : .14)*follow;
+      r += (front ? 1.24:-.94)*lag*away+.26*buckle;
       r += tumble*(front ? .84:-.68) + landing*(front ? .43:-.36);
       if(climb>0)r=mix(r,front ? .98-1.6*climb : -1.04+climb, push);
       if(theft && front && theft.since!=null){
@@ -345,11 +380,16 @@
         const [ux,uy]=rotate(31.1,36.7,lean+r);
         nodes.grip=[ax+ux,ay+uy];
       }
-      if(front && raid?.hang>.98){
+      if(front && (raid?.hang>.98||wire?.hang>.02)){
         // Position of the knuckles on each source sleeve, not the head.
         const hand=key==='worker'?[16.7,34.2]:run?[31.1,36.7]:[20.3,36.9];
         const [ux,uy]=rotate(hand[0],hand[1],lean+r);
         nodes.hook=[ax+ux,ay+uy];
+      }
+      if(immersed){
+        const hang=(front?.12:-.24)+.14*sin(time*1.86+seed+i*3.1);
+        const brace=front?1.88+.34*sin(9*wake):.34-.72*sin(7*wake);
+        r=mix(r,mix(hang,brace,smooth(.035,.77,wake)),immersed);
       }
       put('sleeve' + i, ax, ay, lean + r);
     }
@@ -383,12 +423,32 @@
         ankle.y = -part.footH(ankle.r);
         ankle.lift = max(0,ankle.lift+(i ? 7*gather-8*extend : -13*drive+4*gather-10*extend));
       }
+      if(immersed){
+        const bob=.5+.5*breath;
+        ankle.x+=immersed*(i?-6:4)*(1-shove);
+        ankle.lift+=drift*(i?8*bob:9-5*bob)+shove*(i?12:4);
+        ankle.r+=drift*(i?-.33:.31)+shove*(i?.24:-.42);
+        ankle.y=-part.footH(ankle.r);
+      }
+      if(wire){
+        const swing=sin(wire.age*7.7+.3);
+        ankle.x=mix(ankle.x,(i?19:-9)+swing*7-(i?43:6)*wire.progress,air);
+        ankle.r=mix(ankle.r,i?-.83+.81*wire.progress:.22+swing*.17,air);
+        ankle.y=-part.footH(ankle.r);
+        ankle.lift=mix(ankle.lift,i?11+swing*5:22-4*swing,air);
+      }
       if(raid&&air){
         const drag=grip*(.5+.5*sin(time*12+i*2));
         ankle.x=mix(ankle.x,i ? 16+8*drag:-13,air);
         ankle.r=mix(ankle.r,i ? -.64-.3*drag:.22,air);
         ankle.y=-part.footH(ankle.r);
         ankle.lift=mix(ankle.lift,i?4+6*drag:10+9*grip,air);
+      }
+      if(toss||buckle){
+        ankle.x+=away*(toss*(i?-18:4)+buckle*(i?-8:7));
+        ankle.lift+=toss*(i?8:14);
+        ankle.r+=away*lag*(i?.33:-.45);
+        ankle.y=-part.footH(ankle.r);
       }
       if (tumble) {
         ankle.x+=tumble*(i?16:-12);
@@ -442,6 +502,7 @@
       }
     } else if (!o.headless) {
       const tilt =
+        -.4*drift+.18*shove +
         (loose ? habit.neck*loose*(1+.45*move*sin(w-1.6)) : 0) +
         0.011 * move * sin(2 * w - 1.11) +
         0.011 * idle * sin(time * 2.7 + seed - 1.2) +

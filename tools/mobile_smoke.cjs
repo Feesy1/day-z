@@ -28,7 +28,9 @@ module.exports = async function checkMobile(browser, url) {
       shots: e.shore?.shots,
       phase: e.shore?.phase, beat: e.shore?.beat, ready: e.shore?.ready,
       rear: !!e.zombies[0]?.rear, distance: e.zombies.length ? Math.abs(e.zombies[0].x - p.x) : Infinity,
-      weapon: p.activeWeaponId, ended: e.ended, kills: e.kills
+      weapon: p.activeWeaponId, ended: e.ended, kills: e.kills,
+      last:e.journey?.lastField?.kills, mode:e.journey?.mode, post:e.journey?.post.id,
+      readyToMove:!!e.journey?.wait, right:!!e.touchState.right
     };
   }, n);
   try {
@@ -115,16 +117,18 @@ module.exports = async function checkMobile(browser, url) {
       if (beat === 'crossfire' && !retried) {
         assert(state.rear);
         state = await tick(5400);
-        assert(state.ended && !await page.evaluate(() => SaveManager.isPinCleared('d1_m0')));
-        const tip = await page.locator('#defeat-coach-tip').innerText();
+        assert(!state.ended && state.readyToMove && !await page.evaluate(() => SaveManager.isPinCleared('d1_m0')));
+        const tip = await page.locator('#hud-onboard-bar').innerText();
         assert.doesNotMatch(tip, /бочк|drum|barrel/i);
         assert.match(tip, /сзади|спин|лев|развер|behind|rear|left|turn/i);
-        await page.tap('#btn-def-retry');
+        assert(!await page.isVisible('#modal-defeat'));
         state = await tick(30);
-        assert.deepEqual([state.phase, state.shots, state.kills, state.fire], ['walk', 0, 0, false]);
+        assert.deepEqual([state.beat, state.phase, state.shots, state.kills, state.fire], ['wreck', 'advance', 0, 0, false]);
         assert(await page.evaluate(() => {
           const e = GameEngine, s = e.shore;
-          return e.player.x === s.start && e.player.hp === e.player.maxHp && !s.drum && !s.barrelKills;
+          return e.player.x === s.start+s.path.drum+62 && e.player.hp === e.player.maxHp &&
+            !s.drum && s.blast.t<0 && s.barrelKills===4 && e.journey.fieldKills===7 &&
+            SaveManager.state.journey.way.n===1;
         }));
         retried = true;
         continue;
@@ -161,13 +165,20 @@ module.exports = async function checkMobile(browser, url) {
       await send('touchEnd');
       assert.notEqual(state.beat, beat, 'Stuck on the pier at ' + beat);
     }
-    assert.equal(state.ended, true);
+    assert(!state.ended && state.mode==='out');
     assert(retried);
-    assert.equal(state.kills, 16);
+    assert.equal(state.last, 16);
     assert.equal(state.weapon, 'pistol');
     assert(await page.evaluate(() => GameEngine.shore.reply && GameEngine.shore.barrelKills === 4 &&
       GameEngine.shore.bestVolley >= 3 && SaveManager.isPinCleared('d1_m0')));
-    await page.tap('#btn-vic-next');
+    assert(!await page.isVisible('#modal-victory'));
+    const walk=await point('#touch-right-btn',1);
+    await send('touchStart',walk);
+    let joined=await tick(1);
+    for(let i=0;i<36&&joined.post==='d1_m0';i++)joined=await tick(8);
+    assert.deepEqual([joined.post,joined.mode,joined.right],['d1_m1','road',true]);
+    assert((await tick(24)).x>joined.x,'Crossing the post lost the held finger');
+    await send('touchEnd');
     const move = await point('#touch-right-btn', 1);
     const fire = await point('#touch-fire-btn', 2);
     await send('touchStart', move);
@@ -176,7 +187,7 @@ module.exports = async function checkMobile(browser, url) {
     await send('touchMove', { ...move, y: move.y - 80 }, fire);
     assert((await tick(1)).dash > 0);
     for (let i = 0; i < 60; i++) {
-      if ((await tick(45)).ended) break;
+      if ((await tick(45)).post==='d2_m0') break;
     }
     await send('touchEnd');
     assert.equal(await page.evaluate(() => SaveManager.state.unlockedDay), 2);

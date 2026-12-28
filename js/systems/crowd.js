@@ -6,7 +6,7 @@
   const ascending=(a,b)=>a.x-b.x;
   const descending=(a,b)=>b.x-a.x;
   const live=z=>z && !z._dead && z.hp>0 && !z.isBoss && !z.trainLaunched &&
-    !z.railJump && !z.ride && !z.raidCase && !(z.riseTimer>0) && !z.backLeapAir && (z.jumpZ||0)<31;
+    !z.wire && !z.railJump && !z.ride && !z.raidCase && !(z.riseTimer>0) && !z.backLeapAir && (z.jumpZ||0)<31;
   const heavy=z=>z.type==='tank'||z.hasShield&&z.armor>0;
   const planted=z=>!(z.stagger>0 || z.freezeTimer>0 || z.shieldBashRush>0 || z._feralDash);
 
@@ -46,7 +46,7 @@
             rear._moveBlend*=1-Math.min(.94,dt*11.5*fraction);
             if(fraction>.92)rear._isMoving=false;
           }
-          if(eng.mode==='campaign')rear.x=Math.max(44,Math.min(eng.worldWidth-44,rear.x));
+          if(eng.mode==='campaign')rear.x=Math.max((eng.worldLeft||0)+44,Math.min(eng.worldWidth-44,rear.x));
         }
       } else if(pass && chase && gap<42)rear._passUntil=eng.time+.43;
       front=rear;
@@ -108,6 +108,9 @@
     if(!next)return;
     z._bowling=null;
     z.vx*=.48;
+    if(z._bootAt!=null&&eng.time-z._bootAt<.37){
+      next._bootAt=eng.time;next._bootDir=b.dir;next._bootForce=.72;
+    }
     next._crossed=eng.player._dashNo;
     next.jumpVz=Math.max(138,next.jumpVz||0);
     next.stagger=Math.max(.37,next.stagger||0);
@@ -182,7 +185,7 @@
           const room=(heavy(z)||z.type==='hound_z'?62:55)-Math.abs(gap);
           if(room>0){
             z.x+=dir*Math.min(room,dt*356);
-            if(eng.mode==='campaign')z.x=Math.max(44,Math.min(eng.worldWidth-44,z.x));
+            if(eng.mode==='campaign')z.x=Math.max((eng.worldLeft||0)+44,Math.min(eng.worldWidth-44,z.x));
           }
         }
       }
@@ -190,6 +193,102 @@
     }
     pack(left,-1,eng,dt);
     pack(right,1,eng,dt);
+  }
+
+  // Back away from a real threat, then meet the charge. No target is
+  // reserved: the first body to meet the sole takes the shove. The same
+  // clock drives the physical sweep, the boot pose and its follow-through.
+  const strikeable=(eng,z)=>live(z)&&!z.isMiniBoss&&!z.isHuntTarget&&!z.duel&&
+    !z.brittle&&!z.shieldBashRush&&!z._feralDash&&
+    (z.climbAt==null||eng.time-z.climbAt>.56);
+  function front(eng,x,dir,range){
+    let target=null;
+    for(const z of eng.zombies){
+      const d=(z.x-x)*dir;
+      if(d<9||d>range||!strikeable(eng,z))continue;
+      target=z;range=d;
+    }
+    return target;
+  }
+  function strike(eng,p,z,s){
+    const dir=s.dir,solid=heavy(z),low=z.type==='hound_z';
+    s.hit=eng.time;s.x=z.x-dir*19;s.y=z.y-(low?37:57);
+    const hurt=Math.max(2,Math.round((solid?19:56)*(eng.dayConfig?.hpScale||1)));
+    z.guardStrikePending=false;
+    z._swingTarget=z.helmetBash=null;
+    z.attackAnim=z.lungeWindup=0;
+    z.attackTimer=Math.max(.56,z.attackTimer||0);
+    z._inMeleeRange=false;
+    z._skillCd=Math.max(.81,z._skillCd||0);
+    global.CombatSystem.damageZombie(z,hurt,0,dir,true,{fixedDamage:true,boot:true},eng);
+    if(!z._dead&&z.hp>0){
+      z.stagger=Math.max(z.stagger||0,solid?.29:.5);
+      z.vx=dir*(solid?446:992);
+      z.jumpVz=solid?74:184;
+      z.hitDir=dir;z.hitHeight=low?.63:.36;
+      z.flinchWeight=.96;z.flinchTimer=.17;
+      z._bootAt=eng.time;z._bootDir=dir;z._bootForce=solid?.56:1;
+      z.exposedTimer=Math.max(z.exposedTimer||0,solid?.58:1.04);
+      if(!solid)z._bowling={dir,x:z.x,until:eng.time+.34};
+    }
+    const tips=global.SaveManager.state.tutorialsDone;
+    if(tips)tips.boot=true;
+    eng.hitstop=Math.max(eng.hitstop,.052);
+    eng.addShake(4.3,.103);
+    eng.cameraImpulse=Math.min(313,Math.max(-313,(eng.cameraImpulse||0)-dir*131));
+    global.VfxSystem.spawnBurst(s.x,s.y,solid?'#ffe984':'#ffc17c',4,false);
+    global.EventBus.emit('journey:kick',{x:s.x,y:s.y,solid,dir});
+  }
+  function footwork(eng,previousX,mx,forced){
+    const p=eng.player,t=eng.journey;
+    if(!t||eng.shore||eng._finish||eng.atExit||t.wait||p.hp<=0||forced||
+       p.shove||p.inMech||p.meleeLungeVx||p.jumpZ>2||p.dashFrom!=null||
+       p.evadeUntil>eng.time||global.GameData.WEAPON_MAP[p.activeWeaponId]?.isMelee){
+      if(p.stepOut||p.frontKick)p.stepOut=p.frontKick=null;
+      return;
+    }
+    const now=eng.time,dx=p.x-previousX;
+    let s=p.frontKick;
+    if(s){
+      const age=now-s.at;
+      if(age>.395||p.facing!==s.dir||mx===-s.dir){
+        p.frontKick=null;
+        return;
+      }
+      if(!s.wheel&&!s.hit&&age>.04&&age<.204){
+        const k=Math.min(1,(age-.04)/.078);
+        const reach=43+46*k*k*(3-2*k);
+        const z=front(eng,p.x,s.dir,reach);
+        if(z)strike(eng,p,z,s);
+      }
+      return;
+    }
+    if(t.wreck&&global.Runaway.step(eng,previousX,mx,forced)){
+      p.stepOut=null;
+      return;
+    }
+    if(now<p.kickReady)return;
+    let r=p.stepOut;
+    if(r&&now>r.until)p.stepOut=r=null;
+    if(!mx||dx*mx<=.001)return;
+    if(r&&r.dir===mx&&r.ready&&p.facing===mx){
+      const target=front(eng,p.x,mx,120);
+      if(target){
+        p.frontKick={dir:mx,x0:p.x,at:now,low:target.type==='hound_z'};
+        p.kickReady=now+1.24;
+        p.stepOut=null;
+        global.EventBus.emit('journey:windup',p);
+      }
+      return;
+    }
+    if(!front(eng,previousX,-mx,233)){
+      if(r&&!r.ready)p.stepOut=null;
+      return;
+    }
+    if(!r||r.dir!==-mx)r=p.stepOut={dir:-mx,distance:0};
+    r.distance+=Math.min(18,Math.abs(dx));
+    if(r.distance>=45&&!r.ready)r.ready=now;
+    r.until=now+(r.ready ? .76 : .154);
   }
 
   function move(eng,previousX,dt){
@@ -227,5 +326,5 @@
     // permanently pins someone with a dry magazine or a dash on cooldown.
     p.pressure=(p.pressure||0)+(resistance*dir*p.facing-(p.pressure||0))*Math.min(1,dt*19);
   }
-  global.Crowd={move,after,cross,sweep};
+  global.Crowd={move,after,cross,sweep,footwork};
 })(window);

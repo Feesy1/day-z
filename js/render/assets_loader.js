@@ -213,7 +213,7 @@
       };
       for (const key of props[m.type] || []) this.ensureAssetLoaded(key);
       if (m.missionId==='d1_m1') this.ensureAssetLoaded('prop_alarm_car');
-      if (m.missionId==='d15_m0') for(const key of props.convoy) this.ensureAssetLoaded(key);
+      if (m.missionId==='d15_m0'||global.Runaway?.eligible(m.missionId)) for(const key of props.convoy) this.ensureAssetLoaded(key);
       if (m.allowBarrels !== false) {
         this.ensureAssetLoaded('prop_barrel');
         if (!biome?.indoor && m.type !== 'subway_train' && mode !== 'prologue') {
@@ -228,18 +228,24 @@
       }
       const save = global.SaveManager.state;
       const weapons = global.SpineWebGL;
+      const run=global.GameEngine?.journey;
+      const post=run&&(m.missionId===run.post.id?run.post:
+        m.missionId===run.after?.id?run.after:null);
       if (weapons?._weaponLoading) {
         const equipped = new Set([...(save.equipped || []), m.trialWeapon]);
         if (m.missionId==='d1_m0') equipped.add('doublebarrel');
+        if(post===run?.post&&run?.delivery)equipped.add(run.delivery.id);
         for (const id of equipped) {
           if (!id || !global.GameData.WEAPON_MAP[id]) continue;
           weapons._loadWeaponSprite(id);
-          global.WeaponGallery.preload(id,save.ownedWeapons?.[id],true);
+          const delivery=run?.delivery?.id===id?run.delivery.level:0;
+          const level=Math.max(save.ownedWeapons?.[id]||1,run?.levels?.[id]||delivery||1);
+          global.WeaponGallery.preload(id,level,true);
         }
       }
       if (!global.__IS_MOBILE_DEVICE__) return;
       const rigs = global.ZDPuppet;
-      const roster = new Set([...(m.pool || []), m.featuredElite, m.bossId]);
+      const roster = this._routeCast(m,post);
       global.Walker2D.prefetch(mode === 'campaign' ? roster : Object.keys(global.InkFrames));
       if (save.hasCyberDog) roster.add('dog');
       if (mode !== 'campaign') {
@@ -248,22 +254,132 @@
       for (const id of roster) {
         if (!id) continue;
         const key = rigs._resolveZombieKey(id);
-        rigs._loadCharRig(key);
-        if (!key.startsWith('ref_') && !global.ArtRemaster?._classic) rigs._loadCharRig('ref_' + key);
+        rigs.prepareRig(key);
       }
       if ((m.day > 1 || mode !== 'campaign') && global.ArtCharMaterials?.hdActive) {
         global.ArtCharMaterials.preloadHdParts();
       }
     },
 
+    _routeCast(m,stop){
+      const cast=new Set(['walker',...(m.pool||[])]);
+      if(m.day>1)cast.add('runner');
+      const kind=stop?.kind;
+      if(m.day>=6&&m.day<17)cast.add('hound_z');
+      if(m.day>=17&&kind!=='quiet'&&kind!=='board')cast.add('leaper');
+      if(kind==='return'||kind==='snare'){
+        cast.add(m.day<8?'runner':m.day<12?'hound_z':m.day<20?'riot':'tank');
+        if(m.day>5)cast.add('hound_z');
+        if(m.day>14)cast.add('leaper');
+      }
+      for(const key of [m.featuredEnemy,m.featuredElite,m.bossId])if(key)cast.add(key);
+      if(m.type==='hunt_elites')global.Hunt.roster(m.day,cast);
+      return cast;
+    },
+
+    // Resolve the actual checkpoint, including a return trip. A phone
+    // opening the campaign needs the current cast, the weapon in hand
+    // and both banks of the gate. Map artwork loads when the archive opens.
+    _openingCast() {
+      if(!global.__IS_MOBILE_DEVICE__ || global.ArtRemaster?._classic ||
+          /[?&]art_test=1/.test(location.search))return null;
+      const options=global.Journey.options();
+      const {mission,resume}=options;
+      const preview={dayConfig:mission,mode:'campaign'};
+      const journey=preview.journey=global.Journey.begin(preview,options);
+      if(!journey)return null;
+      const m=preview.dayConfig;
+      if(!m)return null;
+      const id=m.missionId;
+      const stop=journey.post;
+      if(!stop)return null;
+      const cast=this._routeCast(m,stop);
+      const site=resume?.atSite||!stop.length;
+      const levels=global.TrailKit.rank(preview);
+      const gear=new Map(Object.entries(levels));
+      const box=journey.delivery;
+      if(box&&!gear.has(box.id))gear.set(box.id,box.level);
+      const equipped=global.SaveManager.state;
+      const slot=resume?.activeWeaponId;
+      const manual=resume?.manual&&gear.has(slot);
+      const personal=equipped.lastWeaponId!=='pistol'&&equipped.equipped?.includes(equipped.lastWeaponId);
+      const first=manual?slot:personal?equipped.lastWeaponId:
+        !box&&slot===m.trialWeapon&&slot?slot:journey.main;
+      return {id,m,cast,gear,first,ferry:stop.ferry,prev:!site&&global.Itinerary.stops[stop.index-1]};
+    },
+
+    // Upload the two paintings visible at the checkpoint while the other
+    // art is in flight. Never advance the engine or create a playable actor.
+    _primeOpeningPlate(m,shore) {
+      if(global.GameEngine.active)return;
+      if(shore){
+        global.RoadWorld.prepare({shore:true},this.images.pier_deck,false);
+        return;
+      }
+      const biome=global.GameData.BIOMES[m.biome];
+      if(!this.rawBgImages[biome?.bg])return;
+      const bg=this._getSeamlessBg(biome.bg,true);
+      if(!bg)return;
+      const train=m.type==='subway_train';
+      const w=1138,h=560,y=420;
+      const preview={active:true,preview:true,dayConfig:m,biomeKey:m.biome,train,
+        viewWidth:w,viewHeight:h,groundY:y,cameraX:0,time:0,elapsed:0,trainScrollX:0,
+        player:{x:224,y,facing:1},mode:'campaign',getActiveBoss:()=>null};
+      const painter=Object.create(this);
+      painter._stageProjection=preview.projection={};
+      const scratch=document.createElement('canvas');
+      scratch.width=scratch.height=1;
+      painter._drawSeamlessBg(scratch.getContext('2d'),w,h,bg,0,biome.tint,y,preview);
+      global.RoadWorld.prepare(preview,bg,train);
+    },
+
+    // Paint the materials of the opening district once, into a short-lived
+    // surface only. No level is started and no events, input or AI run.
+    _warmSurface(opening){
+      if(global.GameEngine.active||!opening||global.SpineWebGL?.renderer?.isCanvasStage||
+          typeof global.createImageBitmap!=='function')return;
+      const w=1138,h=560,y=420;
+      const m=opening.m,train=m.type==='subway_train';
+      const biome=global.GameData.BIOMES[m.biome];
+      const preview={preview:true,dayConfig:m,biomeKey:m.biome,train,active:true,
+        viewWidth:w,viewHeight:h,groundY:y,cameraX:0,time:0,elapsed:0,trainScrollX:0,
+        player:{x:224,y,facing:1},mode:'campaign',getActiveBoss:()=>null};
+      const painter=Object.create(this);
+      painter._stageProjection=preview.projection={};
+      const light=preview.previewLight=Object.create(global.ArtRemaster);
+      light._lampsCache=[{},{},{}];light._accentCache={};light._muzzleX=0;light._muzzleFloor=0;
+      const stamp=document.createElement('canvas');
+      stamp.width=768;stamp.height=378;
+      const c=stamp.getContext('2d',{alpha:false});
+      c.scale(stamp.width/w,stamp.height/h);
+      if(opening.ferry||opening.id==='d1_m0'){
+        if(!this.images.pier_deck||!this.images.pier_props||!this.images.pier_wharf)return;
+        preview.shore=opening.ferry?global.FerryRun.scene(224):
+          {start:224,path:global.Shore.path,bands:{},farthest:0};
+        global.PierStage.background(c,preview,w,h);
+        global.PierStage.foreground(c,preview,w,h);
+      }else{
+        const bg=this._getSeamlessBg(biome.bg,true);
+        if(!bg)return;
+        painter._drawSeamlessBg(c,w,h,bg,0,biome.tint,y,preview);
+        light.renderCampaignAtmosphere(c,w,h,preview,y,0,train);
+        global.RoadWorld.draw(c,preview,w,h,bg,train);
+      }
+      global.createImageBitmap(stamp).then(image=>image.close?.()).catch(()=>{});
+    },
+
     preloadAll(onProgress) {
+      const opening=this._openingCast();
       const curDay = (global.SaveManager && global.SaveManager.state && global.SaveManager.state.unlockedDay) || 1;
       const curChap = (global.GameData && global.GameData.getChapterForDay) ? global.GameData.getChapterForDay(curDay) : null;
       const activeMapKey = (curChap && curChap.mapKey) || 'city_map_act1';
       const dayMissions = (global.GameData && global.GameData.getDayMissions) ? global.GameData.getDayMissions(curDay) : [];
-      const neededBgs = { bg_zd_street: true, bg_zd_docks: true, bg_zd_overpass: true };
-      for (let i = 0; i < dayMissions.length; i++) {
-        const bm = global.GameData.BIOMES[dayMissions[i].biome];
+      const neededBgs = opening ? {bg_zd_street:true} :
+        { bg_zd_street: true, bg_zd_docks: true, bg_zd_overpass: true };
+      const stages = opening ? [opening.m] : dayMissions;
+      if(opening?.prev)stages.push(global.Itinerary.mission(opening.prev.id));
+      for(const stage of stages){
+        const bm = global.GameData.BIOMES[stage.biome];
         if (bm && bm.bg) neededBgs[bm.bg] = true;
       }
 
@@ -271,7 +387,15 @@
       const allKeys = Object.keys(ASSET_MANIFEST);
       // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
       const keys = allKeys.filter((k) => {
-        if (k.startsWith('pier_')) return curDay===1;
+        if (k.startsWith('pier_')) return curDay===1||!!opening?.ferry;
+        if(opening){
+          if(k.startsWith('city_map_act')||k==='prop_evac_beacon'||k==='portrait_alex')return false;
+          if(k==='train_car_comic')return stages.some(m=>m.type==='subway_train');
+          if(k==='prop_generator')return opening.m.type==='defend';
+          if(k==='prop_cocoon')return opening.m.type==='purge_nests';
+          if(k==='prop_bio_case')return opening.m.type==='bio_retrieval';
+          if(k.startsWith('prop_convoy'))return opening.m.type==='convoy'||opening.id==='d15_m0';
+        }
         if (firstDay && k==='bg_zd_docks') return false;
         if (firstDay && (k === 'train_car_comic' || k === 'bg_zd_overpass' || k.startsWith('prop_') && k !== 'prop_field_radio' && k !== 'prop_evac_beacon')) return false;
         if (k.startsWith('city_map_act')) return k === activeMapKey || k === 'city_map_act1';
@@ -279,6 +403,19 @@
         return true;
       });
       const deferredKeys = allKeys.filter((k) => keys.indexOf(k) === -1);
+      const firstPlates=new Map();
+      if(opening)for(const m of stages){
+        const shore=m===opening.m && (opening.ferry||opening.id==='d1_m0');
+        const key=shore?'pier_deck':global.GameData.BIOMES[m.biome]?.bg;
+        if(key&&!firstPlates.has(key))firstPlates.set(key,()=>this._primeOpeningPlate(m,shore));
+      }
+      const warmPlate=key=>{
+        const build=firstPlates.get(key);
+        if(!build)return;
+        firstPlates.delete(key);
+        try{build();}
+        catch(error){console.warn('Deferred opening scenery',error);}
+      };
 
       let done = 0;
       const total = Math.max(1, keys.length);
@@ -292,13 +429,13 @@
       };
 
       const pWeap = (global.SpineWebGL && global.SpineWebGL.preloadWeapons)
-        ? global.SpineWebGL.preloadWeapons((p) => { progWeap = p; report(); })
+        ? global.SpineWebGL.preloadWeapons((p) => { progWeap = p; report(); },opening)
         : Promise.resolve().then(() => { progWeap = 1; report(); });
       const pPuppet = (global.ZDPuppet && global.ZDPuppet.preloadAll)
-        ? global.ZDPuppet.preloadAll((p) => { progPuppet = p; report(); })
+        ? global.ZDPuppet.preloadAll((p) => { progPuppet = p; report(); },opening)
         : Promise.resolve().then(() => { progPuppet = 1; report(); });
       const pRefRigs = (global.ArtRemaster && global.ArtRemaster.preloadCampaignRefRigs)
-        ? global.ArtRemaster.preloadCampaignRefRigs()
+        ? global.ArtRemaster.preloadCampaignRefRigs(opening)
         : Promise.resolve();
 
       pRefRigs.then(() => { progRef = 1; report(); });
@@ -311,6 +448,10 @@
               this.whiteCache[key] = this._makeWhiteSilhouette(img);
             } else if (key.startsWith('bg_')) {
               this.rawBgImages[key] = img;
+            }
+            if(firstPlates.has(key)){
+              if(global.requestIdleCallback)global.requestIdleCallback(()=>warmPlate(key),{timeout:320});
+              else setTimeout(()=>warmPlate(key),0);
             }
             done++;
             prog2d = done / total;
@@ -328,22 +469,46 @@
         });
       });
 
+      if(global.__IS_MOBILE_DEVICE__){
+        const ready=()=>{
+          if(global.GameEngine?.active)return;
+          global.RoadWorld?.prime();
+          global.Detonation?.prepare();
+        };
+        if(global.requestIdleCallback)global.requestIdleCallback(ready,{timeout:850});
+        else setTimeout(ready,95);
+      }
       const save = global.SaveManager?.state;
-      const equippedArt = (save?.equipped || []).map(id => global.WeaponGallery.preload(id,save.ownedWeapons?.[id])?.ready);
+      const wanted=new Map(opening?.gear);
+      for(const id of save?.equipped||[])if(!wanted.has(id))wanted.set(id,1);
+      const equippedArt=[];
+      for(const [id,level] of wanted){
+        const rank=Math.max(level,save.ownedWeapons?.[id]||1);
+        equippedArt.push(global.WeaponGallery.preload(id,rank)?.ready);
+      }
       return Promise.all([p2d, pWeap, pPuppet, pRefRigs, ...equippedArt]).then(() => {
+        for(const key of firstPlates.keys())warmPlate(key);
         if (global.ZDPuppet && global.ZDPuppet.ready && global.SpineWebGL && global.SpineWebGL.enablePuppetMode) {
           global.SpineWebGL.enablePuppetMode();
           // Both loaders can enqueue new materials until their final image
           // resolves. Finish those maps before the first playable frame.
           global.ArtCharMaterials?.flushNormalQueueAll();
-          global.SpineWebGL.warmCombat(save);
+          global.SpineWebGL.warmCombat(save,opening);
         }
         this._warmAttackLabels();
         if (firstDay) global.PierStage.preload();
         this._getArtBloodSplashSprites(false);
         if (!firstDay) this._getArtBloodSplashSprites(true);
-        const firstBg = global.GameData.BIOMES[dayMissions[0]?.biome]?.bg || 'bg_zd_street';
+        const firstBg = global.GameData.BIOMES[stages[0]?.biome]?.bg || 'bg_zd_street';
         if (this.rawBgImages[firstBg]) this._getSeamlessBg(firstBg);
+        if(opening){
+          const prepare=()=>{
+            try{this._warmSurface(opening);}
+            catch(error){console.warn('Opening surface unavailable',error);}
+          };
+          if(global.requestIdleCallback)global.requestIdleCallback(prepare,{timeout:145});
+          else setTimeout(prepare,1);
+        }
         this.loaded = true;
         if (onProgress) onProgress(1);
         // Let the menu and the first input land before requesting non-essential assets.
@@ -441,7 +606,7 @@
       for (let w = 0; w < 3; w++) pumpUrls();
     },
 
-    _getSeamlessBg(bgKey) {
+    _getSeamlessBg(bgKey, adjoining=false) {
       if (!bgKey) return null;
       if (this._seamlessCache[bgKey]) return this._seamlessCache[bgKey];
       const raw = this.rawBgImages[bgKey] || this.images[bgKey];
@@ -454,7 +619,7 @@
         (typeof location !== 'undefined' && /[?&]mobile=1\b/.test(location.search)) ||
         (global.YandexSDK && global.YandexSDK.isMobileDevice && global.YandexSDK.isMobileDevice())
       );
-      const maxSlots = isMob ? 1 : 2;
+      const maxSlots = isMob && !adjoining && !global.GameEngine?.journey ? 1 : 2;
       while (this._seamlessKeys.length >= maxSlots) {
         const evict = this._seamlessKeys.shift();
         const oldC = this._seamlessCache[evict];

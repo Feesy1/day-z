@@ -780,3 +780,56 @@ body:not([data-screen="menu"]) #mobile-rotate-hint,body:has(.modal-backdrop:not(
   #app #modal-pause .zd-victory-header {margin:0!important}
   #app #modal-pause .modal-actions button {min-height:43px!important; padding:5px!important; font-size:15px!important}
 }
+
+/* The ribbon tracks the checkpoint actually loaded by Continue. */
+#screen-menu #cover-route {
+  width:min(28vw,47vh);position:relative;
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  margin:0 0 1.4vh;padding-bottom:clamp(7px,1.15vh,15px);
+  text-shadow:0 1.5px 4px #000;
+}
+#cover-site {
+  font:700 clamp(18px,1.63vw,34px)/1.18 var(--press);
+  text-transform:uppercase;letter-spacing:.025em;color:var(--signal);
+}
+#cover-step {
+  flex-shrink:0;font:800 clamp(12px,1vw,21px)/1 var(--font-ui);
+  color:var(--paper);font-variant-numeric:tabular-nums;letter-spacing:.012em;
+}
+#cover-route i {
+  position:absolute;bottom:0;left:2px;right:2px;height:3px;
+  background:linear-gradient(to right,#ffbd3c var(--position),transparent var(--position)),
+    linear-gradient(to right,#ece8d976 71%,transparent 71%) 0 0 / calc(100% / var(--marks)) 100%;
+}
+#cover-route i:after {
+  content:"";position:absolute;left:var(--position);top:50%;width:7px;height:7px;
+  transform:translate(-50%,-50%) rotate(45deg);background:var(--signal);
+  box-shadow:0 0 0 1.5px var(--ink);
+}
+#screen-menu #cover-story {margin-bottom:3.2vh}
+#cover-action {white-space:nowrap}
+@media (max-height:540px) and (orientation:landscape) {
+  #screen-menu #cover-route {width:min(32vw,100%);margin-bottom:1.55vh;padding-bottom:7px}
+  #cover-site {font-size:clamp(14px,1.88vw,19px)}
+  #cover-step {font-size:clamp(10px,1.38vw,13px)}
+  #cover-route i {height:2px}
+  #cover-route i:after {width:5px;height:5px}
+  #screen-menu #cover-story {font-size:clamp(12px,1.7vw,16px);line-height:1.27;margin-bottom:3vh}
+  #screen-menu #btn-play-campaign {font-size:min(19px,2.8vw,5.3vh);width:90%;padding:0 5%}
+  #screen-menu #btn-play-prologue {font-size:clamp(11px,1.5vw,14px)}
+}
+@media (max-height:358px) and (orientation:landscape) {
+  #screen-menu .ink-logo {width:79%;margin-bottom:1.8vh}
+  #screen-menu .cover-copy {margin-top:4vh}
+  #screen-menu #cover-story {margin-bottom:2vh}
+  #screen-menu #btn-play-prologue {padding:5px 0}
+}
+@media (orientation:portrait) {
+  #screen-menu .issue {
+    background:var(--pulp);color:var(--ink);padding:.35em 1em .35em .6em;
+    font-weight:800;transform:rotate(-2deg);clip-path:polygon(2% 0,100% 0,97% 100%,0 100%);
+  }
+  #screen-menu .issue i {background:var(--hatch);color:var(--pencil);width:2.1em}
+  #screen-menu #cover-route {width:100%}
+  #screen-menu #btn-play-campaign {font-size:min(25px,6.6vw)}
+}

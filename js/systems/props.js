@@ -213,7 +213,7 @@
       const unbounded = eng.mode === 'endless' || eng.mode === 'training';
       const left = eng.cameraX - (isIndoor ? 120 : 380);
       const right = eng.cameraX + eng.viewWidth + (isIndoor ? 180 : 420);
-      const startX = unbounded ? left : Math.max(-180, left);
+      const startX = unbounded ? left : Math.max((eng.worldLeft||0)-180, left);
       const endX = unbounded ? right : Math.min(eng.worldWidth + 420, right);
       this.airstrikes.push({
         x: startX,
@@ -440,9 +440,9 @@
     _supplyX(eng, offset) {
       const p = eng.player;
       if (eng.mode !== 'campaign') return p.x + offset;
-      let min = 120, max = eng.worldWidth - 120;
+      let min = (eng.worldLeft||0)+120, max = eng.worldWidth - 120;
       if (eng.dayConfig?.type === 'subway_train') {
-        min = 430;
+        min = Math.max(430,min);
         max = eng.worldWidth - 440;
       } else if (eng.dayConfig?.missionId === 'd2_m0') {
         min = 250;
@@ -549,7 +549,7 @@
     },
 
     damageGenerator(amount, eng,fromX) {
-      if (!this.generator || eng.ended || eng._finish) return;
+      if (eng.travelling || !this.generator || eng.ended || eng._finish) return;
       this.generator.hitSide=Math.sign(fromX-this.generator.x)||1;
       this.generator.hp = Math.max(0, this.generator.hp - amount);
       this.generator.hitFlash = 0.1;
@@ -562,7 +562,7 @@
 
     damageConvoyVan(amount,eng,fromX) {
       const v=this.convoyVan;
-      if(!v || v.delivered || eng.ended || eng._finish)return;
+      if(eng.travelling || !v || v.delivered || eng.ended || eng._finish)return;
       v.hitSide=Math.sign(fromX-v.x)||1;
       v.hitAt=eng.time;
       v.hp = Math.max(0, v.hp - amount);
@@ -583,7 +583,7 @@
       if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
       if (this.generator && this.generator.hitFlash > 0) this.generator.hitFlash -= dt;
 
-      if (this.convoyVan && !this.convoyVan.delivered) {
+      if (!eng.travelling && this.convoyVan && !this.convoyVan.delivered) {
         global.Convoy.update(dt,eng,this.convoyVan,this);
       }
 
@@ -654,15 +654,15 @@
       }
 
       // Update Bio-Vaccine 1-by-1 Relay Extraction: collect active case -> return to Drop Zone -> unlock next deeper case!
-      if (this.drone && !this.bioCasesDelivered) global.Extraction.update(eng,this);
+      if (!eng.travelling && this.drone && !this.bioCasesDelivered) global.Extraction.update(eng,this);
 
-      if (this.nests.length) global.Hive.update(eng,dt);
+      if (!eng.travelling && this.nests.length) global.Hive.update(eng,dt);
 
       if (this.roadZones) this._streamRoad(eng,gy);
 
       // Rare Parachute Supply Crate Drops (every 46-60s, max 1 crate on street, walk-over to open!)
       const allowCrates = !eng.dayConfig || eng.dayConfig.allowCrates !== false;
-      if (allowCrates) {
+      if (allowCrates&&!eng.travelling) {
         this.crateTimer -= dt;
         if (this.crateTimer <= 0 && this.crates.length < 1) {
           this.crateTimer = 46 + Math.random() * 14;

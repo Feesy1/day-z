@@ -18,6 +18,7 @@
 
   function update(ai,eng,dt){
     const cfg=eng.dayConfig;
+    global.HuntDevices.update(eng);
     let active=0;
     for(const z of ai.zombies){
       if (!z.isHuntTarget) continue;
@@ -34,11 +35,12 @@
     ai.huntNextTimer=15.5;
     const z=ai.spawnMiniBoss(cfg.hpScale,eng,true,count+1,type,side);
     z.eliteCd=1.65;
-    z.maxHp=z.hp=Math.round(z.maxHp*(cfg.day>=14 ? 1.37 : 1.23));
+    z.maxHp=z.hp=Math.round(z.maxHp*(cfg.day===4?2.45:cfg.day===6?2.72:cfg.day<14?1.74:cfg.day<26?1.86:1.66));
     // Enter together. Keep the leading runner entirely outside the viewport.
     z.x+=side*124;
     const id=ai._pickWeightedZombie([carrier],eng.time,cfg)||'walker';
     attach(ai,eng,z,order*side,id,cfg.hpScale);
+    global.HuntDevices.prepare(eng,z,count);
     if (flank && ai.zombies.length<Math.min(cfg.maxAlive,16) && ai._pickWeightedZombie([flank],eng.time,cfg))
       ai.spawnZombie(flank,cfg.hpScale,eng,-side,168);
     ai.spawnTimer=Math.max(ai.spawnTimer,1.05);
@@ -67,6 +69,8 @@
   function disconnect(eng,z,how){
     const guard=z.cell;
     if (!guard) return;
+    guard.approach=1;
+    if(z.ambush&&how!=='burnout'&&how!=='dead')global.HuntDevices.disconnect(eng,z);
     z.cell=null;
     guard.guardOf=null;guard.formation=1;
     z.charge=0;
@@ -127,5 +131,13 @@
     return z.overloadUntil>eng.time && !secondary ? Math.round(dmg*1.5) : dmg;
   }
 
-  global.Hunt={update,onKill,damage,attach,sync};
+  function roster(day,cast){
+    for(const [officer,,guard,flank] of squads[day]||[]){
+      cast.add(officer);cast.add(guard);
+      if(flank)cast.add(flank);
+    }
+    if(day===20)cast.add('scientist');
+  }
+
+  global.Hunt={update,onKill,damage,attach,sync,disconnect,roster};
 })(window);

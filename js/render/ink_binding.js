@@ -116,8 +116,8 @@
     g.closePath();
     g.clip();
   }
-  function bind(key, img, sheet, registration) {
-    if (key === 'firefighter') return global.Firefighter2D.bind(img, canvas, cut, pack, support);
+  function* steps(key, img, sheet, registration) {
+    if (key === 'firefighter') return yield* global.Firefighter2D.steps(img, canvas, cut, pack, support);
     const worker = key === 'worker';
     const spec = global.InkSkeleton[key],
       reg = registration[key];
@@ -185,15 +185,23 @@
       pieces[id] = cut(id, c, px, py, dw / width, dh / height);
     }
     if (source) {
-      for (const [id, [u, v, path]] of [['head', spec.skull], ['jaw', spec.jaw], ['drop', spec.drop]]) select(id, path, u, v);
+      for (const [id, [u, v, path]] of [['head', spec.skull], ['jaw', spec.jaw], ['drop', spec.drop]]) {
+        select(id, path, u, v);
+        yield;
+      }
     } else head('head', reg, worker ? walk : sheet.idle);
     if (key === 'bucket') head('bare', registration.bare, sheet.bidle);
+    yield;
     select('coat', spec.trunk, cx, cy);
+    yield;
     select('waist', spec.waist, cx, cy);
-    const shoulders = [spec.back, spec.front].map(([u, v, path], i) => {
-      select('sleeve' + i, path, u, v);
-      return offset(u, v);
-    });
+    yield;
+    const shoulders = [];
+    for (const [u, v, path] of [spec.back, spec.front]) {
+      select('sleeve' + shoulders.length, path, u, v);
+      shoulders.push(offset(u, v));
+      yield;
+    }
     const [hx, hy, kx, ky, thigh] = spec.thigh;
     const [jx, jy, ax, ay, shin, foot] = spec.support;
     const supportFrame = source ? walk : sheet[worker ? 'walk2' : 'w1'];
@@ -207,11 +215,19 @@
     }
     const [ox, oy, mx, my, tx, ty, backThigh, backShin] = spec.far;
     select('thigh0', backThigh, ox, oy);
+    yield;
     select('shin0', backShin, mx, my);
+    yield;
     select('thigh1', thigh, hx, hy);
+    yield;
     bootPart('shin1', shin, jx, jy);
+    yield;
     const shoeMesh = bootPart('shoe1', foot, ax, ay);
+    yield;
     const page = pack(Object.values(pieces), source ? 1024 : worker ? 768 : 576);
+    // Foot support callbacks keep the binding scope alive. The detached
+    // cutouts now live on the atlas, so release the original multi-pose page.
+    img = null;
     pieces.shoe0 = shoeMesh;
     const legs = [0, 1].map((i) => {
       const pitch = 0,
@@ -263,5 +279,11 @@
     }
     return rig;
   }
-  global.InkBinding = { bind, support };
+  function finish(iterator) {
+    let step;
+    do { step=iterator.next(); } while(!step.done);
+    return step.value;
+  }
+  function bind(...args) {return finish(steps(...args));}
+  global.InkBinding = { bind, support, steps, finish };
 })(window);

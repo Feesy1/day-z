@@ -31,6 +31,32 @@ body:not(.touch-ui) #hud #objective-progress {
   #hud .objective-track #objective-progress { transition: none }
 }
 
+/* The two cells turn on with the matching lights on Alex's pack. */
+#app #hud #hud-day-label[data-charge] {
+  --slot: #40505e;
+  --cell-one: var(--slot);
+  --cell-two: var(--slot);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+  white-space: nowrap;
+  color: var(--case-colour);
+}
+#app #hud #hud-day-label:is([data-charge="1"],[data-charge="2"]) {--cell-one:var(--case-colour)}
+#app #hud #hud-day-label[data-charge="2"] {--cell-two:var(--case-colour)}
+#app #hud #hud-day-label[data-charge]::after {
+  content: "";
+  display: inline-block;
+  vertical-align: .015em;
+  width: 1.32em;
+  height: .72em;
+  margin-left: .48em;
+  border-radius: 1px;
+  transform: skew(-9deg);
+  outline: 1px solid #060914;
+  background: linear-gradient(90deg, var(--cell-one) 44%, #0c1523 44% 56%, var(--cell-two) 56%);
+}
+#app #hud #hud-day-label[data-charge="2"]::after {box-shadow:0 0 .58em var(--case-colour)}
+
 /* Streak time and payout stay together on the outer edge of the playfield. */
 body:not(.touch-ui) #hud .zd-combo-text {
   position:relative;display:grid;grid-template-columns:auto auto;gap:4px 8px;
@@ -198,4 +224,22 @@ body:not(.touch-ui) #hud #hud-radio.tactical {
 body:not(.touch-ui) #hud .zd-wslot .zd-trial-slot-tag {
   inset:1px 1px auto auto;transform:none;padding:2px 4px;font-size:10px;line-height:1;
   background:var(--signal);color:var(--ink);border:0;border-radius:1px;text-shadow:none;
+}
+
+/* The hanging sign takes over from the compass while Alex is under it. */
+#app #hud.crossing-sign .zd-objective-row {opacity:0;pointer-events:none}
+#app #hud[data-journey=road] .field-captions #hud-onboard-bar.journey-line,
+#app #hud[data-journey=field] .field-captions #hud-onboard-bar.journey-line {
+  color:#fff9e6;max-width:min(47vw,35em);white-space:normal;
+  text-wrap:balance;font-weight:600;line-height:1.26;
+  border-left:3px solid #6be4bf;letter-spacing:0;
+  background:linear-gradient(112deg,#061321f2,#091623ce);
+  text-align:left;padding:.49em .93em .49em .76em;
+}
+#app #hud[data-journey] .zd-wslot .zd-trial-slot-tag {
+  color:#11252a;background:#83f5cf;letter-spacing:.02em;
+}
+@media (orientation:portrait){
+  #app #hud[data-journey=road] .field-captions #hud-onboard-bar.journey-line,
+  #app #hud[data-journey=field] .field-captions #hud-onboard-bar.journey-line {max-width:81vw}
 }

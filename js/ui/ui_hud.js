@@ -215,7 +215,7 @@
       this._tickCaptions(eng);
       this._updateBrakeHud(eng);
       if (this.touchVisible) this.updateTouchMeters(eng, p);
-      if (eng.shore) this._updatePierHud(eng, p);
+      if (eng.shore && !eng.atExit) this._updatePierHud(eng, p);
       const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
       if (!forceRebuild && !eng._finish && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
       if (forceRebuild) {
@@ -298,11 +298,24 @@
       let objectiveAlert = false;
       let duelCue = null;
       let regroup = '';
+      let cargo = '',cargoLabel = '';
       let dTxt = '';
       let oTxt = '';
       let pPct = 0;
 
-      if (eng.mode === 'prologue') {
+      if(eng.travelling){
+        const note=global.Journey.hud(eng,ru);
+        dTxt=note.lead;oTxt=note.goal;pPct=note.pct;objectiveAlert=!!note.alert;
+      }else if(eng.journey?.approach && !eng.bossSpawned){
+        const note=global.BossEntry.hud(eng,ru);
+        dTxt=note.lead;oTxt=note.goal;pPct=note.pct;objectiveAlert=!!note.alert;
+      }else if(eng.journey?.roof){
+        const note=global.RoofRun.hud(eng,eng.journey,ru);
+        dTxt=note.lead;oTxt=note.goal;pPct=note.pct;objectiveAlert=note.alert;
+      }else if(eng.journey?.push){
+        const note=global.Breakthrough.hud(eng,ru);
+        dTxt=note.lead;oTxt=note.goal;pPct=note.pct;objectiveAlert=!!note.alert;
+      }else if (eng.mode === 'prologue') {
         dTxt = lang === 'ru' ? 'ЧАС Z • ПРОЛОГ' : 'HOUR Z • PROLOGUE';
         const left = Math.max(0, Math.ceil(33.5 - eng.elapsed));
         oTxt = (lang === 'ru' ? 'Рубеж: ' : 'Hold: ') + left + (lang === 'ru' ? ' сек' : 's');
@@ -331,6 +344,7 @@
           ? 'ART TEST • УЛИЦА'
           : (artBid === 'factory_furnace' ? 'ART TEST • ЗАВОД' : 'ART TEST • A-3');
         dTxt = eng.biomeKey === 'art_test' ? artTag : (global.I18n.t('dayPrefix') + ' ' + cfg.day);
+        if (eng.journey?.patrol) dTxt=(ru?'Дозор ':'Patrol ')+eng.journey.patrol;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           if (eng.blitz && eng.time-eng.blitz.bumpAt<.85 && eng.blitz.depth>1)
             dTxt=(ru?'Сбито ×':'Impact ×')+eng.blitz.depth;
@@ -381,6 +395,12 @@
             if (props.carryingBioCase) {
               const remM = Math.max(0, Math.ceil((Math.abs(dx) - 98) / 72));
               dTxt = label;
+              const effect=global.CaseEffect,pack=props.drone,kind=effect.kinds[cfg.day];
+              if(kind&&pack&&(!pack.spent||eng.time-pack.pulseAt<2.1)){
+                cargo=kind;
+                const count=compactBoss?.matches?'':(gotC+1)+'/'+totalC+' · ';
+                cargoLabel=dTxt=count+effect.title(kind,lang);
+              }
               objective = remM ? (ru ? 'К дрону ' : 'Drone ') + remM + (ru ? ' м' : 'm') : (ru?'К дрону':'Drone');
             }
             oTxt = dx<0 ? '← ' + objective : objective + ' →';
@@ -393,7 +413,8 @@
           const totalDist = Math.max(1, goalX - startX);
           const frac = van?.delivered ? 1 : van ? Math.max(0, Math.min(1, (van.x - startX) / totalDist)) : 0;
           dTxt = ru ? 'Фургон' : 'Van';
-          const remMeters = Math.max(0, Math.ceil((1 - frac) * (cfg.meters || 45)));
+          const remaining=eng.journey?global.Itinerary.meters(totalDist-25):(cfg.meters||45);
+          const remMeters=Math.max(0,Math.ceil((1-frac)*remaining));
           const vPct = van ? Math.max(0, Math.ceil((van.hp / van.maxHp) * 100)) : 100;
           if (van && !van.delivered) {
             objectiveAlert = van.needsEscort || van.blocked || !!van.gripped || vPct <= 30;
@@ -456,8 +477,19 @@
               dTxt=oTxt;
               oTxt=ready ? (this.touchVisible ? (ru?'Рывок!':'Dash!') : ru?'Рывок · Shift':'Dash · Shift') :
                 cargo ? (ru?'Уйди из-под груза':'Dodge the load') : (ru?'Лазер':'Laser');
+              if(post.armed && post.stopX!=null){
+                const covered=p.x<post.stopX;
+                oTxt=covered?(ru?'Держи позицию':'Hold position'):(ru?'← За линию':'← Cross line');
+                objectiveAlert=!covered;
+              }
             }
-          }else if(cfg.day===1 && !global.SaveManager.state.tutorialsDone?.dashDone && !eng.isReplay &&
+          }else if(cfg.day===1&&eng.journey&&p.x>477&&p.x<1352&&
+                   (p.frontKick||!global.SaveManager.state.tutorialsDone?.boot)){
+            const step=p.frontKick?.dir||(p.stepOut?.ready&&p.stepOut.dir);
+            const arrow=step>0?'→':'←';
+            dTxt=step?arrow+(ru?' Шагни на врага':' Step into them'):
+              (ru?'Удар ногой · ← затем →':'Kick · ← then →');
+          }else if(cfg.day===1 && !eng.journey && !global.SaveManager.state.tutorialsDone?.dashDone && !eng.isReplay &&
                     !eng.route?.groups[0].rail?.triggered && p.x>=690 && p.x<1480){
             dTxt=this.touchVisible ? (ru?'Пробей рывком':'Dash through') : (ru?'Рывок · Shift':'Dash · Shift');
           }else if(line?.index>0){
@@ -497,17 +529,15 @@
           const totalElites = Math.max(1, cfg.target || 2);
           const doneElites = eng.elitesKilled || 0;
           oTxt = (ru ? 'Элита ' : 'Elites ') + doneElites + '/' + totalElites;
-          let target = null;
-          for (const z of eng.zombies) {
-            if (z.isHuntTarget && (!target || Math.abs(z.x - p.x) < Math.abs(target.x - p.x))) target = z;
-          }
-          if (target) {
-            oTxt = target.x < p.x ? '← ' + oTxt : oTxt + ' →';
+          const target=global.ElitePass.primary(eng);
+          if(target){
+            duelCue=global.ElitePass.hud(eng,target,ru);
+            dTxt=duelCue.who;oTxt=duelCue.action;
           } else if (doneElites < totalElites && global.EnemySystem.huntSpawnedCount < totalElites) {
             const wait = Math.ceil(global.EnemySystem.huntNextTimer);
             if (wait > 0) dTxt = (ru ? 'До цели ' : 'Next in ') + wait + (ru ? ' с' : 's');
           }
-          pPct = Math.min(100, Math.round((doneElites / totalElites) * 100));
+          pPct = duelCue?.pct ?? Math.min(100, Math.round((doneElites / totalElites) * 100));
         } else {
           const bQuota = Math.max(1, Math.floor((cfg.killQuota || 45)*.45));
           const kDone = Math.min(bQuota, eng.kills || 0);
@@ -547,6 +577,10 @@
           pPct = duelCue ? duelCue.pct : Math.min(100, Math.round((kFrac * 0.6 + bFrac * 0.4) * 100));
         }
       }
+      if(eng.journey?.yard && !objectiveAlert && !eng.atExit){
+        const dog=global.Rescue.hint(eng,eng.journey,ru);
+        if(dog)dTxt=dog;
+      }
       const showLoot=!!eng.runLoot && !duelCue && !(p.hookPullTimer>0 || p.screamerPullTimer>0 || p.burnTimer>0 || p.bleedTimer>0);
       this._setHudHidden('hud-day-label', showLoot);
       this._setHudHidden('hud-run-loot', !showLoot);
@@ -556,7 +590,7 @@
         this._setHudTxt('run-crates', eng.runLoot.crates);
         this._setHudTxt('run-boosts', eng.runLoot.boosts);
       }
-      if (!eng.shore) {
+      if (!eng.shore||eng.atExit) {
         if(eng.blackoutFlickerTimer>0 && !eng.night && !eng.survival && !objectiveAlert && !duelCue)
           dTxt=ru?'Гаснет свет':'Lights failing';
         if (this._hudCache.railDone) {
@@ -576,10 +610,36 @@
         this._setHudTxt('hud-day-label', dTxt);
         this._setHudTxt('hud-objective-text', oTxt);
       }
+      // A cargo reading uses the day line and yields to danger messages.
+      // Keep the distance and direction in place throughout the delivery.
+      const reading=this._hudEl('hud-day-label');
+      if(cargo&&cargoLabel===dTxt&&!showLoot){
+        const pack=global.PropsSystem.drone;
+        const level=String(pack.charge);
+        if(reading.dataset.charge!==level||reading.dataset.cargo!==cargo){
+          reading.dataset.cargo=cargo;
+          reading.dataset.charge=level;
+          reading.style.setProperty('--case-colour',global.CaseEffect.colours[cargo]);
+        }
+      }else if(reading.dataset.charge!=null){
+        delete reading.dataset.charge;
+        delete reading.dataset.cargo;
+        reading.style.removeProperty('--case-colour');
+      }
       this._setHudWidth('hud-progress-fill', pPct + '%');
       if (this.touchVisible || missionHud) this._setHudWidth('objective-progress', pPct + '%');
       const status = missionHud ? (objectiveAlert ? 'alert' : 'active') : '';
       const hud = this._hudEl('hud');
+      hud.classList.toggle('at-checkpoint',!!(eng.journey?.cue&&eng.journey.returning));
+      if(eng.journey){
+        const tr=eng.journey, gate=(eng.atExit?tr.gate:tr.entry)-eng.cameraX;
+        const underSign=(eng.atExit||eng.onRoad&&tr.before) && !eng.shore &&
+          Math.abs(gate-eng.viewWidth*.5)<Math.min(338,eng.viewWidth*.37) && !objectiveAlert;
+        hud.classList.toggle('crossing-sign',!!underSign);
+        if(hud.dataset.journey!==tr.mode)hud.dataset.journey=tr.mode;
+      }else if(hud.dataset.journey){
+        hud.classList.remove('crossing-sign');delete hud.dataset.journey;
+      }
       if (hud.dataset.regroup !== regroup) hud.dataset.regroup=regroup;
       if (hud.dataset.mission !== status) hud.dataset.mission = status;
       const tone = eng._finish?.duel ? 'won' : duelCue?.tone || '';
@@ -651,9 +711,11 @@
           const wObj = global.GameData.WEAPON_MAP[wid];
           const btn = document.createElement('button');
           btn.className = 'zd-wslot' + (idx === p.slotIndex ? ' active' : '');
-          const isTrial = (p.trialWeapon === wid);
+          const isTrial = (p.trialWeapon === wid || p.trialAmmo?.[wid]!=null);
           const canBuyAmmo = !!(eng.mode !== 'prologue' && wObj && !wObj.infiniteAmmo && !isTrial && save.ownedWeapons[wid]);
-          const trialPill = isTrial ? ('<span class="zd-trial-slot-tag">' + (lang === 'ru' ? 'ПРОБА' : 'TRIAL') + '</span>') : '';
+          const level=eng.journey?global.GameData.getWeaponStats(wid).level:null;
+          const ribbon=level?(lang==='ru'?'УР. ':'LV. ')+level:(lang==='ru'?'ПРОБА':'TRIAL');
+          const trialPill = isTrial ? ('<span class="zd-trial-slot-tag">' + ribbon + '</span>') : '';
           const priceTag = canBuyAmmo ? ('<em class="wslot-ammo-cost">$' + wObj.ammoPrice + '</em>') : '';
           btn.title = canBuyAmmo
             ? ((wObj.name[lang] || wObj.name.ru) + (lang === 'ru' ? (' — клик докупает +' + wObj.ammoPackSize + ' патр. ($' + wObj.ammoPrice + ')') : (' — click to buy +' + wObj.ammoPackSize + ' ammo ($' + wObj.ammoPrice + ')')))
@@ -661,7 +723,7 @@
           btn.innerHTML =
             '<span class="zd-wslot-key">' + (idx + 1) + '</span>' +
             trialPill +
-            '<div class="zd-wslot-art">' + this._weaponArt(wid) + '</div>' +
+            '<div class="zd-wslot-art">' + this._weaponArt(wid,level) + '</div>' +
             (!this.touchVisible && !wObj.noReload ? '<span aria-hidden="true" class="clip-meter"></span><b class="clip-gain"></b>' : '') +
             '<div class="zd-wslot-ammo' + (canBuyAmmo ? ' buyable-strip' : '') + '">' +
               this._icons.bullets + ' <span class="slot-wammo"></span>' + priceTag +
@@ -757,12 +819,12 @@
         const isMob = !!(this.touchVisible || global.__IS_MOBILE_DEVICE__);
         let msg = '';
         let pulseDash = false;
-        const canTeach = !this._hudCache.brake && !eng._finish && !eng.ended && !eng.paused && eng.mode === 'campaign' &&
+        const canTeach = !eng.travelling && !this._hudCache.brake && !eng._finish && !eng.ended && !eng.paused && eng.mode === 'campaign' &&
           this._hudEl('hud-banner').classList.contains('hidden') && this._hudEl('hud-radio').classList.contains('hidden');
         const shooting = eng.pointerShooting || eng.keys.Space || eng.keys.KeyJ || eng.touchState.fire;
         if (canTeach && eng.dayConfig && !eng.isReplay) {
           const d = eng.dayConfig.day || 1;
-          if (eng.relay) {
+          if (eng.relay && !eng.journey?.push && !eng.journey?.grid && !boss) {
             msg = global.Transmissions.hint(eng);
           }
           if (!eng.shore && d === 1 && eng.dayConfig.type === 'reach') {
@@ -776,7 +838,7 @@
                 msg = ru ? 'Сбей заражённых у патрульной машины' : 'Clear the infected by the patrol car';
             } else if (eng.evacX - eng.player.x < 520) {
               if(Math.abs(p.vx)<1)msg = ru ? 'Зайди в круг у рации' : 'Step into the radio circle';
-            } else if (!tut.dashDone && eng.player.x>=690 && eng.player.x < 1480 && !eng.route?.groups[0].rail?.triggered) {
+            } else if (!eng.journey && !tut.dashDone && eng.player.x>=690 && eng.player.x < 1480 && !eng.route?.groups[0].rail?.triggered) {
               pulseDash = true;
             } else if (!shooting && !eng.kills && eng.player.x > 1180 && eng.player.x < 2350) {
               msg = isMob
@@ -813,6 +875,12 @@
             global.SaveManager.save();
           }
         }
+        const t=eng.journey;
+        const roadText=t?.cue&&eng.time<t.cue.end&&!objectiveAlert&&!eng._finish&&
+          !this._radioVisibleUntil&&!this._bannerVisibleUntil&&!this._hudCache.brake;
+        if(roadText)msg=t.cue.line;
+        if(t?.gain && eng.time<t.gain.at+1.35&&!msg&&canTeach&&!objectiveAlert&&!boss)msg=t.gain.text;
+        obEl.classList.toggle('journey-line',!!roadText);
         if (msg) {
           this._setHudTxt('hud-onboard-bar', msg);
           this._setHudHidden('hud-onboard-bar', false);

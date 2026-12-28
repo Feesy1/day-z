@@ -4,7 +4,7 @@
 (function(global){
   'use strict';
   const rooms={};
-  let run;
+  const scenes=new WeakMap();
   const clamp=k=>Math.min(1,Math.max(0,k));
   const mod=(a,b)=>a-b*Math.floor(a/b);
   function seed(n){
@@ -142,10 +142,17 @@
 
   // Split on the listener's player reference so retries and instant switches
   // cannot light a room in the following mission.
+  const clock=e=>e.time+(e.journey?.sceneryAt||e.sceneryAt||0);
+  function follow(e,v){
+    const s=scenes.get(e.player);
+    if(s)scenes.set(v.player,s);
+  }
   function state(e){
-    if(!run||run.hero!==e.player){
+    let run=scenes.get(e.player);
+    if(!run){
       run={hero:e.player,shot:-50,blast:-50,alarm:-50,power:-50,drop:-50,charge:-50,trip:-50,
         shotX:-1e4,blastX:-1e4,powerX:-1e4,dropX:-1e4,plates:new Map()};
+      scenes.set(e.player,run);
     }
     return run;
   }
@@ -154,7 +161,7 @@
       const e=global.GameEngine;
       if(!e?.active || !e.player || e.shore)return;
       const s=state(e);
-      s[key]=e.time;
+      s[key]=clock(e);
       s[key+'X']=data?.x??e.player.x;
     });
   }
@@ -189,7 +196,7 @@
     const s=plate.tileH/720;
     const d={e,bg,scroll,plate,s,w:w/s,top:-plate.drawY/s,h:h/s,
       span:plate.tileW/s,offset:scroll/s,cam:e.cameraX/s,m:e.dayConfig,
-      t:e.time,run:state(e),low:global.ArtQuality?.level==='low'||global.__IS_MOBILE_DEVICE__,
+      t:clock(e),run:state(e),low:global.ArtQuality?.level==='low'||global.__IS_MOBILE_DEVICE__,
       reduced:!!global.VfxSystem.reduced};
     c.save();
     c.translate(0,plate.drawY);c.scale(s,s);
@@ -198,7 +205,7 @@
     c.restore();
   }
   function illumination(e){
-    return run?.hero===e.player && !e.shore ? run.lighting : null;
+    return !e.shore ? scenes.get(e.player)?.lighting : null;
   }
-  global.District={illumination,paint,tiles,clamp,mod,seed,layer,line,path,oval,glow,mist,fire,haze,drift,shaft,rooms};
+  global.District={clock,follow,illumination,paint,tiles,clamp,mod,seed,layer,line,path,oval,glow,mist,fire,haze,drift,shaft,rooms};
 })(window);

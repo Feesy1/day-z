@@ -34,6 +34,7 @@
       missionStars: {},
       fieldMarks: {},
       clearedPins: {},
+      journey: null,
       brokenFeeds: 0,
       totalKills: 0,
       bossKills: 0,
@@ -113,6 +114,8 @@
       this.state.missionStars = Object.assign({}, data.missionStars || {});
       this.state.fieldMarks = global.FieldLog?.merge(data.fieldMarks) || {};
       this.state.clearedPins = Object.assign({}, data.clearedPins || {});
+      this.state.journey = global.Journey?.memory(data.journey)||null;
+      if(this.state.journey?.patrol && this.state.unlockedDay<30)this.state.journey=null;
       this.state.claimedAchievements = Object.assign({}, data.claimedAchievements || {});
       this.state.claimedDailyTasks = Object.assign({}, data.claimedDailyTasks || {});
       this.state.seenComics = Object.assign({}, data.seenComics || {});

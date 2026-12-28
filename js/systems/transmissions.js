@@ -97,11 +97,46 @@
     });
   }
 
+  function playback(e,dt){
+    const t=e.journey;
+    if(!t.tape)return;
+    const r=t.tape,call=calls[r.n-1];
+    if(!call){t.tape=null;return;}
+    // A receiver can be crossed under fire. Save its message and use the
+    // normal single-line story slot after the firefight, even across a gate.
+    if(t.cue?.station===r.n){
+      if(!visible('hud-banner')&&!visible('hud-radio')&&!t.locked)r.seen+=dt;
+      if(r.seen>=Math.min(2.42,r.duration*.74)){
+        t.tape=null;
+        if(global.SaveManager.state.journey)global.SaveManager.state.journey.tape=0;
+      }
+      return;
+    }
+    const blocked=e.atExit||e._finish||e.getActiveBoss()||t.locked||t.cue||e.trainBrakeState==='warn'||
+      t.approach?.trigger!=null||underPressure(e)||e.blackoutFlickerTimer>0||
+      visible('hud-banner')||visible('hud-radio')||
+      e.onRoad && (!t.line||t.site-e.player.x<735)||
+      !e.onRoad && e._radioEvents?.some(ev=>ev.t>=e.elapsed&&ev.t<e.elapsed+3);
+    if(blocked){r.quiet=0;return;}
+    r.quiet+=dt;
+    if(r.quiet<.48)return;
+    const i=russian()?0:1;
+    const line=channel(r.n-1)+'  ·  '+call.brief[i];
+    r.duration=Math.max(3.21,Math.min(4.79,line.length*.068));
+    global.Journey.cue(e,call.title[i],line,r.duration);
+    t.cue.station=r.n;
+    t.lastCall=r.n;
+    global.EventBus.emit('journey:listen',{index:r.n-1});
+  }
+  function brief(n,ru){
+    const call=calls[n-1];
+    return call?channel(n-1)+'  ·  '+call.brief[ru?0:1]:'';
+  }
   function setup(e) {
     e.relay = null;
     e.receiver = e.dayConfig?.missionId === 'd1_m1' ? { x:e.evacX, progress:0, goal:true } : null;
     const cfg = e.dayConfig;
-    if (!cfg || e.isReplay || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
+    if (!cfg || e.journey?.post.ferry || e.isReplay || e.mode !== 'campaign' || cfg.biome === 'art_test') return;
     const n = count();
     if (!calls[n] || cfg.day < calls[n].day || !eligible(cfg)) return;
     const dir = cfg.type === 'defend' ? -1 : 1;
@@ -141,7 +176,7 @@
       }
     }
     if (!r || e.ended || e.player.hp <= 0) return;
-    if (r.received) return broadcast(e, r, dt);
+    if (r.received) return e.journey ? undefined : broadcast(e, r, dt);
     const distance = Math.abs(e.player.x-r.x);
     // Let Alex hover at the edge without flashing the arrow or retriggering the chime.
     if (distance <= approach) r.near = true;
@@ -168,12 +203,19 @@
     if (!r.tuned) global.AudioEngine.playRelay(false);
     r.tuned = true;
     r.dwell += dt;
-    r.progress = Math.min(1,r.progress+dt/seconds);
+    const pass=e.journey?Math.max(0,(range-distance)/(range-40)):0;
+    r.progress=Math.min(1,Math.max(pass,r.progress+dt/seconds));
     if (r.progress < 1) return;
     r.received = true;
     r.receivedAt = e.time;
     r.boatDir = boatSide(e, r.x);
+    if(count()>r.index)return;
     global.SaveManager.state.signals = r.index+1;
+    if(e.journey){
+      const n=r.index+1;
+      e.journey.tape={n,seen:0,quiet:0};
+      if(global.SaveManager.state.journey)global.SaveManager.state.journey.tape=n;
+    }
     const hp = Math.min(e.player.maxHp-e.player.hp,Math.ceil(e.player.maxHp*.18));
     e.player.hp += hp;
     global.SaveManager.addGems(1);
@@ -181,7 +223,7 @@
     global.VfxSystem.spawnRing(r.x,e.groundY-40,136,'#81f5ce');
     const text = '+1 ◆' + (hp ? '   +' + hp + (russian()?' ОЗ':' HP') : '');
     global.VfxSystem.addText(r.x,e.groundY-162,text,'#96ffdf',true);
-    r.pending = true;
+    r.pending = !e.journey;
     r.quiet = 0;
   }
 
@@ -222,7 +264,7 @@
       const text = russian() ? 'К рации' : 'Radio';
       return delta < 0 ? '←  ' + text : text + '  →';
     }
-    if (r.dwell < .15) return '';
+    if (e.journey||r.dwell<.15)return '';
     const left = Math.ceil((1 - r.progress) * seconds);
     return (russian() ? 'Оставайся у рации · ' + left + ' с' : 'Stay by the radio · ' + left + ' s');
   }
@@ -328,8 +370,8 @@
       if (m) return ru ? 'Рация · день ' + d + ', этап ' + (m.slot + 1)
                        : 'Radio · day ' + d + ', stage ' + (m.slot + 1);
     }
-    // The final day resets after the boss. Skipped calls remain collectible there.
-    return ru ? 'Рация появится на карте города в начале дня ' + lastDay : 'Find the radio on the city map at the start of day ' + lastDay;
+    // Missed transmissions can also be found on patrol.
+    return ru?'Ищи зелёную шкалу рации на пути дозора':'Look for a green radio dial on patrol';
   }
 
   function open() {
@@ -360,12 +402,12 @@
     else {
       panel.querySelector('small').textContent=channel(0);
       panel.querySelector('h3').textContent=ru?'Кто-то в эфире':'Someone is broadcasting';
-      panel.querySelector('p').textContent=ru?'Найди приёмник на ящике. У него светится зелёная шкала. Оставайся в круге до конца записи.':'Find the radio on a crate with a glowing green dial. Stay in the circle until the recording ends.';
+      panel.querySelector('p').textContent=ru?'У рации на ящике светится зелёная шкала. Пройди рядом с ней. Алекс сохранит запись и включит её в затишье.':'Walk past the radio with the green dial. Alex will record the call and play it when the coast is clear.';
       panel.querySelector('footer').textContent=ru?'Каждая запись даёт 1 ◆ и лечит до 18% здоровья.':'Each recording grants 1 ◆ and heals up to 18% health.';
     }
     modal.querySelector('aside').textContent = nextSignal(n, day, ru);
     modal.classList.remove('hidden');
     buttons[Math.max(0,n-1)].scrollIntoView({block:'nearest'});
   }
-  global.Transmissions = {setup,update,draw,refresh,open,hint,paperBoat};
+  global.Transmissions = {setup,update,draw,refresh,open,hint,paperBoat,playback,brief};
 })(window);

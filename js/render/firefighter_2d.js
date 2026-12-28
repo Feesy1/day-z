@@ -24,7 +24,7 @@
   const pageWidth=2048, pageHeight=1488;
   // Reuse the walking art. The hand can let go on impact without changing
   // the live silhouette or rotating the whole axe through the helmet.
-  function looseAxe(c,canvas,save) {
+  function* looseAxe(c,canvas,save) {
     const [, ,w,h,x,y,sx,sy]=layout.axe;
     const hand=canvas(w,h),tool=canvas(w,h);
     const g=hand.getContext('2d'),a=tool.getContext('2d');
@@ -50,14 +50,16 @@
     a.drawImage(c,380,404,94,98,0,-13,94,98);
     a.restore();
     save('hand',hand,x-765,y,sx,sy,1510,637);
+    yield;
     save('tool',tool,541,480,sx,sy,1380,1128);
   }
-  function bind(img, canvas, cut, pack, support) {
+  function* steps(img, canvas, cut, pack, support) {
     // Keep the intact drawing for all normal poses. If the helmet is already
     // in flight, the same collar outline leaves only the jacket and air tank.
     const pieces = {}, W=pageWidth, H=pageHeight;
     const page=canvas(W,H), paint=page.getContext('2d');
     paint.drawImage(img,0,0);
+    yield;
     function save(id,c,px,py,sx,sy,u,v) {
       const q=pieces[id]=cut(id,c,px,py,sx*unit,sy*unit);
       q.u=u;q.v=v;q.pageW=W;q.pageH=H;
@@ -73,16 +75,21 @@
       p.pageW=W;p.pageH=H;
       p.uv=[p.u/W,1-p.v/H,(p.u+p.w)/W,1-(p.v+p.h)/H];
       delete p.source;
+      yield;
       if (id==='coat') {
         g.globalCompositeOperation='destination-out';
         g.fill(new Path2D(headOutline));
         save('jacket',c,px,py,sx,sy,1510,8);
       }
-      if (id==='axe') looseAxe(c,canvas,save);
+      if (id==='axe') yield* looseAxe(c,canvas,save);
+      yield;
     }
     // Sample the painted trouser boundaries once. Mesh margins are transparent
     // and cannot be used as ground contact points for a folded knee.
-    const cloth=paint.getImageData(808,688,260,704).data;
+    const swatch=canvas(260,704).getContext('2d',{willReadFrequently:true});
+    swatch.drawImage(img,808,688,260,704,0,0,260,704);
+    const cloth=swatch.getImageData(0,0,260,704).data;
+    img=null;
     const profile=Array.from({length:25},(_,i)=>{
       const y=min(703,Math.round(704*i/24));
       let left=260,right=-1;
@@ -452,6 +459,7 @@
     glow(0,0,6.6,'#ff7e0b');glow(0,0,2.8,'#ffeca4');
     g.restore();
   }
-  global.Firefighter2D={bind,sample,unit,drawCloth,headCanvas,fragmentPose,fragment,scrape,
+  function bind(...args){ return global.InkBinding.finish(steps(...args)); }
+  global.Firefighter2D={bind,steps,sample,unit,drawCloth,headCanvas,fragmentPose,fragment,scrape,
     standing,leg,skin,drag,rotate,pulse,smooth,lerp,fract,sat};
 })(typeof window==='undefined'?globalThis:window);

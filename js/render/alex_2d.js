@@ -697,6 +697,7 @@
     g.save();
     g.translate(...load.at);
     g.rotate(load.angle+(load.shells?-.67:-.31));
+    if(load.short)g.scale(.73,.79);
     g.globalAlpha*=load.alpha;
     if(load.shells) {
       for(let i=0;i<2;i++){
@@ -814,11 +815,11 @@
   let lastWeapon, lastLevel, currentStats;
   function resolve(o, sp) {
     const id = o.player?.activeWeaponId;
-    const level = global.SaveManager?.state?.ownedWeapons?.[id];
+    const level = Math.max(global.SaveManager?.state?.ownedWeapons?.[id]||1,o.previewLevel||global.GameEngine?.journey?.levels?.[id]||1);
     if (lastWeapon !== id || level !== lastLevel || !currentStats) {
       lastWeapon = id;
       lastLevel = level;
-      currentStats = id ? global.GameData.getWeaponStats(id) : {};
+      currentStats = id ? global.GameData.getWeaponStats(id,level) : {};
     }
     const stats = currentStats;
     const lv = stats.level || 1;
@@ -840,6 +841,8 @@
     const hand=M.gun?.grip;
     const port=(id==='doublebarrel'?78:52)*k;
     return {screenX:x-(global.SpineWebGL._cameraX||0),screenY:y,worldX:x,worldY:y,
+      portX:M.gun?.port ? o.x+facing*k*M.gun.port[0] : undefined,
+      portY:M.gun?.port ? o.y+k*M.gun.port[1] : undefined,
       chamberX:hand ? o.x+facing*(k*hand[0]+port*cos(M.muzzlePitch)) : o.x+facing*25,
       chamberY:hand ? o.y+k*hand[1]+port*sin(M.muzzlePitch) : o.y-86,
       heroX:o.x,facing,id,pitch:M.muzzlePitch};
@@ -928,8 +931,13 @@
     if (o.player) {
       sp.lastHeroMuzzle = socket(o, M, id);
       lastPaint={player:o.player,layer,k,facing:o.flipX||1};
+      if(o.player.tow!=null){
+        const waist=pr(M.waist);
+        lastPaint.pin={x:o.x+9+lastPaint.facing*waist[0]*k,y:o.y+waist[1]*k+2};
+      }
     }
     return M;
   }
-  global.Alex2D = { rig, load, queue, portrait, shotSocket, imprint };
+  const beltPin=actor=>lastPaint?.player===actor?lastPaint.pin:null;
+  global.Alex2D = { rig, load, queue, portrait, shotSocket, imprint, beltPin };
 })(window);

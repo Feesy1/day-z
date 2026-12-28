@@ -30,10 +30,12 @@
 
   function pack(ai,eng,cfg,slots){
     const b=eng.blitz, line=b.runs[b.next];
-    if (!line || eng.kills<line[0] || slots<2) return false;
+    const travelled=eng.journey?.push?.run??eng.kills;
+    if (!line || travelled<line[0] || slots<2) return false;
     b.next++;
     const side=line[1], n=Math.min(line.length-2,slots);
-    const pace=line[2]==='runner' ? 223 : 174;
+    const pursuit=!!eng.journey?.push&&side<0;
+    const pace=pursuit?355:line[2]==='runner' ? 223 : 174;
     for(let i=0;i<n;i++){
       const type=ai._pickWeightedZombie([line[i+2]],eng.elapsed,cfg)||'walker';
       ai.spawnZombie(type,cfg.hpScale,eng,side,132+i*114);
@@ -41,6 +43,7 @@
       if (!i) z.point=side;
       if (z.type!=='riot' && z.type!=='tank'){
         z.speed=pace-i*3;
+        if(pursuit)z.baseSpeed=z.speed;
         z.column=true;
       }
     }

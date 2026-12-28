@@ -16,6 +16,14 @@
     [3425,'cleat',43], [3669,'salvage',99],
     [4075,'pilings',93], [4685,'cleat',55], [4990,'lifering',161]
   ];
+  const ferrySide = [
+    ...still.filter(([x])=>x!==1270&&x!==2728&&x!==4990),
+    [5324,'lifering',166],[5692,'cleat',48],[6102,'pilings',77],
+    [6350,'salvage',99],[6890,'cleat',43],[7550,'lifering',144],
+    [8182,'cleat',52],[8610,'pilings',94],[8870,'cleat',39],
+    [9802,'lifering',151],[10237,'cleat',44],[10942,'salvage',90],
+    [11207,'cleat',44],[11748,'lifering',137],[12441,'pilings',86]
+  ];
   const clamp = x => Math.max(0,Math.min(1,x));
   const quiet = global.matchMedia?.('(prefers-reduced-motion: reduce)');
   const motion = () => !quiet?.matches;
@@ -70,14 +78,14 @@
   // units behind the collision line and projects like the deck mesh.
   const behind=(x,center)=>center+(x-center)*(1080/1174);
   function lighting(eng,w,sun,horizon){
-    const s=eng.shore,r=global.ArtRemaster,light=global.ArtLighting;
+    const s=eng.shore,r=eng.previewLight||global.ArtRemaster,light=global.ArtLighting;
     const camera=eng.cameraX,center=camera+w*.5;
     const t=eng.time,dt=Math.min(.05,Math.max(0,t-(s.lightAt??t)));
     const [sky,lantern,spot]=r._lampsCache;
     sky.x=camera+sun;sky.y=horizon-45;sky.radius=668;sky.intensity=.93;
     lantern.intensity=0;
     let closest=Infinity;
-    for(const [offset,name,h] of still){
+    for(const [offset,name,h] of (s.returnTrip?ferrySide:still)){
       if(name!=='lifering'&&name!=='booth')continue;
       const x=behind(s.start+offset,center),dx=Math.abs(eng.player.x-x);
       if(dx>closest)continue;
@@ -93,9 +101,14 @@
       spot.x=s.pickAt==null?cx:bx;
       spot.y=eng.groundY-63;spot.intensity=s.pickAt==null?.76:0;spot.radius=320;
     }
-    const f=s.shot;
+    const f=s.returnTrip?null:s.shot;
     r._muzzleX=f?f.x+f.dir*75:eng.player.x;
     r._muzzleFloor=f?clamp(1-(t-f.t)/.15):0;
+    if(s.returnTrip && s.shot && Number.isFinite(s.shot.mx)){
+      r._muzzleX=s.shot.mx;
+      r._muzzleFloor=clamp(1-s.shot.age/.15)*.63;
+    }
+    if(eng.preview)return;
     const u=light?.uniforms;
     if(!u)return;
     if(s.lightAt==null)light._muzzleEnergy=0;
@@ -157,7 +170,7 @@
     else {
       ctx.fillStyle='#374d61';ctx.fillRect(-12,-12,w+24,top+24);
     }
-    const sailTime=motion()?t:0;
+    const sailTime=motion()?global.District.clock(eng):0;
     global.Harbor.current(ctx,w,horizon,top,cam,sun,ferry,sailTime);
     // Reflected light is broken into isolated strokes, never a stretched
     // or displaced copy of the background texture.
@@ -242,6 +255,7 @@
       global.Transmissions.paperBoat(ctx,rx,top-24,sailTime,true);
     }
 
+    if(s.returnTrip)global.FerryPass.water(ctx,eng,s,horizon,top);
     lighting(eng,w,sun,horizon);
     ctx.fillStyle='#061220';ctx.fillRect(-12,top,w+24,h-top+14);
     ctx.save();ctx.translate(-cam,0);
@@ -252,7 +266,7 @@
     glints(ctx,sun,top+8,114,64,'#ffd991',sailTime,.36);
 
     ctx.save(); ctx.translate(-cam,0);
-    for (const [offset,name,actual] of still) {
+    for (const [offset,name,actual] of (s.returnTrip?ferrySide:still)) {
       const ph=actual*.92;
       const x=behind(start+offset,cam+w*.5);
       if (x<cam-190 || x>cam+w+170) continue;
@@ -265,8 +279,8 @@
         glints(ctx,x,py+5,38,53,'#ffb754',sailTime,.32);
       }
     }
-    features(ctx, eng, top, cam, w);
-    const f=s.shot;
+    if(!s.returnTrip)features(ctx, eng, top, cam, w);
+    const f=s.returnTrip?null:s.shot;
     if (f && t-f.t<.15) {
       const brightness=(1-(t-f.t)/.15)*(f.shotgun?.73:.45);
       glow(ctx,f.x+f.dir*89,y-6,117,'#ff9b37',brightness,34);
@@ -459,7 +473,7 @@
   function reflect(ctx,eng) {
     const sp=global.SpineWebGL, s=eng.shore;
     if (!sp?.ready || !sp.scene || !sp._usedCount) return;
-    const w=eng.viewWidth, y=eng.groundY, t=motion()?eng.time:0;
+    const w=eng.viewWidth, y=eng.groundY;
     const rw=Math.ceil(w*.46), rh=77;
     let r=s.reflection;
     if (!r) {
@@ -480,22 +494,18 @@
     ctx.save();
     ctx.translate(eng.cameraX,y+1);
     ctx.scale(1,-1);
-    const depth=46;
-    for (let i=0;i<10;i++) {
-      const off=i*.1, ripple=Math.sin(i*3.23+t*3)*i*.32;
-      ctx.globalAlpha=.31*(1-off*.86)*(i%3===2?.55:1);
-      ctx.drawImage(strip,0,rh*(.9-off),rw,rh*.10,
-                    ripple,-depth*(off+.10),w,depth*.10-(i%3===2?.9:.2));
+    project(eng,global.RoadDeck.canvasBands(ctx,g,r.fade,w));
+    ctx.restore();
+  }
+  function project(eng,band){
+    const t=motion()?eng.time:0;
+    for(let i=0;i<10;i++){
+      const gap=i%3===2,off=i*.1,ripple=Math.sin(i*3.23+t*3)*i*.32;
+      band(ripple,ripple,46*off+(gap?.9:.2),46*(off+.10),off,off+.10,.31*(1-off*.86)*(gap?.55:1),0);
     }
-    // A real pose, including limbs in flight, projects onto the planks.
-    g.globalCompositeOperation='source-in';g.fillStyle=r.fade;
-    g.fillRect(0,0,rw,rh);g.globalCompositeOperation='source-over';
     const daylight=global.ArtRemaster._lampsCache[0];
     const shadow=Math.min(.94,Math.max(-.94,(eng.player.x-daylight.x)/258));
-    ctx.globalAlpha=.6;
-    ctx.transform(1,0,-shadow,1,0,0);
-    ctx.drawImage(strip,0,-43,w,43);
-    ctx.restore();
+    band(0,shadow*43,0,43,0,1,.6,1);
   }
 
   // A timber from the same wharf atlas, kept in shadow in the foreground.
@@ -587,6 +597,6 @@
       eng.shore.bands={};
       this.preload();
     },
-    background,drawAction,foreground,reflect,sight
+    background,drawAction,foreground,reflect,project,sight
   };
 })(window);

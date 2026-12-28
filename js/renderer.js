@@ -32,7 +32,9 @@
     },
 
     _getCurbGradStrip(spanH) {
-      const sh = Math.max(16, Math.round(spanH));
+      // Project one continuous gradient at the same or higher density
+      // even while the kerb changes height during the exit dolly.
+      const sh = Math.max(512, Math.ceil(spanH / 256) * 256);
       if (this._curbGradCanvas && this._curbGradH === sh) return this._curbGradCanvas;
       const c = document.createElement('canvas');
       c.width = 4;
@@ -57,7 +59,15 @@
         global.ArtCharMaterials.tickNormalQueue(true);
       }
       const biome = global.GameData.BIOMES[eng.biomeKey] || global.GameData.BIOMES.suburbs;
-      const bg = eng.shore ? null : this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
+      const ferry=eng.journey?.ferry;
+      // Use the pier lighting and mesh for the returning boat without
+      // turning the pier tutorial back on for the campaign simulation.
+      let river=eng.shore?eng:null;
+      if(ferry){
+        river=ferry.view??=Object.create(eng);
+        river.shore=ferry;
+      }
+      const bg = river ? null : this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
       const groundY = eng.groundY || Math.floor(h * 0.85);
       const camL = eng.cameraX - 200;
       const camR = eng.cameraX + w + 200;
@@ -84,8 +94,8 @@
       const isArtTest = !!(eng.biomeKey === 'art_test' && global.ArtTestLocation);
       const isCampaignRem = !!(!isArtTest && global.ArtRemaster && global.ArtRemaster.isActive(eng));
       const bgScrollX = eng.cameraX * (isCampaignRem && !isTrainMode ? .8668 : 1) + (isTrainMode ? (eng.trainScrollX || 0) : 0);
-      if (eng.shore) {
-        global.PierStage.background(ctx,eng,w,h);
+      if (river) {
+        global.PierStage.background(ctx,river,w,h);
       } else if (isArtTest) {
         global.ArtTestLocation.renderBackgroundAndFloor(ctx, w, h, eng);
       } else {
@@ -108,7 +118,7 @@
       ctx.translate(-eng.cameraX, 0);
 
       // 1b. Rich Atmospheric Comic Street Scenery (or Moving Subway Flatbed Train Deck!)
-      if (eng.shore || isArtTest) {
+      if (river || isArtTest) {
         // The pier and Art_Test_Location render its bespoke 4-plane scenery + live reflections directly above & below!
       } else if (isTrainMode && this._drawSubwayTrainDeck) {
         this._drawSubwayTrainDeck(ctx, eng, groundY, eng.time);
@@ -116,7 +126,9 @@
         this._drawArenaScenery(ctx, eng.cameraX, w, h, groundY, eng.biomeKey, eng.time);
       }
 
-      if (isCampaignRem && !eng.shore) global.RoadWorld.draw(ctx,eng,w,h,bg,isTrainMode);
+      if (isCampaignRem && !river) global.RoadWorld.draw(ctx,eng,w,h,bg,isTrainMode);
+      if(eng.journey?.roof)global.RoofPass.deck(ctx,eng,eng.journey.roof);
+      const seam=eng.journey&&global.Passage.draw(ctx,eng);
       this._drawDecalsPass(ctx, eng, camL, camR);
       global.Landing.draw(ctx,eng,camL,camR);
       for(const gb of eng.gibs){
@@ -170,17 +182,20 @@
           if (!eng.receiver) this._drawEvacBeacon(ctx, bx, groundY, groundY, eng.time);
         }
       } else if (eng.dayConfig && eng.dayConfig.type === 'bio_retrieval' && global.PropsSystem && this._drawBioDropZone) {
+        global.CasePass.ground(ctx,eng,global.PropsSystem.drone);
         const dzX = global.Extraction.position(global.PropsSystem.drone,eng.time);
-        if (dzX + 140 >= camL && dzX - 140 <= camR) {
+        if ((dzX + 140 >= camL && dzX - 140 <= camR)||global.PropsSystem.drone.field?.kind==='tungsten') {
           this._drawBioDropZone(ctx, dzX, groundY, global.PropsSystem.bioCasesCollected || 0, (global.PropsSystem.bioCases || []).length || 3, eng.time);
         }
       }
 
       if (eng.rail) global.RailPass.field(ctx,eng);
+      if(eng.journey?.roof)global.RoofPass.draw(ctx,eng,eng.journey.roof);
       if (eng._finish?.duel) global.DuelPass.contact(ctx,eng._finish);
       const duelBoss=eng.getActiveBoss();
       if (duelBoss?.duel) global.DuelPass.ground(ctx,eng,duelBoss);
       global.ElitePass.ground(ctx,eng);
+      if(global.CombatSystem.devices.length)global.HuntPass.ground(ctx,eng,global.CombatSystem.devices);
       if (eng.night?.flare) global.NightPass.ground(ctx,eng);
       if (eng.generator) global.DefensePass.draw(ctx,eng);
       global.GroundContact.draw(ctx,eng);
@@ -270,6 +285,8 @@
       if (eng.companion) pushR('companion', eng.companion.y + 5, eng.companion);
       if (eng.nests?.length) global.HivePass.draw(ctx,eng,camL,camR,this.images.prop_cocoon);
       if (eng.route) global.RoutePass.draw(ctx,eng,camL,camR);
+      if(eng.journey?.pup)global.RescuePass.draw(ctx,eng);
+      if(eng.journey?.crew)global.LiftPass.draw(ctx,eng,eng.journey.crew);
       global.Transmissions.draw(ctx,eng);
       if (eng.player) pushR('player', eng.player.y + 24, eng.player);
       view.length = rCount;
@@ -335,9 +352,10 @@
         }
       }
       // Flush GPU Spine-WebGL studio models directly to #puppet-canvas (ZERO cross-context drawImage stall!)
+      let reflected=false;
       if (global.SpineWebGL) {
         if (useFxLayer) {
-          global.SpineWebGL.flushTo2D(null, w, h);
+          reflected=global.SpineWebGL.flushTo2D(null,w,h,river||(isCampaignRem?eng:null),!!river,isTrainMode,actorsEnd);
         } else {
           ctx.save();
           ctx.translate(eng.cameraX, 0);
@@ -346,8 +364,10 @@
         }
       }
 
-      if (eng.shore) global.PierStage.reflect(ctx,eng);
-      else if (isCampaignRem) global.RoadDeck.reflect(ctx,eng,isTrainMode,actorsEnd);
+      if (!reflected) {
+        if (river) global.PierStage.reflect(ctx,river);
+        else if (isCampaignRem) global.RoadDeck.reflect(ctx,eng,isTrainMode,actorsEnd);
+      }
 
       if (useFxLayer) {
         ctx.restore(); // end world camera on #game-canvas
@@ -359,9 +379,19 @@
       }
 
       // Draw crisp 2D combat overlays ABOVE the 3D WebGL character pass
-      if(eng.dayConfig?.type==='bio_retrieval')global.Drone.raid(oc,global.PropsSystem,this.images?.prop_bio_case,eng.time);
+      if(eng.dayConfig?.type==='bio_retrieval'){
+        global.Drone.raid(oc,global.PropsSystem,this.images?.prop_bio_case,eng.time);
+        global.CasePass.front(oc,eng,global.PropsSystem.drone);
+      }
+      if(eng.journey?.approach)global.BossEntryPass.front(oc,eng);
+      if(eng.journey?.wreck)global.RunawayPass.front(oc,eng,eng.journey.wreck);
+      if(eng.journey?.cable)global.WirePass.front(oc,eng,eng.journey.cable);
+      if(ferry)global.FerryPass.front(oc,eng);
+      if(eng.journey?.crew)global.LiftPass.front(oc,eng,eng.journey.crew);
+      if(eng.player?.frontKick||eng.player?.stepOut?.ready)global.CombatSignals.footwork(oc,eng);
       if (eng.generator?.short) global.DefensePass.front(oc,eng);
       if (eng.blitz) global.CombatSignals.blitz(oc,eng);
+      if(global.CombatSystem.devices.length)global.HuntPass.front(oc,eng,global.CombatSystem.devices);
       this._drawEntityOverlays(oc, eng, camL, camR);
       if(eng.route?.posts)global.CheckpointPass.front(oc,eng);
       if (eng._finish?.duel) global.DuelPass.after(oc,eng._finish);
@@ -370,6 +400,7 @@
         if (pool.spit && pool.x+108>=camL && pool.x-108<=camR) global.SpitFX.splash(oc,pool);
       }
       global.Shore.draw(oc, eng);
+      if(eng.journey?.roof)global.RoofPass.tether(oc,eng,eng.journey.roof);
       const lock=eng.player?._focusTarget;
       if (!eng.shore && lock && !lock._dead && !eng._finish) {
         const point=global.WeaponSystem.facePoint(lock);
@@ -401,7 +432,11 @@
       }
       for(const beam of eng.beams)global.EnergyPass.beam(oc,beam);
       for (let i = 0; i < eng.bullets.length; i++) this._drawBullet(oc, eng.bullets[i]);
-      for (const ep of eng.enemyProjectiles) if (!(ep.delay>0)) this._drawEnemyProjectile(oc,ep);
+      if(eng.journey?.thrower)global.RubblePass.hand(oc,eng,eng.journey.thrower);
+      for (const ep of eng.enemyProjectiles) if (!(ep.delay>0)){
+        if(ep.slab||ep.gravel)global.RubblePass.flight(oc,ep);
+        else this._drawEnemyProjectile(oc,ep);
+      }
       if (global.CombatSystem) {
         const cs = global.CombatSystem;
         if (cs.toxicClouds && cs.toxicClouds.length && this._drawToxicCloud) {
@@ -451,7 +486,8 @@
       oc.restore(); // end world camera
 
       // 10. 2.5D Foreground parallax silhouettes across ALL biomes + Art_Test_Location / Campaign Remaster Atmosphere!
-      if (eng.shore) {
+      if(seam)global.Passage.overlay(oc,eng,seam);
+      else if (eng.shore) {
         global.PierStage.foreground(oc,eng,w,h);
       } else if (isArtTest) {
         global.ArtTestLocation.renderAtmosphereOverlay(oc, w, h, eng);
@@ -461,13 +497,13 @@
           global.ArtRemaster.renderCampaignForegroundOverlay(oc, w, h, eng, isTrainMode);
         }
       }
-      if (eng.blackoutFlickerTimer > 0 && this._drawBlackoutShortCircuit) {
+      if (!seam && eng.blackoutFlickerTimer > 0 && this._drawBlackoutShortCircuit) {
         this._drawBlackoutShortCircuit(oc, w, h, eng);
       }
-      if (eng.blackoutTimer > 0 && eng.player) {
+      if (!seam && eng.blackoutTimer > 0 && eng.player) {
         this._drawBlackoutFlashlight(oc, w, h, eng);
       }
-      if (!eng.shore) this._drawWeather(oc, w, h, eng.time, biome.rain, biome.embers);
+      if (!river&&!seam) this._drawWeather(oc, w, h, global.District.clock(eng), biome.rain, biome.embers);
       if (eng.flyingCoins && eng.flyingCoins.length) {
         this._drawFlyingCoins(oc, eng.flyingCoins);
       }
@@ -501,9 +537,7 @@
         oc.fillRect(0, 0, w, h);
       }
 
-      const hpRatio = eng.player.hp / eng.player.maxHp;
-      const lowHpBlood = (hpRatio < 0.48 && !eng.player.inMech) ? ((0.48 - hpRatio) * 1.65 + Math.sin(eng.time * 7) * 0.12) : 0;
-      const bloodIntensity = Math.max(eng.hurtFlash * 0.85, lowHpBlood, (eng.screenSplatter || 0) * 0.65);
+      const bloodIntensity = global.Crossing.blood(eng);
       if (bloodIntensity > .04 && global.VfxSystem.reduced) {
         this._edgeLight(oc,w,h,bloodIntensity*.81,true);
       } else if (bloodIntensity > 0.04) {

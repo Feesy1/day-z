@@ -108,7 +108,8 @@
   }
 
   function answer(ctx,x,y,top,t){
-    const u=Math.min(1.7,Math.max(0,t));
+    if(t<0||t>=2.36)return;
+    const u=Math.min(2.18,t),fade=Math.min(1,(2.36-t)/.79);
     const a=26*u+8*u*u;
     const rise=Math.min(138,y*.79),height=k=>rise*(1.89*k-.9*k*k);
     ctx.save();ctx.translate(x,y);
@@ -118,12 +119,12 @@
       const f=u*(1-i*.028);
       const z=u-f;
       const dx=26*f+8*f*f+z*(7+3*Math.sin(f*22));
-      ctx.globalAlpha=(1-i*.028)**1.2;
+      ctx.globalAlpha=fade*(1-i*.028)**1.2;
       fx.glow(ctx,dx,-height(f),5+z*13,8+z*11,color,.52);
       fx.streak(ctx,dx,-height(f),dx+1,-height(f)-2,.74,'#d7ffe8');
     }
     const vy=height(u);
-    ctx.globalAlpha=.96;
+    ctx.globalAlpha=.96*fade;
     fx.glow(ctx,a,-vy,94,83,color,.72);
     fx.glow(ctx,a,-vy,37,44,color,.9);
     fx.glow(ctx,a,-vy,15,16,'#f3ffff',1);
@@ -131,10 +132,10 @@
     for(let i=0;i<14;i++){
       const b=cycle(t*1.23+i*.192),side=Math.sin(i*71);
       const dx=a+b*(31*side-7),dy=b*(20+42*b)-vy;
-      ctx.globalAlpha=(1-b)*Math.min(u*4,1);
+      ctx.globalAlpha=(1-b)*Math.min(u*4,1)*fade;
       fx.streak(ctx,dx,dy,dx+side*2,dy+5,.67,color);
     }
-    ctx.globalAlpha=.46;
+    ctx.globalAlpha=.46*fade;
     fx.glow(ctx,a,21+top,170,41,color,.6);
     ctx.restore();
   }

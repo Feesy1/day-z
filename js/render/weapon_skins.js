@@ -125,7 +125,59 @@
     c.restore();
     return true;
   }
+  // Divide each drawing along its painted slide rails. Keep the grip,
+  // hammer and exposed barrel registered to the hand during the cycle.
+  function cycleSlide(c,item,img,skin,secondary) {
+    const heavy=skin.id==='deagle';
+    const p=skin.player,k=clamp(p?.shotKickAnim||0);
+    const reload=p?.reloading?clamp(1-p.reloadTimer/max(.01,p.reloadTotal)):0;
+    const locked=reload>0 && !p.mags?.[skin.id];
+    const shot=1-k;
+    const drawBack=step(0,.205,shot)*(1-step(.31,.89,shot));
+    const hold=locked?step(0,.06,reload)*(1-step(.745,.851,reload)):
+      step(.705,.79,reload)*(1-step(.79,.875,reload));
+    const open=max(drawBack,hold);
+    if(open<.002)return false;
+    const W=heavy?696:640,H=heavy?432:476,back=(heavy?88:98)*open;
+    const sx=item.w/W,sy=item.h/H;
+    const piece=shape(heavy?'M44 145L47 76L74 28L82 -24H277V145Z':
+      'M55 116L55 52L69 -24H652V164H560V116Z');
+    const fixed={...skin,split:true};
+    c.save();c.scale(sx,sy);
+    const frame=new Path2D();
+    frame.rect(-340,-175,W+690,H+355);
+    frame.addPath(piece);
+    c.clip(frame,'evenodd');
+    c.scale(1/sx,1/sy);draw(c,item,img,fixed,secondary);c.restore();
+    c.save();c.scale(sx,sy);
+    if(heavy){
+      fill(c,'M161 57H279V143H163Z','#121725');
+      fill(c,'M160 65H271V125H160Z','#343a44');
+      stroke(c,'M167 74H268','#b8bbc4',6);
+      stroke(c,'M198 115H264','#866b31',9);
+      if(!locked||reload>.52){
+        fill(c,'M198 88H247L262 95L247 103H198Z','#edac38');
+        stroke(c,'M199 90H247','#ffecad',5);
+      }
+    }else{
+      // The muzzle remains fixed as the shroud clears it. Cut a dark
+      // lip into the barrel and leave the recoil guide below it.
+      fill(c,'M492 52L621 48L631 53V89L621 95H492Z','#100f16');
+      fill(c,'M497 58H621V86H497Z','#49515e');
+      stroke(c,'M503 63H616','#a5b1b8',6);
+      fill(c,'M510 112H605L611 118V135L602 141H510Z','#14131c');
+      stroke(c,'M506 119H603','#878492',6);
+    }
+    c.translate(-back,0);
+    c.clip(piece);
+    c.scale(1/sx,1/sy);
+    draw(c,item,img,fixed,secondary);
+    c.restore();
+    return true;
+  }
   function draw(c, item, img, skin, secondary) {
+    if(!skin.split&&skin.small&&(skin.id==='pistol'||skin.id==='deagle')&&
+       cycleSlide(c,item,img,skin,secondary))return true;
     if(skin.id==='doublebarrel' && skin.breech>.001)return hinged(c,item,img,skin,secondary);
     const fn = inks[skin.id];
     if (!fn) return false;
@@ -215,7 +267,7 @@
   });
 
   // Desert Eagle. Light moves from the engraved grip to the feather tips.
-  register('deagle', 696, 432, (c, { l, t, kick, feed }) => {
+  register('deagle', 696, 432, (c, { l, t, kick, feed, p, small }) => {
     const f = cycle(t, 2.85),
       z = cycle(t, 2.85, 0.29);
     if (l === 5) {
@@ -226,7 +278,34 @@
         'M387 137L455 103L479 100',
       ].entries())
         flow(c, d, clamp(f * 1.72 - 0.11 * j), 10, j === 1 ? gold : sun, 0.91, 58);
-      const eye = 0.18 + 0.27 * sin(f * PI) ** 6 + kick;
+      // The three cut-outs belong to the painted compensator. Two light
+      // up as shots land. The last one vents during the powered shot.
+      const marks=p?.eagleHits||0;
+      const spent=p?._lastVolley?.heavyRound?kick:0;
+      if(small && (marks||spent)){
+        const ready=marks===2;
+        const tone=ready?sun:gold;
+        for(let i=0;i<3;i++){
+          const x=628+21*i;
+          const heat=i<marks?1:spent;
+          if(!heat)continue;
+          glow(c,x,58,43,64,tone,.74*heat);
+          stroke(c,'M'+x+' 45v25','#fffac2',11,heat);
+          if(spent>.18&&!global.VfxSystem?.reduced){
+            const h=21-(1-spent)*120-i*8;
+            const gas=new Path2D();
+            gas.moveTo(x,38);gas.lineTo(x-12,h);
+            stroke(c,gas,'#ffb337',11,spent*.81);
+            stroke(c,gas,'#fffee6',5,spent);
+          }
+        }
+        if(ready){
+          glow(c,481,91,209,111,gold,.69);
+          glow(c,620,92,155,108,sun,.78);
+          stroke(c,'M298 152H644L669 123','#fff2ab',9,.93);
+        }
+      }
+      const eye = (marks===2?.94:.18) + 0.27 * sin(f * PI) ** 6 + kick;
       glow(c, 488, 89, 44, 28, gold, eye);
       glint(c, 488, 89, 36, gold, bell(f, 0.66, 0.065) + kick);
       glint(c, 534, 95, 25, sun, bell(f, 0.74, 0.048));

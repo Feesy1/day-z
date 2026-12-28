@@ -300,6 +300,21 @@
       for (const id of Object.keys(older.clearedPins || {})) {
         if (!id.startsWith('d30_') && older.clearedPins[id]) merged.clearedPins[id] = true;
       }
+      // A stale device can have a newer clock but an earlier checkpoint.
+      // Keep the entire inventory from one post, never sum loot twice.
+      if(global.Journey){
+        merged.journey=global.Journey.further(newer.journey,older.journey);
+        if(merged.journey?.id==='d30_m1'&&!merged.journey.patrol&&older.clearedPins?.d30_m0){
+          merged.clearedPins.d30_m0=true;
+          merged.brokenFeeds=Math.max(older.brokenFeeds||0,newer.brokenFeeds||0);
+        }
+      }
+      const advanced=(older.heroLevel||1)>(newer.heroLevel||1) ||
+        (older.heroLevel||1)===(newer.heroLevel||1) && (older.heroXp||0)>(newer.heroXp||0);
+      if(advanced){
+        merged.heroLevel=older.heroLevel||1;
+        merged.heroXp=older.heroXp||0;
+      }
       merged.dayStars = mergeMaxMap(localData.dayStars, cloudData.dayStars);
       merged.ownedWeapons = mergeMaxMap(localData.ownedWeapons, cloudData.ownedWeapons);
       merged.upgrades = mergeMaxMap(localData.upgrades, cloudData.upgrades);

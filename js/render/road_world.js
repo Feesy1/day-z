@@ -79,7 +79,7 @@
       paint=vec4(col,1.);
     }`;
 
-  let gpu, surface, disabled=false, triangles=0;
+  let gpu, surface, otherSurface, disabled=false, triangles=0;
   function compile(gl,type,src){
     const sh=gl.createShader(type);
     gl.shaderSource(sh,src);gl.compileShader(sh);
@@ -98,29 +98,50 @@
     gl.useProgram(pass);gl.enable(gl.DEPTH_TEST);
     const loc={};
     for(const k of ['view','strip','origin','lights','strengths','lampTint','brake','blast'])loc[k]=gl.getUniformLocation(pass,k);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    canvas.onwebglcontextlost=event=>{event.preventDefault();disabled=true;};
+    canvas.onwebglcontextrestored=()=>{gpu=null;disabled=false;};
+    return {gl,canvas,loc,count:0,loaded:null,slots:[]};
+  }
+  // Both floors can appear at the same time. Keep their geometry and
+  // textures resident in one WebGL context, including on mobile.
+  function slot(gl){
+    const vao=gl.createVertexArray(),texture=gl.createTexture();
+    gl.bindVertexArray(vao);
+    const points=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,points);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
     for(let i=0;i<3;i++){
       gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12);
     }
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     // Avoid losing timber grain and crosswalk edges at oblique angles.
     const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
     if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,
       Math.min(global.__IS_MOBILE_DEVICE__?2:4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    canvas.onwebglcontextlost=event=>{event.preventDefault();disabled=true;};
-    canvas.onwebglcontextrestored=()=>{gpu=null;disabled=false;};
-    return {gl,canvas,loc,count:0,loaded:null};
+    return {vao,texture,points,source:null,count:0};
   }
   function upload(){
     const {gl,loc}=gpu;
-    const mesh=global.RoadMesh.build(surface);
-    gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.STATIC_DRAW);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface.canvas);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    const slots=gpu.slots;
+    let active=slots.find(item=>item.source===surface);
+    if(!active){
+      if(slots.length<2){active=slot(gl);slots.push(active);}
+      else active=slots.find(item=>item.source!==gpu.loaded);
+    }
+    gl.bindVertexArray(active.vao);
+    gl.bindTexture(gl.TEXTURE_2D,active.texture);
+    if(active.source!==surface){
+      const mesh=global.RoadMesh.build(surface);
+      gl.bindBuffer(gl.ARRAY_BUFFER,active.points);
+      gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.STATIC_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface.canvas);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      active.count=mesh.indices.length;
+      active.source=surface;
+    }
     gl.uniform4f(loc.strip,surface.w,surface.back,1/surface.canvas.height,surface.front-surface.back);
     switch(surface.key){
       case 'industrial':gl.uniform3f(loc.lampTint,.41,1,.62);break;
@@ -128,7 +149,7 @@
       case 'reactor':case 'quarantine':gl.uniform3f(loc.lampTint,1,.26,.18);break;
       default:gl.uniform3f(loc.lampTint,1,.61,.27);
     }
-    gpu.count=mesh.indices.length;
+    gpu.count=active.count;
     gpu.loaded=surface;
   }
 
@@ -138,15 +159,39 @@
     if(!gpu){disabled=true;return false;}
     const {gl,canvas,loc}=gpu;
     if(gpu.loaded!==surface)upload();
-    const top=train?66:surface.key==='pier'?54:127, height=train?102:Math.ceil(h-eng.groundY+top+15);
+    const joint=eng.preview||eng.travelling;
+    const top=joint?127:train?66:surface.key==='pier'?54:127;
+    const height=train&&!joint?102:Math.ceil(h-eng.groundY+top+15);
     const scale=Math.min(global.__IS_MOBILE_DEVICE__?1.12:1.55,2048/w);
     const width=Math.ceil((w+16)*scale),size=Math.ceil(height*scale);
-    if(canvas.width!==width||canvas.height!==size){canvas.width=width;canvas.height=size;}
-    gl.viewport(0,0,width,size);
+    // Keep storage stable through a camera zoom and a train/street seam.
+    // The pixel density and sampled rectangle still follow each deck exactly.
+    if(width>canvas.width)canvas.width=Math.ceil(width/512)*512;
+    if(size>canvas.height)canvas.height=Math.ceil(size/128)*128;
+    gl.viewport(0,canvas.height-size,width,size);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const middle=eng.cameraX+w/2;
+    // The second half of a joint has its own mesh. Project both ends of
+    // the cut and let the GPU skip all covered fragments. Four raster
+    // pixels of overlap keep the filtered edges and MSAA samples intact.
+    let masked=false;
+    if(joint){
+      const x=eng.preview?eng.gate:eng.atExit?eng.journey.gate:eng.journey?.entry;
+      if(x!=null&&Math.abs(x-middle)<w*.5+342){
+        const left=eng.preview?!eng.ahead:eng.atExit;
+        const a=(x-middle)*(1-44/372.6),b=(x-middle)*(1+(h-eng.groundY+22)/372.6);
+        const f=width*.5+(left?Math.max(a,b):Math.min(a,b))*width/(w+16);
+        const u=Math.max(0,Math.min(width,left?Math.ceil(f)+4:Math.floor(f)-4));
+        if(left?u<width:u>0){
+          if(left?u===0:u===width)return true;
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(left?0:u,canvas.height-size,left?u:width-u,size);
+          masked=true;
+        }
+      }
+    }
     gl.uniform4f(loc.view,middle,w+16,top,height);
-    const art=global.ArtRemaster,ls=art._lampsCache;
+    const art=eng.previewLight||global.ArtRemaster,ls=art._lampsCache;
     if(surface.key==='reactor'){
       const cooling=global.District.illumination(eng)?.coolant||0;
       gl.uniform3f(loc.lampTint,1-.67*cooling,.26+.66*cooling,.18+.78*cooling);
@@ -154,7 +199,7 @@
     const flash=art._muzzleFloor*(global.VfxSystem?.reduced ? .35 : .86);
     const flashPoint=global.Detonation.light;
     const rgb=flashPoint.tint,k=flashPoint.power;
-    gl.uniform4f(loc.blast,flashPoint.x,rgb[0]*k,rgb[1]*k,rgb[2]*k);
+    gl.uniform4f(loc.blast,flashPoint.x+(eng.localOffset||0),rgb[0]*k,rgb[1]*k,rgb[2]*k);
     gl.uniform4f(loc.lights,ls[0].x,ls[1].x,ls[2].x,art._muzzleX);
     gl.uniform4f(loc.strengths,ls[0].intensity,ls[1].intensity,ls[2].intensity,flash);
     gl.uniform1f(loc.brake,eng.trainBrakeState==='brake'?1:eng.trainBrakeState==='warn'?.6+.4*Math.sin(eng.time*16):0);
@@ -164,7 +209,8 @@
       gl.uniform1f(loc.origin,i*surface.w);
       gl.drawElements(gl.TRIANGLES,gpu.count,gl.UNSIGNED_SHORT,0);
     }
-    ctx.drawImage(canvas,eng.cameraX-8,eng.groundY-top,w+16,height);
+    if(masked)gl.disable(gl.SCISSOR_TEST);
+    ctx.drawImage(canvas,0,0,width,size,eng.cameraX-8,eng.groundY-top,w+16,height);
     return true;
   }
   function flat(ctx,eng,w,train){
@@ -187,9 +233,26 @@
     }
     global.RoadDeck.draw(ctx,eng,w,surface);
   }
-  function draw(ctx,eng,w,h,bg,train){
+  function select(eng,bg,train){
     const key=train?'train':eng.shore?'pier':eng.biomeKey;
-    if(surface?.key!==key||surface.bg!==bg)surface=global.RoadSurface.make(key,bg,global.GameRenderer._stageProjection);
+    if(surface?.key!==key||surface.bg!==bg){
+      const fresh=otherSurface?.key===key&&otherSurface.bg===bg?otherSurface:
+        global.RoadSurface.make(key,bg,eng.projection||global.GameRenderer._stageProjection);
+      otherSurface=surface;
+      surface=fresh;
+    }
+  }
+  function prepare(eng,bg,train){
+    if(!bg?.width)return;
+    select(eng,bg,train);
+    prime();
+    if(gpu&&!disabled&&gpu.loaded!==surface){
+      try{upload();}
+      catch(error){disabled=true;console.warn('Road mesh unavailable',error);}
+    }
+  }
+  function draw(ctx,eng,w,h,bg,train){
+    select(eng,bg,train);
     let done=false;
     try{
       done=mesh(ctx,eng,w,h,train);
@@ -200,5 +263,13 @@
     if(!done)flat(ctx,eng,w,train);
     global.RoadScatter.draw(ctx,eng,surface);
   }
-  global.RoadWorld={draw, get triangles(){return triangles;}};
+  function prime(){
+    // Driver initialization and shader linking can overlap the artwork
+    // downloads. Never replace a live renderer or create a third context.
+    if(gpu||disabled||global.SpineWebGL?.renderer?.isCanvasStage||
+       global.ArtQuality?.level==='low'||global.ArtRemaster?._classic)return;
+    try{gpu=create();}
+    catch(error){disabled=true;console.warn('Road mesh unavailable',error);}
+  }
+  global.RoadWorld={draw,prepare,prime,get triangles(){return triangles;}};
 })(window);

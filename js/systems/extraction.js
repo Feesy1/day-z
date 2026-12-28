@@ -7,7 +7,7 @@
     2:[[1040,300],[2380,300]],
     5:[[1130,300,'walker'],[2210,1110,'runner'],[3800,2230,'bucket','runner']],
     10:[[1170,300,'runner'],[2450,3770,'exploder','walker'],[1530,365,'hazmat','runner']],
-    13:[[1240,2600,'riot'],[3850,1830,'spitter','walker'],[960,3140,'runner','riot']],
+    13:[[1240,2600,'spitter','riot'],[3850,1830,'spitter','walker'],[960,3140,'spitter','runner','riot']],
     20:[[1200,320,'hound_z'],[2160,3340,'hound_z','runner'],[4220,2130,'riot','walker'],[910,2960,'spitter','hound_z']],
     22:[[1110,2370,'hazmat'],[3520,2000,'runner','spitter'],[870,330,'exploder','runner'],[4210,1430,'tank','walker']],
     25:[[1170,310,'runner','walker'],[2190,3790,'firefighter','runner'],[1460,3100,'riot','walker'],[4250,720,'tank','exploder']]
@@ -24,6 +24,12 @@
     }
     const home=props.bioDropZoneX=props.bioCases[0].drop;
     props.drone={from:home,to:home,t:0,turn:0,charge:0,pulseAt:-10,armed:false};
+    if(eng.dayConfig.missionId==='d2_m0'){
+      props.drone.vats=[1940,1260,676].map((x,i)=>({
+        x,number:3-i,uniform:[4,2,1][i],phaseOffset:2.33+i*1.68,facing:1,
+        warn:null,open:null,wind:.59+i*.025
+      }));
+    }
   }
   function position(drone,time) {
     const u=Math.max(0,Math.min(1,(time-drone.t-.56)/Math.max(.74,drone.turn)));
@@ -39,28 +45,6 @@
     d.charge++;
     if(d.charge===2)d.armed=true;
   }
-  function pulse(eng,d) {
-    // Defer the pulse until the weapon has finished its complete volley.
-    // Charge once per case. The burst itself can never replenish the case.
-    const p=eng.player, fx=global.VfxSystem, dir=Math.sign(d.to-p.x);
-    d.armed=false;d.spent=true;d.pulseAt=eng.time;
-    const targets=eng.zombies.filter(z=>!z._dead && !z.isBoss && Math.abs(z.x-p.x)<463);
-    const cost=z=>Math.abs(z.x-p.x)+(dir*(z.x-p.x)<0 ? 270 : 0);
-    targets.sort((a,b)=>cost(a)-cost(b));
-    const anchor=d.socket;
-    let x=p.x+(anchor?.x??-34*p.facing), y=p.y+(anchor?.y??-77);
-    fx.spawnRing(x,y,99,'#72fce3');
-    global.EventBus.emit('bio:pulse',p);
-    for(const z of targets.slice(0,3)){
-      if (z._dead)continue;
-      const ex=z.x, ey=z.y-(z.jumpZ || 0)-70;
-      fx.spawnLightning([{x,y},{x:(x*3+ex)*.25,y:y-26},{x:(x+ex*2)/3,y:ey+23},{x:ex,y:ey}],.21);
-      const damage=Math.round((z.isMiniBoss ? 40 : 109)*eng.dayConfig.hpScale);
-      global.CombatSystem.damageZombie(z,damage,305,ex>=p.x?1:-1,true,{fixedDamage:true,isTesla:true},eng);
-      if(!z._dead && !z.isMiniBoss)z.stagger=Math.max(z.stagger||0,.39);
-      x=ex;y=ey;
-    }
-  }
   // A runner can reach an unguarded case before Alex. The carry is bounded
   // by the lane and the rendezvous. A hit releases the handle, contact
   // takes the case directly, and an escaped runner eventually drops it.
@@ -71,7 +55,7 @@
     const ai=global.EnemySystem;
     if(ai.zombies.length>=eng.dayConfig.maxAlive+2)return;
     const dir=box.x<box.origin?-1:1;
-    const edge=dir>0?eng.worldWidth-120:120;
+    const edge=dir>0?eng.worldWidth-120:(eng.worldLeft||0)+120;
     const room=(box.drop-box.x)*dir;
     const trip=Math.min(480+box.id*57,Math.abs(edge-box.x),room>0?room-310:Infinity);
     if(trip<130)return;
@@ -98,7 +82,7 @@
       box.fall={at:eng.time,x:hand?z.x-z.facing*hand[0]:box.x,
         y:hand?hand[1]+24:-45,dir:z.facing};
       const aim=box.x-run.dir*92;
-      box.x=Math.max(130,Math.min(eng.worldWidth-130,aim));
+      box.x=Math.max((eng.worldLeft||0)+130,Math.min(eng.worldWidth-130,aim));
     }
     global.EventBus.emit('bio:recover',{x:box.x,taken});
   }
@@ -163,24 +147,57 @@
       collect(eng,props,box);
     }
   }
+  // The second sample breaks the cold chain. Each seal gives way as
+  // Alex approaches it. Nothing inside can attract aim or take damage
+  // until the glass bursts. The same worker drops onto the play plane.
+  function release(eng,vats){
+    for(const v of vats){
+      if(v.open!=null)continue;
+      if(v.warn==null){
+        const ahead=eng.player.x-v.x;
+        if(ahead>Math.min(484,eng.viewWidth*.39)||ahead<-116)continue;
+        v.warn=eng.time;
+        global.EventBus.emit('lab:warn',v);
+      }
+      if(eng.time-v.warn<v.wind)continue;
+      v.open=eng.time;
+      const z=global.EnemySystem.spawnZombieAt(v.x,'walker',.91,eng);
+      z.uniform=v.uniform;
+      z.phaseOffset=v.phaseOffset;
+      z.facing=1;
+      z._postDrop=true;
+      z.postBorn=z.labAt=eng.time;
+      z.jumpZ=83;z.jumpVz=85;z.vx=213;
+      z.stagger=.54;z.attackTimer=.87;z.exposedTimer=.85;
+      global.EventBus.emit('lab:release',v);
+    }
+  }
   function collect(eng,props,box) {
     const d=props.drone;
     box.collected=props.carryingBioCase=true;
     d.socket=null;d.collectedAt=eng.time;d.collectX=box.x;
     global.EventBus.emit('bio:collect');
-    d.charge=0;d.spent=false;d.armed=false;
+    d.charge=0;d.spent=false;d.armed=false;d.pulseAt=-10;d.field=null;
     global.EventBus.emit('pickup:collected',{type:'gem'});
     global.VfxSystem.spawnRing(box.x,box.y-36,100,'#4ade80');
     global.VfxSystem.spawnBurst(box.x,box.y-36,'#86efac',12,true);
     const ai=global.EnemySystem, cfg=eng.dayConfig;
     if(cfg.day===2) {
-      ai.spawnZombieAt(box.x-560,'walker',.90,eng);
-      if(box.id)ai.spawnZombieAt(box.x-975,'scientist',.90,eng);
+      if(!box.id)ai.spawnZombieAt(box.x-560,'walker',.90,eng);
+      else ai.spawnZombieAt(box.x-975,'scientist',.90,eng);
     }else{
       const dir=box.drop>box.x ? 1 : -1;
       for(let j=0;j<box.ambush.length;j++){
         if(ai.zombies.length>=Math.min(17,cfg.maxAlive+2))break;
-        ai.spawnZombie(box.ambush[j],cfg.hpScale,eng,j&&box.id%2 ? -dir : dir,140+j*104);
+        if(cfg.day===13 && box.ambush[j]==='spitter'){
+          // The factory spits down the return lane. Enter from beyond the
+          // visible edge, take aim and lob over the guards in front.
+          const edge=dir>0?eng.cameraX+eng.viewWidth:eng.cameraX;
+          const range=Math.max(625,(edge-box.x)*dir+68);
+          const x=Math.min(eng.worldWidth-75,Math.max((eng.worldLeft||0)+75,box.x+dir*range));
+          const z=ai.spawnZombieAt(x,'spitter',cfg.hpScale,eng);
+          z.attackRange=733;z.nextLob=true;z.attackTimer=0;
+        }else ai.spawnZombie(box.ambush[j],cfg.hpScale,eng,j&&box.id%2 ? -dir : dir,140+j*104);
       }
     }
     eng.onHudUpdate?.(true);
@@ -224,8 +241,11 @@
     const p=eng.player;
     box.y=eng.groundY+2;
     if(!props.carryingBioCase)unguarded(eng,props,box);
+    // Resolve only after a complete volley. The burst itself can never
+    // refill this case. Landed ice and incoming shells can outlive a handoff.
+    if(props.drone.armed||props.drone.field)global.CaseEffect.update(eng,props);
     if(!props.carryingBioCase)return;
-    if(props.drone.armed)pulse(eng,props.drone);
+    if(box.id===1&&props.drone.vats)release(eng,props.drone.vats);
     if(Math.abs(p.x-props.bioDropZoneX)<=98)handOver(eng,props);
   }
   function progress(props,x) {

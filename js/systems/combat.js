@@ -4,6 +4,7 @@
   const CombatSystem = {
     bullets: [],
     enemyProjectiles: [],
+    devices: [],
     grenades: [],
     pickups: [],
     toxicClouds: [],
@@ -19,6 +20,7 @@
       global.LooseArmor.reset();
       this.bullets = [];
       this.enemyProjectiles = [];
+      this.devices = [];
       this.grenades = [];
       this.pickups = [];
       this.toxicClouds = [];
@@ -32,14 +34,21 @@
     get weakPoints(){
       let targets=this.bioCocoons;
       for(const p of this.enemyProjectiles){
-        if(!p.waveCore || !global.Duel.charged(p))continue;
+        if(p.slab ? p.vanished||!p.hp : !p.waveCore||!global.Duel.charged(p))continue;
         if(targets===this.bioCocoons)targets=targets.slice();
         targets.push(p);
+      }
+      for(const d of this.devices){
+        if(!d.hp)continue;
+        if(targets===this.bioCocoons)targets=targets.slice();
+        targets.push(d);
       }
       return targets;
     },
     damageWeakPoint(ref,amount,eng,source){
-      if(ref.waveCore)global.Duel.hitWave(eng,ref,amount,source);
+      if(ref.slab)global.Rubble.split(eng,ref,amount);
+      else if(ref.huntDevice)global.HuntDevices.damage(eng,ref,amount);
+      else if(ref.waveCore)global.Duel.hitWave(eng,ref,amount,source);
       else this.damageCocoon(ref,amount,eng);
     },
 
@@ -86,6 +95,7 @@
       // Training and survival extend as Alex moves. Their initial ground
       // span must never pull a rocket or a sniper round back to spawn.
       const bounded = eng.mode !== 'endless' && eng.mode !== 'training';
+      const left = (eng.worldLeft || 0) + 10;
       for (let i = this.bullets.length - 1; i >= 0; i--) {
         const b = this.bullets[i];
         // The first sweep starts at the hero, even when the muzzle has
@@ -94,13 +104,13 @@
         const dir = b.vx >= 0 ? 1 : -1;
         const dx = b.vx * dt, dy = b.vy * dt;
         const distance = Math.hypot(dx, dy);
-        const toWall = !bounded ? Infinity : (dir > 0 ? eng.worldWidth - 10 - b.x : b.x - 10);
+        const toWall = !bounded ? Infinity : (dir > 0 ? eng.worldWidth - 10 - b.x : b.x - left);
         const fraction = Math.max(0, Math.min(1,
           distance ? b.distLeft / distance : 1,
           dx ? toWall / Math.abs(dx) : 1));
         const expired = b.distLeft <= distance || toWall <= Math.abs(dx);
         b.x += dx * fraction;
-        if (bounded) b.x = Math.min(eng.worldWidth - 10, Math.max(10, b.x));
+        if (bounded) b.x = Math.min(eng.worldWidth - 10, Math.max(left, b.x));
         b.y += dy * fraction;
         b.prevX = b.x;
         const stepDist = distance * fraction;
@@ -146,7 +156,9 @@
           if (ns && !ns.destroyed && !b.hitProps?.has(ns)) consider('nest', ns, 56, ns.y - 68, 135);
         }
         for (const cc of this.weakPoints) {
-          if (cc && cc.hp > 0 && !b.hitProps?.has(cc)) consider('weakPoint', cc, 38, cc.y - 42, cc.waveCore?64:98);
+          if(!cc||cc.hp<=0||b.hitProps?.has(cc))continue;
+          if(cc.slab)consider('weakPoint',cc,29,cc.y,33);
+          else consider('weakPoint',cc,38,cc.y-42,cc.waveCore?64:98);
         }
         for (const z of zombies) {
           if (!z || z._dead || z.hp <= 0 || b.hitIds[z.uid]) continue;
@@ -180,7 +192,7 @@
               props.damageNest(ref, b.damage, eng, !!b.piercedFoe);
             } else {
               // The blast from a warhead owns its contact with the core.
-              if(!ref.waveCore || !warhead)this.damageWeakPoint(ref,b.damage,eng,b);
+              if(!(ref.waveCore||ref.huntDevice) || !warhead)this.damageWeakPoint(ref,b.damage,eng,b);
             }
           } else {
             const z = ref;
@@ -222,15 +234,22 @@
         x, y, originX:x, originY:y, flightTime, flightAge:0,
         vx:(targetX-x)/flightTime, vy:0, life:flightTime, damage, radius
       });
+      return this.enemyProjectiles[this.enemyProjectiles.length-1];
     },
 
     _updateEnemyProjectiles(dt, eng) {
+      const field=global.PropsSystem?.drone?.field;
       const p = eng.player;
       const vfx = global.VfxSystem;
       const lang = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
       for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
         const ep = this.enemyProjectiles[i];
         if(ep.vanished){this.enemyProjectiles.splice(i,1);continue;}
+        if(ep.slab||ep.gravel){
+          if(global.Rubble.fly(eng,ep,dt))this.enemyProjectiles.splice(i,1);
+          if(eng.ended||eng._finish)return;
+          continue;
+        }
         if(eng.survival && ep.owner?.isBoss && ep.owner._dead){
           if(!ep.delay)vfx.spawnBurst(ep.x,ep.y,'#9de9ec',4,true);
           this.enemyProjectiles.splice(i,1);
@@ -239,6 +258,10 @@
         if (ep.delay>0) {
           ep.delay=Math.max(0,ep.delay-dt);
           if (ep.owner?._dead) this.enemyProjectiles.splice(i,1);
+          continue;
+        }
+        if(field?.kind==='plasma' && global.CaseEffect.intercept(eng,field,ep,dt)){
+          this.enemyProjectiles.splice(i,1);
           continue;
         }
         if(ep.flight!=null)ep.flight+=dt;
@@ -364,7 +387,9 @@
         }
         if (ep.life <= 0 || (!ep.isIncendiaryMortar && ep.y >= ep.groundY)) {
           const py = ep.isIncendiaryMortar ? ep.groundY : Math.min(ep.y, eng.laneBottom);
-          if (ep.isIncendiaryMortar) {
+          if(ep.spotter){
+            global.HuntDevices.land(eng,ep);
+          }else if (ep.isIncendiaryMortar) {
             // Use one damage event, retaining the old direct-hit amount at the centre.
             const directHit = Math.abs(p.x-ep.targetX)<hitW && !(p.dashTimer>0);
             this.triggerExplosion(ep.targetX, py-10, this.mortarBlastRadius, ep.damage, true,
@@ -580,6 +605,7 @@
     _updateGrenades(dt, eng) {
       const vfx = global.VfxSystem;
       const bounded = eng.mode !== 'endless' && eng.mode !== 'training';
+      const left=(eng.worldLeft||0)+10;
       for (let i = this.grenades.length - 1; i >= 0; i--) {
         const g = this.grenades[i];
         if(g.chargeOn){
@@ -587,7 +613,7 @@
           continue;
         }
         let step = Math.min(dt,Math.max(0,g.fuse));
-        const wall=bounded && g.vx ? Math.max(0,((g.vx>0?eng.worldWidth-10:10)-g.x)/g.vx) : Infinity;
+        const wall=bounded && g.vx ? Math.max(0,((g.vx>0?eng.worldWidth-10:left)-g.x)/g.vx) : Infinity;
         const hit = g.fromLauncher && this._grenadeContact(g,eng,Math.min(step,wall));
         const detonate = hit || wall<=step;
         step = hit ? hit.t : Math.min(step,wall);
@@ -630,9 +656,9 @@
           for (let k = 0; k < (g.evoClusterCount || 0); k++) {
             const side = k % 2 ? 1 : -1;
             const fuse = .42 + .08*k;
-            const x = bounded ? Math.max(12, Math.min(eng.worldWidth - 12, g.x)) : g.x;
+            const x = bounded ? Math.max(left+2, Math.min(eng.worldWidth - 12, g.x)) : g.x;
             const target = x + side*g.radius*.8;
-            const endX = bounded ? Math.max(12, Math.min(eng.worldWidth - 12, target)) : target;
+            const endX = bounded ? Math.max(left+2, Math.min(eng.worldWidth - 12, target)) : target;
             const y = g.y - 12;
             this.grenades.push({
               x, y, groundY:g.groundY, fuse, rot:0, isSubmunition:true,
@@ -720,7 +746,7 @@
       const weak=this.weakPoints;
       for (let i=weak.length-1;i>=0;i--) {
         const cc=weak[i];
-        if(!cc || Math.abs(cc.x-x)>radius+24 || (cc.waveCore && hurtPlayer))continue;
+        if(!cc || Math.abs(cc.x-x)>radius+24 || ((cc.waveCore||cc.huntDevice||cc.slab) && hurtPlayer))continue;
         this.damageWeakPoint(cc,Math.round(damage*.9),eng,source);
       }
 
@@ -840,9 +866,13 @@
         vfx.attackText(z.x, feet - hh - 18, 'breach', langZ);
       }
 
-      const bypassPot = counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
+      // Only a pipe rupture creates the brittle shell. Ordinary cryo
+      // weapons keep their normal slow and cannot trigger this execution.
+      const shatter=z.brittle && z.freezeTimer>0 && !isSecondary && !z.isBoss && !z.isMiniBoss;
+      if(shatter)dmg=Math.max(dmg,z.hp+1);
+      const bypassPot = shatter || !!source?.roadRam || counterHit || (source && (source.isSniper || source.isRailgun || source.isRocket || source.isPlasma || source.isFlame || source.isTesla || source.isExplosive || source.meleeStyle === 'lightsaber'));
       // Intact Riot Shield MUST be broken first before bullets/pierce/explosions hurt the shield bearer or allies behind him!
-      const bypassRiotShield = counterHit || (source && (source.isFlame || source.isTesla || source.meleeStyle === 'lightsaber'));
+      const bypassRiotShield = shatter || !!source?.roadRam || counterHit || (source && (source.isFlame || source.isTesla || source.meleeStyle === 'lightsaber'));
 
       // 1. Bucket-Head Metal Saucepan Helmet + Small-Caliber Ricochet!
       if (z.hasPotHelmet && z.armor > 0 && !bypassPot) {
@@ -1103,6 +1133,7 @@
       if (idx !== -1) zombies.splice(idx, 1);
 
       eng.kills += 1;
+      if(z.wire)global.Wire.sever(eng,z);
       if (z.railJump && eng.rail) eng.rail.intercepted++;
       if (global.PropsSystem?.carryingBioCase) global.Extraction.charge(eng,z);
       if (eng.night) global.Night.charge(eng,z);
@@ -1229,9 +1260,9 @@
 
         // Persistent mangled corpse + Physical Domino Bowling ONLY on actual point-blank shotguns, explosives, or blade cleave (NEVER single-shot pistols/rifles like Deagle!)
         const distFromHero = eng.player ? Math.abs(z.x - eng.player.x) : 999;
-        const dominoEligible = !!source?.ram || !z.isBoss && distFromHero < 285
+        const dominoEligible = !!source?.boot || !!source?.ram || !z.isBoss && distFromHero < 285
           && (shotgunOrBlast || isBladeSplit || (source && source.isCrossbow));
-        const punch = shotgunOrBlast || source?.isSniper || isBladeSplit ? 1 : wasCrit ? .82 : heavyBlast ? .58 : .25;
+        const punch = source?.boot || shotgunOrBlast || source?.isSniper || source?.volley?.heavyRound || isBladeSplit ? 1 : wasCrit ? .82 : heavyBlast ? .58 : .25;
         const corpse = {
           heavy: punch >= .82 || !!source?.precise,
           hitHeight:z.hitHeight ?? .54,
@@ -1328,7 +1359,15 @@
             corpse.fallTime = .59 - .105*force - .09*high + .018*Math.sin(z.x);
             corpse.lift = force*(scatter ? 25 : source.isSniper ? 7 : 12)*(1-.42*high);
           }
-          if (source?.precise) {
+          if(source?.volley?.heavyRound){
+            const rank=Math.min(2,Math.max(0,eng.kills-source.volley.startKills-1));
+            const variation=Math.sin(z.phaseOffset||z.x);
+            // The first body snaps back at shoulder height. The last
+            // one skids on its heels, never striking a fourth target.
+            travel=128+15*rank+12*variation;
+            corpse.fallTime=.39+.064*rank+.015*variation;
+            corpse.lift=27-9*rank+4*variation;
+          }else if (source?.precise) {
             corpse.fallTime=.38;
             corpse.lift=9;
             travel+=18;
