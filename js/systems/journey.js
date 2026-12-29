@@ -39,6 +39,7 @@
       .map(([id,k])=>[id,Math.min(9999,k)]));
     return {
       people:global.LiftCrew.mask(raw.people),relieved:raw.relieved===true,
+      trophy:global.Trophies.memory(raw.trophy),
       support:Number.isSafeInteger(raw.support)&&raw.support>=0&&raw.support<=3?raw.support:undefined,
       rescued:raw.rescued===true,aidUsed:raw.aidUsed===true,
       tape:count(raw.tape)<=9?count(raw.tape):0,
@@ -67,6 +68,9 @@
     if(a.atBoss!==b.atBoss)return a.atBoss?a:b;
     if((a.way?.n||0)!==(b.way?.n||0))return (a.way?.n||0)>(b.way?.n||0)?a:b;
     if(a.arrived!==b.arrived)return a.arrived?a:b;
+    // An older client at the identical checkpoint knows nothing about
+    // modules. Use a whole kit snapshot. Never add two charge counts.
+    if(a.id===b.id&&!a.trophy&&b.trophy)a.trophy=b.trophy;
     return a;
   }
   function options(retry=false){
@@ -180,6 +184,7 @@
       support:!next&&t.crew?.saved?t.crew.boxes+Number(!!t.crew.supply):undefined,
       relieved:!next&&!!t.relieved,
       people:t.people,rescued:t.rescued,aidUsed:!next&&!!t.pup?.issued,
+      trophy:global.Trophies.snapshot(t,next),
       tape:t.tape?.n||0,
       beacons:!next&&!!t.ferry?.reply,
       way:atSite?t.way||null:null,
@@ -263,6 +268,7 @@
     global.Rescue.enter(e,t,old,opts.resume);
     global.LiftCrew.enter(e,t,opts.resume);
     global.Relief.enter(e,t,opts.resume);
+    global.Trophies.enter(e,t,opts.resume);
     if(e.onRoad){
       global.Wire.install(e,t);
       global.Runaway.install(e,t);
@@ -346,6 +352,7 @@
     const t=e.journey,p=e.player;
     t.after=following(t);
     t.mode='out';t.wonAt=e.time;t.from=p.x;
+    global.Trophies.bank(e,t);
     if(!t.roof)t.gate=p.x+(e.shore?global.Shore.departure:Math.round(Math.max(682,Math.min(915,e.viewWidth*.75))));
     // Give the shutter that released the boss a real place on this
     // side of the arch. Never put it in front of the next district.
@@ -541,6 +548,7 @@
   function update(e,dt){
     const t=e.journey,p=e.player;
     global.Crossing.update(e,t);
+    global.Trophies.update(e,t);
     if(t.ferry)global.FerryRun.follow(e,t,dt);
     if(t.hurdle)global.Hurdle.tick(e,t,t.hurdle);
     if(t.pup)global.Rescue.update(e,t,dt);

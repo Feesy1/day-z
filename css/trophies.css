@@ -1,0 +1,76 @@
+/* One noninteractive strip attached to the health display. The two icons
+   identify the loaded cartridge and the number of unused armour plates. */
+#hud .zd-hero-row {position:relative}
+#hud-salvage {
+  pointer-events:none;position:absolute;left:0;top:calc(100% + 4px);
+  font:800 14px/1 var(--font-ui);text-transform:none;letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+  display:flex;align-items:center;justify-content:flex-start;gap:.56em;
+  color:#fff1cd;background:linear-gradient(110deg,#100f20f5,#101525cf);
+  padding:.32em 1em .54em .53em;white-space:nowrap;
+  clip-path:polygon(0 0,100% 0,calc(100% - .6em) 100%,0 100%);
+  min-width:8em;
+}
+#hud-salvage #hud-salvage-title {margin-right:auto}
+#hud-salvage :is(#hud-module,#hud-plate) {display:flex;align-items:center;gap:.13em}
+#hud-salvage #hud-plate {color:#73ffc1}
+#hud-salvage svg {width:1.15em;height:1.15em;fill:currentColor}
+#hud-salvage b {color:#fff9e7}
+#hud-salvage #hud-salvage-back {color:#7dffc7;margin-right:.38em}
+#app #hud .zd-wslot-art canvas {
+  height:100%;width:100%;max-width:100%;max-height:100%;object-fit:contain;
+  transform:rotate(-5deg);filter:none;
+}
+#app #hud .zd-wslot:has(.zd-trial-slot-tag) .zd-wslot-art {padding-top:12px}
+.touch-ui #app #hud .zd-wslot:has(.zd-trial-slot-tag) .zd-wslot-art {padding:12px 3px 1px}
+.touch-ui #app #hud .zd-wslot:has(.zd-trial-slot-tag) canvas {transform:none}
+.touch-ui #app #hud #hud-salvage:has(#hud-salvage-back:not(.hidden)) {
+  max-width:none;font-size:clamp(10px,min(3vh,2.8vw),14px);
+}
+#hud-salvage .salvage-track {position:absolute;inset:auto .6em 0 0;height:3px;background:#fff3}
+#hud-salvage .salvage-track i {display:block;width:0;height:100%}
+#app #journey-log .route-kit {
+  margin-top:.32em;font-size:.93em;color:#21554e;display:flex;
+  align-items:baseline;justify-content:space-between;gap:3px;white-space:pre;
+  font-variant-numeric:tabular-nums;letter-spacing:-.018em
+}
+#app #journey-log .route-kit b {font-weight:850}
+#app #journey-log .route-kit span {font-weight:680}
+.touch-ui #hud-salvage {font-size:clamp(11px,2.87vh,14px);min-width:7.5em;gap:.42em}
+.touch-ui #hud.with-salvage .zd-combo-stack {margin-top:clamp(25px,6.7vh,34px)}
+@media(max-height:485px) and (min-width:540px){
+  #app #journey-log:has(.route-kit) .trail-sheet {max-width:calc((100dvh - 184px)*1.7778)}
+}
+@media(max-height:355px) and (min-width:540px){
+  #app #journey-log:has(.route-kit) .trail-sheet {max-width:calc((100dvh - 158px)*1.7778)}
+}
+@media(max-width:660px) and (orientation:landscape), (orientation:portrait){
+  .touch-ui #hud-salvage {font-size:11px;gap:.3em;padding:.24em .72em .5em .34em}
+  .touch-ui #hud-salvage svg {width:1em;height:1em}
+  .touch-ui #hud.with-salvage .zd-combo-stack {margin-top:22px}
+}
+@media(orientation:portrait){
+  .touch-ui #hud-salvage {font-size:clamp(10px,2.85vw,13px);max-width:calc(var(--streak-w) - 6px)}
+  .touch-ui #hud.with-salvage .zd-combo-stack {margin-top:clamp(20px,5.85vw,29px)}
+}
+@media(max-width:360px){
+  #app #journey-log .route-kit {font-size:11px}
+}
+#hud-kit-pair {display:none}
+@media (orientation:portrait), (max-width:620px) {
+  .touch-ui #hud-salvage:has(#hud-kit-pair:not(.hidden)) :is(#hud-salvage-back,#hud-salvage-title) {
+    position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden;
+  }
+  .touch-ui #hud-kit-pair:not(.hidden) {display:flex;align-items:center;gap:.62em;font-size:1.04em}
+  .touch-ui #hud-kit-pair span {display:flex;align-items:center;gap:.09em}
+  .touch-ui #hud-kit-pair svg {width:1.17em;height:1.17em}
+}
+@media (orientation:portrait) and (max-width:385px), (max-height:265px) {
+  .touch-ui #app #hud.with-salvage #hud-combo-wrap {padding:1px 10px 4px 5px}
+  .touch-ui #app #hud.with-salvage #hud-combo {font-size:15px}
+  .touch-ui #app #hud.with-salvage #hud-boost-wrap {padding:1px 4px}
+}
+@media (max-height:265px) {
+  .touch-ui #app #hud.with-salvage .zd-combo-stack {margin-top:21px;gap:0}
+  .touch-ui #app #hud.with-salvage #hud-combo-wrap {height:19px}
+}

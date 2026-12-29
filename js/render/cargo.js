@@ -8,6 +8,7 @@
   const metal='#111623',plates=new WeakMap();
 
   function front(img,bio){
+    if(img.fieldProp)return img;
     let face=plates.get(img);
     if(face)return face;
     const w=bio?144:180,h=bio?118:179,g=layer(w,h);

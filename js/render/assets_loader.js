@@ -64,6 +64,16 @@
     prop_cocoon: true
   };
 
+  // The illustrated street, quay and train are drawn from local shapes.
+  // Keep the old map files available for the classic rendering option.
+  function drawn(key){
+    if(key==='prop_barrel')return !!global.FuelDrum?.available();
+    if(key.startsWith('pier_'))return !!(global.Estuary&&global.PierKit);
+    if(key==='prop_convoy_van'&&global.RoadGoods?.has('prop_convoy_van_body'))return true;
+    return !!(global.DrawnDistrict&&global.ArtRemaster?.isActive()&&
+      (key.startsWith('bg_')||key==='train_car_comic'));
+  }
+
   const GameRenderer = global.GameRenderer = global.GameRenderer || {};
   Object.assign(GameRenderer, {
     images: {},
@@ -171,9 +181,25 @@
       return c;
     },
 
+    _paintFieldProp(key) {
+      if(!global.RoadGoods?.has(key))return false;
+      try{
+        const img=global.RoadGoods.paint(key);
+        this.images[key]=img;
+        if(WHITE_FLASH_PROPS[key])this.whiteCache[key]=this._makeWhiteSilhouette(img);
+        return true;
+      }catch(error){
+        delete this.images[key];
+        console.warn('Using the reserve prop for '+key,error);
+        return false;
+      }
+    },
+
     ensureAssetLoaded(key) {
       if (!key || !ASSET_MANIFEST[key]) return;
+      if(drawn(key))return;
       if (this.images[key] || this.rawBgImages[key]) return;
+      if(this._paintFieldProp(key))return;
       if (!this._loadingKeys) this._loadingKeys = {};
       if (this._loadingKeys[key]) return;
       this._loadingKeys[key] = true;
@@ -191,7 +217,7 @@
         delete this._loadingKeys[key];
       };
       const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
-      img.src = remUrl || (ASSET_MANIFEST[key] + '?v=v51');
+      img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v100':'?v=v51'));
     },
 
     // Called at briefing time and again for direct starts, retries and endless runs.
@@ -323,9 +349,11 @@
         return;
       }
       const biome=global.GameData.BIOMES[m.biome];
-      if(!this.rawBgImages[biome?.bg])return;
-      const bg=this._getSeamlessBg(biome.bg,true);
-      if(!bg)return;
+      if(!biome)return;
+      const art=drawn(biome.bg);
+      if(!art&&!this.rawBgImages[biome.bg])return;
+      const bg=art?null:this._getSeamlessBg(biome.bg,true);
+      if(!bg&&!art)return;
       const train=m.type==='subway_train';
       const w=1138,h=560,y=420;
       const preview={active:true,preview:true,dayConfig:m,biomeKey:m.biome,train,
@@ -359,14 +387,15 @@
       const c=stamp.getContext('2d',{alpha:false});
       c.scale(stamp.width/w,stamp.height/h);
       if(opening.ferry||opening.id==='d1_m0'){
-        if(!this.images.pier_deck||!this.images.pier_props||!this.images.pier_wharf)return;
+        if(!drawn('pier_deck')&&(!this.images.pier_deck||!this.images.pier_props||!this.images.pier_wharf))return;
         preview.shore=opening.ferry?global.FerryRun.scene(224):
           {start:224,path:global.Shore.path,bands:{},farthest:0};
         global.PierStage.background(c,preview,w,h);
         global.PierStage.foreground(c,preview,w,h);
       }else{
-        const bg=this._getSeamlessBg(biome.bg,true);
-        if(!bg)return;
+        const art=global.DrawnDistrict?.enabled(preview);
+        const bg=art?null:this._getSeamlessBg(biome.bg,true);
+        if(!bg&&!art)return;
         painter._drawSeamlessBg(c,w,h,bg,0,biome.tint,y,preview);
         light.renderCampaignAtmosphere(c,w,h,preview,y,0,train);
         global.RoadWorld.draw(c,preview,w,h,bg,train);
@@ -390,7 +419,7 @@
       }
 
       const firstDay = curDay === 1 && !/[?&]art_test=1/.test(location.search);
-      const allKeys = Object.keys(ASSET_MANIFEST);
+      const allKeys = Object.keys(ASSET_MANIFEST).filter(k=>!drawn(k));
       // Fast Critical-Path Boot (both PC & Mobile): load ONLY active Menu/Map/Day assets upfront; stream remaining maps/biomes silently in background!
       const keys = allKeys.filter((k) => {
         if (k.startsWith('pier_')) return curDay===1||!!opening?.ferry;
@@ -446,7 +475,10 @@
 
       pRefRigs.then(() => { progRef = 1; report(); });
       const p2d = new Promise((resolve) => {
-        keys.forEach((key) => {
+        const pending=keys.filter(k=>!this._paintFieldProp(k));
+        done=keys.length-pending.length;
+        if(!pending.length){prog2d=1;report();resolve();return;}
+        pending.forEach((key) => {
           const img = new Image();
           img.onload = async () => {
             this.images[key] = key.startsWith('pier_') ? await decodePierImage(img) : img;
@@ -471,14 +503,13 @@
             if (done >= keys.length) resolve();
           };
           const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
-          img.src = remUrl || (ASSET_MANIFEST[key] + '?v=v51');
+          img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v100':'?v=v51'));
         });
       });
 
       if(global.__IS_MOBILE_DEVICE__){
         const ready=()=>{
           if(global.GameEngine?.active)return;
-          global.RoadWorld?.prime();
           global.Detonation?.prepare();
         };
         if(global.requestIdleCallback)global.requestIdleCallback(ready,{timeout:850});
@@ -556,7 +587,6 @@
       // 2. Preload Victory prints + upcoming Day N / N+1 comic panels & threat icons into browser HTTP cache!
       const rawUrls = [
         './assets/victory_alex.png?v=v51',
-        './assets/bg_zd_reactor.jpg?v=v51',
         './assets/comics/panel_riverbank_dawn.jpg?v=v51',
         './assets/comics/panel_convoy.jpg?v=v51'
       ];
@@ -569,7 +599,7 @@
             const m = ms[i];
             if (m.comicImg) rawUrls.push(m.comicImg + '?v=v51');
             const td = m.threatId && global.GameData.THREAT_DOSSIERS && global.GameData.THREAT_DOSSIERS[m.threatId];
-            if (td && td.img) rawUrls.push(td.img + '?v=v51');
+            if (td && td.img) rawUrls.push(td.img + '?v=v100');
           }
         }
       }

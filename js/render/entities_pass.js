@@ -722,16 +722,19 @@
           global.ElitePass.badge(ctx,eng,z,drawH);
         } else if (!z.isBoss && z._hpBarTimer > 0 && (z.hp < z.maxHp || (z.maxArmor > 0 && z.armor < z.maxArmor))) {
           // Clean contextual HP/Armor bar: appears ONLY while actively damaging an enemy & fades out cleanly!
-          const bw = Math.max(44, z.width * 0.68);
-          const by = z.y - drawH - jumpOff - 10;
+          const bw = Math.max(44, Math.min(78, z.width * .68));
+          const by = z.y - Math.max(drawH,z._paintedPose?.crown||0) - jumpOff - 13;
           if(this._labelTop(z.x-bw/2,by-5,bw,11,0,true)===null)continue;
           this._reserveLabel(z.x-bw/2,by-5,bw,11);
           ctx.save();
           ctx.globalAlpha = Math.min(1, z._hpBarTimer / 0.35);
-          ctx.fillStyle = 'rgba(0,0,0,0.76)';
+          const fill = (bw-2)*Math.max(0,z.hp/z.maxHp);
+          ctx.fillStyle = '#0a0a18e6';
           ctx.fillRect(z.x - bw / 2, by, bw, 6);
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(z.x - bw / 2 + 1, by + 1, (bw - 2) * Math.max(0, z.hp / z.maxHp), 4);
+          ctx.fillStyle = '#d72f2d';
+          ctx.fillRect(z.x - bw / 2 + 1, by + 1, fill, 4);
+          ctx.fillStyle = '#ff8050';
+          ctx.fillRect(z.x - bw / 2 + 1, by + 1, fill, 1);
           if (z.maxArmor > 0 && z.armor > 0) {
             ctx.fillStyle = '#38bdf8';
             ctx.fillRect(z.x - bw / 2 + 1, by - 4.5, (bw - 2) * Math.max(0, z.armor / z.maxArmor), 3);
@@ -1335,7 +1338,7 @@
     },
 
     _drawSubwayTrainDeck(ctx, eng, groundY, time) {
-      const carImg = this.images.train_car_comic;
+      const carImg = global.DrawnDistrict?.enabled(eng) ? global.DrawnDistrict.train() : this.images.train_car_comic;
       const scroll = eng.trainScrollX || 0;
       const carW = 768;
       const carH = carImg && carImg.width ? Math.round(carW * (carImg.height / carImg.width)) : 280;
@@ -1515,6 +1518,7 @@
     // cool street shadow and warm rim once, never read pixels in the frame loop.
     _streetCar(src) {
       if (!src?.width) return null;
+      if(src.fieldProp)return src;
       if (this._carOriginal === src) return this._carPlate;
       const plate=document.createElement('canvas'), w=plate.width=src.width,h=plate.height=src.height;
       const g=plate.getContext('2d');

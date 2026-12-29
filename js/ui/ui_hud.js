@@ -169,7 +169,7 @@
       }
       const dash = Math.round(100 * Math.max(0, 1 - p.dashCdTimer / (p.dashCooldown || 2.4)));
       if (cache.dash !== dash) {
-        this._hudEl('dash-dial').style.setProperty('--ready', dash + '%');
+        global.MobileControls.setDial(this._hudEl('dash-dial'), dash);
         cache.dash = dash;
       }
       const fraction = p.reloading ? 1 - p.reloadTimer / Math.max(.01, p.reloadTotal) : 0;
@@ -182,7 +182,7 @@
       }
       const dial = Math.round(100 * fraction);
       if (cache.dial !== dial) {
-        this._hudEl('reload-dial').style.setProperty('--ready', dial + '%');
+        global.MobileControls.setDial(this._hudEl('reload-dial'), dial);
         cache.dial = dial;
       }
     },
@@ -204,6 +204,78 @@
       if (hud.cue !== cue) hud.cue = cue;
       this._setHudTxt('hud-day-label', label);
       this._setHudTxt('hud-objective-text', hint);
+    },
+
+    _salvage(eng) {
+      const q=eng.fieldKit;
+      const C=this._hudCache;
+      const visible=!!q && (!eng.shore||q.wave>0||q.box) && !!(q.upcoming||q.box||q.charge||q.plate||eng.time-q.last<2.18);
+      this._setHudHidden('hud-salvage',!visible);
+      const row=this._hudEl('hud');
+      if(visible!==C.hasSalvage){
+        row.classList.toggle('with-salvage',visible);
+        C.hasSalvage=visible;
+      }
+      if(!visible)return;
+      const kit=global.Trophies,ru=global.I18n.getLang()==='ru';
+      const fresh=eng.time-q.last<1.85&&q.claim;
+      const level=eng.time-q.promotion<2.6;
+      const wave=q.upcoming&&!eng.bossSpawned&&!q.banked;
+      const box=q.box,field=box?.mod;
+      const choice=field&&this.touchVisible;
+      const tip=eng.range?(ru?'Тест':'Test'):choice?kit.label(field,ru)+' ×'+kit.charge(q,box)+' →':
+        level?(ru?'Ранг ':'Rank ')+q.rank:
+        field?kit.label(field,ru):
+        fresh?.core?(ru?'Ядро':'Core'):
+        fresh&&!fresh.kind?(ru?'Детали':'Parts'):
+        fresh?.kind?kit.label(fresh.kind,ru):
+        wave?(ru?'Волна ':'Wave ')+(q.wave+1):
+        (ru?'Ранг ':'Rank ')+q.rank;
+      this._setHudTxt('hud-salvage-title',tip);
+      this._setHudHidden('hud-salvage-back',!choice||box.solo);
+      this._setHudHidden('hud-kit-pair',!choice||box.solo);
+      if(choice&&!box.solo){
+        const back=box.alt||'plate';
+        this._setHudTxt('hud-salvage-back','← '+kit.label(back,ru)+' ×'+kit.charge(q,box,back));
+        this._setHudTxt('hud-back-count',String(kit.charge(q,box,back)));
+        this._setHudTxt('hud-front-count',String(kit.charge(q,box)));
+        if(C.kitFront!==field){
+          C.kitFront=field;
+          const path=this._hudEl('hud-front-mark');
+          path.setAttribute('d',global.TrophyPass.symbols[field]);
+          path.parentElement.parentElement.style.color=kit.colors[field];
+        }
+        if(C.kitBack!==back){
+          C.kitBack=back;
+          const path=this._hudEl('hud-back-mark');
+          path.setAttribute('d',global.TrophyPass.symbols[back]);
+          path.parentElement.parentElement.style.color=kit.colors[back];
+          this._hudEl('hud-salvage-back').style.color=kit.colors[back];
+        }
+      }
+      const tint=choice?kit.colors[field]:'';
+      if(C.kitTint!==tint){
+        C.kitTint=tint;
+        this._hudEl('hud-salvage-title').style.color=tint;
+      }
+      this._setHudHidden('hud-module',!!choice||!q.charge);
+      this._setHudHidden('hud-plate',!!choice||!q.plate);
+      if(q.mod&&C.module!==q.mod){
+        this._hudEl('hud-module-symbol').setAttribute('d',global.TrophyPass.symbols[q.mod]);
+        this._hudEl('hud-module').style.color=kit.colors[q.mod];
+        C.module=q.mod;
+      }
+      const bar=wave&&!level&&!field?kit.colors[q.upcoming.mod]:kit.colors[field]||'#ffcb6b';
+      if(C.salvageBar!==bar){
+        this._hudEl('hud-salvage-bar').style.backgroundColor=bar;
+        C.salvageBar=bar;
+      }
+      this._setHudTxt('hud-charges',String(q.charge));
+      this._setHudTxt('hud-plates',String(q.plate));
+      const m=kit.levels,q0=m[q.rank-1];
+      const value=field?Math.max(0,1-(eng.time-box.at)/5.8):wave&&!level?Math.min(1,q.score/q.goal):
+        q.rank>=m.length?1:(q.parts-q0)/(m[q.rank]-q0);
+      this._setHudWidth('hud-salvage-bar',Math.round(100*value)+'%');
     },
 
     updateHud(forceRebuild) {
@@ -250,6 +322,7 @@
 
       const hpPct = Math.round(Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)));
       this._setHudWidth('hud-hp-fill', hpPct + '%');
+      this._salvage(eng);
       if (this.touchVisible) {
         this._setHudWidth('hp-echo', hpPct + '%');
         this._hudEl('hud').classList.toggle('critical-health', hpPct <= 25);
@@ -738,6 +811,7 @@
           const canBuyAmmo = !!(eng.mode !== 'prologue' && wObj && !wObj.infiniteAmmo && !isTrial && save.ownedWeapons[wid]);
           const level=eng.journey?global.GameData.getWeaponStats(wid).level:null;
           const ribbon=level?(lang==='ru'?'УР. ':'LV. ')+level:(lang==='ru'?'ПРОБА':'TRIAL');
+          const painted=global.CelWeapons?.badge(wid,level||save.ownedWeapons[wid]||1);
           const trialPill = isTrial ? ('<span class="zd-trial-slot-tag">' + ribbon + '</span>') : '';
           const priceTag = canBuyAmmo ? ('<em class="wslot-ammo-cost">$' + wObj.ammoPrice + '</em>') : '';
           btn.title = canBuyAmmo
@@ -746,11 +820,12 @@
           btn.innerHTML =
             '<span class="zd-wslot-key">' + (idx + 1) + '</span>' +
             trialPill +
-            '<div class="zd-wslot-art">' + this._weaponArt(wid,level) + '</div>' +
+            '<div class="zd-wslot-art">' + (painted?'':this._weaponArt(wid,level)) + '</div>' +
             (!this.touchVisible && !wObj.noReload ? '<span aria-hidden="true" class="clip-meter"></span><b class="clip-gain"></b>' : '') +
             '<div class="zd-wslot-ammo' + (canBuyAmmo ? ' buyable-strip' : '') + '">' +
               this._icons.bullets + ' <span class="slot-wammo"></span>' + priceTag +
             '</div>';
+          if(painted)btn.querySelector('.zd-wslot-art').append(painted);
           const ammoStrip = btn.querySelector('.zd-wslot-ammo');
           if (this.touchVisible) {
             btn.title = wObj.name[lang] || wObj.name.ru;

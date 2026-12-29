@@ -112,9 +112,9 @@
       stride:135.68
     },
     runner:{
-      home:[13.4906133,-49.4276673],eye:[-37.9570757,-61.8474074],
+      home:[13.4906133,-53.12],eye:[-37.9570757,-61.8474074],
       shoulders:[[-28.222792,-26.3129367],[1.4854101,-36.2423467]],
-      legs:[[2.65,-2.25,20.6774668,19.5447833],[-2.65,-2.25,20.8305589,20.4173242]],
+      legs:[[2.65,-2.25,22.8,20.8],[-2.65,-2.25,27.7,20.1]],
       stride:146,fast:true
     },
     leaper:{
@@ -149,9 +149,9 @@
     if(!rest)return yield* global.PatrolGear.steps(key);
     const worker=key==='worker';
     const {pieces,page,sockets}=worker?global.DockSuit.dress(0):global.StreetSuits.dress(key);
-    pieces.shoe0=pieces.shoe1;
+    pieces.shoe0 ||= pieces.shoe1;
     yield;
-    const legs=rest.legs.map(([x,y,a,b])=>leg(pieces.shoe1,[x,y],0,a,0,b,true));
+    const legs=rest.legs.map(([x,y,a,b],i)=>leg(pieces['shoe'+i],[x,y],0,a,0,b,true));
     const rig={key,pieces,page,home:rest.home,eye:rest.eye,legs,shoulders:rest.shoulders,
       stride:rest.stride,fast:!!rest.fast,...sockets};
     if(worker){

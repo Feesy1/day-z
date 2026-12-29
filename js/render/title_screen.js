@@ -53,7 +53,7 @@
     block(q,0,0,w,b,film);
     const hot=lead?1:-1;
     const radio=grad(q,ax-hot*res*.17,0,ax+hot*.242*res,res*.076,'#221b3381','#090f2609',v.ink.lamp+'5b');
-    q.globalAlpha=lead ? .48:.62;
+    q.globalAlpha=(lead ? .48:.62)*(v.act===0 ? .6:1);
     block(q,0,0,w,b,radio);
     q.restore();
 

@@ -1,17 +1,9 @@
 (function(global) {
   'use strict';
 
-  // Artwork stays in four textures. Prop coordinates refer to the unscaled
-  // 1536 by 1024 transparent sheet and all anchors sit at the base.
-  const sprites = {
-    lifering:[151,9,221,499], case:[526,166,484,290], drum:[1130,25,306,452],
-    pilings:[22,559,460,440], cleat:[558,583,421,394], beacon:[1164,518,244,499],
-    booth:[87,18,592,506,1], rail:[748,224,772,257,1],
-    launch:[20,674,700,275,1], salvage:[752,578,735,399,1]
-  };
   const still = [
     [-231,'booth',196], [-109,'cleat',48], [292,'lifering',158],
-    [944,'cleat',47], [1270,'salvage',117], [1501,'cleat',37],
+    [940,'cleat',47], [1270,'salvage',117], [1501,'cleat',37],
     [2420,'pilings',94], [2728,'lifering',145],
     [3425,'cleat',43], [3669,'salvage',99],
     [4075,'pilings',93], [4685,'cleat',55], [4990,'lifering',161]
@@ -51,33 +43,23 @@
   }
 
   function prop(ctx,name,x,y,h) {
-    const [u,v,w0,h0,wharf]=sprites[name],w=h*w0/h0;
-    const img=global.GameRenderer.images[wharf?'pier_wharf':'pier_props'];
-    if (!img) return;
-    ctx.drawImage(img,u,v,w0,h0,x-w*.5,y-h,w,h);
+    const item=global.PierKit.get(name);
+    if (!item) return;
+    const w=h*item.width/item.height;
+    ctx.drawImage(item,x-w*.5,y-h,w,h);
   }
-
   const drum={x:0,y:0,pier:true};
   function anchored(ctx,eng,name,x,y,h) {
-    const [u,v,w0,h0,wharf]=sprites[name],w=h*w0/h0;
-    const source=global.GameRenderer.images[wharf?'pier_wharf':'pier_props'];
-    if(!source?.width)return;
-    let item=cache.get(name);
-    if(!item){
-      const size=Math.min(392,h0);
-      item=document.createElement('canvas');
-      item.width=Math.ceil(size*w0/h0);item.height=size;
-      item.getContext('2d').drawImage(source,u,v,w0,h0,0,0,item.width,item.height);
-      cache.set(name,item);
-    }
-    global.PropDepth.ground(ctx,x,y,item,h,w*.51,false);
     if(name==='drum'){
       drum.x=x;drum.y=y+1;
-      global.PropLight.drum(ctx,drum,item);
+      global.FuelDrum.draw(ctx,drum,eng.time);
       return;
     }
-    global.MooringGear.back(ctx,eng,name,x,y,h);
-    global.PropLight.paint(ctx,item,x-w*.5,y-h,w,h,x);
+    const item=global.PierKit.get(name);
+    if(!item)return;
+    const w=h*item.width/item.height;
+    global.PropDepth.ground(ctx,x,y,item,h,w*.51,false,x,name==='cleat');
+    global.PropLight.paint(ctx,item,x-w*.5,y-h,w,h,x,name==='cleat');
   }
 
   // The sun, the nearest rescue light, and the barrel or signal box
@@ -270,10 +252,6 @@
     const {horizon,sun,ferry,station,k}=global.Estuary.paint(ctx,eng,w,top,sailTime);
     // Reflected light is broken into isolated strokes, never a stretched
     // or displaced copy of the background texture.
-    if (sun>-110) {
-      glow(ctx,sun,horizon-34*k,104,'#ffb247',.22);
-      glints(ctx,sun,horizon+6,91,top-horizon-5,'#ffda80',sailTime,.68);
-    }
     if (ferry<w+120) {
       glow(ctx,ferry,horizon-19*k,39,'#ff6818',.39+Math.sin(sailTime*9)*.12);
       glints(ctx,ferry,horizon+3,64,top-horizon-2,'#ff8b38',sailTime,.63);
@@ -287,40 +265,27 @@
       }
     }
 
-    // Cool river haze quiets the zone behind the moving silhouettes.
-    const band=s.bands;
-    if (band.top!==top || band.height!==h) {
-      band.top=top; band.height=h;
-      const grad=band.grad=ctx.createLinearGradient(0,0,0,top);
-      grad.addColorStop(0,'#05122888');
-      grad.addColorStop(.31,'#03122200');
-      grad.addColorStop(.58,'#0327380a');
-      grad.addColorStop(.81,'#19334468');
-      grad.addColorStop(1,'#0c25399e');
-      const shade=band.shade=ctx.createLinearGradient(0,top,0,h);
-      shade.addColorStop(0,'#11192308');
-      shade.addColorStop(.5,'#0c151c00');
-      shade.addColorStop(1,'#01091065');
-    }
-    ctx.fillStyle=band.grad; ctx.fillRect(-12,-12,w+24,top+13);
     if (motion()) {
       // Individual distant seabirds lift when gunfire reaches the bridge.
       const rise=Math.min(1,s.shots ? (t-(s.birdsAt??=t))*.5 : 0);
-      ctx.strokeStyle='#111f31';
-      ctx.lineWidth=1.35;
+      const wing=horizon/454;
+      ctx.strokeStyle='#292139';
+      ctx.lineWidth=3.45*wing;
+      ctx.lineCap='round';
       ctx.beginPath();
-      for (let i=0;i<6;i++) {
-        const x=sun+k*(49+i*24)+t*(5+i)-rise*(23+i*7);
-        const yy=horizon-82*k+Math.sin(t*1.8+i*12)*3-i*4-rise*(38+i*3);
-        const flap=1+Math.sin(t*6+i)*2.1;
-        ctx.moveTo(x-5,yy-flap);
-        ctx.quadraticCurveTo(x-2,yy-2,x,yy+1);
-        ctx.quadraticCurveTo(x+2,yy-2,x+5,yy-flap);
+      for (let i=0;i<4;i++) {
+        const x=sun+wing*(117+i*53.5+i*i*.344)+t*(4+i*.7)-rise*(23+i*7);
+        const yy=horizon-wing*(170+11.7*i)+Math.sin(t*1.8+i*12)*.85-rise*(38+i*3);
+        const flap=(3.75+Math.sin(t*6+i)*1.14)*wing;
+        const span=wing*(13-i);
+        ctx.moveTo(x-span,yy-flap);
+        ctx.quadraticCurveTo(x-span*.52,yy-9*wing,x,yy);
+        ctx.quadraticCurveTo(x+span*.57,yy-8*wing,x+span,yy-flap);
       }
       ctx.stroke();
     }
     // A row of partially submerged piles sits beyond the playing surface.
-    ctx.save();ctx.globalAlpha=.66;
+    ctx.save();ctx.globalAlpha=.776;
     for (let i=0;i<4;i++) {
       const x=796+i*756 - (cam-start+240)*.415;
       if (x<-90 || x>w+90) continue;
@@ -329,7 +294,7 @@
         prop(ctx,'pilings',x,yy,50);
         glints(ctx,x,yy-3,60,8,'#92c4c6',sailTime,.52);
       } else if (i===0 || i===3) {
-        global.Harbor.launch(ctx,x,yy-22,sailTime,i===0?47:38,i);
+        prop(ctx,'launch',x-24,yy-23+2.1*Math.sin(sailTime*1.35+i),i===0?45:32);
       }
     }
     ctx.restore();
@@ -350,7 +315,7 @@
       global.Transmissions.paperBoat(ctx,rx,top-24,sailTime,true);
     }
 
-    s.waterHorizon=horizon;
+    s.waterHorizon=horizon;s.waterSun=sun;
     if(s.returnTrip)global.FerryPass.water(ctx,eng,s,horizon,top);
     else wash(ctx,eng,w,horizon);
     lighting(eng,w,sun,horizon);
@@ -358,9 +323,6 @@
     ctx.save();ctx.translate(-cam,0);
     global.RoadWorld.draw(ctx,eng,w,h,images.pier_deck,false);
     ctx.restore();
-    ctx.fillStyle=band.shade;ctx.fillRect(-12,top,w+24,h-top+14);
-    glow(ctx,sun,top+38,169,'#ff973d',.29,62);
-    glints(ctx,sun,top+8,114,64,'#ffd991',sailTime,.36);
 
     ctx.save(); ctx.translate(-cam,0);
     for (const [offset,name,actual] of (s.returnTrip?ferrySide:still)) {
@@ -391,6 +353,10 @@
     ctx.restore();
   }
 
+  function drumSeat(y,pull,t){
+    const jig=pull&&t>pull.at&&motion()?Math.sin(pull.dx*.24)*.88:0;
+    return y-13+jig;
+  }
   function trolley(ctx,eng,s,bx,y,t){
     const pull=s.haul, base=s.drum?.x??bx, dx=pull?.dx||0;
     const age=pull?t-pull.at:-1, burst=s.blast?t-s.blast.t:-1;
@@ -405,8 +371,7 @@
     cable(ctx,tail,y+rise,winch-tail,back-y-17-rise,slack,5,'#121722');
     cable(ctx,tail,y+rise,winch-tail,back-y-17-rise,slack,1.3,'#c58758');
     if(burst<0){
-      const jig=age>0&&motion()?Math.sin(dx*.24)*.88:0;
-      const by=y-13+jig;
+      const by=drumSeat(y,pull,t);
       glow(ctx,base,y-5,90,'#020a11',.97,16);
       gear.trolley(ctx,eng,base,y,by,dx);
       anchored(ctx,eng,'drum',base,by,105);
@@ -451,10 +416,10 @@
           if (a<4) glow(ctx,rx,ry,11,'#ff6921',(.43+.2*Math.sin(i+t*13))*(1-a/4),5);
         }
       }
-      if (s.blast && global.GameRenderer.images.pier_wharf) {
-        const img=global.GameRenderer.images.pier_wharf;
-        ctx.drawImage(img,748,224,127,257,bx-149,railY-99,49,99);
-        ctx.drawImage(img,1393,224,127,257,bx+100,railY-99,49,99);
+      if(s.blast){
+        const img=global.PierKit.get('rail');
+        ctx.drawImage(img,0,0,92,198,bx-148,railY-99,46,99);
+        ctx.drawImage(img,img.width-92,0,92,198,bx+103,railY-99,46,99);
       }
       if (eng.journey)trolley(ctx,eng,s,bx,y,t);
       else if (!s.blast) {
@@ -479,13 +444,13 @@
         for (const d of [-1,1]) shell(ctx,cx+d*9,cy-74,1.14,d*.1);
       } else {
         const a=clamp(age/.23);
-        const img=global.GameRenderer.images.pier_props;
+        const img=global.PierKit.get('case');
         if (img) {
-          ctx.drawImage(img,526,281,484,175,cx-61,cy-44,122,44);
+          ctx.drawImage(img,0,58,244,88,cx-61,cy-44,122,44);
           ctx.save();
           ctx.translate(cx-60,cy-43);
           ctx.rotate(-a*2.15);
-          ctx.drawImage(img,526,166,484,115,0,-29,122,29);
+          ctx.drawImage(img,0,0,244,58,0,-29,122,29);
           ctx.restore();
         }
         glow(ctx,cx,cy-46,74,'#ffbc52',clamp(1-age*1.6),60);
@@ -539,8 +504,10 @@
     const fx=motion();
     if (!eng._finish) {
       const pulse=fx ? 1.65*Math.sin(9*t) : 0;
-      if (s.ready && !s.blast && eng.player.facing>0) {
-        sight(ctx,s.drum.x,eng.groundY-49,27+pulse);
+      if (s.ready && s.drum && !s.blast && eng.player.facing>0) {
+        const seat=eng.journey?drumSeat(eng.groundY,s.haul,t):eng.groundY-3;
+        const aim=global.FuelDrum.target(eng,s.drum.x,seat);
+        sight(ctx,aim.x,aim.y,27+pulse);
       } else if (z && !z._dead) {
         const head=global.WeaponSystem.facePoint(z);
         sight(ctx,head.x,head.y,31+pulse);
@@ -633,49 +600,55 @@
   function project(eng,band){
     const t=motion()?eng.time:0;
     const strip=global.RoadDeck.probe(false);
-    global.RoadDeck.ripples(band,strip,46,18,t*3,.32,.067);
+    global.RoadDeck.ripples(band,strip,36,6,t*1.4,.085,.025);
     const daylight=global.ArtRemaster._lampsCache[0];
-    const shadow=Math.min(.94,Math.max(-.94,(eng.player.x-daylight.x)/258));
-    band(shadow*strip.lo,shadow*strip.hi,strip.lo,strip.hi,0,1,.64,1);
+    const shadow=-1.05-.36*Math.tanh((eng.player.x-daylight.x)/270);
+    band(shadow*strip.lo,shadow*strip.hi,strip.lo,strip.hi,0,1,.12,1);
   }
 
-  // A timber from the same wharf atlas, kept in shadow in the foreground.
-  function closePost() {
-    if (cache.has('post')) return cache.get('post');
-    const art=global.GameRenderer.images.pier_props;
-    if (!art) return null;
-    const canvas=document.createElement('canvas');
-    canvas.width=166;canvas.height=420;
-    const c=canvas.getContext('2d');
-    c.drawImage(art,22,560,166,420,0,0,166,420);
-    c.globalCompositeOperation='source-atop';
-    const shade=c.createLinearGradient(0,0,0,360);
-    shade.addColorStop(0,'#06142477');
-    shade.addColorStop(.55,'#011327af');
-    shade.addColorStop(1,'#02101ff5');
-    c.fillStyle=shade;c.fillRect(0,0,166,420);
-    cache.set('post',canvas);
-    return canvas;
-  }
+  function closePost(){return global.PierKit.get('near');}
 
+  function timber(ctx,post,x,floor,h,t){
+    const y=floor+106;
+    if(y>h+3){
+      ctx.drawImage(post,x-31,floor-38,62,151);
+      return;
+    }
+    const lifted=motion()?1.45*Math.sin(t*1.52+x*.003):0;
+    const edge=y+lifted;
+    const height=142+lifted;
+    ctx.save();ctx.translate(x,edge);
+    ctx.drawImage(post,0,0,post.width,post.height*(height/151),-31,-height,62,height);
+    ctx.fillStyle='#10193586';
+    ctx.beginPath();ctx.ellipse(1,1,39,7,0,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#10182b85';
+    ctx.beginPath();
+    ctx.moveTo(-22,1);ctx.lineTo(22,0);ctx.lineTo(27,13);ctx.lineTo(17,21);ctx.lineTo(25,27);
+    ctx.lineTo(-14,28);ctx.lineTo(-26,22);ctx.lineTo(-17,11);ctx.lineTo(-20,6);ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#4e708990';
+    ctx.beginPath();ctx.ellipse(0,0,35+lifted,5,0,.4,3.8);ctx.stroke();
+    ctx.fillStyle='#d58c5394';ctx.fillRect(-24,4,11,1.4);ctx.fillRect(-15+lifted,11,5,2);
+    ctx.fillStyle='#26425e';ctx.fillRect(-13,15,51+4*lifted,1.75);ctx.fillRect(-30,25,32,1.5);
+    ctx.restore();
+  }
   function foreground(ctx,eng,w,h) {
     const s=eng.shore, y=eng.groundY, t=eng.time;
     const px=(eng.cameraX-s.start)*1.21;
     const floor=y+Math.min(96,(h-y)*.81), post=closePost();
     if (post) {
       // The rope and its attachments stay below the actors' feet.
-      for (let i=-1;i<8;i++) {
-        const x=i*966-px+23;
+      for(let i=Math.floor((px-451)/966);i<=(w+px+71)/966;i++){
+        const x=i*966-px+21;
         if (x<-420 || x>w+65) continue;
-        const span=331+(i%3)*23, drop=i%2?7:-5;
+        const span=331+((i%3+3)%3)*23, drop=i%2?7:-5;
         cable(ctx,x+17,floor+4,span-34,drop,44,10,'#040f19');
         cable(ctx,x+17,floor+2,span-34,drop,44,5,'#47392f');
         cable(ctx,x+17,floor,span-34,drop,44,1.5,'#856348');
-        ctx.drawImage(post,x-27,floor-42,54,137);
+        timber(ctx,post,x,floor,h,t);
         ctx.save();
-        ctx.translate(x+span,floor+drop-42);
+        ctx.translate(x+span,0);
         ctx.scale(-1,1);
-        ctx.drawImage(post,-27,0,54,137);
+        timber(ctx,post,0,floor+drop,h,t);
         ctx.restore();
       }
     }
@@ -701,11 +674,11 @@
     // the combat random stream. Pause/reduced motion stops the decoration.
     if (!motion()) return;
     ctx.save();
-    ctx.strokeStyle='#c2e0eb3b';ctx.lineWidth=.85;ctx.beginPath();
-    for (let i=0;i<43;i++) {
-      const a=i%4, x=((i*161.71-t*(74+a*36)-px*.42)%(w+170)+w+170)%(w+170)-70;
-      const yy=(i*93.23+t*(333+a*109))%(h+55)-45;
-      ctx.moveTo(x,yy);ctx.lineTo(x-3-a,yy+12+a*5);
+    ctx.strokeStyle='#ffcb8275';ctx.lineWidth=1.2;ctx.beginPath();
+    for(let i=0;i<11;i++){
+      const x=((i*161.71-t*22-px*.42)%(w+170)+w+170)%(w+170)-70;
+      const yy=(i*93.23+t*17)%(h+55)-45;
+      ctx.moveTo(x,yy);ctx.lineTo(x-1.6,yy+1);
     }
     ctx.stroke();
     if (s.farthest>2880) {

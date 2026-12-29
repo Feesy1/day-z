@@ -125,59 +125,90 @@
     c.restore();
     return true;
   }
-  // Divide each drawing along its painted slide rails. Keep the grip,
-  // hammer and exposed barrel registered to the hand during the cycle.
-  function cycleSlide(c,item,img,skin,secondary) {
-    const heavy=skin.id==='deagle';
-    const p=skin.player,k=clamp(p?.shotKickAnim||0);
+  // Three planes keep the trigger guard behind the fingers and the
+  // polished sights on the moving slide. The magazine stays with the grip.
+  const shortGuns=[];
+  function preparePistol(level){
+    function bake(paint){
+      const canvas=document.createElement('canvas');
+      canvas.width=328;canvas.height=224;
+      const ctx=canvas.getContext('2d');
+      ctx.scale(3,3);ctx.translate(4,4);
+      paint(global.FieldArt.pen(ctx));
+      return canvas;
+    }
+    const ink='#070515';
+    const frame=bake(({p,l,r,g})=>{
+      p('M5 17L90 16L91 29L87 31L62 30L58 42Q57 49 48 49L33 48L27 64Q23 70 12 67Q0 66 2 60L9 38L0 27Z',g(51,19,51,39,'#6b4c60','#271932','#130c1b'),4.4,ink);
+      p('M32 29L57 29L55 41Q54 46 49 46L31 45Z',g(37,34,55,43,'#160d20','#302237','#53637a'),2.1,ink);
+      l('M46 30L43 37L47 42','#130d1c',3.3);
+      l('M47 31L45 36L46 39','#db9872',1.8);
+      p('M13 33L33 35L27 56L5 56Z','#6e1721',3.3,ink);
+      p('M6 57L23 61L20 65L7 63Z',level>=4?'#fc4e1b':'#9a2530');
+      r(1,23,11,5,'#706471',ink,2.4);
+      l('M2 25H8','#f2a64e',2.1);
+    });
+    const tube=bake(({p,l})=>{
+      p('M68 8H97L99 13V20L78 22H71Z','#382740',3,ink);
+      l('M73 10L97 10','#c39b79',2.5);
+    });
+    const slide=bake(({p,l,g})=>{
+      p('M12 7L13 0Q20 -4 23 0L24 7ZM83 7L84 1L94 1L95 9Z','#51455c',3.65,ink);
+      l('M16 1L19 1M87 2L91 2','#ffdb83',2.6);
+      p('M1 22L5 6L10 4L94 5L99 10L98 21L94 24L94 28L39 26L26 27H4Z',g(48,4,50,27,level>1?'#e7d6bc':'#b29a93','#625275','#6d556c','#372640'),4.1,ink);
+      p('M7 6H89L97 11L24 9L17 18L19 8H7Z',level>=3?'#ed2931':'#f4cb82');
+      l('M20 8H81M85 8H91','#ffec9e',2.9);
+      p('M46 12H59L58 16L45 15Z',ink);
+      l('M43 16L59 16M28 20L65 21','#c9ab92',1.8);
+      p('M52 22L89 23L89 26L51 25ZM91 11L94 10L95 20L90 22Z','#160b20');
+      l('M20 6L16 14M82 6L81 12M92 11L91 21',ink,1.9);
+      if(level===5)p('M48 13L62 14L72 10L69 16L77 13L72 20H61Z','#fff29c');
+    });
+    return {frame,tube,slide};
+  }
+  function sidearm(c,item,skin){
+    const p=skin.player,L=skin.level|0,heavy=skin.id==='deagle';
+    const k=clamp(p?.shotKickAnim||0);
     const reload=p?.reloading?clamp(1-p.reloadTimer/max(.01,p.reloadTotal)):0;
-    const locked=reload>0 && !p.mags?.[skin.id];
-    const shot=1-k;
-    const drawBack=step(0,.205,shot)*(1-step(.31,.89,shot));
+    const locked=reload>0&&!p.mags?.[skin.id],shot=1-k;
+    const back=step(0,.205,shot)*(1-step(.31,.89,shot));
     const hold=locked?step(0,.06,reload)*(1-step(.745,.851,reload)):
       step(.705,.79,reload)*(1-step(.79,.875,reload));
-    const open=max(drawBack,hold);
-    if(open<.002)return false;
-    const W=heavy?696:640,H=heavy?432:476,back=(heavy?88:98)*open;
-    const sx=item.w/W,sy=item.h/H;
-    const piece=shape(heavy?'M44 145L47 76L74 28L82 -24H277V145Z':
-      'M55 116L55 52L69 -24H652V164H560V116Z');
-    const fixed={...skin,split:true};
-    c.save();c.scale(sx,sy);
-    const frame=new Path2D();
-    frame.rect(-340,-175,W+690,H+355);
-    frame.addPath(piece);
-    c.clip(frame,'evenodd');
-    c.scale(1/sx,1/sy);draw(c,item,img,fixed,secondary);c.restore();
-    c.save();c.scale(sx,sy);
-    if(heavy){
-      fill(c,'M161 57H279V143H163Z','#121725');
-      fill(c,'M160 65H271V125H160Z','#343a44');
-      stroke(c,'M167 74H268','#b8bbc4',6);
-      stroke(c,'M198 115H264','#866b31',9);
-      if(!locked||reload>.52){
-        fill(c,'M198 88H247L262 95L247 103H198Z','#edac38');
-        stroke(c,'M199 90H247','#ffecad',5);
-      }
-    }else{
-      // The muzzle remains fixed as the shroud clears it. Cut a dark
-      // lip into the barrel and leave the recoil guide below it.
-      fill(c,'M492 52L621 48L631 53V89L621 95H492Z','#100f16');
-      fill(c,'M497 58H621V86H497Z','#49515e');
-      stroke(c,'M503 63H616','#a5b1b8',6);
-      fill(c,'M510 112H605L611 118V135L602 141H510Z','#14131c');
-      stroke(c,'M506 119H603','#878492',6);
+    const dx=max(back,hold)*(heavy?19:16);
+    c.save();c.scale(item.w/100,item.h/70);
+    if(!heavy){
+      const art=shortGuns[L]??=preparePistol(L);
+      c.drawImage(art.frame,-4,-4,328/3,224/3);
+      if(dx>.015)c.drawImage(art.tube,-4,-4,328/3,224/3);
+      c.drawImage(art.slide,-4-dx,-4,328/3,224/3);
+      c.restore();
+      return true;
     }
-    c.translate(-back,0);
-    c.clip(piece);
-    c.scale(1/sx,1/sy);
-    draw(c,item,img,fixed,secondary);
+    const {p:mark,r,l,e}=global.FieldArt.pen(c);
+    const rim='#1d1326',warm='#ffe89a';
+    const steel=L===5?'#ffbf43':L>=3?'#5c7996':'#d9ab70';
+    mark('M4 20L94 18L91 32H68L58 43H29L22 65H2L9 38L2 34Z','#493854',4,rim);
+    mark('M26 30L45 31L39 39L26 40Z','#b7a89c',2.2,rim);
+    mark('M12 35L27 36L19 61L5 61Z','#503134',2,rim);
+    l('M10 55L20 42M8 48L19 57',warm,2.4);
+    mark('M70 25L91 25L89 31H65Z','#ba5c28',2,rim);
+    if(L>=4)mark('M7 56L23 56L24 62L5 62Z','#f4512c',2.8,rim);
+    if(dx>.015){
+      r(69,10,29,9,'#514264',rim,2.7);r(71,11,25,2.5,warm);
+    }
+    c.translate(-dx,0);
+    mark('M2 23L6 10L32 10L39 3H78L81 0H90L91 4H98V26L2 27Z',steel,4,rim);
+    mark('M8 16L26 19L35 13L88 17L94 13L94 21L11 21Z',L>=3?'#e78229':'#664961');
+    l('M7 13L32 13L41 6H84',warm,3);
+    l('M42 8L57 8',rim,4.5);
+    l('M92 10V22M11 16V23M17 16V23M23 16V23',rim,2.8);
+    if(L===5)mark('M57 14L64 16L71 11L69 16L81 13L75 20H61Z','#fff29c');
+    e(8,28,2.3,2.3,'#ffb74c');
     c.restore();
     return true;
   }
   function draw(c, item, img, skin, secondary) {
-    if(!skin.split&&skin.small&&(skin.id==='pistol'||skin.id==='deagle')&&
-       cycleSlide(c,item,img,skin,secondary))return true;
+    if(skin.small&&(skin.id==='pistol'||skin.id==='deagle'))return sidearm(c,item,skin);
     if(skin.id==='doublebarrel' && skin.breech>.001)return hinged(c,item,img,skin,secondary);
     const fn = inks[skin.id];
     if (!fn) return false;

@@ -43,6 +43,13 @@
     frames = 0;
   }
 
+  // The SVG path is normalized to 100. Only its dash offset changes during
+  // cooldown. Do not recalculate geometry or allocate a mask on each tick.
+  function setDial(dial, percent) {
+    const arc = dial.lastElementChild;
+    if (arc) arc.setAttribute('stroke-dashoffset', Math.max(0, Math.min(100, 100 - percent)));
+  }
+
   function readPreferences() {
     try {
       const stored = JSON.parse(localStorage.getItem(key));
@@ -378,6 +385,6 @@
   // WebGL is created before input handlers. Read the device preference in
   // time for its initial GPU request, without waiting for the UI to bind.
   readPreferences();
-  global.MobileControls = { init, tapDrum, setPanel, readLayout, recordFrame, resetFps, get rate() { return prefs.rate; } };
+  global.MobileControls = { init, tapDrum, setPanel, readLayout, recordFrame, resetFps, setDial, get rate() { return prefs.rate; } };
 })(window);
 

@@ -195,7 +195,8 @@
     const hipRot=move*k(12,15)*cos(t+.15);
     hipH-=27*abs(tow)+39*board+48*state.stomp+race*(7+5*fast)+shoulder*(sweep?84:34);
     hipH-=98*braceRail+21*clearRail+61*touchDown;
-    const cx=-34*down+19*attack+driveX+13*tow;
+    const planted=state.planted;
+    const cx=-34*down+19*attack+driveX+13*tow-65*planted;
     const feetNow=[feet(frac(p+.5),-1),feet(p,1)];
     // Plant the soles first. As the body pivots, let a reaching leg lower
     // the pelvis rather than stretch the shin past its physical length.
@@ -226,7 +227,7 @@
     const yaw=move*(k(10,13)+7*race)*cos(t-.38)+21*turn-42*shoulder;
     const sway = move * k(-10, -6) * sin(t - 0.17);
     const back = (x, y, z = 0) => add(waist, rot(x, y, lean, z + sway));
-    const neck = back(-13, -268);
+    const neck = back(-13, -268-16*planted);
     const head=add(neck,[k(4,9)+7*turn-13*state.snap,6-6*compression+3*state.brace
       +move*k(1.15,1.8)*sin(t*2-.5)+13*coil+8*landing+6*brake,-2]);
     const tilt =
@@ -258,7 +259,10 @@
         pole=[1,-.81*heel,.065+.019*heel];
       }
       const { joint: knee, ratio } = ik(hip, sole.point, 151, 157, pole);
-      legs.push({ near, hip, knee, ankle: sole.point, ratio, sole });
+      // The nearer boot lands on the front slat of the road. This
+      // projection is shared by the shoe, its contact ink and the cast.
+      const floor=(near?66:36)*(1-max(down,board,braceRail,clearRail,touchDown));
+      legs.push({ near, hip, knee, ankle: sole.point, ratio, sole, floor });
       const drive = -side * move * (cos(t - 0.4) * 0.864 + cos(t - 0.96) * 0.163);
       const shoulder = back(
         (near ? -56 : k(26, 16)) - side * yaw,
@@ -523,11 +527,14 @@
       const extend=smooth((arc-.391)/.19)*(1-smooth((arc-.689)/.16));
       boot={rise,extend,low:false,air:true};
     }
+    // The aft boot is under the pack in a low two-handed stance. Set
+    // both contacts before solving the pelvis, then blend into the stride.
+    const planted=1-clip(max(down,air,dash,board,lift,boot?.rise||0));
     const feet = (phase, side) => {
       const raw = stride(phase, side, pace, state?.race);
       if (move === 1 && !air && !down && !dash && !pivot && !skid && !boot && !lift) return raw;
       const forward = side < 0;
-      const plant = (forward ? 97 : -106) + (forward ? .8 : -1)*(o.stance||0);
+      const plant = (forward ? 97-64*planted : -106-145*planted) + (forward ? .8 : -1)*(o.stance||0);
       let x = mix(plant, raw.point[0], move);
       let a = raw.a * move,
         h = raw.h * move;
@@ -669,7 +676,7 @@
     // raised weapon. The body springs free as the release pin comes out.
     const recoilTow=p.towRelease==null?0:1-smooth((time-p.towRelease)/.23);
     const tow=(p.tow||recoilTow)*(o.flipX||1)*(1-dash)*(1-down);
-    const M = solve(cycle, { q, braceRail, clearRail, touchDown, race, shoulder, sweep:run?.low, boot, board, fly, stomp, shove, pat, tow, move, breath, down, attack, air, dash, flight, land, back, hit, feet, brace, pressure:p.pressure, close, loadGun,
+    const M = solve(cycle, { planted:planted*(1-move), q, braceRail, clearRail, touchDown, race, shoulder, sweep:run?.low, boot, board, fly, stomp, shove, pat, tow, move, breath, down, attack, air, dash, flight, land, back, hit, feet, brace, pressure:p.pressure, close, loadGun,
       turn,stop,reel,snap,dashBack,coil,landing });
     M.palm=palm;M.braceRail=braceRail;M.brace=brace;M.touching=touching*(1-down)*(1-dash);M.shove=shove;M.pat=pat;M.boot=boot?.rise||0;
     M.turn=turn;M.stop=stop;
@@ -681,6 +688,7 @@
     M.armKick = arm;
     M.oppositeKick = opposite;
     M.motion = move;
+    M.planted = planted*(1-move);
     M.drift = life * 2.1;
     M.blink = down > 0.65 || o.hurt || (!move && (life + 0.8) % 3.4 < 0.09);
     return M;
@@ -691,7 +699,7 @@
   // gripping hand share a single original painted surface.
   // prettier-ignore
   const mounts={
-   pistol:         [158,.23,.55,.25,.68,.982,.205],
+   pistol:         [232,.179,.592,.25,.68,.982,.205],
    deagle:         [184,.222,.54,.24,.68,.995,.20],
    mp5:            [334,.313,.625,.628,.42,.992,.332],
    ak47:           [422,.326,.534,.633,.363,.988,.196],
@@ -922,8 +930,9 @@
       const high = id === 'm4laser' || id === 'sniper' || id === 'rpg' || id === 'scar' || id === 'm249';
       const heavy = id === 'minigun' || id === 'chainsaw' || id === 'plasma';
       const jolt = kick * (big ? 1.52 : 1);
-      let u = (sidearm ? 0.89 : id === 'uzi' ? 1.17 : heavy ? 1.46 : 1.31) + 0.115 * carry + 0.055 * near.drive;
+      let u = (sidearm ? .89+.043*M.planted : id === 'uzi' ? 1.17 : heavy ? 1.46 : 1.31) + 0.115 * carry + 0.055 * near.drive;
       let b = 0.048 + 0.073 * run + 0.022 * beat + 0.016 * idle;
+      if(sidearm)b-=.082*M.planted;
       u = mix(u, sidearm ? 0.57 : id === 'uzi' ? 0.92 : heavy ? 1.22 : 1.12, aim) + jolt * 0.093;
       b = mix(b, -0.085 - 0.016 * beat, aim) - jolt * (sidearm ? 0.135 : 0.061);
       if (high) u += 0.05;
@@ -970,7 +979,8 @@
         u=mix(u,2.52,M.pat);
         b=mix(b,sidearm||id==='uzi'?1.84:2.59,M.pat);
       }
-      forward(near, u, b + dip, 117, 87, 1);
+      const reachForward=sidearm?M.planted*(1-.65*lift)*(1-M.pat):0;
+      forward(near, u, b + dip, 117+4*reachForward, 87+22*reachForward, 1);
       if(rests[id]){
         const pack=rests[id];
         const mount=aim*(1-.64*close)*(1-.73*M.shove)*(1-.84*M.shoulder)
@@ -980,11 +990,35 @@
       }
       near.hand = hand;
     }
+    // The reciprocating slide needs clearance below the jaw. As the
+    // shoulders roll on a run, let the firing elbow lower and the neck
+    // draw back. Keep the barrel angle, flash and support grip together.
+    function clearSidearm(a,x,y,w,h){
+      const chin=pr(M.head);
+      const rear=place(pr(a.wrist),65-x*w,-9-y*h,a.pitch);
+      const firing=(1-down)*(1-lift)*(1-M.pat)*(1-swap);
+      const back=clip(kick);
+      const dx=rear[0]-chin[0]-w*back*.156;
+      const dy=rear[1]-chin[1];
+      const overlap=smooth((184-dx)/68);
+      const low=max(0,71-dy);
+      const lower=min(58,low)*overlap*firing;
+      const reach=min(33,max(0,162-dx))*smooth((83-dy)/37)*firing;
+      M.head[0]-=reach*.39;
+      M.head[1]-=lower*.205;
+      a.shoulder[0]+=reach*.18;
+      a.shoulder[1]+=lower*.24;
+      a.elbow[0]+=reach*.17;
+      a.elbow[1]+=lower*.795;
+      a.wrist[0]+=reach*.61;
+      a.wrist[1]+=lower*.795;
+    }
     function mounted(a) {
       const [width, x, y, sx, sy, mx, my] = pose || mounts[id] || mounts.pistol;
       const factor = blade ? stats.bladeVisualScale || 1 : 1;
       const w = width * factor,
         h = (width / max(0.65, aspect)) * (1 + (factor - 1) * 0.35);
+      if(a.near&&(id==='pistol'||id==='deagle'))clearSidearm(a,x,y,w,h);
       const grip = place(pr(a.wrist), a.near ? 65 : 67, -9, a.pitch);
       const angle = blade
         ? cut(p.meleeSwing ? 1 - p.meleeSwing : 0)

@@ -1007,6 +1007,8 @@
         (source && Number.isFinite(source._hitY))
           ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY))
           : feet - hh*(.42 + Math.random()*.28);
+      if(eng.fieldKit?.charge&&dmg>0&&!hitArmor&&!oldShield&&!oldArmor)
+        global.Trophies.contact(eng,z,source,dir,isSecondary,hitX,hitY);
 
       // 2. Mad Scientist ("Очкарик-мутант") ENRAGES & Sprints on First Wound!
       if (!z.isBoss && z.hp > 0 && z.enragesOnHit && !z.enraged) {
@@ -1155,6 +1157,7 @@
       if (global.PropsSystem?.carryingBioCase) global.Extraction.charge(eng,z);
       if (eng.night) global.Night.charge(eng,z);
       if (eng.route?.posts?.current) global.Checkpoint.kill(eng,z);
+      if(eng.journey?.trophy)global.Trophies.kill(eng,z);
       if (eng.nests?.length) global.Hive.nearbyKill(eng,z,source);
       if (eng.convoyVan) global.Convoy.charge(eng,eng.convoyVan,z,source);
       // Only pellets and bodies launched by those pellets carry this shot.
@@ -1224,7 +1227,7 @@
       const isBladeSplit = !z.isBoss && source && (source.meleeStyle === 'katana' || source.meleeStyle === 'lightsaber');
       const isChainsaw = !z.isBoss && source && source.meleeStyle === 'chainsaw';
       const isCryoShatter = !z.isBoss && (z.freezeTimer > 0.3 || (source && source.isCryo));
-      const isZapKill = !z.isBoss && source && (source.isTesla || source.isPlasma || source.isRailgun);
+      const isZapKill = !z.isBoss && source && (source.isTesla || source.isPlasma || source.isRailgun || source.trophy==='arc');
       const deathStyle = isCryoShatter ? 'cryo' : (isZapKill ? 'zap' : (isChainsaw ? 'shred' : 'normal'));
       const killedByWid = source ? (source.id || source.weaponId || null) : null;
       global.EventBus.emit('enemy:killed', { zombie: z, dir: dir, combo: eng.combo, deathStyle: deathStyle, weaponId: killedByWid, isCrit: !!wasCrit });
@@ -1342,6 +1345,19 @@
           corpse.fallTime = .57 + .036*order;
           corpse.lift = 54 + 11*order;
           corpse.pierThrow = {start:z.x, contactX:z.x, travel:184+order*28};
+        }
+        // A field pulse is already a secondary contact. Give it its own
+        // fall without enabling penetration or triggering another collision.
+        if(source?.trophy&&!z.isBoss&&!z.isMiniBoss){
+          const lift=source.trophy==='blast';
+          const u=.5+.5*Math.sin(z.phaseOffset||z.x);
+          const distance=lift?98+72*u:13+20*u;
+          corpse.heavy=lift;
+          corpse.energy=lift?'':'tesla';
+          corpse.fallTime=lift?.40+.15*u:.52+.12*u;
+          corpse.lift=lift?13+18*u:6+u*4;
+          corpse.hitHeight=lift?.41:.67;
+          corpse.pierThrow={start:z.x,contactX:z.x,travel:corpse.fallDir*distance};
         }
         const pierDomino = !!(eng.shore && source?.isDomino);
         if (eng.shore && !z.isBoss && !z.isMiniBoss && (source?.isBarrel || wid === 'doublebarrel' || source?.pierFocus || pierDomino)) {

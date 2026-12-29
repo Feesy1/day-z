@@ -119,8 +119,9 @@
     if(v.shore){
       global.PierStage.background(c,v,w,h);
     }else{
-      const bg=global.GameRenderer._getSeamlessBg(biome.bg);
-      if(bg){
+      const art=global.DrawnDistrict?.enabled(v);
+      const bg=art?null:global.GameRenderer._getSeamlessBg(biome.bg);
+      if(art||bg){
         const scroll=v.cameraX*(v.train?1:.8668)+(v.train?v.trainScrollX:0);
         r._drawSeamlessBg(c,w,h,bg,scroll,biome.tint,y,v);
         const top=y-83;
@@ -565,8 +566,11 @@
     if(dx< -196||dx>e.viewWidth+184)return;
     const age=t-(d.at??t),open=d.opened==null?0:ease(clamp((t-d.opened)/.47));
     if(!d.icon && !d.issued){
-      const src=global.WeaponGallery.selectedArt(d.id,d.level);
-      if(src){d.icon=new Image();d.icon.src=src;}
+      d.icon=global.CelWeapons?.badge(d.id,d.level);
+      if(!d.icon){
+        const src=global.WeaponGallery.selectedArt(d.id,d.level);
+        if(src){d.icon=new Image();d.icon.src=src;}
+      }
     }
     const raise=ease(clamp((open-.19)/.79))*(d.issued?1-ease(clamp(age*3.25)):1);
     const orange=d.trial?'#ffa452':'#8dead9';

@@ -225,8 +225,8 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 }
 .touch-ui #hud .zd-arrow-btn {
   height:var(--unit);width:calc(var(--unit) * 1.10);min-width:0;
-  opacity:1;filter:none;background:linear-gradient(180deg,#2335468a,#0a131f99);
-  border:1.5px solid #dce5d36e;box-shadow:inset 0 1px 0 #fbe5be20,0 1px 2px #060e1a61;
+  opacity:1;filter:none;background:#1525369c;
+  border:1.5px solid #dce5d36e;border-top-color:#fff1d995;box-shadow:none;
   border-radius:0;transition:none;transform:none;
 }
 .touch-ui #hud #touch-left-btn {border-radius:38% 5px 5px 38% / 50% 5px 5px 50%}
@@ -240,8 +240,8 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 /* Round the visual corners only. The entire rectangle still takes touch. */
 .touch-ui #app #hud .zd-arrow-btn::after {content:"";position:absolute;inset:0;pointer-events:auto}
 .touch-ui #app #hud .zd-arrow-btn.pressed {
-  background:linear-gradient(180deg,#614221a8,#352615b5);border-color:#f6c16e;
-  box-shadow:inset 0 -3px 0 #ffb34e7d,inset 0 0 11px #ffae4726;transform:none;
+  background:#583717b5;border-color:#f6c16e;border-bottom-color:#ffd988;
+  box-shadow:none;transform:none;filter:none;
 }
 .touch-ui #app #hud .zd-arrow-btn.pressed .pad-mark {color:#ffd988}
 .touch-ui #app #hud .zd-arrow-btn.pressed .trail {opacity:.9}
@@ -284,42 +284,51 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   z-index:1;letter-spacing:-.02em;
 }
 .touch-ui #hud #hud-dash-badge {color:var(--sea);text-transform:uppercase}
-.touch-ui #hud .action-dial {
-  position:absolute;inset:-3px;border-radius:50%;display:none;
-  background:conic-gradient(var(--tint,var(--sea)) var(--ready,0%),#bac9cc24 0);
-  -webkit-mask:radial-gradient(closest-side, transparent calc(100% - 4px),black calc(100% - 3px));
-  mask:radial-gradient(closest-side, transparent calc(100% - 4px),black calc(100% - 3px));
+/* A fixed track and a single SVG arc share the button's existing origin.
+   The ring paints outside its edge without changing the finger hit area. */
+.touch-ui #app #hud svg.action-dial {
+  position:absolute;left:-3px;top:-3px;width:calc(100% + 6px);height:calc(100% + 6px);
+  display:none;pointer-events:none;color:var(--sea);stroke-width:6;
 }
-.touch-ui #hud .dash-cooling #dash-dial,
-.touch-ui #hud #btn-use-reload:not([data-phase=idle]) #reload-dial {display:block}
-.touch-ui #hud #btn-use-reload[data-phase=loading] #reload-dial {--tint:var(--paper)}
-.touch-ui #hud #btn-use-reload[data-phase=spent] #reload-dial {--tint:#9babb0}
-.touch-ui #hud #btn-use-reload[data-phase=perfect] #reload-dial {
-  background:var(--signal);box-shadow:0 0 15px var(--signal);
+.touch-ui #app #hud .dash-cooling #dash-dial,
+.touch-ui #app #hud #btn-use-reload:not([data-phase=idle]) #reload-dial {display:block}
+.touch-ui #app #hud #btn-use-reload[data-phase=loading] #reload-dial {color:var(--paper)}
+.touch-ui #app #hud #btn-use-reload[data-phase=spent] #reload-dial {color:#9babb0}
+.touch-ui #app #hud #btn-use-reload[data-phase=perfect] #reload-dial {color:var(--signal)}
+.touch-ui #app #hud #btn-use-reload:is([data-phase=perfect],[data-phase=success]) #reload-dial circle:last-child {
+  stroke-dasharray:none;stroke-width:8;
 }
-.touch-ui #app #hud #btn-use-reload[data-phase=perfect] {background:#6f4812;box-shadow:0 0 12px #ffc54885}
+.touch-ui #app #hud #btn-use-reload[data-phase=perfect] {background:#6f4812;border-color:var(--signal);box-shadow:none}
 .touch-ui #hud #btn-use-reload[data-phase=perfect] #hud-ammo-badge {background:var(--signal);color:var(--ink)}
 .touch-ui #hud #btn-use-reload[data-phase=success] #hud-ammo-badge {background:var(--sea);color:var(--ink)}
-.touch-ui #hud #btn-use-reload[data-phase=success] #reload-dial {background:var(--sea)}
 .touch-ui #hud .low-mag #hud-ammo-badge {background:#a62b22;color:white}
 .touch-ui #app #hud :is(#btn-use-dash,#btn-use-reload,#touch-switch-btn):active,
 .touch-ui #app #hud #touch-switch-btn.pressed {background:#794e29b7;border-color:#ffc46d;transform:none}
 .touch-ui #app #hud #touch-fire-btn {
   grid-area:shoot;position:relative;width:var(--fire-key);height:var(--fire-key);margin:0;
-  background:radial-gradient(circle,#1e2630ae 25%,#131c27a1 62%,#091522b5 63%);
-  border:1.5px solid #edd2a99e;box-shadow:inset 0 0 0 1px #080f1e7a,0 2px 3px #0005;
+  background:#091522b5;border:1.5px solid #edd2a99e;box-shadow:none;
   color:#ffdf9a;filter:none;opacity:1;transform:none;transition:none;overflow:visible;
 }
+/* The sight itself carries the inner colour. Switching to its pressed
+   state does not create gradient or blur surfaces on the first shot. */
+.touch-ui #app #hud #touch-fire-btn .pad-mark circle:first-child {fill:#40516652}
+.touch-ui #app #hud #touch-fire-btn .pad-mark g > circle:nth-child(2) {fill:#8495ad1a}
 .touch-ui #app #hud #touch-fire-btn.pressed {
-  background:radial-gradient(circle,#4d3218bb 20%,#2c221baf 61%,#462d1fbe 64%);
-  color:#ffdc88;border-color:#ffc45b;box-shadow:inset 0 0 10px #f4ae3573,0 0 5px #fda95430;
+  background:#462d1fbe;color:#ffdc88;border-color:#ffc45b;
+}
+.touch-ui #app #hud #touch-fire-btn.pressed .pad-mark circle:first-child {fill:#24172073}
+.touch-ui #app #hud #touch-fire-btn.pressed .pad-mark g > circle:nth-child(2) {fill:#ff9f2633}
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=turn] #touch-left-btn:not(:focus-visible),
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=right] #touch-right-btn:not(:focus-visible),
+body.touch-ui[data-lesson=fight] #app #hud[data-cue=aim] #touch-fire-btn:not(:focus-visible) {
+  box-shadow:none;outline:2px solid #ffbc5099;outline-offset:-4px;
 }
 .touch-ui #app #hud #touch-fire-btn.pressed .pad-mark {color:#ffdc88}
 .touch-ui #app #hud #touch-fire-btn.pressed circle:first-child {stroke-width:3;opacity:1}
 .touch-ui #app #hud #touch-fire-btn.pressed circle:last-child {color:#fff3ca}
 .touch-ui #fire-heading {
-  position:absolute;top:calc(50% - 9px);right:-5px;width:12px;height:18px;
-  background:var(--signal);clip-path:polygon(0 0,100% 50%,0 100%);opacity:0;
+  position:absolute;top:calc(50% - 9px);right:-5px;width:0;height:0;
+  border-block:9px solid transparent;border-left:12px solid var(--signal);opacity:0;
 }
 .touch-ui[data-aim=independent] #touch-fire-btn.pressed #fire-heading {opacity:1}
 .touch-ui #hud[data-heading=left] #fire-heading {right:auto;left:-5px;transform:scaleX(-1)}

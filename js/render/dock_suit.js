@@ -4,310 +4,486 @@
 (function(global){
   'use strict';
   const {pens,skin}=global.DockFaces;
-  const ink='#170f1d',seam='#432a37',warm='#ffda8b',blood='#832228';
+  const ink='#170f20',warm='#ffb54d',light='#ffe57b';
   const unit=.351;
   const elbows=[[-38*unit,35*unit],[34*unit,42*unit]];
   const outfits=[
     // Reflective jacket, canvas weave, worn strip and leather.
-    {vest:['#ffce61','#ff8d24','#d44018','#782423','#351a28'],cloth:['#8e7c78','#5b5260','#363040','#211d2b'],strip:['#fff4cd','#dfc8b3','#9d817f'],boot:['#be8761','#89543e','#563438','#281b28']},
-    {vest:['#b8edc8','#5ac5c7','#24738f','#24445f','#111a32'],cloth:['#89aac2','#536d85','#354057','#17223b'],strip:['#fffaca','#f2ca65','#ac723b'],boot:['#817563','#5c5050','#362935','#151628']},
-    {vest:['#ffb25c','#fb5541','#b62738','#6b1b38','#31152a'],cloth:['#c69676','#976854','#54383f','#321e2d'],strip:['#fff7dd','#dbc5b0','#aa8270'],boot:['#cc9b64','#9c623f','#743b2f','#271924']},
-    {vest:['#fff996','#d2d53c','#8f9b26','#555527','#24252a'],cloth:['#8c8981','#5c5b62','#3a3644','#262432'],strip:['#fff7ca','#cacdb9','#819197'],boot:['#d49c57','#ac6f3a','#63362b','#302125']},
-    {vest:['#ffeeae','#c9beb0','#78898b','#4a494e','#302333'],cloth:['#a4aeb1','#62647b','#40405b','#272337'],strip:['#8dfceb','#43b3b0','#247578'],boot:['#af916f','#755448','#553337','#231e2f']},
+    {vest:['#ffd75e','#ff9223','#ed4f21','#8d2b37'],cloth:['#9292be','#57567a','#353452','#221b36'],strip:['#fff4cd','#ffdfbb','#b28a8c'],boot:['#ffa952','#874550','#4c2941','#2c1832']},
+    {vest:['#8bbcec','#4478d6','#334f93','#1a2751'],cloth:['#91bdeb','#406cbd','#2c4483','#1c2147'],strip:['#ffeb99','#ffbb37','#c26338'],boot:['#ec9054','#7d4050','#48253c','#29182f']},
+    {vest:['#ffb25c','#f44a36','#c52236','#691e36'],cloth:['#cd9077','#995459','#562e49','#291831'],strip:['#fff7dd','#ffe0c0','#b17a7b'],boot:['#faab66','#a45341','#672c38','#341e34']},
+    {vest:['#ffef6d','#bdd944','#649f40','#2a4351'],cloth:['#92a1bb','#51687d','#333b55','#1a1c3c'],strip:['#fff7ca','#d6e5c4','#859d96'],boot:['#faba4b','#a55e34','#652941','#2a192a']},
+    {vest:['#fff2c2','#cccfbf','#7c8fa1','#474464'],cloth:['#a4ced1','#50628e','#304166','#211b35'],strip:['#b9fff4','#56e6ec','#2789b1'],boot:['#f0ab73','#775164','#47324d','#1b192e']},
   ];
+  // Rain-darkened workwear. These drawings use one common set of
+  // shoulder, elbow and wrist seams. Rotate into the local bone at bake.
+  function jacket(c,n){
+    const {p,l,g,e}=global.FieldArt.pen(c),edge='#06050d';
+    const vest=n===0;
+    p('M-51 -91Q-55 -111 -34 -115L1 -116Q31 -119 38 -94L55 -46L65 -17L50 -8L38 -13L2 -7L-42 -12L-40 -41Z',g(-26,-98,33,-47,vest?'#4c4866':'#3265aa',vest?'#312e55':'#2e538d',vest?'#18132b':'#192a52'),3.7,edge);
+    p('M-37 -86Q-23 -61 -5 -51L-28 -56L-4 -31L-8 -25L-36 -40Z',vest?'#4c476f':'#22407c');
+    p('M-34 -40L-13 -32L-2 -31L-14 -36L8 -34L23 -36L17 -26L42 -22L16 -19L-17 -21Z',vest?'#27223d':'#1b2c57');
+    p('M-41 -105L-12 -119L9 -111L-11 -64L-18 -81L-28 -77Z',vest?'#242039':'#22467e',3,edge);
+    p('M-40 -117L0 -125L-4 -103L-14 -74L-30 -88Z',g(-10,-100,-9,-76,'#11101b','#37333b','#544c46'),3.35,edge);
+    p('M-35 -101L-5 -114L-22 -88Z','#0a0913');
+    if(vest){
+      // Reflective tape wraps behind the armhole and turns down at the seam.
+      p('M-60 -80L-52 -88Q-48 -66 -33 -33Q-29 -18 -34 -5L-44 -10L-56 -12L-48 -24Q-49 -47 -64 -74Z',g(-55,-64,-33,-65,'#ffb522','#eb4313','#bc2a12','#711123'),3.6,edge);
+      p('M-61 -77L-55 -84Q-52 -61 -39 -38L-44 -39Q-57 -57 -61 -77Z','#ff971d');
+      p('M-59 -78L-57 -79Q-55 -62 -44 -47L-45 -44Z','#ffe297');
+      p('M-51 -45L-33 -40L-30 -28L-48 -34Z',g(-44,-44,-42,-28,'#fff5cf','#ffeeb1','#efb874'),1.85,'#963b29');
+      p('M-47 -32L-32 -26L-39 -22L-48 -25L-54 -17Z','#ffa324');
+      p('M-51 -24Q-44 -26 -35 -19L-37 -11L-42 -16L-54 -16Z','#f47d19');
+      p('M-35 -73Q-18 -43 -3 -46L-2 -38Q-17 -38 -24 -54L-30 -53Z','#252342');
+      p('M-30 -47L-5 -33L-4 -28L-17 -33Z','#5a506f');
+      p('M-32 -28L-12 -20L-8 -14L-28 -18Z','#1b1024',2.45,edge);
+      p('M-27 -75Q-23 -116 3 -120C26 -126 41 -107 47 -96L30 -84L39 -21Q22 -3 -4 3Q-13 -34 -27 -75Z',g(-22,-81,31,-36,'#c03e19','#fc7712','#ec4d19','#b23625','#781b26'),3.45,edge);
+      p('M-16 -85L-8 -89L2 -67L35 -62L25 -56L12 -54L-3 -46L-13 -63Z','#e35417');
+      p('M-25 -77L-8 -72L-12 -65L-20 -69L-11 -34L-6 -10L-13 -34Z','#ffac1d');
+      p('M3 -118Q-17 -86 11 -51L3 -47Q-29 -94 -6 -116Z',g(-4,-110,-10,-49,'#f8e9dc','#f9eec7','#dfc1af','#ad8679'),2.1,'#651d27');
+      l('M0 -117Q19 -123 36 -106','#ffbf44',3);
+      p('M-10 -35Q11 -37 36 -54L38 -41Q16 -23 -7 -25Z',g(-7,-32,36,-49,'#fff1c8','#f1e4ce','#d3ada5','#af7a72'),1.9,'#752131');
+      p('M-7 -33L4 -35L3 -27L-5 -26Z','#ffefc3');
+      p('M-23 -76Q-9 -73 -8 -69L-15 -68L-15 -61L-18 -68L-23 -71Z','#68202b',1.8,'#251321');
+      p('M-12 -43L-6 -34L-2 -8L3 -2L-3 0Z','#ffc338');
+      p('M3 -21Q18 -27 36 -40L36 -29L29 -28L24 -14L4 -8Z','#bc3120');
+      p('M9 -49L18 -55L21 -56L27 -62L35 -64Q23 -50 9 -49Z','#af2e18');
+      p('M4 -45L14 -47Q6 -42 -6 -40L-8 -42Z','#7e211e');
+      l('M-13 -52L-10 -43L-8 -36','#fa621a',2.7);
+      l('M-14 -55L-8 -33L-5 -19','#ffac25',2.4);
+    }else{
+      p('M-34 -103Q-28 -57 -13 -36L-16 -28L-35 -53L-43 -84Z','#173064');
+      l('M-25 -76L-5 -35L3 -12','#0d0c20',2.2);
+      p('M-35 -46L-20 -39L-17 -31L-35 -38Z','#416bb0');
+      p('M-43 -34L-6 -20L30 -22L50 -33L54 -13Q29 -3 -12 -12L-44 -21Z','#261324',3.2,edge);
+      p('M41 -41L54 -48L65 -20L58 -14Z','#681932',3,edge);
+      p('M-39 -111Q-43 -95 -36 -73L-25 -45L-23 -22L-26 -9L-49 -17Q-36 -30 -42 -48L-57 -84L-48 -101Z',g(-49,-77,-30,-66,'#5093df','#244b8d','#1b3870'),3.4,edge);
+      p('M-46 -103Q-56 -83 -33 -48L-30 -43L-40 -45Q-58 -84 -52 -99Z','#ffb627');
+      p('M-50 -86L-46 -77L-33 -51L-36 -48Q-50 -72 -50 -86Z','#fff0ad');
+      p('M-43 -44L-26 -40L-24 -23L-41 -31Z','#ffbf50',1.75,'#532436');
+      p('M-41 -39L-26 -36L-25 -31L-40 -34Z','#ffeaaf');
+      l('M-41 -42L-30 -39','#ffe28c',2.1);
+      p('M-44 -29L-28 -24L-24 -16L-27 -10L-45 -16L-40 -19Z','#4264a5');
+      p('M-27 -78Q-24 -68 -5 -54L-9 -63L-17 -71L-6 -68L-13 -76Z','#26345d');
+      p('M-31 -53L-16 -32L4 -28L8 -21L-9 -23L-20 -26Z','#3c5a92');
+      p('M-28 -73Q-24 -83 -16 -68L-11 -63L-16 -50L-23 -61Z','#1b345b',2.45,edge);
+      p('M-26 -73L-20 -66L-19 -58L-23 -65Z','#3c5a80');
+      p('M-3 -113L10 -116Q32 -119 42 -104L47 -94L28 -85L38 -40L23 -22L2 -19L-12 -59L-17 -86Z',g(-9,-97,38,-62,'#4678af','#25529c','#1d3e74','#101739'),3.2,edge);
+      p('M7 -114L23 -113Q3 -86 26 -49L17 -44Q-7 -81 7 -114Z','#f8b036',1.65,'#311431');
+      p('M9 -112L15 -112Q1 -87 18 -53L13 -55Q-5 -84 9 -112Z','#fff0a0');
+      p('M13 -43L40 -54L43 -42L16 -33Z','#ffbf50',2.2,'#602132');
+      p('M-13 -65L3 -70Q10 -64 8 -56Q0 -46 -7 -50Z',g(-8,-66,6,-52,'#ffb328','#ffc63b','#de782a'),2.75,edge);
+      l('M-10 -63L0 -66','#ffdf61',1.8);
+      p('M-5 -62L2 -65L-1 -60L2 -58L-2 -54L-5 -55L-4 -59Z','#301026');
+      l('M-14 -64L-10 -53L-5 -49','#121326',1.6);
+      l('M-14 -77L-7 -75','#0d1523',3.6);
+      p('M-42 -69Q-24 -40 -18 -33L-33 -55Z','#4162a0');
+      p('M-17 -55Q-13 -42 4 -36L7 -32Q-9 -34 -19 -45Z','#12294a');
+      p('M-31 -91L-21 -81L-15 -75L-18 -71L-28 -84L-28 -76Z','#132347');
+      e(-12,-44,1.9,1.9,'#0e1020');
+      l('M16 -113Q33 -113 40 -102','#ffcb50',3);
+    }
+  }
+  function armCap(c,n,front){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#090611';
+    const blue=n===1;
+    if(!front){
+      p('M6 -25Q-13 -28 -34 -1Q-29 14 -18 26Q-1 32 11 5Z',g(-31,-13,-2,15,'#ffb13a',blue?'#42639d':'#666291',blue?'#1a3567':'#333451'),3.6,edge);
+      p('M-33 -1Q-30 -7 -22 -7Q-10 0 -8 19L-14 25Q-23 8 -33 -1Z',g(-31,-2,-12,23,blue?'#3f5b98':'#6f6578',blue?'#1e2d55':'#39324c'),2.55,edge);
+      p('M-33 -3Q-30 -8 -18 -13L-23 -8L-20 -6L-25 -4Z','#ffba4c');
+      return;
+    }
+    if(blue){
+      p('M-18 -1Q-18 -22 -4 -26C9 -29 20 -17 25 -5L28 12L-1 21Q-14 18 -18 -1Z',g(-7,-26,7,11,'#77a9df','#3c6dab','#274c8a','#212958'),3.65,edge);
+      p('M-12 -5Q-5 -26 10 -18L18 -9Q-4 -21 -12 -5Z','#5894c9');
+      p('M-13 -9Q-19 14 1 18L27 1L9 7Q1 -3 -4 -3Q-2 7 1 8L-1 12Q-10 6 -13 -9Z','#1d356c');
+      p('M-5 -8Q-1 -5 6 -8L10 -4L4 1Q-3 1 -5 -8Z','#ffb33a',1.8,'#281524');
+      l('M-2 -7L3 -5','#ffdf61',1.85);
+      p('M-3 14Q6 -9 30 -5Q42 3 35 14Q18 -2 5 22Z',g(1,1,13,18,'#446faf','#2d5291','#192955'),3.45,edge);
+      l('M1 12Q12 -8 32 -1','#6585bc',2.45);
+      return;
+    }
+    p('M-22 -11Q-17 -30 1 -26Q27 -20 35 1L20 20L14 18Q-27 14 -22 -11Z',g(1,-24,-6,19,'#d1b3ac','#68739d','#424975','#201e3c'),3.8,edge);
+    p('M-18 -4Q-14 -29 12 -18L20 -14L-4 -12L-11 -10Z','#7c779c');
+    p('M-14 -19C-9 -30 11 -23 23 -14L9 -18L3 -18L-9 -21Z','#edc8a9');
+    p('M-10 1Q-9 -7 1 -5L13 -1L11 12L-1 10Z','#414e7e');
+    p('M1 12C5 -5 20 -22 33 -7L37 1Q25 -5 13 18Z',g(9,-9,27,13,'#87829c','#45557f','#2a294b'),3.4,edge);
+    l('M7 9Q10 -3 24 -6','#7882a8',2.65);
+    p('M-16 -9C-11 -18 6 -20 20 -13Q7 -16 3 -13L-8 -14Z','#9486a0');
+    p('M-8 1Q4 -1 12 4L9 10L0 6Z','#303b61');
+  }
+  function claw(c,n,front){
+    const {p,l,e,g}=global.FieldArt.pen(c),edge='#06050d';
+    const pale=n?'#adac85':'#c3ac76',light=n?'#ffde84':'#ffce71',shade=n?'#66695c':'#736456';
+    if(!front){
+      p('M-42.5 6L-7.5 -14Q4.5 -19 11.5 -6Q19.5 9 4.5 14L-26.5 23Z',g(-8.5,-15,1.5,16,light,pale,shade,'#292632'),3.7,edge);
+      p('M-36.5 6L-7.5 -12Q3.5 -16 5.5 -9L-4.5 -9L-27.5 5Z',g(-18.5,-7,1.5,-4,'#ffb643',light,'#f49a47'));
+      p('M-29.5 11Q-20.5 14 -11.5 5Q4.5 2 7.5 -4L10.5 0Q13.5 6 4.5 12L-18.5 20Z',g(-12.5,2,-8.5,17,'#5f5a4f','#34323a'));
+      p('M-67.5 33C-73.5 13 -42.5 -16 -22.5 0Q-6.5 15 -20.5 25Q-24.5 29 -27.5 26Q-19 42 -34 39Q-36 49 -46 43.5L-53.5 36Q-61.5 48 -67.5 33Z',g(-42,-4,-42,38,light,n?'#a29871':pale,n?'#575751':'#5c544d','#323038'),3.9,edge);
+      p('M-54.5 24Q-45.5 23 -39.5 10Q-34.5 4 -29.5 7L-25.5 12L-20.5 12L-15.5 18Q-20.5 31 -26.5 25L-31.5 19L-35.5 20L-31.5 31L-26.5 34L-28.5 36L-34.5 35L-41.5 26Q-45.5 31 -48.5 27Z',g(-33.5,6,-36.5,37,'#626259','#413f43','#2e2c36'));
+      p('M-45.5 22Q-39.5 14 -34.5 12L-33.5 8L-31.5 13Q-22.5 10 -27.5 18L-28.5 24L-33.5 19L-38.5 23L-37.5 29L-43.5 26L-44.5 30L-48.5 31Z','#0a0911');
+      l('M-53.5 37Q-59.5 22 -44.5 14M-34.5 38Q-40.5 34 -39.5 25M-26.5 27Q-31.5 22 -29.5 18Q-25.5 13 -32.5 13M-52.5 32Q-44.5 36 -44.5 26Q-44.5 19 -35.5 15L-33.5 12',edge,3.8);
+      p('M-66.5 30Q-71.5 11 -47.5 0Q-31.5 -8 -21.5 4L-31.5 0L-42.5 2L-55.5 9L-55.5 13L-58.5 15L-61.5 12Z','#ff9b2b');
+      p('M-60.5 32Q-70.5 20 -52.5 7Q-38.5 -5 -28.5 0Q-38.5 0 -52.5 11Q-60.5 19 -60.5 32Z M-49.5 25Q-50.5 12 -33.5 7L-37.5 11Q-45.5 14 -49.5 25Z',light);
+      p('M-37.5 3Q-21.5 0 -18.5 15Q-32.5 3 -37.5 3Z',pale);
+      l('M-57.5 12L-58.5 14M-35.5 7Q-41.5 9 -44.5 14','#ffe9b0',2.4);
+      p('M-64 25L-60 32Q-55 33 -57 36Q-61 41 -64 32Z M-51 34Q-49 37 -42 37L-39 39Q-41 46 -46 41Z M-36 27L-30 30L-27 34Q-31 40 -36 32Z','#353337');
+      p('M-32 19Q-20 15 -20 12Q-15 18 -21 23Q-26 27 -30 20Z','#4a4546');
+      l('M-56 34Q-56 16 -45 14M-33 38Q-39 34 -39 28M-27 26L-30 21',edge,3.55);
+      l('M-63 25L-63 29M-48 21L-47 19','#d49339',1.85);
+      return;
+    }
+    p('M-28.5 10L-15.5 -13Q-6.5 -33 10.5 -19Q28.5 -2 -0.5 21L-15.5 32Z',g(-18.5,-8,6.5,24,light,pale,pale,shade),3.7,edge);
+    p('M-21.5 0Q-8.5 -35 10.5 -17L14.5 -4Q8.5 -19 -7.5 -12Z',g(-16.5,-16,10.5,-12,'#877558',shade,'#433542'));
+    p('M-20.5 3Q-13.5 -16 -1.5 -11L-8.5 -9L-13.5 -1Z',light);
+    l('M-14.5 -11Q-2.5 -23 8.5 -15','#261828',2.5);
+    p('M13.5 2Q11.5 14 -11.5 25L-8.5 19L7.5 9Z',shade);
+    p('M-44.5 20Q-41.5 5 -20.5 5Q-8.5 7 -5.5 21L-13.5 29Z',g(-25.5,5,-17.5,18,'#ffc98a','#af5050','#682038'),3.25,edge);
+    p('M-37.5 10Q-23.5 3 -11.5 12Q-24.5 9 -34.5 14Z',n?'#ffcd90':'#f2b36b');
+    p('M-46 39Q-55 41 -52 28Q-48 13 -31 10Q-13 6 -7 21Q-4 30 -9 36Q-9 43 -15 48Q-20 51 -24 47Q-31 55 -37 48Q-47 51 -46 39Z',g(-30.5,12,-24.5,47,n?'#f3d996':'#e9c574',pale,pale,shade,'#4e4b47'),3.8,edge);
+    p('M-50 37L-49 34L-40 29L-36 24L-40 36L-33.5 34L-26 28L-29 37L-22 38L-16 34L-10 29L-11 38Q-15 52 -22 45L-26 44Q-32 52 -36 44Q-45 49 -44 38Z',g(-35.5,31,-25.5,49,shade,'#464640'));
+    l('M-46 39Q-44 32 -39 27M-36.5 48Q-38 39 -33 32M-24 47Q-26 42 -22.5 35M-12 40L-10 37',edge,3.55);
+    p('M-50.5 35Q-50.5 24 -39.5 17Q-26.5 9 -17.5 17L-30.5 16Q-47.5 22 -50.5 35Z',light);
+    l('M-49.5 31L-45.5 23L-38.5 17','#ffad34',2.6);
+    p('M-43 35Q-38 35 -37 29L-40 40L-43 42Z M-33 32L-27 29L-32 35Z M-21 34L-18 29L-19 35Z','#90825e');
+    l('M-48 24Q-37 10 -24 13','#ffe48d',1.9);
+    e(-0.5,-2,1.43,1.14,shade);e(-23.5,27,1.15,1.1,'#856550');
+    if(!n)p('M-5.5 -4L0.5 -1L-1.5 1L-4.5 0Z M-10.5 8L-7.5 9L-9.5 11Z','#9a3827');
+  }
+  function fitted(c,id,n){
+    const front=id.endsWith('1');
+    const arm=id.startsWith('sleeve'),fore=id.startsWith('fore');
+    c.save();
+    const scale=n===0?1.32:1.34;
+    c.scale(scale,scale);
+    if(id==='coat'){
+      c.translate(n?-1.35:1.1,n?.5:-.6);
+      c.rotate(n===1?-.045:.019);
+      jacket(c,n);
+    }else if(arm){
+      c.rotate(n===1?(front?-.115:-.116):(front?.294:-.044));armCap(c,n,front);
+    }else if(fore){
+      c.rotate(front?-.813:.041);
+      if(front)c.translate(n?-1.2:-1.85,n?-1.6:1.35);
+      else c.translate(n?-.8:-3,n?-.8:-2);
+      claw(c,n,front);
+    }
+    c.restore();
+  }
   function paintCoat(c,n,p){
-    const {paint,line,wash,spot}=pens(c);
-    const [white,orange,flame,rust,edge]=p.vest;
-    const [light,mid,shade,base]=p.cloth;
+    const {paint,line,spot}=pens(c);
+    const [white,orange,flame,rust]=p.vest;
+    const [,mid,shade,base]=p.cloth;
     const [silver,cream,dirt]=p.strip;
     const [,flesh,deep,cold]=skin[n];
-    const plaid=wash(-40,-117,25,-25,light,mid,shade,base);
+    const officer=n===1,lab=n===4;
     // The high collar is behind the cheek. The shoulders and belt share
     // a dark lining so no holes appear on the downswing.
-    paint('M-65 -102 L-44 -139 Q-6 -159 26 -139 L58 -110 L51 -78 L59 -36 L47 -5 L8 0 L-29 -10 L-53 -17 L-49 -62Z',plaid,4);
-    paint('M-45 -87 L-14 -60 L8 -67 L-3 -55 L18 -61 L26 -28 L4 -13 L-32 -17 L-51 -58Z',base);
-    paint('M-54 -69 L-35 -60 L-12 -52 L-14 -48 L0 -49 L-17 -41 L-38 -52Z M-34 -34 L-22 -35 L-7 -26 L-1 -28 L-13 -21 L-31 -26Z',mid);
-    paint('M-42 -46 L-21 -39 L-13 -33 L-31 -37Z',light);
-    line('M-36 -64 L-21 -56 M-13 -45 L-22 -47 M-29 -28 L-19 -25',ink,2.1);
-    // Visible notch of the neck above the shirt.
-    paint('M-58 -130 L-11 -151 L3 -135 L-16 -96 L-26 -80 L-32 -93 L-39 -92 L-45 -103 L-54 -104Z',
-      wash(-50,-129,-27,-83,cold,deep,flesh,deep),3);
-    line('M-42 -111 L-38 -104 L-35 -105 L-31 -95 M-28 -99 L-21 -111',cold,2.6);
-    // Far lapel. A cut at the belt exposes the reverse side.
-    paint('M-71 -121 L-55 -106 L-41 -76 L-33 -23 L-39 -9 L-52 -3 L-51 -11 L-68 -6 L-58 -20 L-62 -23 L-55 -35 L-64 -69 L-77 -73 L-78 -92Z',
-      wash(-71,-62,-41,-68,rust,orange,white,flame),3.7);
-    paint('M-58 -103 L-53 -107 L-46 -92 L-38 -65 L-39 -40 L-50 -43Z',rust,1.8);
-    paint('M-56 -57 L-38 -51 L-36 -40 L-55 -44Z',wash(-55,-48,-37,-43,dirt,silver,cream),1.6);
-    line('M-69 -94 L-58 -79 L-51 -61 M-55 -39 L-55 -32 M-61 -15 L-49 -23',white,2.1);
-    // Near front and side panels follow the ribs. The darker side panel
-    // turns away from the sky under the armpit.
-    const left=wash(-36,-116,41,-19,white,orange,flame,rust);
-    paint('M-24 -111 Q-13 -135 4 -149 Q30 -151 46 -133 L57 -115 L48 -87 L55 -64 L56 -47 L68 -34 L58 -31 L69 -17 L57 -19 L57 -4 L50 -10 L41 8 L36 -4 L29 4 L18 -4 L10 17 L3 6 L-2 13 L-9 -26 L-16 -69 L-34 -101Z',left,4.2);
-    paint('M24 -137 Q44 -131 57 -113 L44 -93 L50 -63 L59 -37 L50 -39 L56 -23 L44 -23 L39 -7 L34 -15 L25 -10 L18 -20 L12 -45Z',
-      wash(36,-114,39,-14,edge,rust,flame,rust));
-    paint('M-21 -116 L5 -140 L-5 -107 L4 -82 L-12 -96 L-12 -77 L-29 -99Z',
-      wash(-20,-120,-4,-87,white,orange,flame,rust),2.3);
-    line('M-23 -106 L-16 -119 L-2 -135 M-17 -88 L-5 -31 M-5 -20 L1 5',white,2.1);
-    line('M16 -42 L11 -33 L21 -36 M34 -13 L38 -32 L43 -36 L46 -50',rust,2.5);
-    // Two bands cross on different planes. The seam breaks at the tear.
-    paint('M1 -145 L13 -144 L8 -118 L13 -86 L28 -60 L17 -51 L3 -78 L-3 -95 L-6 -119Z',
-      wash(5,-145,12,-62,silver,cream,silver,dirt),1.9);
-    paint('M-8 -47 L11 -50 L40 -64 L51 -74 L57 -59 L32 -41 L7 -34 L-5 -32Z',
-      wash(-9,-47,53,-58,silver,cream,silver,dirt),2);
-    line('M-4 -46 L10 -49 L38 -62 M0 -107 L6 -89 M1 -137 L-2 -119','#fff7cd',2);
-    line('M-8 -52 L9 -55 M26 -37 L37 -44 M49 -63 L44 -61 M18 -51 L23 -44',edge,1.45);
-    paint('M-4 -48 L7 -52 L4 -43 L9 -41 L1 -40 L3 -35 L-4 -31Z',rust);
-    paint('M-1 -43 L6 -42 L0 -39Z',white);
-    spot(-16,-80,3.8,4,edge);
-    spot(-16,-81,1.9,1.45,white);
-    if(n===0){
-      paint('M23 -71 L26 -63 L30 -64 L26 -57 L20 -59 L17 -51 L18 -44 L13 -47 L11 -41 L9 -50 L12 -56 L9 -63 L17 -63Z',blood);
-      spot(3,-65,2.1,2.3,blood);spot(18,-76,2.7,3.8,rust);
-      paint('M27 -23 L38 -33 L42 -31 L35 -19 L31 -16 L30 -8 L25 -12 L23 -7 L21 -20Z',edge);
-    }else if(n===1){
-      paint('M-16 -84 L4 -90 L12 -73 L7 -65 L-3 -61 L-12 -67Z',edge,2);
-      paint('M-12 -80 L1 -85 L8 -75 L5 -69 L-2 -65 L-9 -69Z',cream);
-      line('M-6 -76 L1 -78 L-2 -70',edge,2.3);
-      line('M20 -25 L28 -24 L36 -28 M30 -20 L36 -23',cream,2.4);
+    paint('M-65 -112 Q-53 -144 -15 -147 Q26 -152 53 -125 L61 -103 L49 -54 L56 -14 L49 -1 L29 -6 L12 1 L-43 -6 L-53 -30Z',officer?orange:mid,5.9);
+    paint('M-62 -113 L27 -139 L44 -5 L21 -8 L-20 -66 L-29 -64 L-44 -87Z',officer?flame:shade);
+    paint('M-47 -61 Q-18 -38 28 -43 L43 -16 L4 -13 L-13 -21 L-4 -28 L-28 -29Z',officer?rust:base);
+    paint('M-65 -112 L-48 -142 L-15 -144 L31 -126 L-21 -87Z',base,4.6);
+    paint('M-58 -137 L-39 -149 L9 -146 L0 -121 L-20 -99 L-36 -113Z',deep,4.7);
+    paint('M-37 -115 L-16 -128 L8 -146 L-5 -116 L-21 -102Z',cold);
+    paint('M-49 -132 L-41 -140 L-27 -118 L-32 -114Z',flesh);
+    paint('M-53 -131 L-32 -117 L-23 -101 L-38 -109 L-46 -99Z M-19 -100 L2 -138 L22 -125 L2 -96 L-7 -103 L-18 -92Z',shade,4.2);
+    // Warm facing on the narrow far flap. The near side casts a single
+    // broad shape on the lower shirt, above the belt.
+    paint('M-62 -130 L-48 -130 L-39 -82 L-24 -44 L-12 -7 L-29 -11 L-45 0 L-45 -16 L-56 -12 L-53 -45 L-75 -94Z',orange,5.4);
+    paint('M-69 -94 L-59 -123 L-50 -122 L-43 -76 L-25 -26 L-37 -36 L-47 -68Z',white);
+    paint('M-55 -48 L-30 -44 L-26 -34 L-49 -37Z',flame);
+    paint('M-57 -129 L-63 -118 L-67 -94 L-56 -57 L-53 -28 L-48 -30 L-50 -67 L-60 -96Z',light);
+    paint('M-57 -116 L-46 -83 L-35 -49 L-45 -54 L-60 -99Z',silver);
+    paint('M-53 -51 L-32 -43 L-26 -28 L-52 -35Z',cream,2.4,rust);
+    paint('M-52 -51 L-37 -46 L-33 -36 L-52 -43Z',silver);
+    const end=officer?'L55 -4 L34 4 L13 1 L-4 -12':lab?'L55 7 L29 -1 L16 14 L5 -3 L-2 -12':'L58 0 L41 -4 L34 10 L25 4 L9 14 L-3 -8';
+    paint('M-6 -127 Q9 -151 36 -138 L63 -106 L52 -73 L61 -35 '+end+' L-15 -68 L-12 -108Z',orange,5.7);
+    paint('M21 -137 Q70 -121 57 -102 L48 -74 L57 -36 L51 -9 L22 -5 L28 -25 L14 -31 L1 -80Z',flame);
+    paint('M20 -75 L45 -89 L49 -53 L59 -36 L34 -29 L31 -45 L23 -46Z M29 -17 L57 -22 L52 -9 L28 -7Z',rust);
+    paint('M15 -72 L51 -82 L56 -62 L17 -56Z',dirt);
+    paint('M-4 -126 Q3 -141 25 -138 Q-6 -117 7 -85 L21 -33 L8 -25 L-9 -87Z',cream,2.6,rust);
+    paint('M-6 -125 Q8 -139 22 -137 Q2 -124 1 -94 L14 -55 L7 -53 L-8 -98Z',silver);
+    paint('M-8 -39 Q22 -34 55 -55 L58 -40 Q34 -23 -4 -23Z',cream,2.5,rust);
+    paint('M-7 -37 L9 -37 L10 -25 L-4 -25Z',silver);
+    paint('M30 -39 L54 -51 L56 -42 L33 -30Z',dirt);
+    if(officer){
+      paint('M-16 -77 L1 -80 L8 -64 L0 -51 L-13 -56Z','#ffb433',4.2);
+      paint('M-10 -72 L0 -75 L-5 -68 L1 -68 L-6 -60 L-5 -67Z',ink,1.3);
+      spot(-24,-75,2.4,2.6,base);
+      spot(-19,-56,2.4,2.6,base);
     }else if(n===2){
-      paint('M-13 -87 L11 -91 L16 -67 L-8 -63Z',silver,2);
-      paint('M-5 -83 L1 -85 L3 -78 L9 -79 L11 -73 L4 -72 L5 -66 L-2 -65 L-3 -72 L-9 -70 L-10 -77 L-4 -78Z',blood);
-    }else if(n===3){
-      line('M-15 -85 L-8 -91 L9 -81 L2 -70 L-8 -71 L-7 -61 L10 -64',edge,3.7);
-      spot(6,-80,2.3,2,warm);
-      line('M6 -30 L10 -19 M14 -31 L18 -25 M21 -33 L25 -24',edge,2.9);
-    }else{
-      paint('M-26 -97 L-16 -103 L7 -94 L14 -72 L4 -62 L-9 -60 L-19 -76Z',shade,2.9);
-      line('M-20 -95 L-13 -94 L-3 -89 L2 -80',light,1.8);
-      line('M-12 -83 L-2 -85 M-9 -78 L0 -79 M-7 -72 L2 -73',cream,2.6);
-      spot(7,-66,2.4,3,'#ff5533');
+      paint('M-4 -86 L20 -91 L27 -63 L2 -60Z',silver,4.1);
+      line('M9 -84 L13 -67 M3 -75 L21 -79','#d92938',6);
+    }else if(lab){
+      paint('M-17 -86 L1 -83 L8 -55 L-8 -57Z',base,3);
+      line('M-12 -79 L-2 -77 M-10 -72 L0 -70 M-8 -65 L2 -64',cream,3.8);
     }
   }
 
   function waist(c,n,p){
-    const {paint,line,wash,spot}=pens(c),[lit,hide,rust,dark]=p.boot;
+    const {paint}=pens(c);
     const [,mid,shade,base]=p.cloth;
-    paint('M-45 -24 L36 -25 L44 -3 L32 26 L13 32 L-4 22 L-12 25 L-48 12Z',
-      wash(-33,-17,0,23,mid,shade,base),3.7);
-    paint('M-49 -26 L7 -24 L37 -29 L40 -14 L-5 -6 L-47 -11Z',wash(-43,-25,17,-14,lit,hide,rust,dark),2.8);
-    paint('M-26 -26 L-6 -24 L-4 -10 L-27 -12Z',lit,2.7);
-    paint('M-23 -22 L-9 -21 L-8 -14 L-24 -15Z',rust);
-    paint('M-52 -17 L-30 -17 L-34 -2 L-54 -5Z',wash(-43,-20,-46,-6,hide,rust,dark),3);
-    line('M-50 -14 L-38 -13 L-34 -14 M-36 -27 L-32 -22',lit,2);
-    spot(-44,-11,2,2,dark);
-    line('M-40 1 L-32 4 L-19 -1 M-3 -4 L-8 9 L-16 12',mid,2.4);
+    paint('M-49 -14 L-24 -28 L20 -24 L39 -8 L38 14 L19 26 L1 19 L-20 27 L-45 13Z',shade,5.7);
+    paint('M-43 -6 Q-21 -7 18 2 L16 17 L3 10 L-22 16Z',base);
+    paint('M-46 -24 L8 -15 L37 -19 L36 -4 L-3 3 L-45 -7Z','#36253a',4.9);
+    paint('M-35 -22 L-11 -18 L-11 -1 L-34 -3Z',warm,3.8);
+    paint('M-30 -15 L-18 -14 L-18 -7 L-30 -9Z',base);
+    paint('M14 -18 L27 -19 L26 -7 L16 -5Z',mid);
   }
+
   function sleeve(c,n,p,front){
-    const {paint,line,wash,spot}=pens(c);
-    const [light,mid,shade,base]=p.cloth;
+    const {paint,line}=pens(c);
     const [top,side,lip,dark]=skin[n];
-    const [silver,cream,dirt]=p.strip;
+    const [silver,cream]=p.strip;
+    const [lit,mid,shade,base]=p.cloth;
     if(!front){
-      paint('M6 -11 Q-19 -16 -39 7 L-55 27 Q-60 39 -46 49 L-25 46 L-1 25 L14 5Z',
-        wash(-45,2,-18,42,side,lip,dark),3.7);
-      paint('M-42 17 L-30 6 L-19 9 L-27 21 L-37 34 L-44 33Z',side);
-      line('M-47 21 L-39 14 M-34 34 L-28 24 M-32 27 L-29 27',dark,2.4);
-      paint('M21 -18 L9 -30 Q-27 -20 -42 1 L-32 8 L-36 11 L-22 13 L-19 19 L-9 22 L-11 30 L-1 28 L1 36 L11 29 L19 12Z',
-        wash(-29,-9,-3,19,mid,shade,base),3.4);
-      line('M-34 -2 L-17 -12 Q-8 -7 -3 -12 M-25 4 L-19 9 L-12 8',light,2.4);
+      paint('M-36 4 L9 3 L-20 45 Q-28 55 -44 51 Q-62 45 -53 25Z',lip,5.6);
+      paint('M-48 24 L-24 8 L-22 28 L-42 38 L-52 36Z',side);
+      paint('M14 -26 Q-18 -36 -44 -2 Q-50 13 -15 30 L19 12Z',shade,5.5);
+      paint('M8 -24 Q-19 -28 -39 -1 L-31 6 Q-23 -13 8 -24Z',warm);
+      paint('M-45 1 Q-26 -1 -9 24 L-20 32 L-50 12Z',base,4.4);
       return;
     }
     // Back of the upper arm stays overlapped by the hinged forearm.
-    paint('M4 20 L8 0 L31 -2 Q45 2 50 19 L52 41 Q52 55 42 57 Q30 61 19 52 L15 39 L4 35Z',
-      wash(11,44,47,19,dark,lip,side,top),3.9);
-    paint('M17 25 L31 8 L41 9 L41 26 L36 32 L34 40 L32 26 L25 34 L23 28Z',
-      wash(24,18,42,32,lip,side,top));
-    paint('M10 23 L29 17 L26 23 L18 26 L25 37 L25 42 L20 45Z',dark);
-    line('M45 14 L47 22 L47 31 M27 21 L31 19',top,2.3);
-    line('M26 40 L26 34 L34 31 M27 34 L23 31',lip,1.9);
-    if(n===0||n===3){
-      paint('M35 32 L40 24 L45 27 L42 31 L46 33 L40 38 L39 34 L36 39Z',blood);
-      spot(42,21,1.6,2.3,blood);
-    }
+    paint('M-1 16 L28 3 Q54 8 53 41 Q52 62 32 59 Q21 59 12 38Z',side,5.3);
+    paint('M5 24 L30 13 L47 27 L31 26 L23 47 L26 52 L18 44Z',lip);
+    paint('M14 31 L31 18 L46 24 L31 26 L21 36Z',dark);
+    paint('M45 24 L51 38 L45 44 L39 28Z',top);
     // Raglan cap in three planes with the turn of a ripped seam.
-    paint('M-18 -14 Q-11 -30 12 -23 L32 -13 L34 -8 L42 -6 L43 1 L52 4 L46 12 L39 9 L32 17 L20 16 L20 23 L12 25 L12 31 L3 28 L-3 32 L-4 25 L-12 24 L-22 4Z',
-      wash(-12,23,23,-15,base,shade,mid,light),4.3);
-    paint('M-17 1 L-13 -12 Q-8 -23 10 -19 L31 -10 L19 -8 L10 -13 L-2 -12 L-12 -6Z',light);
-    paint('M-13 9 L-2 17 L-6 7 L7 14 L21 12 L18 16 L10 23 L4 21 L4 26 L-8 22Z',base);
-    paint('M1 -5 L21 -1 L31 7 L23 4 L12 6 L14 3 L4 1Z',shade);
-    line('M-9 -14 Q0 -23 10 -20 L23 -14 M35 0 L42 3',n===0?'#d7ad87':silver,2.35);
-    line('M-10 20 L-13 13 M-6 21 L-9 13 M-1 21 L-5 13 M18 9 L34 1 L39 3',mid,1.8);
+    paint('M-21 -13 Q-10 -34 22 -19 Q39 -12 45 4 L26 7 L4 29 L-9 24 Q-28 13 -21 -13Z',mid,5.7);
+    paint('M-18 -10 Q-6 -33 25 -14 L37 -2 Q13 -13 -14 5Z',lit);
+    paint('M-20 0 Q-18 25 4 25 L18 14 L14 4 L6 11 L-4 3 L-9 10Z',shade);
+    paint('M-20 -9 Q-5 -37 29 -12 Q-3 -23 -20 1Z',warm);
+    paint('M-18 -12 Q-5 -27 13 -21 Q-5 -20 -18 -6Z',light);
+    paint('M-1 24 Q12 -2 43 2 L50 11 Q21 11 8 35Z',shade,4.4);
+    paint('M11 19 Q24 4 40 6 L43 10 L26 12Z',lit);
     if(n===1||n===4){
-      paint('M-9 -3 L10 -8 L18 -1 L17 10 L7 18 L-2 14Z',base,2.8);
-      paint('M-4 0 L7 -4 L14 0 L12 9 L7 13 L1 10Z',wash(-4,1,7,13,silver,cream,dirt),1.3);
-      if(n===1)paint('M4 1 L11 3 L9 6 L4 10 L5 6 L2 5Z',shade);
-      else line('M1 3 L10 1 M3 7 L10 5',base,2);
-    }
-    if(n===2){
-      line('M-8 -8 L4 -13 M-15 -1 L2 -8 M-12 5 L-3 4','#f8e6c6',3);
-      line('M-7 -10 L-3 -7 L-2 4 M4 -7 L6 0',blood,2.7);
-    }
-    if(n===3){
-      line('M-9 4 L2 9 L14 2 M-12 -3 L0 2 L10 -4',p.vest[1],3.7);
+      paint('M-13 0 L3 -6 L12 -1 L9 12 L-3 17 L-11 11Z',cream,3.8);
+      paint(n===1?'M-8 3 L4 0 L0 5 L6 4 L-4 12 L-1 6Z':'M-6 2 L2 0 L2 9 L-6 11Z',base);
+    }else if(n===2){
+      line('M-9 2 L6 -2 M-3 -6 L0 8',silver,5);
+    }else if(n===3){
+      line('M-12 0 L-3 4 L8 -3 M-10 8 L-2 12 L8 5',p.vest[1],3.7);
     }
   }
 
   function forearm(c,n,p,front){
-    const {paint,line,wash,spot}=pens(c);
+    const {paint,line}=pens(c);
     const [top,side,lip,dark]=p.face||skin[n];
-    const [silver,cream,dirt]=p.strip;
-    const [light,mid,shade,base]=p.cloth;
+    const [silver,,dirt]=p.strip;
+    const [lit,mid,shade,base]=p.cloth;
     if(!front){
       // A claw with the palm turned inward. Separate negative spaces
       // between the three hooked fingertips keep the small pose legible.
-      paint('M6 -12 Q13 -3 8 9 L-3 16 L-12 18 L-33 18 L-47 24 L-58 21 L-59 8 L-42 -2 L-36 -9 L-17 -12Z',
-        wash(-22,-9,-25,19,top,side,lip,dark),3.6);
-      paint('M-61 8 Q-58 2 -47 1 L-34 -3 L-26 6 L-38 17 L-45 24 L-54 21 L-69 27 L-68 37 L-62 43 L-66 48 L-74 46 L-80 39 L-79 22Z',
-        wash(-72,7,-63,43,top,side,lip,dark),3.1);
-      paint('M-57 14 L-51 9 L-40 12 L-52 28 L-52 38 L-46 43 L-48 48 L-54 48 L-63 39 L-64 25Z',
-        wash(-62,17,-55,45,top,side,lip,dark),3.2);
-      paint('M-48 17 Q-33 10 -29 14 L-38 26 L-36 34 L-31 38 L-33 43 L-42 42 L-49 32Z',
-        wash(-42,14,-38,42,top,side,lip,dark),3.1);
-      paint('M-33 5 L-24 13 L-20 23 L-26 33 L-31 30 L-30 24 L-40 17Z',lip,2.6);
-      paint('M0 -7 L-7 -10 L-16 -9 L-24 -6 L-38 -5 L-49 3 L-39 1 L-34 6 L-22 1 L-16 5 L-6 -1 L-4 4Z',side);
-      line('M-68 13 Q-56 4 -46 5 M-53 15 L-49 13 M-24 -6 L-8 -10 L-4 -9',top,2);
-      line('M-73 26 L-76 33 M-61 28 L-58 25 M-45 24 L-42 22',side,2.25);
-      line('M-6 8 L-17 8 L-26 13 M-34 4 L-41 12 M-70 39 L-68 42',dark,2.25);
+      paint('M7 -13 Q19 -4 9 10 Q-1 19 -43 23 L-56 4 L-36 -10 Q-16 -19 7 -13Z',side,5.7);
+      paint('M9 -5 Q-11 6 -33 4 L-48 11 L-39 20 Q4 17 9 8Z',lip);
+      paint('M-36 -7 L-11 -12 L0 -10 L-29 -2Z',top);
+      paint('M-46 -4 Q-32 -7 -28 6 L-36 17 L-26 29 Q-24 40 -35 40 L-31 46 Q-32 56 -43 52 L-51 49 Q-53 57 -64 52 L-68 48 Q-78 54 -84 42 Q-92 10 -46 -4Z',side,5.8);
+      paint('M-74 29 Q-64 4 -46 8 L-45 14 L-34 11 L-38 17 L-30 30 L-36 37 L-50 24 L-44 37 L-35 45 L-43 50 L-56 41 L-54 50 L-62 49 L-73 39 L-75 45 L-81 41 L-82 24Z',lip);
+      paint('M-80 17 Q-65 0 -43 0 Q-64 9 -68 22 L-75 32 L-77 43 L-83 37Z',warm);
+      paint('M-81 21 Q-77 7 -53 2 L-66 10 L-73 22 L-82 31Z',light);
+      paint('M-67 50 Q-77 21 -54 14 Q-71 30 -62 52Z M-53 51 Q-65 18 -44 16 Q-58 24 -48 40 L-42 48Z M-31 40 Q-47 34 -47 23 L-41 19 Q-36 31 -31 40Z',ink);
+      line('M-45 3 Q-31 5 -33 14 L-39 25',ink,5.2);
+      line('M-42 5 Q-34 5 -36 14',top,4.8);
       return;
     }
-    paint('M-12 -3 Q-7 -14 5 -14 L13 -9 L18 0 L16 14 L12 28 L14 45 L-7 54 L-14 40 L-19 22 L-18 10Z',
-      wash(-16,14,16,10,dark,lip,side,top),3.8);
-    paint('M-14 4 L-8 0 L-12 13 L-9 23 L-10 35 L-6 40 L-12 45 L-17 29 L-20 19Z',lip);
-    paint('M-5 -2 L5 -10 L13 -6 L12 3 L7 17 L3 24 L-4 30 L-2 16 L-7 14Z',
-      wash(-2,13,11,7,side,top));
-    line('M6 -9 L11 -5 L13 1 M7 9 L4 19 M8 29 L9 33',top,2.6);
-    line('M-13 12 L-7 19 L-6 25 L-3 28 M-6 24 L-12 21 M5 1 L-1 3',dark,1.85);
-    spot(-10,6,2.5,2.1,dark);spot(-6,8,1.3,1.6,blood);
+    paint('M-16 -2 Q-10 -21 9 -13 Q24 -7 19 14 L11 35 L16 43 L-11 55 L-19 35 Q-26 17 -16 -2Z',side,5.7);
+    paint('M-15 1 L-9 -4 L-10 8 L-6 18 L-5 29 L-9 44 L-16 34 Q-22 16 -15 1Z',lip);
+    paint('M1 -10 Q17 -14 16 6 Q12 20 1 32 L6 15 L1 19 L5 3Z',top);
+    paint('M9 -10 Q20 -7 16 4 L12 13 L11 0Z',warm);
     if(n===2){
-      paint('M-20 9 L14 4 L17 23 L6 32 L-11 39 L-18 28Z',wash(-16,23,13,17,dirt,cream,silver),3);
-      line('M-18 15 L14 9 M-20 22 L16 12 M-11 35 L12 20 M-16 25 L-2 29 M5 14 L12 18',shade,1.7);
-      paint('M-14 20 L-4 14 L1 19 L-2 22 L2 25 L-10 28 L-8 23Z',blood);
+      paint('M-21 7 L19 2 L16 22 L6 32 L-16 39Z',silver,4.6);
+      paint('M-19 11 L-3 11 L-8 33 L-16 36Z',dirt);
+      line('M-17 21 L13 8 M-13 31 L13 18',shade,2.7);
     }else if(n===1||n===4){
-      paint('M-17 28 L12 21 L16 35 L-12 44Z',wash(-11,25,11,34,base,mid,shade),3.4);
-      paint('M-9 26 L1 23 L5 34 L-5 38Z',dirt,2.2);
-      line('M-6 29 L0 27',silver,2);
-    }else{
-      line('M-12 31 L-7 34 L-4 40 M-6 32 L-2 31 L3 26',blood,2.4);
-      line('M-10 38 L-9 42 M2 22 L5 16',lip,2);
+      paint('M-19 27 L13 21 L17 36 L-13 45Z',n===1?'#8c3c47':shade,4.6);
+      line('M-5 27 L10 24',n===1?warm:silver,4.5);
     }
     // Thumb lies across the metacarpals. Each knuckle tapers into a
     // separate chipped nail to preserve a grasp even in silhouette.
     const glove=n===4;
-    const a=glove?base:dark,b=glove?shade:lip,d=glove?mid:side,f=glove?light:top;
-    paint('M-11 38 L10 30 L21 36 L26 48 L32 56 L31 65 L26 68 L23 62 L19 58 L14 62 L-1 59 L-11 57 L-16 51Z',
-      wash(-12,45,24,51,b,d,f,b),3.35);
-    paint('M-9 40 L-14 51 L-19 57 L-17 69 L-13 74 L-8 73 L-7 67 L-9 64 L-8 57 L-3 55 L1 45Z',
-      wash(-19,52,-3,56,a,b,d),3.25);
-    paint('M-1 43 L-5 54 L-11 62 L-8 74 L0 80 L5 78 L6 74 L1 66 L5 60 L9 53Z',
-      wash(-9,57,3,69,d,f,b,a),3.4);
-    paint('M8 45 L4 54 L1 61 L5 72 L11 76 L15 72 L12 66 L12 61 L17 55 L17 50Z',
-      wash(2,54,13,64,d,f,b),3.3);
-    paint('M15 44 L22 45 L23 53 L19 59 L21 65 L25 67 L24 72 L17 72 L12 65 L13 57 L16 53Z',
-      wash(19,47,13,61,d,f,b),3);
-    paint('M-10 40 L9 33 L21 39 L22 47 L17 50 L13 45 L5 50 L3 46 L-6 52 L-5 44Z',
-      wash(-6,39,13,47,b,f,d));
-    line('M-9 48 L-4 44 M-5 57 L-2 54 M6 56 L9 53 M17 54 L19 51 M24 51 L26 54',f,2);
-    line('M-6 37 L-2 42 L5 41 L10 37 M-9 56 L-7 53 M2 52 L5 47 L7 47 M13 48 L15 46 M15 63 L18 62',b,1.8);
-    line('M-11 71 L-14 67 M-1 76 L-3 72 M8 68 L10 71 M17 68 L20 70',glove?d:dirt,2.5);
-    line('M-4 66 L-8 65 M4 62 L8 64 M20 59 L22 58',a,1.7);
+    const a=glove?base:dark,b=glove?shade:lip,d=glove?mid:side,f=glove?lit:top;
+    paint('M-17 40 Q-4 31 12 32 Q29 31 35 48 Q40 57 32 69 Q27 79 19 77 Q14 88 5 81 Q-5 89 -13 79 Q-22 84 -25 70 Q-28 55 -17 40Z',d,5.9);
+    paint('M-18 51 L-3 45 L-8 57 L7 51 L4 58 L18 52 L18 57 L32 53 L34 64 L24 74 L17 75 L10 80 L4 78 L-9 78 L-21 68Z',b);
+    paint('M-21 68 L-6 68 L-3 73 L9 72 L14 76 L24 65 L34 60 L29 69 L24 75 L18 75 L11 81 L6 79 L-11 78Z',a);
+    paint('M-14 40 Q9 26 25 42 Q9 37 2 44 L3 40 L-11 46Z',f);
+    paint('M10 34 Q32 35 35 55 L29 50 L24 48 L21 42Z',warm);
+    paint('M-14 82 Q-21 66 -8 57 Q-15 71 -8 78Z M8 58 Q1 69 10 81 L3 82 Q-3 69 8 58Z M24 53 Q18 64 22 78 L16 77 Q11 62 24 53Z',ink);
   }
   function thigh(c,n,p,front){
-    const {paint,line,wash,spot}=pens(c),[lit,mid,shadow,dark]=p.cloth;
-    const [skinLit,skinMid,bruise]=skin[n];
-    const weave=wash(-25,11,34,32,lit,mid,shadow,dark);
-    paint('M-28 1 L-20 -17 L15 -18 Q30 -12 29 9 L25 18 L31 33 L25 32 L26 51 L20 61 L5 65 L-6 63 L-19 57 L-27 53 L-23 42 L-30 38 L-25 23Z',weave,3.8);
-    paint('M-14 -6 L13 1 L3 5 L20 13 L14 16 L22 23 L12 26 L-10 14 L-3 15 L-13 9 L-23 18Z',shadow);
-    paint('M9 35 L18 29 L19 35 L29 40 L18 41 L7 51 L8 55 L-8 59 L-19 52 L-30 39 L-13 48 L-3 47 L-10 42 L3 44Z',dark);
-    paint('M-14 40 L-19 31 L-11 20 L-10 25 L-3 24 L7 35 L-7 32Z',mid);
-    line('M-18 2 L-9 5 L3 4 M-23 37 L-19 39 M-13 46 L-4 49 M23 2 L23 14 L20 18',lit,2.4);
-    if(!front||n===2){
-      line('M-12 21 L3 30 L9 27 L15 30 L23 28 M-16 29 L-6 33',shadow,3.2);
-      line('M-2 33 L11 35 M-25 12 L-19 17 M-24 34 L-15 39',mid,2);
-      return;
+    const {paint}=pens(c),[lit,mid,shadow,dark]=p.cloth;
+    paint('M-29 1 Q-30 -17 -16 -18 L16 -17 Q32 -12 30 10 L25 23 L31 33 L25 35 L27 51 Q20 70 0 66 Q-35 65 -29 34 L-32 31Z',mid,5.7);
+    paint('M-26 8 Q-32 -19 -9 -14 L17 -12 L27 0 L23 22 L27 31 L20 34 L23 47 L13 48 L-5 41 L-9 31 L-1 35 L-7 17Z',shadow);
+    paint('M-25 6 Q-25 -14 -12 -15 L11 -13 L27 2 L21 18 L14 11 L9 23 L-5 7 L-14 3Z',dark);
+    paint('M-25 6 L-8 15 L-15 17 L-5 33 L-23 23 L-26 37 L-29 30Z',lit);
+    paint('M-25 30 L-23 11 L-15 16 L-22 44 L-17 55 L-26 48Z',front?warm:lit);
+    paint('M-25 37 L-12 44 L-7 41 L1 47 L16 46 L22 40 L22 59 L2 64 L-11 60Z',shadow);
+    if(front&&(n===3||n===4)){
+      paint('M-4 14 L24 11 L25 32 L16 41 L-4 37Z',shadow,4.3);
+      paint('M-5 14 L24 10 L23 20 L8 26 L-6 21Z',mid,3.8);
     }
-    if(n===1||n===4){
-      paint('M-10 11 L24 9 L25 33 L15 44 L-11 42 L-14 30Z',wash(-5,9,21,34,lit,mid,shadow),2.6);
-      paint('M-14 9 L23 4 L24 19 L-1 26 L-11 18Z',shadow,2.1);
-      line('M-10 12 L16 8 M-8 25 L-5 37 L7 38',lit,2.2);
-      spot(3,17,2.8,2.5,p.strip[1]);
-      return;
-    }
-    // Frayed trouser knee with two layers of cloth turned outward.
-    paint('M-19 23 L-10 14 L-2 19 L0 14 L12 20 L20 14 L16 23 L25 26 L12 31 L15 36 L3 34 L-5 42 L-7 34 L-17 37 L-12 29 L-21 27Z',dark,2.2);
-    paint('M-14 24 L-8 20 L2 24 L5 19 L13 22 L12 26 L16 28 L8 31 L0 30 L-4 35 L-6 31 L-14 31 L-8 27Z',
-      wash(-12,23,9,31,skinLit,skinMid,bruise));
-    line('M-18 21 L-11 17 M-15 37 L-6 35 M0 38 L4 35 M17 35 L14 30 M-19 28 L-15 30',lit,1.8);
-    line('M-4 22 L-2 30 M1 21 L6 24',bruise,1.6);
   }
 
   function shin(c,n,p,front){
-    const {paint,line,wash}=pens(c),[lit,mid,shadow,dark]=p.cloth;
-    const weave=wash(-27,13,22,18,lit,mid,shadow,dark);
-    paint('M-25 -8 L-14 -14 L15 -14 L25 -4 L24 14 L28 22 L23 21 L23 39 L29 48 L20 55 L-21 55 L-22 48 L-28 41 L-26 30 L-29 17 L-26 3Z',weave,3.8);
-    paint('M-22 6 L-9 7 L0 15 L12 6 L18 12 L5 24 L16 21 L8 28 L25 24 L16 37 L8 44 L0 41 L4 33 L-13 22 L-4 22 L-20 15Z',shadow);
-    paint('M6 17 L19 14 L27 4 L20 13 L23 22 L12 20 L6 24 L1 21Z M-17 29 L-1 36 L17 34 L10 45 L-15 39Z',dark);
-    line('M-23 11 L-22 19 L-13 25 M-16 14 L-8 18 M12 30 L22 27 M0 40 L4 37',lit,2.1);
-    const [silver,cream,dirt]=p.strip;
-    const roll=front?n===3||n===1?[silver,cream,dirt,dark]:[lit,mid,shadow,dark]:[mid,shadow,dark,ink];
-    paint('M-27 35 L-11 38 L3 35 L18 35 L27 32 L31 35 L32 52 L23 58 L-14 63 L-29 59 L-30 50 L-34 47 L-31 45Z',
-      wash(-27,42,29,53,...roll),3.7);
-    paint('M-27 53 L-16 56 L0 55 L15 50 L29 45 L31 53 L22 57 L-15 61 L-25 58Z',dark+'a1');
-    line('M-25 39 L-12 42 L9 39 M-27 44 L-23 50 M16 40 L24 37',front?cream:lit,2.4);
-    line('M-15 45 L-14 51 M10 44 L15 49 M18 46 L21 48',shadow,1.8);
+    const {paint}=pens(c),[lit,mid,shadow,dark]=p.cloth;
+    paint('M-24 -2 Q-19 -19 6 -14 L22 -2 L25 12 L21 22 L28 40 L23 58 L-20 62 L-29 43 L-26 25Z',shadow,5.6);
+    paint('M-14 0 L20 -1 L22 11 L17 20 L25 37 L19 41 L10 23 L-12 32 L-2 19 L-20 19Z',dark);
+    paint('M-23 7 L-12 24 L-12 29 L9 27 L-11 38 L-25 35 L-22 23Z',mid);
+    paint('M-21 7 L-18 17 L-17 31 L-23 34Z',front?warm:lit);
+    const rim=front&&(n===3||n===1)?'#83738a':mid;
+    paint('M-30 30 Q-12 37 20 29 Q31 27 31 38 L29 49 Q15 59 -25 52 Q-36 51 -30 30Z',rim,5.7);
+    paint('M-26 34 L-15 36 L-18 51 L-26 48 L-28 44Z',front?warm:lit);
+    paint('M-24 34 Q-10 39 15 33 L5 40 L-19 41Z',lit);
+    paint('M7 39 L26 32 L26 46 L16 52 L0 52 L6 49 L2 46 L13 46Z',dark);
   }
 
-  function boot(c,n,p){
-    const {paint,line,wash,spot}=pens(c),[lit,leather,rust,dark]=p.boot;
-    // The contact table is sampled from this sole, including each tooth.
-    paint('M-65 27 L-59 13 L-39 9 L-20 -2 L-18 -9 L10 -11 L23 -7 L29 6 L31 17 L36 26 L35 35 L31 43 L16 45 L6 41 L-6 40 L-18 43 L-52 43 L-63 39Z',
-      wash(-38,6,-23,41,lit,leather,rust,dark),4.3);
-    paint('M-53 13 L-36 11 L-22 5 L-18 12 L-31 12 L-25 20 L-25 29 L-31 34 L-61 30 L-63 25Z',
-      wash(-49,13,-46,36,'#efd09b',lit,leather,rust),2.6);
-    paint('M-59 25 L-53 19 L-49 20 L-41 16 L-33 17 L-48 21 L-43 24 L-52 23Z',warm+'94');
-    paint('M-59 30 L-44 32 L-23 29 L-19 16 L-12 11 L-7 19 L-15 30 L-3 30 L8 17 L4 29 L23 28 L20 34 L-39 38Z',dark);
-    paint('M5 -4 L17 -6 L26 -1 L29 9 L36 20 L35 31 L25 36 L8 30 L12 21 L7 12 L13 6Z',
-      wash(10,4,30,31,leather,rust,dark),2.4);
-    line('M18 5 L13 15 L17 21 L11 27 M27 17 L32 22 L32 27 M-61 26 L-59 22 L-51 17',lit,2.15);
-    line('M4 13 L12 11 M15 31 L31 30 M-50 30 L-32 31 M0 23 L-4 29',seam,2.7);
-    // A broad tongue carries the eyelets. Alternate the cord over and under.
-    paint('M-36 9 L-27 0 L-21 -12 L-10 -13 L-7 5 L-17 20 L-28 20Z',rust,2.25);
-    for(let i=0;i<4;i++){
-      const x=-31+4*i,y=12-i*5.4;
-      spot(x+10,y+5,3.5,3.1,dark);
-      spot(x+10,y+4,2.4,2.3,lit);
-      line('M'+x+' '+y+'l10 4',ink,3.6);
-      line('M'+x+' '+(y-.8)+'l9 3.3',lit,1.45);
+  function trouser(c,n,cloth,front,low){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#06050d';
+    const blue=n===1,high=blue?'#335290':n?'#4b4357':'#292949';
+    const plane=blue?'#233c72':n?'#37283f':'#16172f',shade=blue?'#14214a':'#10122d';
+    const flash=n<2?'#ffad40':cloth[0];
+    if(!low){
+      if(front){
+        p('M-16 -23Q11 -27 21 5L13 12L-25 22Q-19 35 -33 40L-63 33C-69 16 -57 -2 -40 -10Z',g(-53,-3,-5,18,high,plane,shade),3.7,edge);
+        p('M-48 -1L-14 -12L-7 0L-12 4L-1 8Q-21 7 -39 18L-47 8L-35 33L-58 30Q-60 11 -48 -1Z',g(-54,2,-30,29,high,plane));
+        p('M-28 15L-36 17L-23 23L-21 26L-25 16L-15 17L1 8Z',shade);
+        p('M-62 31Q-66 7 -43 -6L-29 -11L-38 -5L-48 6Q-59 17 -58 32Z',flash);
+        l('M-46 5L-41 17L-37 20M-35 26L-31 29','#100c20',2.45);
+        l('M-61 24Q-61 10 -49 2','#ffda7e',1.8);
+      }else{
+        p('M-29 -8L-8 -26L25 -23Q34 0 42 17L45 22Q42 36 29 43Q13 51 3 40L-10 24L-31 13Z',g(-2,-4,-1,50,shade,plane,shade),3.45,edge);
+        p('M-7 8Q14 20 32 11L40 28Q29 42 9 38L-2 28Z',plane);
+        p('M3 26L15 30L22 29L33 38L16 39L7 36Z',high);
+        p('M-6 25L2 34L13 40L6 40L1 36Z','#8a4051');
+        l('M-26 7L-5 17L-10 10M13 21L18 24L24 20',edge,2.4);
+      }
+    }else if(front){
+      p('M-22 -8Q-6 -19 11 -1L0 34Q-3 50 -20 47Q-37 47 -32 29Z',plane,3.8,edge);
+      p('M-25 -9L-13 1L4 9L11 -1L5 20L-28 18Z',shade);
+      p('M-29 17Q-30 6 -26 2L-26 16L-23 23L-28 22Z',flash);
+    }else{
+      p('M-15 -4Q-4 -21 19 -17L45 -5Q60 8 50 22Q42 35 15 25L-1 21Z',shade,3.4,edge);
+      p('M-5 9Q14 10 24 -14L32 -13L33 -1Q31 15 9 20Z',plane);
     }
-    paint('M-65 29 L-58 33 L-18 34 L-8 32 L3 33 L13 34 L32 31 L36 34 L36 46 L30 47 L28 51 L21 51 L19 47 L13 47 L10 50 L4 50 L2 42 L-13 42 L-22 51 L-29 51 L-31 47 L-38 47 L-41 51 L-48 51 L-49 47 L-57 46 L-61 43 L-66 42 L-69 36Z',
-      wash(-32,33,-29,51,'#604047','#32212d','#14111d'),3.7);
-    line('M-64 34 L-57 37 L-25 38 L-16 36 M-9 36 L-4 36 M15 37 L29 35',lit,1.8);
-    line('M-49 38 L-49 43 M-37 38 L-37 43 M-25 38 L-25 44 M8 38 L8 45 M22 38 L22 45',ink,2.25);
-    line('M-12 18 L-2 10 L3 10 M-62 28 L-51 27',lit,1.7);
   }
-  // Logical drawing bounds around each socket. The field atlas keeps a
-  // single copy of each boot. Higher density plates exist only in the menu.
+  function boot(c,n,palette){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#070509';
+    const warm=palette.boot[0],mid=n===1?'#341a2b':n===0?'#46202c':palette.boot[2];
+    p('M-58 33Q-59 9 -27 13L-23 -7Q-9 -16 18 -8L16 9Q26 16 24 33L16 38L-28 40Q-56 43 -58 33Z',g(-51,16,19,29,'#844232',mid,'#291729','#130a1b'),3.45,edge);
+    p('M-20 1Q-12 8 4 9L12 5L12 21L-17 28L-25 16L-18 17Z',mid);
+    p('M-57 30C-54 9 -26 9 -20 26L-18 33Z',g(-37,13,-37,32,'#bf6340',mid,'#200e1e'),3.25,edge);
+    p('M-55 27Q-47 5 -26 19Q-43 13 -50 28Z',warm);
+    p('M-56 28Q-53 11 -36 15Q-50 17 -52 28Z','#ffba41');
+    l('M-26 -7L-13 -6L-11 0L-6 2M-27 2L-12 4M-31 8L-15 10M-30 14L-20 15',edge,3.1);
+    l('M-24 -4L-18 -4M-24 0L-19 1M-26 7L-21 8M-30 13L-24 14',warm,2.3);
+    p('M13 10Q18 14 21 24L19 28L8 30Q7 17 13 10Z','#34182d');
+    l('M10 28L10 21L14 16',edge,2.4);
+    p('M-58 29L-30 30Q-7 32 22 27L27 31L27 40L19 41L18 38L14 39L13 42L4 42L1 37L-9 37L-13 41L-19 42L-21 39L-24 39L-27 42L-33 42L-35 39L-38 39L-43 41L-51 40L-57 37Z',g(0,29,0,42,'#4d2841','#26152c','#100917'),3.8,edge);
+    l('M-55 37L-54 31L-47 32',warm,2.8);
+  }
+  // Leather rims turn with the boot around the ankle. A loose trouser
+  // leg bends behind them when a walker leans into a strike.
+  function rim(c,blue,front){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#06050d';
+    const high=blue?'#335290':'#342d4c';
+    c.save();
+    if(front){
+      c.translate(14,-38);
+      p('M-32 21Q-31 12 -22 14L11 21Q20 23 10 43L3 44L-16 40L-16 34L-30 33Q-33 31 -32 21Z',g(-32,15,12,35,'#ffb42c',blue?'#a67449':'#7a5471','#3d2c49','#281c30'),3.7,edge);
+      p('M-30 22Q-27 13 10 26L-10 23L-24 21L-30 30Z',blue?'#ffe287':'#f3a965');
+      p('M-26 24L-16 26L-8 31L-8 40L-16 39L-16 34L-17 29L-29 27Z','#2e1929');
+      p('M-2 32L9 32L7 39L-4 37Z','#221528');
+    }else{
+      c.translate(-36,-9);
+      p('M-1 9C10 10 21 -10 26 -18Q36 -18 45 -10Q48 1 38 14Q27 29 10 29Q0 24 -1 9Z',g(1,2,23,23,high,blue?'#2d4277':'#362e49','#1e162e'),3.65,edge);
+      p('M4 13Q18 7 27 -14L30 -12Q24 7 12 17Z',blue?'#535780':'#514865');
+      p('M15 22Q35 18 42 -6Q39 14 25 21L30 21L17 26Z','#191931');
+      p('M12 16Q32 10 38 -10L42 -7Q34 16 15 21Z',blue?'#263358':'#33213c');
+      l('M3 16Q7 24 11 25','#ad6653',1.87);
+    }
+    c.restore();
+  }
+  function outerSole(c,n,palette){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#07040b';
+    const warm=palette.boot[0],mid=n===1?'#432339':n===0?'#572837':palette.boot[2];
+    p('M-24 -5Q-11 -32 21 -11L20 12Q30 25 20 37L-58 26Q-62 7 -44 2Q-35 2 -29 4Z',g(-34,2,11,28,'#ad5339',mid,'#291729','#130a1b'),3.7,edge);
+    p('M-11 -7L15 -3L13 6L21 31L-8 31L-20 21L-31 12L-6 14Z',mid);
+    p('M3 10Q-2 27 -32 19L-9 30L20 30L20 22L12 12L8 19Z','#281023');
+    p('M-58 15Q-53 -2 -35 2Q-15 5 -18 26L-34 24Z',g(-34,2,-38,24,'#b65542',mid,'#1c1020'),2.55,edge);
+    p('M-56 14Q-51 -3 -28 6L-25 10Q-42 2 -51 14Z','#ffba41');
+    p('M-29 4L-24 -11L-6 -12L-1 6L-16 11Z','#371621',2.45,edge);
+    c.save();c.translate(3.75,2.1);
+    l('M-24 -5L-9 -1M-26 -1L-12 3M-29 4L-18 8',edge,4.35);
+    l('M-22 -5L-16 -3M-24 -1L-18 1M-28 4L-22 6',warm,2.1);
+    p('M-26 0L-23 -2L-20 1Z M-29 4L-26 2L-23 5Z','#ffb745');c.restore();
+    p('M16 13Q27 19 22 32L2 32Q3 17 16 13Z','#37192e',2.45,edge);
+    p('M-59 13Q-26 26 0 26L25 30L23 42L-7 41L-8 36Q-17 35 -19 40L-29 38L-30 34L-34 33L-36 37L-43 34L-44 31L-47 30L-49 32L-62 26Z',g(-45,11,-54,37,'#552638','#241127','#100a1c'),4.4,edge);
+    p('M-58 26L-57 16L-36 22L-54 20L-55 27Z','#ff9632');
+    l('M7 38L7 41M16 41L16 38M-5 29L0 30',edge,2.45);
+  }
+  function innerSole(c,n,palette){
+    const {p,l,g}=global.FieldArt.pen(c),edge='#07040b';
+    const mid=n===0?'#5c2935':n===1?'#392236':palette.boot[2];
+    p('M-19 5L-1 -21Q21 -14 32 6Q22 27 13 40Q-3 52 -36 44Q-40 28 -19 22Z',g(-10,-8,10,42,mid,'#281629','#170f1e'),3.7,edge);
+    p('M-1 -1L15 -5L27 2L14 17L10 30L1 36L2 22L-9 17Z',g(-3,-3,23,22,mid,'#41233a','#271328'));
+    p('M-20 29L-15 3L1 -1L5 7L-4 23L-8 34Z','#2e1829',2.6,edge);
+    p('M-36 40Q-34 26 -19 24Q-4 22 3 32Q-9 47 -35 43Z',g(-25,22,-17,45,'#933835',mid,'#180b1d'),3.25,edge);
+    p('M-33 40Q-34 23 -10 26Q-30 27 -29 41Z','#ff9827');
+    p('M-27 44Q-8 44 1 34Q-4 46 -28 46Z','#281322');
+    l('M-15 14L-4 13M-18 20L-8 20L-4 21',edge,5.25);
+    l('M-15 14L-5 13M-17 20L-9 20L-6 21','#af5c3c',2.35);
+    p('M-16 15L-14 12L-9 13Z M-18 21L-16 18L-11 20Z','#ffc346');
+    p('M-12 25Q-6 14 12 10L7 16L-6 24Z','#2e1124');
+    p('M-36 41Q-2 46 12 26L20 13L30 3L40 16L33 24L30 23L26 29L23 26L19 28L15 39Q-2 58 -35 52Z',g(-10,25,4,55,'#562538','#332035','#170c1f'),4.35,edge);
+    l('M-31 50L-32 46L-25 47','#db6b35',2.55);
+    l('M-13 52L-13 49M-4 51L-4 48M8 45L6 42M19 28L24 20',edge,2.45);
+  }
+  function pants(c,n,palette,id){
+    const front=id.endsWith('1'),low=id.startsWith('shin');
+    c.save();c.scale(1.34,1.34);
+    if(id==='shoe1'){c.rotate(-.125);outerSole(c,n,palette);rim(c,n===1,true);}
+    else if(id==='shoe0'){c.rotate(.378);innerSole(c,n,palette);rim(c,n===1,false);
+      const {l}=global.FieldArt.pen(c);
+      l('M-17 16L-9 15M-19 21L-9 21','#190c18',4.3);
+      l('M-17 16L-11 15M-18 21L-11 21','#e48238',2.08);}
+    else{
+      c.rotate(low?(front?-.35:1.215):(front?-1.14:.56));
+      trouser(c,n,palette.cloth,front,low);
+    }
+    c.restore();
+  }
+  // The inner and outer profiles use different silhouettes and support
+  // curves. Only menu close-ups request higher density plates.
   const plates=[
-    ['coat',paintCoat,-85,-155,160,179],
+    ['coat',paintCoat,-90,-181,188,216],
     ['waist',waist,-60,-34,113,72],
-    ['sleeve0',sleeve,-64,-36,94,93],
-    ['sleeve1',sleeve,-28,-30,88,98],
-    ['fore0',forearm,-87,-18,107,74],
-    ['fore1',forearm,-25,-19,63,106],
-    ['thigh0',thigh,-37,-22,74,95],
-    ['thigh1',thigh,-37,-22,74,95],
-    ['shin0',shin,-39,-18,78,88],
-    ['shin1',shin,-39,-18,78,88],
-    ['shoe1',boot,-75,-18,117,77]
+    ['sleeve0',sleeve,-75,-48,118,116],
+    ['sleeve1',sleeve,-45,-52,118,119],
+    ['fore0',forearm,-105,-31,137,104],
+    ['fore1',forearm,-56,-49,112,159],
+    ['thigh0',thigh,-74,-61,148,158],
+    ['thigh1',thigh,-75,-58,150,166],
+    ['shin0',shin,-65,-43,130,148],
+    ['shin1',shin,-67,-38,129,132],
+    ['shoe0',innerSole,-94,-54,164,151],
+    ['shoe1',outerSole,-99,-54,164,151]
   ];
   const closeups=new Map();
   function plate(piece,n,k){
     const [id,draw,x,y,w,h]=piece;
     const c=document.createElement('canvas');
-    c.width=w*k;c.height=h*k;
-    const g=c.getContext('2d',{willReadFrequently:k===1});
+    c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);
+    const g=c.getContext('2d',{willReadFrequently:k<2});
     g.scale(k,k);g.translate(-x,-y);
-    draw(g,n,outfits[n],id.endsWith('1'));
-    if(id.endsWith('0')){
+    const coat=n<2&&(id==='coat'||id.startsWith('sleeve')||id.startsWith('fore'));
+    const leg=id.startsWith('thigh')||id.startsWith('shin')||id.startsWith('shoe');
+    if(leg)pants(g,n,outfits[n],id);
+    else if(id==='waist'){
+      g.save();g.scale(.86,.61);draw(g,n,outfits[n],false);g.restore();
+    }
+    else if(coat)fitted(g,id,n);
+    else draw(g,n,outfits[n],id.endsWith('1'));
+    if(!leg&&!coat&&id.endsWith('0')){
       g.globalCompositeOperation='source-atop';
       g.fillStyle=id==='fore0'?'#27193121':'#1f1b3c45';g.fillRect(x,y,w,h);
     }
@@ -317,14 +493,13 @@
     const pieces=global.DockFaces.parts(n);
     for(const piece of plates){
       const [id,,x,y]=piece;
-      const c=plate(piece,n,1);
-      pieces[id]=global.InkBinding.cut(id,c,-x,-y,unit,unit);
+      const d=1.07,c=plate(piece,n,d);
+      pieces[id]=global.InkBinding.cut(id,c,-x*d,-y*d,unit/d,unit/d);
     }
     return pieces;
   }
   function portrait(c,n,id){
     if(id==='head'||id==='jaw')return global.DockFaces.portrait(c,n,id);
-    if(id==='shoe0')id='shoe1';
     const key=n+id;
     let art=closeups.get(key);
     if(!art){
@@ -342,9 +517,8 @@
   }
   function dress(n){
     const pieces=parts(n);
-    const page=global.InkBinding.pack(Object.values(pieces),640);
-    pieces.shoe0=pieces.shoe1;
+    const page=global.InkBinding.pack(Object.values(pieces),736);
     return {pieces,page};
   }
-  global.DockSuit={elbows,dress,portrait,releasePortrait,forearm};
+  global.DockSuit={elbows,dress,portrait,releasePortrait,forearm,thigh,shin,boot,waist};
 })(window);

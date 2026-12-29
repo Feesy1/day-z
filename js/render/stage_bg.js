@@ -110,6 +110,12 @@
     },
 
     _drawSeamlessBg(ctx, w, h, img, scrollX, tint, groundY, eng=global.GameEngine) {
+      if(global.DrawnDistrict?.enabled(eng)){
+        const plate=this._stageProjection??={};
+        global.DrawnDistrict.setPlate(plate,eng);
+        global.District.paint(ctx,eng,img,w,h,scrollX,plate);
+        return;
+      }
       const iw = img ? (img.naturalWidth || img.width) : 0;
       const ih = img ? (img.naturalHeight || img.height) : 0;
       if (!img || !iw || !ih) {
@@ -1053,7 +1059,11 @@
         // The streak and temporary powers stack below health. Keep the
         // arrows in the clear strip above the thumb row. On the train this
         // is closer to the roof than to the top of a zombie's head.
-        const margin = eng.viewHeight/scale <= 265 ? 37 : 62;
+        const layered=eng.fieldKit&&global.PropsSystem;
+        const effects=layered&&(layered.shieldTimer>0||layered.dmgBoostTimer>0||
+          layered.speedTimer>0||eng.player.overdriveTimer>0);
+        const short=eng.viewHeight/scale <= 265;
+        const margin=short?37:effects?90:62;
         const freeTop = (textTop || 0) + margin*scale;
         const freeEnd = eng.viewHeight - (bottom || 0) - 13*scale;
         const top = Math.min(freeEnd, Math.max(freeTop, eng.groundY - 112));

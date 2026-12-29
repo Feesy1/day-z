@@ -188,7 +188,10 @@
     const phase=z.phaseOffset||0;
     const back=near ? near.approachZ>0 : Math.cos(phase*3.1)<.25;
     const width=.82+.17*Math.sin(phase*5.7);
-    return (eng.dayConfig?.type==='subway_train'?(back?-51:27):(back?-104:63))*width;
+    // The cleats occupy the back of the narrow pier. Keep the rear
+    // line of footfalls inside the planks as the camera travels.
+    const rear = eng.shore ? -82 : -104;
+    return (eng.dayConfig?.type==='subway_train'?(back?-51:27):(back?rear:63))*width;
   }
 
   function stage(eng,dt){

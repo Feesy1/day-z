@@ -59,14 +59,41 @@
 #modal-dev .wt-list button[aria-pressed=true] {background:#3a3632; border-left-color:var(--gold); color:var(--gold)}
 #modal-dev .wt-thumb {width:34%; height:44px; object-fit:contain; flex:none}
 #modal-dev section {
-  display:grid; min-width:0; grid-template-rows:auto minmax(0,1fr) auto; border-left:1px solid var(--line);
+  display:grid; min-width:0; grid-template-rows:auto minmax(0,1fr) auto auto auto; border-left:1px solid var(--line);
   padding:clamp(10px,3.8vh,26px) clamp(10px,2.4vw,27px);
   background:radial-gradient(ellipse at 60% 43%,#36505d,#0e1e2c 80%);
 }
 #modal-dev .wt-info {display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 14px; justify-content:space-between}
 #modal-dev .wt-name {font:700 clamp(19px,5.5vh,31px)/1.2 var(--press); text-transform:uppercase}
 #modal-dev .wt-skin {color:var(--gold); font-weight:700}
-#modal-dev canvas {display:block; width:100%; height:100%; min-height:0; min-width:0; pointer-events:none}
+#modal-dev section canvas {display:block; width:100%; height:100%; min-height:0; min-width:0; pointer-events:none}
+#modal-dev .wt-hint {
+  padding:4px 0 7px; color:#e4e6d9; text-align:center;
+  font:650 clamp(12px,1.9vh,15px)/1.15 var(--font-ui);
+}
+#modal-dev .wt-kits {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px;
+  margin-bottom:clamp(7px,1.7vh,14px);
+}
+#modal-dev .wt-kits button {
+  display:flex; justify-content:center; align-items:center; gap:4px; background:#0b1521;
+  min-height:clamp(40px,7vh,48px); font-size:clamp(12px,1.6vw,15px);
+  border:1px solid #536578; color:var(--tone,#fceaca);
+}
+#modal-dev .wt-kits button[aria-pressed=true] {
+  border:2px solid var(--tone,var(--gold));background:#182637;
+  box-shadow:inset 0 -3px var(--tone,var(--gold));
+}
+#modal-dev .wt-kits button:hover {background:#223a4f}
+#modal-dev .wt-kits svg {width:17px;height:17px;flex-shrink:0;fill:currentColor}
+@media (max-width:760px) {
+  #modal-dev .wt-kits button {font-size:clamp(11px,2.95vw,13px)}
+  #modal-dev .wt-kits svg {display:none}
+}
+@media (max-width:360px) {
+  #modal-dev .wt-kits button {font-size:11px}
+  #modal-dev .wt-kits {gap:2px}
+}
 #modal-dev .wt-bottom {display:flex; align-items:stretch; gap:clamp(8px,2vw,24px)}
 #modal-dev .wt-levels {display:grid; grid-template-columns:repeat(5,1fr); gap:4px; flex:2.1}
 #modal-dev .wt-levels button {font-size:18px; border:1px solid #617986; background:#091320b8; min-width:0}

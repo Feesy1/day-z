@@ -2,55 +2,40 @@
 // respond to pressure. A separate nozzle is built into the back of the axe.
 (function(global){
   'use strict';
-  const {register,pens,bolt,chrome,steel,amber,grey,ice,pitch,chain,
+  const {register,pens,bolt,gold,sun,glare,chrome,steel,ice,pitch,chain,
     arms,reach,support,smooth,turn,mix,clamp,tone}=global.BossInk;
-  const {sin,cos,PI,min,max,atan2,hypot}=Math;
+  const {sin,cos,PI,max,hypot}=Math;
   const brass=['#fffdab','#f5b62a','#c36820','#693532'];
-  const red=['#ff9b61','#e23824','#971e31','#521732'];
+  const red=['#ffb85a','#fa382a','#ae1633','#631636'];
   const hide=['#ffdd88','#bd7144','#7d3b31','#391e2c'];
-  const coat=['#a2b3b8','#556274','#34374b','#1c172b'];
-  const flesh=['#d3d48f','#91a052','#556347','#2d273b'];
-  const warm='#fff09e',pale='#fffdee',dome='#6accf8';
+  const coat=['#aec5e7','#4c6291','#34325a','#251d35'];
+  const flesh=['#fff4b6','#c1cc7d','#607352','#2d273b'];
+  const warm='#fff09e',pale='#fffdee';
 
   function head(c){
-    const {paint,line,wash,spot}=pens(c);
-    // Thick smoke hood with a scratched visor. Fire glows under the
-    // brow. Leave the far cheek visible behind the tinted glass.
+    const {paint,line,wash}=pens(c);
+    // Folded smoke hood around a recessed visor. Leave the far cheek
+    // visible and keep the reflections to either side of the pupils.
     paint('M-100 -86 L-87 -137 Q-18 -175 64 -132 L100 -84 L96 -51 L107 -28 L94 -6 L66 -8 L48 12 L15 5 L-19 22 L-71 15 L-91 -4Z',
       wash(-60,-143,62,7,...hide),5.25);
     paint('M-85 -110 Q-37 -156 45 -123 L69 -89 L63 -42 L27 -12 L-5 -13 L-39 14 L-75 3 L-95 -24 L-108 -59Z',
-      wash(-93,-93,31,-12,...flesh),4.45);
-    paint('M-96 -47 L-68 -41 L-54 -49 L-28 -44 L-11 -52 L-1 -36 L-16 -23 L-56 -12 L-79 -31Z',
-      wash(-64,-56,-49,-21,'#fd965c','#a65433','#563139'),3.15);
-    line('M-39 -16 L-29 -27 L-17 -32 M-31 -11 L-24 -20 L-13 -21 M-13 -12 L-3 -23',flesh[0],2.42);
-    paint('M-77 -33 L-49 -27 L-31 -33 L-14 -26 L-37 -4 L-60 -3 L-86 -12Z',
-      tone,2.1);
+      flesh[1],4.45);
+    paint('M-107 -92 Q-13 -121 39 -103 L31 -53 L8 -44 L-12 -72 L-46 -65 L-59 -84 L-99 -68Z',flesh[2]);
+    paint('M-77 -33 L-49 -27 L-31 -33 L-14 -26 L-37 -4 L-60 -3 L-86 -12Z',tone,2.1);
     line('M-78 -28 L-73 -18 M-64 -25 L-62 -14 M-44 -25 L-41 -17',warm,4.3);
-    for(const [x,y,a,k] of [[-89,-77,-1,.49],[-26,-82,1,1]]){
-      c.save();c.translate(x,y);c.scale(k*a,1);
-      paint('M-31 -10 L-8 -7 L21 -24 L33 -13 L20 11 L-3 15 L-23 7Z',
-        wash(-17,-14,2,14,'#821934','#401524',tone),4.15);
-      paint('M-23 -4 L17 -18 Q20 9 2 9 Q-13 9 -23 -4Z',wash(-2,-18,-3,12,...brass),2.65);
-      spot(-3,-3,7.3,8.35,'#ffff94');spot(-4,-6,3.8,3.5,pale);
-      line('M-20 15 L-4 19 L14 16 M12 24 L28 10',flesh[3],3.24);
-      line('M-24 -16 L-11 -12 L14 -28',warm,3.65);
-      c.restore();
-    }
-    paint('M-71 -85 L-57 -77 L-48 -57 L-61 -45 L-82 -49 L-85 -56 L-71 -66Z',
-      wash(-82,-77,-64,-49,...flesh),3.7);
-    line('M-75 -55 L-69 -52 L-65 -59',tone,3.7);
+    glare(c,-91,-76,18,23,true,true);
+    glare(c,-24,-80,34,27,false,true);
+    paint('M-62 -78 L-51 -65 L-56 -47 L-87 -50 L-76 -57Z',flesh[0],3.7);
+    paint('M-80 -52 L-71 -61 L-66 -49Z M-62 -52 L-65 -62 L-58 -55Z',tone);
     paint('M27 -97 L40 -129 L76 -133 L93 -104 L89 -72 L99 -38 L82 -12 L62 -21 L38 -9 L22 -22 L30 -52Z',
       wash(36,-114,90,-37,...brass),4.8);
-    line('M41 -98 L50 -79 L43 -36 L57 -43 L70 -33 L80 -39 M65 -67 L76 -45',hide[3],3);
-    line('M85 -85 L80 -68 L90 -46 M58 -82 L53 -69 L52 -52',warm,2.95);
-    // The mask sits under the brim, with two planes in the glass.
+    paint('M44 -99 L65 -114 L72 -80 L61 -69 L73 -29 L45 -43Z',brass[1]);
+    line('M85 -85 L80 -68 L90 -46',warm,4.3);
     const shield=paint('M-114 -124 Q-56 -126 47 -143 L58 -116 L48 -63 Q43 -46 15 -41 L-42 -38 L-57 -52 L-73 -52 L-83 -36 L-106 -41 Q-122 -49 -119 -91Z',
-      wash(-87,-123,32,-44,'#c7fdff55','#3989b422','#16344a44','#9df9ff40'),5.1);
+      '#4fceec19',5.1);
     c.save();c.clip(shield);
-    paint('M-114 -102 L-41 -118 L-54 -96 L-99 -89 L-108 -65Z M16 -132 L47 -135 L-7 -50 L-21 -48Z M44 -103 L49 -103 L19 -53 L13 -54Z','#d4fcff3c');
-    line('M-111 -97 L-108 -62 M-57 -108 L-24 -115 M36 -115 L33 -88 L27 -73',ice,3.45);
-    line('M-101 -45 L-88 -43 M-35 -43 L6 -48 L27 -55 M45 -78 L50 -107',chrome,2.6);
-    line('M22 -97 L8 -83 L16 -79 L4 -63 M8 -83 L-3 -81 M16 -79 L23 -79',ice,1.65);
+    paint('M-118 -99 L-73 -106 L-122 -50Z M19 -106 L39 -107 L-1 -39 L-21 -38Z M48 -89 L59 -90 L24 -42 L16 -42Z','#e7ffff48');
+    line('M-113 -92 L-110 -60 Q-108 -46 -99 -46 M-37 -44 L4 -49 Q33 -52 39 -69',ice,4.3);
     c.restore();
     bolt(c,39,-112,7,chrome,coat[1]);
     hat(c);
@@ -68,8 +53,10 @@
       wash(-89,-151,-76,-118,...brass),3.75);
     paint('M-137 -101 L-127 -120 Q-84 -140 12 -142 L80 -148 L113 -160 L133 -158 L133 -141 Q92 -113 45 -114 L-32 -116 L-125 -95Z',
       wash(-25,-145,-20,-102,...red),5.4);
-    line('M-130 -111 L-91 -126 L-56 -128 M42 -135 L82 -137 L111 -148 M70 -182 L78 -170 L84 -149',warm,3.3);
-    line('M-112 -113 L-79 -120 M54 -127 L92 -130 M11 -143 L22 -147 M23 -198 L32 -185',tone,2.8);
+    paint('M-129 -105 L-122 -118 Q-60 -139 14 -139 L78 -145 L117 -157 L128 -154 Q68 -135 -20 -129Z',gold);
+    paint('M-127 -107 L-122 -116 L-82 -125 L-98 -117Z',sun);
+    paint('M-13 -212 Q38 -217 73 -187 Q57 -189 28 -200 L-4 -201Z',gold);
+    line('M75 -187 Q86 -174 89 -165',pale,4);
     // Crossed axes identify the chief without a floating name tag.
     paint('M-98 -181 L-75 -184 L-57 -201 L-39 -187 L-15 -190 L-21 -166 L-13 -145 L-53 -121 L-88 -131 L-92 -160Z',
       wash(-94,-197,-39,-134,...brass),4.8);
@@ -145,8 +132,8 @@
       wash(-42,2,36,33,...coat),5.14);
     paint('M-47 -8 Q-46 -41 -16 -51 L19 -48 Q48 -33 46 -3 L32 4 L13 -1 L-5 8 L-38 2Z',
       wash(-16,-51,-7,5,...red),4.21);
-    line('M-38 -21 Q-34 -36 -11 -44 L6 -42 M-22 -8 L-7 -5 M29 -31 L35 -23',warm,2.65);
-    line('M-16 -23 L-12 -32 M-10 -28 L-5 -23 M21 -14 L33 -11 M-26 40 L-16 51 L-9 66 M29 24 L19 35 L24 43',tone,3.2);
+    paint('M-43 -17 Q-35 -49 -11 -48 L10 -46 Q-21 -42 -30 -19Z',sun);
+    paint('M22 -34 L31 -19 L22 -4 L41 -5 L39 -19Z',red[2]);
     trim(c,1,18,77,16,-.05);
     trim(c,-2,36,65,11,.05);
     bolt(c,-25,-14,5.4);bolt(c,16,-17,5.35);
@@ -161,7 +148,7 @@
     paint('M-32 -16 L-7 -27 L13 -18 L9 -7 L-9 -10 L-19 1 L-31 3Z',
       wash(-27,-24,7,-4,...red),3.7);
     line('M-26 10 L-14 8 L-5 -2 L5 3 L2 22 M-10 11 L-9 21 M8 -1 L19 -5 L25 9 L17 19',tone,3.55);
-    line('M-28 -12 L-13 -19 M-16 10 L-10 7 M10 2 L16 2',warm,2.5);
+    paint('M-30 -15 L-10 -24 L3 -20 L-10 -18 L-29 -6Z',gold);
     bolt(c,12,-14,5.55);
   }
 
@@ -212,7 +199,7 @@
     paint('M-64 4 L-30 -9 L-19 1 L-23 17 L-63 21 L-69 17Z',wash(-48,-14,-46,17,...red),3.65);
     paint('M-69 17 L-24 14 L4 18 L28 12 L31 26 L19 33 L10 33 L7 28 L-7 32 L-22 28 L-30 33 L-44 30 L-53 34 L-66 28Z',
       wash(-16,14,-16,33,...pitch),3.35);
-    line('M-58 7 L-43 2 M-23 20 L-6 22 M4 22 L16 19',chrome,2.8);
+    paint('M-65 11 L-62 6 L-36 -4 L-43 2Z',sun);
     line('M-12 7 L-4 -4 L11 -1 M-42 12 L-34 10',tone,3.1);
     bolt(c,14,-6,8.15);
   }
@@ -235,7 +222,7 @@
       wash(-128,-60,-105,-37,...steel),3.45);
     paint('M-158 32 Q-118 54 -81 37 L-62 55 L-70 64 Q-110 80 -164 55Z',
       wash(-126,32,-136,66,...ashPlate),4.6);
-    line('M-154 53 Q-117 66 -79 59 M-112 -56 L-101 -63 M-123 33 L-99 31 L-94 26',chrome,3.12);
+    paint('M-158 52 L-154 40 Q-125 57 -75 53 Q-95 68 -158 52Z',sun);
     paint('M-141 -23 L-112 -28 L-92 -7 L-106 20 L-145 26 L-151 -2Z',
       wash(-132,-21,-106,20,...coat),4.25);
     paint('M-179 -13 L-158 -19 L-134 -14 L-128 8 L-151 20 L-174 14Z',
@@ -252,7 +239,7 @@
   function cylinder(c){
     c.save();c.translate(-82,-146);
     c.lineJoin=c.lineCap='round';
-    global.BossGear.tank(c);
+    global.BossGear.tank(c,true);
     const {paint,line,wash,spot}=pens(c);
     // An enamel gauge and separate needle replace the static dial.
     spot(88,39,25,25,tone);spot(88,39,20,20,'#fff6bb');
@@ -288,11 +275,7 @@
     f.pack=add('fuel',rec.torsoG,20.8,14.4);
     f.dial=add('dial',f.pack,.9,16.05);
     f.hose=add('feed',rec.torsoG,0,0);
-    const mesh=f.links.feed.mesh;
-    const geo=mesh.geometry=mesh.geometry.clone();
-    delete geo.userData.costume;
-    f.ribbon=geo.attributes.position;
-    f.ribbon.setUsage(global.THREE.DynamicDrawUsage);
+    f.ribbon=global.BossInk.ribbon(f.links.feed.mesh);
   }
   function tube(rec,f){
     const r=rec.headG.rotation.z;
@@ -385,25 +368,25 @@
   }
 
   function* paint(put){
-    put('head',-148,-233,294,265,head,7.58);
-    put('jaw',-137,-40,170,96,mask,2.4);
+    put('head',-148,-233,294,265,head);
+    put('jaw',-137,-40,170,96,mask);
     yield;
-    put('torso',-100,-185,197,235,tunic,6.3);
-    put('arm_weapon_1p',-55,-62,114,156,sleeve,3.55);
-    put('arm_back_1p',-55,-62,114,156,sleeve,3.5);
+    put('torso',-100,-185,197,235,tunic);
+    put('arm_weapon_1p',-55,-62,114,156,sleeve);
+    put('arm_back_1p',-55,-62,114,156,sleeve);
     yield;
-    put('bracer',-45,-37,92,129,cuff,2.8);
-    put('backGlove',-47,-37,94,153,left,2.65);
-    put('grip',-47,-37,90,77,glove,2.1);
-    put('tool',-197,-81,280,161,axe,1.14);
+    put('bracer',-45,-37,92,129,cuff);
+    put('backGlove',-47,-37,94,153,left);
+    put('grip',-47,-37,90,77,glove);
+    put('tool',-197,-81,280,161,axe);
     yield;
-    put('thigh',-50,-28,98,110,thigh,2.64);
-    put('shin',-43,-26,86,100,gaiter,2.1);
+    put('thigh',-50,-28,98,110,thigh);
+    put('shin',-43,-26,86,100,gaiter);
     put('shoe',-78,-30,120,75,boot);
     yield;
-    put('fuel',-82,-146,160,301,cylinder,4.6,.15);
-    put('dial',-25,-18,51,36,needle,0,.15);
-    put('feed',0,-10,216,20,hose,5.1,.15);
+    put('fuel',-82,-146,160,301,cylinder,.15);
+    put('dial',-25,-18,51,36,needle,.15);
+    put('feed',0,-10,216,20,hose,.15);
   }
   register('fire_chief',{act,attach,paint,aim,drop,ankle:10.85,
     upper:13.6,lower:15.5,backUpper:13.6,backLower:15.4,jaw:[2.4,3.8],

@@ -18,19 +18,28 @@ module.exports=async function mobileAssets(browser,url){
       page.on('console',e=>{
         if(e.type()==='error'&&!e.text().includes('ERR_FAILED'))errors.push(e.text().slice(0,200));
       });
-      if(broken)await page.route('**/assets/art_ref/**',async route=>{
-        if(broken&&/\/(runner|worker|climber|spitter|firefighter|leaper|bucket|scientist|exploder|alex78)\.webp/.test(route.request().url())){
-          denied++;
-          return route.abort('failed');
-        }
-        await route.continue();
+      if(broken)await page.route('**/assets/armory/pistol-1.webp*',async route=>{
+        if(!broken)return route.continue();
+        denied++;
+        await route.abort('failed');
       });
-      await page.addInitScript(()=>{
+      await page.addInitScript(fail=>{
+        // All new Alex frames are made locally. Exercise the real fallback
+        // on a failed canvas allocation instead of denying an obsolete URL.
+        if(fail){
+          let gear;
+          Object.defineProperty(window,'AlexGear',{configurable:true,get:()=>gear,set(value){
+            gear=value;
+            const prepare=value.prepare;
+            gear.prepare=()=>{throw Error('Simulated memory pressure');};
+            window.restoreHero=()=>{gear.prepare=prepare;};
+          }});
+        }
         for(const key of ['AudioContext','webkitAudioContext'])
           Object.defineProperty(window,key,{value:undefined});
         HTMLMediaElement.prototype.play=async function(){this.muted=true};
         localStorage.setItem('zday_art_quality_v1','high');
-      });
+      },broken);
       await page.goto(url+'?mobile=1&silent=1&'+mode+'=1');
       await page.waitForFunction(()=>window.GameUI?.currentScreen==='menu');
       const opening=await page.evaluate(()=>({
@@ -138,10 +147,13 @@ module.exports=async function mobileAssets(browser,url){
       assert.ok(first.actors>=15&&first.hero);
       if(mode==='missing'){
         assert(denied>0&&denied<13);
+        assert(await page.evaluate(()=>WeaponGallery.preload('pistol',1).aspect>0),
+          'Missing in-hand drawing when the gallery download failed');
         assert.deepEqual(first.ink,[true,true]);
         broken=false;
         const recovered=await page.evaluate(async()=>{
           window.restoreBake();
+          window.restoreHero();
           const [fire]=await Walker2D.prefetch(['firefighter']);
           if(!fire||!Walker2D.ready('firefighter'))throw Error('No recovery on reconnect');
           await ZDPuppet.prepareRig('alex');

@@ -211,6 +211,10 @@
     }
   }
   function paint(c,e,bg,w,h,scroll,plate){
+    if(global.DrawnDistrict?.enabled(e)){
+      global.DrawnDistrict.draw(c,e,w,h,scroll,plate,state(e));
+      return;
+    }
     const room=rooms[e.biomeKey];
     if(!room || !e.player || e.shore || !plate?.tileW)return;
     const s=plate.tileH/720;

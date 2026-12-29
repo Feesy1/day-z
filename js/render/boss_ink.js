@@ -1,15 +1,93 @@
 // The heavy fighters share a 100-unit skeleton. All artwork is drawn
 // around the real pivots, five drawing units to one unit on the skeleton.
-// Both renderers project the same curved helmet, chest and weapon meshes.
+// Both renderers use a single flat sprite per articulated costume part.
 (function(global){
   'use strict';
   const {min,max,sin,cos,hypot,atan2,acos,PI}=Math;
-  const {pens,panel,bolt,chain}=global.PatrolGear;
-  const tone='#170f1d',chrome='#e6e9db',hot='#ff7e39',ice='#a5edff';
-  const steel=['#a3afbf','#56647e','#303149','#18182d'];
-  const grey=['#eed3a5','#987860','#533340','#27162a'];
-  const amber=['#fff69c','#ffbe38','#c3582c','#752339'];
-  const pitch=['#a78890','#66516a','#393048','#211829'];
+  // The plates are inked once in drawing units. The same paint is used in
+  // the fight, at a frozen death pose and in the dossier close-up.
+  const tone='#180f25',chrome='#e6edff',hot='#ff8239',ice='#89e0ff';
+  const steel=['#a6c2ee','#526896','#353b67','#231931'];
+  const grey=['#ffe2a6','#bf7860','#733c4e','#362039'];
+  const amber=['#fff2a1','#ffb22d','#e96522','#943238'];
+  const pitch=['#c79597','#795272','#44324f','#261831'];
+  const gold='#ffb440',sun='#ffdf82',wine='#461d42';
+  // Wide bands of local colour stay legible on a small display. A one
+  // texel transition keeps the edges smooth when rotating a limb.
+  function bands(c,x,y,u,v,...colors){
+    const g=c.createLinearGradient(x,y,u,v);
+    const n=colors.length;
+    const inset=min(.026,.6/max(1,hypot(u-x,v-y)));
+    for(let i=1;i<n;i++){
+      const t=n===4?[0,.16,.53,.85][i]:n===3?(i===1?.26:.72):(i-.5)/(n-1);
+      g.addColorStop(t-inset,colors[i-1]);
+      g.addColorStop(t+inset,colors[i]);
+    }
+    return g;
+  }
+  function pens(c){
+    c.lineJoin=c.lineCap='round';
+    function paint(d,fill,w=0,edge=tone){
+      const shape=new Path2D(d);
+      if(fill){c.fillStyle=fill;c.fill(shape);}
+      if(w){
+        c.lineWidth=w+(fill && w>=4.1?1.42:0);
+        c.strokeStyle=edge;c.stroke(shape);
+      }
+      return shape;
+    }
+    function line(d,col=tone,w=2.2){paint(d,null,w,col);}
+    function spot(x,y,w,h,col){
+      c.beginPath();c.ellipse(x,y,w,h,0,0,PI*2);
+      c.fillStyle=col;c.fill();
+    }
+    const wash=(x,y,u,v,...colors)=>bands(c,x,y,u,v,...colors);
+    return {paint,line,spot,wash};
+  }
+  function bolt(c,x,y,r=3.6,lit=chrome,base=steel[2]){
+    const {spot}=pens(c);
+    spot(x,y,r+1.6,r+1.6,tone);
+    spot(x,y,r,r,base);
+    spot(x-r*.28,y-r*.35,r*.47,r*.39,lit);
+  }
+  function chain(c,x,y,a,b,w,lit,metal,dark){
+    const len=hypot(a-x,b-y),count=max(1,Math.round(len/(w*1.52))),step=len/count;
+    const {paint,line}=pens(c);
+    c.save();c.translate(x,y);c.rotate(atan2(b-y,a-x));
+    c.scale(step/24,w/21);
+    for(let i=0;i<count;i++){
+      c.save();c.translate((i+.5)*24,0);
+      if(i%2===0){
+        paint('M-16 0 Q-16 -10 -6 -10 L7 -10 Q17 -10 17 0 Q17 10 7 10 L-6 10 Q-16 10 -16 0Z',metal,4);
+        paint('M-9 0 Q-9 -4 -6 -4 L6 -4 Q11 0 6 4 L-6 4 Q-9 4 -9 0Z',dark,2);
+        line('M-11 -5 Q-11 -8 -4 -8 L4 -8',lit,3);
+      }else{
+        paint('M-17 1 L-13 -5 L13 -5 Q19 0 13 5 L-13 5Z',dark,3);
+        line('M-13 0 L12 -1',lit,3.8);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // The pupil looks towards the lane even on the foreshortened eye.
+  // Both eyelids and the arc of bounced light follow the eyebrow.
+  function glare(c,x,y,w,h,far=false,rage=false,hue){
+    c.save();c.translate(x,y);c.scale((far?-1:1)*w/31,h/24);
+    const {paint,line,spot}=pens(c);
+    const glow=hue?.[0]||(rage?'#fd5417':'#ffa02e');
+    const sclera=hue?.[1]||(rage?'#ffc42f':'#ffe896');
+    const light=hue?.[2]||'#fff9cd';
+    paint('M-37 -2 Q-34 25 -10 28 C21 35 41 13 31 -15 L23 -25 Q13 -18 -4 -10Z',wine,4);
+    paint('M-30 -2 Q-28 19 -8 21 C20 25 36 2 22 -18 L16 -21 Q-3 -8 -30 -2Z',glow,4.2);
+    paint('M-25 0 C-20 23 14 22 20 4 Q25 -6 15 -14Z',sclera);
+    paint('M-23 0 Q-22 13 -7 13 Q13 12 11 -10Z',light);
+    const px=far?-.6:-10;
+    spot(px,2,6.1,7.15,tone);
+    spot(px-1.6,-.3,1.9,1.85,'#fffdf3');
+    line('M-34 -2 Q-4 -5 26 -26',tone,8);
+    c.restore();
+  }
   const base=1/5;
   const catalogue=Object.create(null);
   const clamp=(t,lo=0,hi=1)=>max(lo,min(hi,t));
@@ -24,14 +102,14 @@
     const rig={...origin,...kit.rig,partsList:[],costume:kit,isOnePieceArm:true,
       nativeDir:-1,role:'zombie',isBossRig:true};
     const images={};
-    function put(key,left,top,w,h,paint,depth=0,scale=base,stretch=scale){
+    function put(key,left,top,w,h,paint,scale=base,stretch=scale){
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;
       const c=canvas.getContext('2d',{willReadFrequently:true});
       c.translate(-left,-top);
       paint(c,kit,rig);
       const {edge}=global.InkBinding.cut(key,canvas,-left,-top,scale,stretch);
-      const spec={...rig[key],w:w*scale,h:h*stretch,piv:[-left/w,-top/h],edge,depth};
+      const spec={...rig[key],w:w*scale,h:h*stretch,piv:[-left/w,-top/h],edge,depth:0};
       if(key==='tool'&&!kit.strapped){
         const center=kit.balance??w*scale*(.5-spec.piv[0]);
         spec.restF=restAngle(spec,1,center);
@@ -62,41 +140,28 @@
     }
   }
 
-  // A convex cylinder with a continuous rim. The UV columns follow the
-  // curve, leaving the painted end caps in place as the actor turns.
+  // Contour support and drawing use the same flat card. In Canvas this
+  // keeps each plate to one drawImage, with no triangle clips or seams.
   function skin(spec,geo){
-    const {w,h,piv,depth}=spec;
-    const cols=depth>0?(depth>=5?12:7):1;
-    const positions=[],normals=[],uv=[],indices=[];
-    for(let i=0;i<=cols;i++){
-      const u=i/cols,r=2*u-1;
-      const x=w*(u-piv[0]),z=depth*(1-r*r);
-      for(let j=0;j<2;j++){
-        positions.push(x,h*(piv[1]-j),z);
-        normals.push(r*(depth?.83:.49),(1-2*j)*(depth?.75:.54),1);
-        uv.push(u,1-j);
-      }
-      const k=i*2;
-      if(i<cols)indices.push(k,k+1,k+2,k+2,k+1,k+3);
-    }
-    if(cols===1){
-      // Rigid quads use the standard THREE.PlaneGeometry vertex order.
-      const n=geo.attributes.normal;
-      n.setXYZ(0,-.55,.6,1);n.setXYZ(1,.55,.6,1);
-      n.setXYZ(2,-.55,-.6,1);n.setXYZ(3,.55,-.6,1);
-      geo.userData.costume=spec;
-      return geo;
-    }
+    geo.userData.costume=spec;
+    return geo;
+  }
+  // Only the two flexible surfaces need extra vertices. Their paired
+  // edges also drive the Canvas triangle path during a fall.
+  function ribbon(mesh,columns=12){
     const T=global.THREE;
-    const mesh=new T.BufferGeometry();
-    mesh.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    mesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-    mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    mesh.setIndex(indices);
-    mesh.userData.convex=true;
-    mesh.userData.costume=spec;
-    geo.dispose();
-    return mesh;
+    const g=mesh.geometry=new T.BufferGeometry();
+    const p=new T.BufferAttribute(new Float32Array((columns+1)*6),3);
+    const uv=[],idx=[];
+    for(let i=0;i<=columns;i++){
+      const u=i/columns,j=i*2;
+      uv.push(u,1,u,0);
+      if(i<columns)idx.push(j,j+1,j+2,j+2,j+1,j+3);
+    }
+    g.setAttribute('position',p.setUsage(T.DynamicDrawUsage));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);
+    return p;
   }
   // Joint positions are measured in the parent's unscaled local space.
   function armature(rec,rig) {
@@ -258,7 +323,7 @@
     }
   }
 
-  // Hull vertices are captured once, alongside the curved UV strips. All
+  // Hull vertices are captured once, alongside the painted shapes. All
   // matrices now include the fall, the roll of the skull and the wrists.
   // Rest the body on that outline without reading back the framebuffer.
   function floor(node,low=Infinity){
@@ -266,11 +331,10 @@
     const spec=node.geometry?.userData.costume;
     if(spec){
       const m=node.matrixWorld.elements;
-      const {edge,depth,piv,w}=spec;
+      const {edge}=spec;
       for(let i=0;i<edge.length;i+=2){
         const x=edge[i],y=edge[i+1];
-        const r=2*(x/w+piv[0])-1;
-        const h=m[13]+m[1]*x-m[5]*y+m[9]*depth*(1-r*r);
+        const h=m[13]+m[1]*x-m[5]*y;
         if(h<low)low=h;
       }
     }
@@ -444,15 +508,10 @@
     if(o.fallen||o.fall!=null)fallen(rec,o,f,kit);
     else live(rec,o,f,kit);
     const yaw=f.turn;
-    rec.headM.rotation.y=-.12+yaw;
-    rec.torsoM.rotation.y=.17+.57*yaw;
-    rec.armFM.rotation.y=-.17-.44*yaw;
-    rec.armBM.rotation.y=.13+.33*yaw;
-    rec.shinFM.rotation.y=-.06-.18*yaw;
-    rec.shinBM.rotation.y=.08-.18*yaw;
-    rec.thighFM.rotation.y=-.09-.13*yaw;
-    rec.thighBM.rotation.y=.13-.13*yaw;
-    if(rec.shieldM)rec.shieldM.rotation.y=-.18+.61*yaw;
+    // Breath shifts the painted face inside its collar. Leave the
+    // neck and weapon grip fixed so combat sockets remain exact.
+    rec.headM.position.x=.98*yaw;
+    rec.torsoM.position.x=.46*yaw;
     const finger=22;
     const links=f.links;
     for(const id in links){
@@ -461,7 +520,7 @@
       mesh.renderOrder=order+(id==='soleF'?7:id==='soleB'?0:
         id==='jaw'?16:id==='backGlove'?5:id==='bracer'?finger-2:
         id==='tool'?(f.raise?14:finger-1):id==='grip'?finger:kit.order?.[id]??13);
-      mesh.rotation.y=id==='jaw'?rec.headM.rotation.y:id==='bracer'?.12-.3*yaw:0;
+      if(id==='jaw')mesh.position.x=rec.headM.position.x;
     }
     if(kit.spin)kit.spin(rec,o,f,order);
     const z=o.actor;
@@ -496,8 +555,8 @@
   // shoulder has rolled beyond vertical. Use the same bounds on both paths.
   function aboveMirror(spec,m,top){
     const w=spec.w*m[1],h=spec.h*m[5],p=spec.piv;
-    return m[13]+min(0,w)-w*p[0]+h*p[1]-max(0,h)+min(0,spec.depth*m[9])>top;
+    return m[13]+min(0,w)-w*p[0]+h*p[1]-max(0,h)>top;
   }
-  global.BossInk={aboveMirror,has,register,prepare,skin,pose,point,shadow,arms,reach,support,turn,smooth,clamp,mix,
-    pens,bolt,panel,chain,base,tone,chrome,hot,ice,steel,grey,amber,pitch};
+  global.BossInk={aboveMirror,has,register,prepare,skin,ribbon,pose,point,shadow,arms,reach,support,turn,smooth,clamp,mix,
+    pens,bolt,chain,base,tone,chrome,hot,ice,steel,grey,amber,pitch,bands,gold,sun,wine,glare};
 })(window);

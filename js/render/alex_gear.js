@@ -1,334 +1,373 @@
-// Foreground fittings of the original suit. Glove sockets, steel plates
-// and webbing are drawn in the same local space as the joint solver.
+// Draw each limb as independently posed paper cels. The joint positions
+// come from the combat gait, so feet, glove, chamber and muzzle still agree.
 (function(global){
   'use strict';
-  const {pr,clip,mix}=global.AlexMotion;
-  const {max,sin,cos}=Math;
-  const edge='#100e17',shine='#fff5bd';
-  const paths=new Map();
-  function mark(c,d,f,k,w=1.6){
-    let p=paths.get(d);
-    if(!p){
-      p=new Path2D(d);
-      paths.set(d,p);
-    }
-    if(f){c.fillStyle=f;c.fill(p);}
-    if(k){c.strokeStyle=k;c.lineWidth=w;c.stroke(p);}
-    return p;
+  const face=global.AlexCel;
+  const {cel,ink,shade,gold,sun,unit,lineUnit,part}=face;
+  const {pr}=global.AlexMotion;
+  const {atan2,hypot,min,max}=Math;
+  const cool='#554266',plum='#271d38';
+  function jacket({p,l,g}){
+    p('M-42 -61C-44 -79 -30 -93 -11 -91L17 -82Q36 -72 37 -60Q46 -40 38 3H-32L-39 -25Z',g(-8,-79,21,-4,'#352932','#35252d','#261925','#1b0d1b'),3.6);
+    p('M-40 -46L-29 -58L-14 -34L23 -22L33 -14Q1 -10 -3 -12Q-29 -17 -34 -8Z','#160b17');
+    p('M-35 -19L-29 -14L-28 -7L-36 -9Z','#833425');
+    p('M14 -74L26 -73L33 -64L35 -51L24 -39L18 -52Z','#5d1426',3);
+    p('M-14 -89Q-1 -91 18 -77L23 -61Q3 -62 -22 -83Z','#b64b2c',2.4);
+    l('M-18 -81Q2 -55 20 -59L22 -72','#130a13',6);
+    l('M-15 -76Q4 -55 16 -59','#674948',2.6);
+    p('M28 -63L37 -63L39 -50L30 -50Z','#4a262f',2.45);
+    l('M26 -55L33 -56M36 -56L40 -56','#efa162',2.2);
+    p('M-40 -51L-28 -64L-18 -49L-28 -9L-34 -11L-42 -36Z','#211523');
+    p('M-43 -51Q-39 -39 -33 -28L-30 -14L-33 -14Q-39 -31 -43 -34Z','#ff9d2d');
+    l('M-37 -29L-33 -25L-31 -18',sun,2.4);
   }
-  function grad(c,x,y,u,v,...colors){
-    const g=c.createLinearGradient(x,y,u,v);
-    for(let i=0;i<colors.length;i++)g.addColorStop(i/(colors.length-1),colors[i]);
-    return g;
+  function belt({p,l,g}){
+    p('M-34 -13C-10 -10 18 -8 35 -14Q42 -13 40 4L33 8Q-4 9 -34 4Z','#481423',3.3);
+    p('M21 -11H33Q37 -9 36 7L30 7L28 -4H17Z','#1d0919');
+    p('M-26 -7L7 -7V4L-29 1Z','#461122');
+    l('M-2 -9L-5 5',ink,3.8);
+    p('M8 -8L25 -8L25 6L7 6Z',g(9,-9,19,7,'#ebc4a4','#ac9081','#796461'),2.7);
+    p('M12 -5L22 -5L22 2L11 2Z','#523339',1.8);
+    p('M33 -5Q45 -1 42 10Q33 14 33 8Z','#37111b',2.55);
+    p('M-42 -15Q-40 -18 -33 -17L-8 -13Q-1 -11 -4 0L-7 14Q-9 19 -15 18L-46 13Q-50 13 -48 7Z',g(-40,-20,-16,11,'#cc301c','#8c2720','#661922','#471024'),3.15);
+    p('M-39 -13L-23 -12L-26 -2L-41 -4Z','#c82718');
+    p('M-27 4L-17 4L-18 15L-29 12Z','#932320');
+    p('M-14 3L-9 0L-11 13L-15 16Z','#491021');
+    l('M-42 -3L-19 1L-14 0L-9 -4M-23 -10L-27 13',ink,2.75);
+    p('M-43 -5L-40 -15L-26 -12L-36 -12L-39 -5ZM-45 -2L-41 -1L-44 10L-47 9Z',gold);
+    l('M-42 -6L-40 -12L-34 -12M-44 1L-46 8','#ffdb5b',2.55);
+    l('M-29 -10L-26 -9L-27 -5','#d15826',1.8);
   }
-  function oval(c,x,y,u,v,f){
-    c.fillStyle=f;c.beginPath();c.ellipse(x,y,u,v,0,0,6.28319);c.fill();
+  function seat({p}){
+    p('M-36 -10L33 -12Q45 13 25 27L-11 30L-30 22Z','#281c3b',2.9);
+    p('M-11 8L34 2L30 20L19 25L14 17L11 25L-12 22Z','#1a132f');
   }
-  function rivet(c,x,y,r){
-    oval(c,x,y+1,r+.94,r+1.4,edge);
-    oval(c,x,y,r,r,'#767277');
-    oval(c,x-1,y-.82,r*.86,r*.56,'#b3a68e');
-    oval(c,x-1,y-r*.48,r*.57,r*.18,shine);
-  }
-
-  // Paint an invariant patch just once at a higher density than the
-  // animated 0.45x canvas. Apply joint rotation and compression afterwards.
-  const plates=new Map();
-  function patch(c,id,x,y,w,h,body,near){
-    let sheet=plates.get(id);
-    if(!sheet){
-      sheet=document.createElement('canvas');
-      sheet.width=Math.ceil(w*1.25);sheet.height=Math.ceil(h*1.25);
-      const q=sheet.getContext('2d',{willReadFrequently:true});
-      q.scale(sheet.width/w,sheet.height/h);q.translate(-x,-y);
-      q.lineJoin='round';q.lineCap='round';
-      body(q,near);
-      plates.set(id,sheet);
-    }
-    c.drawImage(sheet,x,y,w,h);
-  }
-
-  // Positions relative to the wrist. The controls on the drawings have
-  // different heights, even between two versions of the same model.
-  // X, Y, position of the curled fingers, alternate X/Y for other skins.
-  const touch={
-    pistol:[108,-17,1],deagle:[94,-15,-2],uzi:[96,-18,0,97,-17],
-    doublebarrel:[105,-7,0,98,-2],spas12:[99,-30,-2,110,-12],
-    mp5:[95,-9,0],ak47:[98,-20,-4,97,-19],m4laser:[101,-14,0],
-    crossbow:[112,-8,3,95,-5],flamer:[92,-22,-3],
-    scar:[96,-17,-3],cryo:[93,-12,-6,94,-13],sniper:[88,-14,-2],
-    grenadelauncher:[108,-9,3,105,-8],m249:[106,-14,4,103,-13],
-    minigun:[88,-9,-5],rpg:[85,-15,-3],railgun:[104,-17,4],
-    tesla:[89,-13,-5,86,-10],plasma:[111,-25,2],
-  };
-  function wrap(c,near){
-    // Wound red cotton rotates over a dark cuff. Leave a strip of shadow
-    // under each turn of cloth, including when the palm turns downwards.
-    mark(c,'M-24 -20 Q-18 -26 18 -25 L23 23 L-18 25Z','#3c1722',edge,2.1);
-    const dye=near ? grad(c,0,-28,0,29,'#ffb054','#e4452c','#a41a20','#6b1121','#350f21')
-      : grad(c,0,-28,0,29,'#b86a43','#892f25','#5c1420','#260e1b');
-    for(let j=2;j>=0;j--){
-      c.save();c.translate(-20+10*j,0);c.rotate(-.083+.103*j);
-      mark(c,'M1 -22 Q6 -29 14 -26 C9 -11 9 10 16 24 L6 26 Q-4 19 1 -22Z',dye,edge,2.2);
-      mark(c,'M4 -22 L12 -25 L5 -18 L2 -12 Z',near?'#ef8045':'#b45333');
-      mark(c,'M3 9 L9 1 L4 14 L11 12 L4 20Z','#460d224c');
-      c.restore();
+  function thigh({p,l,g},near){
+    if(near){
+      p('M-28 -10Q-21 -23 -5 -20L19 -15Q27 -2 14 23L-6 55Q-14 66 -32 63L-49 47L-43 35L-40 22Z',g(-26,12,10,26,'#714556','#402d4b','#302340','#1b132e'),3.5);
+      p('M-32 4L-6 -4L13 2L5 20L-1 16L-6 36L-16 34L-21 42L-36 32Z','#392a48');
+      p('M-1 -5L18 -5L14 17L9 16L3 36L-5 46L-2 28L-7 32Z','#211733');
+      p('M-33 10L-6 16L-9 24L-35 20Z','#21162c',1.8);
+      p('M-32 11L-6 16L-10 21L-34 18Z','#473047');
+      p('M-41 37Q-40 18 -33 3L-29 2L-32 13L-28 15L-35 18L-37 33Z',gold);
+      l('M-29 21L-32 29','#9b644b',2.4);
+      p('M-45 40L-36 35L-23 32L-34 41L-32 45Z','#80504a');
+      p('M-47 45L-42 33L-39 29L-38 34L-34 36L-40 38Z','#f2932e');
+    }else{
+      p('M-19 -5L-9 -18L14 -19Q23 -18 31 -6L52 20L54 43L46 58Q20 61 19 50L-4 34L-20 27Z',g(26,-2,9,47,'#38294a','#271e3e','#1b1530'),3.3);
+      p('M3 -2L19 -5L19 6L34 16L26 15L34 26L26 27Q17 18 2 17Z','#2e2342');
+      p('M14 4Q13 17 2 23L9 23L16 16Z','#0e0a1c');
+      p('M10 19L12 12L37 19L33 35L21 36L16 31Z','#2a1e3e');
+      l('M2 -1L0 22L5 26M-8 26Q8 23 14 13','#130e21',2.15);
     }
   }
-
-  function fit(c,near){
-    const hi=near?'#9b7955':'#665961';
-    mark(c,'M17 -24 Q24 -36 43 -40 L66 -39 Q77 -21 71 16 L62 29 Q28 31 14 18 Q9 -4 17 -24Z',
-      grad(c,33,-41,45,33,hi,'#443037','#241b28','#120f1b'),edge,3.8);
-    mark(c,'M21 -22 L29 -15 L29 19 L20 13 L22 4 L17 -6Z','#140f19');
-    mark(c,'M18 -21 Q31 -38 54 -38 L33 -30 L21 -15 Z',near?'#cc874a':'#704e45');
-    // Moulded guard, stitched gusset and catches on the back of the hand.
-    mark(c,'M22 -13 L44 -28 L51 -25 L50 14 L44 18 L23 15Z',
-      grad(c,21,-24,36,13,'#66565b','#38313e','#211d2b'),edge,2.2);
-    mark(c,'M24 -12 L43 -25 L48 -23 L42 -22 L24 -9Z','#ad8664');
-    mark(c,'M27 8 L42 10 L42 13 L27 11Z M28 0 L40 -1 L41 2 L28 3Z','#110c18');
-    mark(c,'M37 -16 L31 -10 L36 -9 L40 -12 L42 -19 Z','#26232c');
-    rivet(c,43,9,2.8);
-    mark(c,'M21 19 L44 23 L34 25 L27 24Z','#574042');
-    mark(c,'M36 -28 L50 -32 L52 3 L45 21 L43 29 L57 30 L72 21 L69 -30 L59 -36 L41 -36Z','#1d1422');
-  }
-  function curled(c,near){
-    const t=near?grad(c,0,-8,0,7,'#ffba7b','#f59759','#c5673a','#762521')
-      :grad(c,0,-8,0,7,'#bf8657','#9c523b','#692721','#351721');
-    const pad=grad(c,51,-8,73,4,'#615358','#3f3135','#1a1420');
-    mark(c,'M51 -10 L81 -10 Q93 -9 93 -2 L91 5 Q87 11 66 8 L53 8Z',edge,edge,2.9);
-    mark(c,'M65 -8 L83 -8 Q92 -7 91 0 Q91 7 82 7 L64 6Z',t);
-    mark(c,'M82 6 Q89 2 89 -4 Q93 5 87 7Z','#57251c');
-    mark(c,'M82 -7 L87 -6 L89 -2 L82 -4 Z','#ffcc87');
-    mark(c,'M51 -10 H75 L79 -5 L77 7 L71 9 H52Z',pad,edge,1.9);
-    mark(c,'M74 -8 Q75 2 72 8',null,'#17101c',2);
-    mark(c,'M76 -6 Q78 1 74 6',null,'#987454',1.25);
-    oval(c,62,-1.8,10.6,8.4,edge);oval(c,62,-1.7,9,7,pad);
-    mark(c,'M53 -3 Q59 -12 68 -5 L61 -6Z','#926f58');
-  }
-  function trigger(c,tx,ty,near,power,heat){
-    c.save();c.translate(55,-26);
-    // Straight when carried. The middle joint bends and the fingertip
-    // moves inward when the shot goes off.
-    const dx=tx-55,dy=ty+26;
-    const angle=Math.atan2(dy,dx);
-    const reach=Math.sqrt(dx*dx+dy*dy);
-    const fold=clip(power*.84+.039*max(0,51-reach));
-    c.rotate(angle-.19*fold);c.scale(clip(reach/50,.58,1.35),1);
-    mark(c,'M-4 -9 L25 -10 L31 -6 L30 8 L18 9 L-1 8Z',
-      grad(c,0,-9,0,9,'#806155','#453438','#211622','#120f16'),edge,2.4);
-    mark(c,'M-2 -8 H25 M23 -6 Q29 0 23 7',null,near?'#a48162':'#6d5645',1.37);
-    c.save();c.translate(25,-.2);c.rotate(.42*fold);
-    mark(c,'M-1 -8 L16 -8 Q26 -7 27 1 L24 8 L-2 7 Q2 -1 -1 -8Z',
-      grad(c,0,-9,0,9,heat>.4?'#ffeaa6':'#ffb576','#f19657','#b25331','#65232a'),edge,2.3);
-    mark(c,'M7 -6 L17 -6 L24 -2 L15 -4Z','#ffd489');
-    mark(c,'M12 1 L15 6 L12 5Z M20 6 L24 0 L24 6Z','#8d3926');
-    c.restore();
-    oval(c,6,-1,11,9,edge);oval(c,6,-1,9.3,7.3,grad(c,0,-9,2,7,'#785849','#362832','#17141d'));
-    mark(c,'M0 -4 Q4 -9 12 -5 L5 -6Z','#c28852');
-    c.restore();
-  }
-
-  function palm(c,near){wrap(c,near);fit(c,near);}
-  function hand(c,m,a){
-    const skin=m.skin,id=skin?.id;
-    const row=touch[id];
-    if(!row||a.hand!=='fist'||!(a.near?m.gun:m.second))return false;
-    const near=a.near;
-    const p=skin.player||{};
-    const own=!m.dual||!!((p.kickPhase||0)%2)===!near;
-    const click=own?clip(p.shotKickAnim||0):0;
-    const flash=own?clip((p.muzzleFlash||0)/.074):0;
-    const aim=p.reloading||p.downPose ? 0:clip((p.shotIdleTimer||0)*6+click+flash);
-    const newArt=skin.level>1&&row.length>3;
-    const x=(newArt?row[3]:row[0])-click*4;
-    const y=(newArt?row[4]:row[1])+click*1.9;
-    const grip=row[2];
-    const w=pr(a.wrist);
-    c.save();c.translate(w[0],w[1]);c.rotate(a.pitch);
-    c.lineJoin='round';c.lineCap='round';
-    if(!near)c.globalAlpha=.97;
-    patch(c,near?'palm':'backhand',-28,-44,115,82,palm,near);
-    for(let i=2;i>=0;i--){
-      c.save();c.translate(grip-i*1.35-click*(1+i*.36),-9+13.65*i);
-      c.translate(61,0);c.rotate(.024+.038*i-.04*click);c.scale(1-i*.063,1-.114*i);c.translate(-61,0);
-      patch(c,near?'knuckle':'farKnuckle',46,-14,54,30,curled,near);c.restore();
+  function shin({p,l,g},near){
+    if(near){
+      p('M-28 -3L-6 -4L14 0L10 15L-4 31L-8 44L-15 58L-44 66L-51 49L-43 34L-37 26Z',g(-40,25,-9,45,'#e12526','#be0c26','#700b26','#3c1025'),3.5);
+      p('M-29 8L-11 20L-16 30L-25 46L-25 58L-36 56L-35 32Z','#9f0926');
+      p('M-34 11L-24 23L-33 24L-40 42L-48 54L-45 40L-39 30Z','#db211c');
+      p('M-44 32L-38 28L-33 10L-30 12L-33 26L-38 32L-44 46L-48 44Z','#f6992c');
+      l('M-22 20L-6 24M-24 26L-9 30M-25 32L-12 36M-29 38L-14 42',ink,2.55);
+      p('M-31 -5L-17 -11L17 4Q17 26 10 26Q-11 27 -32 10Z',g(-11,1,-17,18,'#53364f','#281c38','#15122a'),3.6);
+      p('M-29 2Q-22 11 -7 17L-19 15L-29 9Z','#684251');
+      p('M-31 -5L-22 -8L-25 0Q-28 4 -29 10L-32 10Q-33 5 -31 -5Z',gold);
+      p('M-33 8Q-29 12 -23 14L-29 15Q-34 21 -34 26L-38 28Z','#451126');
+      p('M-32 10L-29 12L-33 24L-39 32L-36 24Z','#ffd05a');
+      p('M-23 13Q-7 25 11 22Q-3 27 -23 16Z','#170e26');
+    }else{
+      p('M-23 8L12 6L8 33L8 53L3 67L-27 67L-29 55L-26 43Z',g(-26,26,2,34,'#81132a','#570324','#31031d'),3.45);
+      p('M-23 27L-8 27L-15 37L-11 48L-19 59L-26 58Z','#5a1027');
+      p('M-26 19L-23 24L-24 45L-26 49L-25 53L-29 51L-27 42Z','#f68b2a');
+      l('M-3 28L7 28M-4 33L5 32M-5 39L4 37M-4 46L5 43',ink,2.5);
+      p('M-27 10L10 12Q17 14 15 26Q11 36 -21 33Q-36 33 -28 15Z',g(-7,12,-7,34,'#422a42','#1e152e','#2c223c'),3.6);
+      p('M-28 15L-22 16L-25 21L-23 29L-28 26Z','#f69038');
     }
-    trigger(c,mix(105+grip,x,aim),mix(-32,y,aim),near,click,flash);
-    if(flash>.07&&global.VfxSystem?.reduced!==true){
-      c.globalAlpha=flash*.74;
-      mark(c,'M19 -24 L39 -37 L58 -38 M-16 -23 L8 -26',null,'#ffba64',2.8);
+  }
+  function knee({p,l,g},near){
+    const x=near?10:9;
+    if(near){
+      p('M-33 5Q-30 -8 -23 -10L-13 -15L-10 -18L13 -12L8 16Q-15 16 -30 5Z',g(-21,-14,-10,9,'#744a4f','#423149','#29203c','#170f26'),2.3);
+      p('M-33 4Q-31 -8 -23 -10Q-15 -13 -13 -17L-8 -15L-12 -11L-24 -6L-21 1L-26 -4L-29 5Z',gold);
+      l('M-30 -1Q-27 -9 -20 -10',sun,2.25);
     }
-    c.restore();
-    return true;
-  }
-
-  // The sleeve rolls underneath the guard. Position both from the upper
-  // arm itself so the chevrons never slide onto an exposed elbow.
-  function sleeve(c){
-    const seam=grad(c,-57,-54,45,11,'#4e3632','#443237','#221d29','#171420','#211b26');
-    mark(c,'M-41 56 C-50 38 -65 22 -55 -13 Q-43 -54 -4 -52 Q45 -56 53 -15 Q61 18 42 57 Q-11 38 -41 56Z',seam,edge,4);
-    mark(c,'M-52 -16 L-39 24 L-12 17 L-40 36 L-47 50 L-57 24Z','#12121d');
-    mark(c,'M-51 -19 L-52 14 L-45 18 L-54 23 L-55 -4Z','#ac7951');
-    // Soft hem of the black shirt. The folds shorten on the inside of
-    // the elbow. Opposite and near sleeves are intentionally different.
-  }
-  function hem(c){
-    c.save();
-    for(let i=0;i<2;i++){
-      c.save();c.translate(i*2,13*i);c.scale(1-.062*i,1);
-      mark(c,'M-48 21 Q-24 8 24 19 L47 15 Q58 31 44 45 C23 31 -21 29 -49 44 Q-63 30 -48 21Z',
-        grad(c,-49,17,50,24,'#553c38','#2a212d','#17131c','#44313a'),edge,3.8);
-      mark(c,'M-54 30 Q-32 10 5 21 Q-30 20 -52 35Z','#795045');
-      mark(c,'M-52 36 Q-15 17 21 29 Q-14 23 -49 40Z','#322530');
-      mark(c,'M-52 32 Q-44 24 -29 23 L-43 27 L-51 36Z','#fbab5a');
-      mark(c,'M15 22 L44 18 L39 26 L51 26 L43 33 Q40 26 15 22Z','#110f19');
-      c.restore();
+    const edge=near?'M-8 -7Q-4 -21 9 -20C30 -19 32 1 17 13Q7 19 -3 13Q-13 9 -8 -7Z':'M-6 -7Q0 -22 13 -17C28 -6 22 17 9 18Q-9 17 -6 -7Z';
+    p(edge,g(5,-16,11,15,'#935760','#55374e','#352039','#1a1328'),3.45);
+    p(near?'M-2 -10Q3 -18 13 -16L19 -9Q15 0 3 -2Z':'M-2 -9Q4 -19 12 -14L16 -7Q8 3 2 -1Z',near?'#734756':'#58354a');
+    p(near?'M0 5Q15 6 21 -3Q20 4 14 9L5 10Z':'M-2 3Q9 11 15 1L12 9L5 12Z','#281832');
+    if(near){
+      p('M-1 -8Q5 -15 12 -13L15 -8Q6 -4 1 -6Z','#815055');
+      l('M-7 -1Q-5 -14 5 -17','#ed8d48',2.25);
+    }else{
+      p('M4 13Q-7 6 1 -10Q-2 2 6 11L13 12Q8 15 4 13Z','#764456');
+      l('M6 -12L11 -14','#bc7861',1.65);
     }
-    c.restore();
+    l('M'+(x-12)+' -11L'+(x-4)+' -15','#cf885c',1.65);
   }
-
-  // Cylindrical steel shoulder piece. The local y axis runs down the arm.
-  // Turning exposes a different part of the convex surface. The two
-  // stripes, outer lip and fasteners are all projected on that surface.
-  function shoulder(c,m,a,s,phi){
-    c.save();c.translate(s[0],s[1]);c.rotate(phi-.075);
-    c.lineJoin='round';c.lineCap='round';
-    patch(c,'shirt',-63,-60,125,124,sleeve);
-    c.save();c.translate(0,clip((a.pitch+.3)*.116,-.27,.27)*8);
-    patch(c,'seam',-62,11,122,53,hem);c.restore();
-    const yaw=clip(-.012*m.yaw-.22*m.turn+.09*m.pat+.13*m.brace+.092*m.shove,-.51,.56);
-    const bend=.09+.051*m.lean-.058*phi;
-    const px=(angle,b=0)=>(55+b)*sin(yaw+angle)-1.9;
-    const py=(angle,y,b=0)=>y+(44+b)*cos(yaw+angle)*bend;
-    function trace(seq,fill,line,width=2,b=0){
-      c.beginPath();
-      for(let j=0;j<seq.length;j+=2){
-        const angle=seq[j],x=px(angle,b),y=py(angle,seq[j+1],b);
-        if(!j)c.moveTo(x,y);else c.lineTo(x,y);
+  function shoe({p,l,g},near){
+    if(near){
+      p('M-15 -17Q-13 -21 -7 -28Q3 -34 11 -29L26 -24L22 -13Q44 -9 46 8L41 17L14 21L-19 8Z',g(-11,-18,31,9,'#b20f23','#a70a23','#6f0e2b','#390b21'));
+      l('M-14 -20Q-19 -9 -19 6M22 -23L22 -13Q44 -9 46 8',ink,3.2);
+      p('M-14 -17L-6 -24L-1 -22L-1 -13L10 7L-3 4L-14 -4Z',g(-13,-22,5,4,'#e42418','#b00c21','#7e0b26'));
+      p('M-7 -9Q7 -1 4 7L-4 3Z','#84112b');
+      p('M2 -15L8 -10L16 7L6 4Z','#6a0a23');
+      p('M4 5Q9 -12 29 -10Q45 -10 46 5L43 12L13 12Z',g(26,-10,28,11,'#c61a24','#740b26','#370d26'),3);
+      p('M9 -2Q16 -10 30 -7L35 -5L17 -4L10 0Z','#df3126');
+      p('M8 3Q19 -4 37 -4Q17 -8 12 -4Z','#ea3b2b');
+      p('M6 -29Q11 -34 23 -26L24 -12L11 -8Q6 -18 6 -29Z','#200c1a',2.2);
+      l('M9 -27L17 -26M11 -23L20 -22M12 -19Q17 -21 20 -19M13 -15Q18 -16 21 -15','#be2b28',1.9);
+      l('M8 -24Q14 -24 23 -23M6 -20Q12 -22 22 -21M7 -16Q14 -18 21 -18M9 -12Q14 -14 20 -14',ink,2.15);
+      p('M6 -28L8 -29L6 -11L2 -15Z','#6c0a23');
+      l('M8 -27Q13 -28 19 -25M9 -22Q13 -23 18 -21M10 -17Q15 -19 19 -17','#ed5633',1.66);
+      p('M-16 -17L-10 -27L-7 -28L-12 -18L-10 -1L-15 -6L-14 -11L-17 -10Z',gold);
+      l('M-14 -7Q-15 -17 -7 -27','#ffd561',1.7);
+      p('M-15 -8Q-4 1 7 6Q22 12 46 6L49 10L49 20Q25 26 -1 19L-2 14L-8 11L-10 16L-20 11L-20 5Z',g(1,5,0,20,'#4e283f','#322039','#1d142b'),3.3);
+      l('M-16 -3L-18 6','#ffab33',2.4);
+      l('M10 20L11 16M23 22L23 18M34 22L34 18',ink,2.5);
+    }else{
+      p('M-16 -20L3 -26L19 -20L27 -9Q44 -10 51 3L49 11L-20 12Q-23 1 -16 -12Z',g(-14,-13,36,7,'#74112c','#620821','#470721'),3.35);
+      p('M21 13Q22 -7 37 -6Q49 -7 53 7L52 12Z',g(34,-9,36,10,'#b81828','#79122d','#5f0f27'),2.7);
+      l('M30 -2Q35 -6 41 -3','#fa7827',2);
+      p('M-15 -14L-6 -6L1 -3L5 5L-8 3Z','#590c23');
+      p('M7 -23L13 -25Q19 -14 26 -11L18 -5L11 -11Z','#1b0718');
+      l('M8 -23L16 -26M10 -19L18 -22M13 -15L21 -18M17 -10L23 -14','#cd2c2d',1.9);
+      l('M6 -21L17 -24M9 -16L20 -20M12 -11L23 -16M15 -7L25 -11',ink,2.45);
+      l('M-16 -18L-16 -10Q-20 -7 -19 3','#f79328',2.4);
+      l('M-11 -7Q-5 -5 1 4','#400723',1.68);
+      l('M12 -21L15 -22M16 -16L19 -17M20 -11L22 -12','#cd5031',1.46);
+      p('M-20 5L0 6Q28 15 54 7L57 11L56 19L47 20L14 23L0 19L-1 15L-6 14L-7 20L-21 18Z',g(0,6,0,21,'#47213b','#2d1b32','#1c1224'),3.4);
+      l('M-19 8L-19 14','#e88b36',2.35);
+      l('M26 21L26 18M42 20L42 17',ink,2.5);
+    }
+  }
+  function sleeve({p,l,g},near){
+    p('M-15 24Q-36 3 -23 -16C-17 -27 -7 -33 6 -29C17 -26 22 -17 29 -6L30 7Q5 5 -5 30L-11 31Z',g(-20,-17,9,16,near?'#7b4241':'#4c2941','#30232a','#1a101b','#0a0710'),3.5);
+    p('M-23 -3Q-14 -32 5 -23Q15 -20 26 -6Q-4 -1 -13 22Z',g(-6,-18,4,8,'#473236','#2c212a','#211320'));
+    p('M-14 24C-14 12 4 -14 24 -9L30 2L26 4Q17 -1 11 4Q2 7 -5 26L-8 29Z',g(-9,12,23,-4,'#5a404a','#42313d','#614d50'),2.9);
+    p('M-6 25Q-4 13 6 7Q14 1 24 2Q4 7 -4 26Z','#1a1018');
+    if(near){
+      p('M-21 12C-38 -18 -4 -43 13 -22Q-7 -33 -18 -11Q-26 -1 -18 13Z','#b64c23');
+      p('M-20 18Q-36 -10 -15 -25C-7 -31 8 -30 16 -20Q-3 -33 -17 -14Q-27 2 -15 21Z',gold);
+      p('M-24 0Q-22 -25 -5 -26L-13 -21Q-19 -15 -24 0Z',sun);
+      l('M-17 -6Q-11 -15 -4 -17M-15 -4Q-9 -12 -1 -14M-13 -1Q-7 -8 1 -10','#fda626',2.3);
+      l('M-18 -6L-14 -1M-15 -5Q-10 -11 -5 -12','#ffce46',1.3);
+    }
+  }
+  function muscle({p,l,g},near){
+    p('M-8 22C-5 10 5 0 15 0Q24 1 29 16L43 25L33 41Q17 49 8 33Q2 28 -8 22Z',g(4,4,23,37,near?'#ee713a':'#954438',near?'#ffa859':'#b45336','#c25235','#89242b'),3.6);
+    p('M-4 20Q0 8 14 2L28 15L37 19L23 34L14 29Z',near?'#ff9b53':'#ad4536');
+    p('M1 14Q13 -2 21 5L26 14L20 16L19 26L12 21Z',near?'#ffad62':'#bc593d');
+    p('M-6 21L-1 16Q15 31 25 36L20 42L7 33Z',near?'#d85e39':'#863037');
+    p('M3 11Q10 1 16 3L21 6L16 5L11 9Z',near?'#ffbf6a':'#ce683b');
+  }
+  function forearm({p,l,g},near){
+    // Leave the crease open on the biceps side, even at full extension.
+    p('M-16 -10Q0 -22 27 -17L41 -14L42 11Q28 14 -1 12Q-13 9 -16 -2Z',g(0,-18,0,13,near?'#ffbd67':'#e17d3d',near?'#ff9953':'#bc5c3a',near?'#f68c4e':'#933231',near?'#af4636':'#69232c'));
+    p('M-18 -16L-7 -20L-3 -19Q1 -16 8 -16L18 -15L25 -5L13 -3L-3 -3Z',near?'#ff9e56':'#bb5638');
+    p('M-17 -6Q-3 7 10 5L37 3L38 11L17 14L-5 11Q-14 7 -17 -6Z',near?'#b84d38':'#6d202c');
+    p('M-6 -15Q12 -25 36 -13L35 -7Q21 -15 -6 -15Z',near?'#ffbf6a':'#ce683b');
+    p('M-11 -6Q-3 -1 14 -1Q-1 6 -11 -6Z',near?'#cc5338':'#8c3431');
+    l('M4 -18Q16 -22 35 -13L37 10Q27 15 -1 12Q-9 11 -16 3',ink,3.25);
+    p('M-6 -14Q1 -21 7 -19L4 -17Q1 -17 -6 -14Z',near?'#883423':'#6d2431');
+    if(near){
+      p('M-2 -15Q8 -21 18 -17Q8 -18 3 -14L-4 -12Z','#ffd270');
+      l('M4 -17Q16 -20 29 -14','#ffe187',2.65);
+      p('M-6 -6Q0 -1 21 -3Q2 1 -6 -6Z','#f58241');
+    }
+  }
+  function mitt({p,l,g},near,open){
+    p('M-2 -14L12 -18L31 -13L39 -8L38 10Q38 22 24 22Q14 22 -2 11Z',g(22,-12,13,17,near?'#503541':'#32162a','#29202e','#0f0b18'),3.6);
+    p('M-4 -8L11 -14L19 -5L17 8L8 4L11 9Z','#392835');
+    p('M2 5L15 10L18 8L24 15L34 16L26 21L15 18L4 13Z','#1d0d21');
+    p('M10 6L20 9L25 14L18 13Z','#583146');
+    p('M8 -16L15 -19L25 -17L17 -16L8 -13Z',near?gold:'#d96130');
+    p('M-6 -14Q6 -16 7 -9Q8 9 2 14L-9 16Q-4 6 -6 -14Z',g(0,-12,0,12,'#ef3921','#af142a','#6b0c22'),2.65);
+    p('M-5 -5L3 -3L4 2Q3 10 0 11L-6 14L-5 5Z','#87051d');
+    p('M-8 15L-6 6L3 5L4 2Q5 10 0 12Z','#52071e');
+    p('M-5 -12L-1 -12L1 -2L-4 -4Z','#c6121d');
+    l('M-4 -12L1 -11L3 -9','#ff8a2c',2.4);
+    l('M13 -5L14 1','#774640',1.6);
+    if(open){
+      p('M1 7Q16 17 31 16Q26 26 9 20L0 15Z','#850924',2.6);
+      l('M12 18L15 19M23 18L25 17','#d44e2e',2.75);
+      p('M13 0Q29 -15 39 -12L39 -7L25 8L16 11Z','#b0472e',2.4);
+      l('M24 -5L29 0',shade,1.9);
+    }else{
+      p('M31 -13Q36 -14 44 -11Q49 -7 45 -2Q40 0 33 -3Z','#c24a22',2.9);
+      p('M31 -5L40 -3L41 3L38 13L34 18L26 14L29 8Z','#cc4e23',2.75);
+      l('M30 2L38 4M28 8L35 11M20 -8L29 -4L24 15',ink,2.55);
+      l('M34 -11L40 -10','#ffae54',2.2);
+    }
+  }
+  let suitTop,waist,under,legs,arms,wrap;
+  function cut(fn,x,y,w,h,near,rest,open){
+    return part(x,y,w,h,q=>fn(q,near,open),rest);
+  }
+  function prepare(){
+    if(wrap)return;
+    face.prepare();
+    suitTop=part(-50,-101,100,115,jacket,.043);
+    waist=part(-57,-23,108,49,belt);
+    under=part(-46,-22,91,56,seat);
+    legs=[false,true].map(n=>({
+      top:cut(thigh,n?-56:-30,-27,94,97,n,n?.47:-.787),
+      low:cut(shin,n?-58:-40,-18,86,94,n,n?.518:.162),
+      cap:cut(knee,-39,-26,73,55,n,0),
+      boot:cut(shoe,-30,-44,93,76,n,0)
+    }));
+    arms=[false,true].map(n=>({
+      sleeve:cut(sleeve,-39,-39,78,79,n,-.637),
+      upper:cut(muscle,-21,-21,77,78,n,-.637),
+      fore:cut(forearm,-26,-28,77,53,n,-1.611),
+      fist:cut(mitt,-16,-28,72,60,n,.045),
+      palm:cut(mitt,-16,-28,72,60,n,.045,true)
+    }));
+    wrap=cel(4,-25,45,36,({p,l})=>{
+      p('M13 -7Q14 -18 22 -17L34 -14L31 -5L22 1Z','#d1643a',2.25);
+      l('M21 -15L19 -5M27 -14L24 -3M33 -13L29 -5',ink,1.8);
+    });
+  }
+  function bone(c,draw,start,end,length){
+    const x=end[0]-start[0],y=end[1]-start[1];
+    const a=atan2(-x,y);
+    draw(c,start[0],start[1],a,1,max(.52,min(1.59,hypot(x,y)/(length*lineUnit))));
+    return a;
+  }
+  // Outer tread including the line weight. The far boot has a flatter
+  // heel, and the two toes compress differently at the end of the roll.
+  // Compute the correction relative to the gait's common ankle path.
+  function outsole(near){
+    const edge=near
+      ? [[-21,6],[-21,12],[-11,17],[0,20],[9,22.5],[21,24],[31,24],[41,23],[50,21],[50,10],[47,6],[45,0],[39,-8]]
+      : [[-22,7],[-22,19],[-6,21],[14,24],[23,24],[35,23],[48,22],[57,20],[58,12],[55,6],[48,-4]];
+    const count=240,D=new Float32Array(count*2+1);
+    // Radius of the painted sole and the loaded contact patch. Blend
+    // adjacent tread blocks to keep the shadow steady on the flat.
+    function sample(a,contact){
+      const xScale=1-min(1,Math.abs(a)*1.5)*(near?.14:.24);
+      const c=Math.cos(a),s=Math.sin(a);
+      let h=-Infinity;
+      for(let j=0;j<edge.length;j++){
+        const pt=edge[j];
+        h=max(h,pt[0]*xScale*s+pt[1]*c);
       }
-      if(fill){c.closePath();c.fillStyle=fill;c.fill();}
-      if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke();}
+      if(contact){
+        let px=0,weight=0;
+        for(let j=0;j<edge.length;j++){
+          const pt=edge[j],u=pt[0]*xScale,v=pt[1];
+          const w=max(0,1-(h-u*s-v*c)*.32);
+          px+=(u*c-v*s)*w*w;weight+=w*w;
+        }
+        contact.tx=lineUnit*px/weight;
+        contact.center=lineUnit*((near?13.5:17.5)*xScale*c-16*s);
+        contact.width=xScale;
+      }
+      return lineUnit*h;
     }
-    const hot=m.cast.hot,shine=m.cast.key,back=m.cast.near;
-    const roll=clip(-.41-.56*yaw+.37*hot+.27*shine-.34*back,-.86,.64)*48;
-    const front=grad(c,roll-41,-19,roll+56,-1,'#241b28','#60433c','#4f4747','#3a3541','#2c2835','#241b29','#121220');
-    // Cast the lower edge across the soft shirt.
-    trace([-1.26,-34,-.88,-51,-.25,-53,.72,-49,1.21,-33,1.21,6,.83,19,.17,26,-.77,22,-1.23,9],
-      '#0e0a17bb',edge,2.2,-1);
-    trace([-1.25,-34,-1.08,-41,-.56,-50,-.13,-53,.44,-51,.94,-43,1.20,-31,
-      1.18,7,.71,16,.22,20,-.77,16,-1.18,8],front,edge,3.8,1);
-    trace([-1.23,-26,-.98,-37,-.67,-43,-.25,-49,.47,-46,.94,-40,1.18,-29,
-      .76,-42,.07,-48,-.41,-45,-.92,-32,-1.12,-6],'#c1926a',null,0,1.2);
-    trace([-1.12,3,-.56,13,.17,16,.71,12,1.13,3,.78,15,.19,19,-.74,15,-1.13,7],
-      '#685047',edge,1.1,1.4);
-    trace([-.91,-33,-.57,-39,.02,-43,.63,-37,.93,-27,.88,0,.49,9,.09,13,-.54,10,-.91,3],
-      grad(c,-39,-31,41,-5,'#392c33','#4b3b37','#322b33','#241f2a'),edge,2.1,1.6);
-    trace([-.76,1,-.76,-27,-.33,-39,.13,-40],null,'#ad7f59',1.45,1.8);
-    for(let n=0;n<2;n++){
-      const y=-35+n*16;
-      trace([-.514,y,.013,y+12,.53,y-1,.514,y+12,.03,y+25,-.514,y+13],
-        grad(c,px(-.49),y,px(.55),y+9,'#b36324','#f1a42b','#ffca45','#d88825'),edge,2.5,2.8);
-      trace([-.45,y+3,.01,y+14,.48,y+2],null,'#ffe081',1.75,3.1);
-      trace([-.45,y+10,.018,y+22,.48,y+10],null,'#a7642e',1.2,3.3);
+    for(const d of [-1,1])for(let i=1;i<=count;i++){
+      const n=count+d*i;
+      D[n]=D[n-d]+d*sample(d*(i-.5)/120)/120;
     }
-    for(const dir of [-1,1]){
-      const k=dir*1.013;
-      rivet(c,px(k,2),py(k,-21,2),3.14);rivet(c,px(k,2),py(k,.25,2),2.72);
+    return l=>{
+      const a=l.sole.a,shoe={};
+      const h=sample(a,shoe);
+      const t=max(0,min(2*count-.0001,count+a*120)),i=Math.floor(t);
+      const [x,y]=pr(l.ankle);
+      const travel=D[i]+(t-i)*(D[i+1]-D[i]);
+      const planted=1-min(1,l.sole.h/90);
+      shoe.floor=(l.floor||0)*1.047+.078*(l.ankle[2]-47);
+      shoe.x=x+(travel-(l.sole.roll||0))*planted;
+      shoe.y=shoe.floor-l.sole.h-h;
+      return shoe;
+    };
+  }
+  const soles=[outsole(false),outsole(true)];
+  const contact=l=>l.tread??=soles[+l.near](l);
+  function leg(c,l){
+    const s=legs[+l.near],a=pr(l.hip),b=pr(l.knee),foot=contact(l);
+    b[0]+=(l.near?7.2:2.5);
+    b[1]+=(l.floor||0)*.39;
+    const bottom=bone(c,s.low,b,[foot.x,foot.y],l.near?65:61);
+    s.boot(c,foot.x,foot.y,l.sole.a,foot.width,1);
+    const top=bone(c,s.top,a,b,l.near?59:55);
+    s.cap(c,b[0]+(l.near?3.5:0),b[1]-(l.near?2:0),.22*(top-(l.near?.47:-.787))+.14*(bottom-(l.near?.518:.162)),l.near?.94:.96,l.near?.93:1);
+  }
+  function arm(c,a){
+    const q=arms[+a.near],u=pr(a.shoulder),v=pr(a.elbow),w=pr(a.wrist);
+    const t=atan2(u[0]-v[0],v[1]-u[1]);
+    q.sleeve(c,u[0],u[1],t);
+    bone(c,q.upper,u,v,41);
+    bone(c,q.fore,v,w,37);
+    const brace=a.hand==='support';
+    (brace?q.palm:q.fist)(c,w[0],w[1],a.pitch,brace?.8:1,brace?.684:1);
+  }
+  // A field case grows with salvaged parts. Its lower edge lags by a
+  // fraction of a stride. The active plate is carried in the outer pocket.
+  const packs=[];
+  function pack(style){
+    return cel(-82,-87,67,98,({p,l,oval})=>{
+      const lining=style>=2?'#e79231':'#a44930';
+      if(style>0){
+        if(style>1){
+          p('M-67 -59L-68 -72L-61 -79L-44 -78L-38 -62Z',style>2?gold:'#9e5455',3);
+          l('M-62 -72L-45 -72',sun,2.4);
+        }
+        p('M-67 -5L-74 -23L-71 -55L-65 -66L-49 -70L-26 -63L-21 -10L-35 -1Z',plum,3.8);
+        p('M-69 -52L-65 -61L-49 -64L-49 -17L-62 -10L-69 -24Z',cool);
+        p('M-69 -55L-66 -63L-46 -65L-44 -57L-50 -54Z',lining);
+        l('M-65 -60L-51 -62',sun,2.8);
+        l('M-63 -56V-26M-51 -62L-54 -27',ink,3.6);
+        if(style>2){
+          p('M-78 -33L-74 -50L-64 -51L-65 -26L-75 -25Z','#d89137',2.4);
+          l('M-73 -45L-69 -46',sun,3);
+        }
+      }
+      p('M-63 -29L-56 -34L-36 -30L-30 -19L-36 -1L-56 2L-64 -5Z',style>1?'#7b3440':shade,3);
+      p('M-62 -27L-55 -31L-34 -27L-38 -15H-57Z',lining,2.7);
+      l('M-58 -27L-45 -25',style>1?sun:gold,2.4);
+      oval(-51,-17,3.5,4,ink);oval(-51,-18,2,2,gold);
+    });
+  }
+  const plateSleeves=[];
+  function plateSleeve(n){
+    return cel(-81,-57,40,58,({p,l})=>{
+      if(n>1)p('M-72 -51L-63 -54L-54 -47L-56 -21L-72 -23Z','#1d9479',3);
+      p('M-74 -41L-65 -45L-55 -42L-55 -23Q-56 -13 -64 -10L-72 -17Z','#28817c',3.3);
+      l('M-71 -38L-64 -41L-59 -39L-59 -28','#beffd2',3.1);
+      l('M-69 -34L-65 -23L-60 -25','#70ffab',2.8);
+    });
+  }
+  function loadout(c,m,x,y){
+    const e=global.GameEngine,preview=m.actorPose?.previewKit,q=preview||e?.fieldKit;
+    if(!q||!q.parts||(!preview&&m.actorPose?.player!==e.player))return;
+    const i=q.rank>=8?3:q.rank>=5?2:q.rank>=3?1:0;
+    const swing=m.motion*Math.sin(m.drift*2.7);
+    const a=m.lean*.86+swing*.062-.055*m.dash;
+    const dy=(1.9*swing+1.6*m.shove)*unit;
+    (packs[i]??=pack(i))(c,x,y+dy,a);
+    if(q.plate)(plateSleeves[q.plate]??=plateSleeve(q.plate))(c,x,y+dy,a);
+  }
+  function draw(c,m,img,weapon,supply){
+    const [far,near]=m.arms;
+    const h=pr(m.head),p=pr(m.waist);
+    const hipX=p[0],hipY=p[1];
+    global.WeaponFX?.trail(c,m);
+    face.tails(c,m,h);
+    weapon(c,m.second,img,m.skin,true);
+    arm(c,far);
+    leg(c,m.legs[0]);
+    under(c,hipX,hipY,m.bank);
+    leg(c,m.legs[1]);
+    loadout(c,m,hipX,hipY);
+    suitTop(c,hipX,hipY,m.lean);
+    waist(c,hipX+2.55,hipY+4.15,m.bank);
+    face.draw(c,m,h);
+    weapon(c,m.gun,img,m.skin);
+    supply(c,m.supply);
+    if(far.wrap){
+      const w=pr(far.wrist);
+      wrap(c,w[0],w[1],far.pitch);
     }
-    trace([-.74,-23,-.52,-32,-.67,-22,-.59,-24,-.71,-18],'#d49c6d',null,0,3.4);
-    trace([.24,6,.44,0,.38,0,.31,5],'#ad886e',null,0,3.42);
-    trace([-1.11,-37,-.84,-45,-.52,-49],null,'#ffa852',2.8,2);
-    if(hot>.03||shine>.07){
-      c.globalAlpha=clip(hot+.63*shine);
-      trace([.39,-47,.88,-43,1.16,-29,1.14,1],null,'#ffb152',3.3,2);
-      trace([.43,-40,.77,-36,.98,-28],null,'#ffd680',1.98,2.7);
-      trace([.11,-18,.48,-28],null,'#fffaae',1.87,3.8);
-    }
-    c.restore();
+    arm(c,near);
   }
-
-  // A pair of ceramic inserts rides over the flexible undershirt.
-  // The chest, waist and upper arm have separate axes at full stride.
-  function clasp(c,light){
-    c.save();
-    mark(c,'M-19 -13 H12 L19 -8 L17 16 L13 19 H-16 L-22 13 Z',
-      '#281822',edge,2.4);
-    mark(c,'M-20 -17 H14 L20 -10 V12 L14 16 H-16 L-21 12 Z',
-      grad(c,-5,-16,11,14,'#b39473','#6c6464','#544952','#3d3544'),edge,2.1);
-    mark(c,'M-18 -14 L13 -14 L16 -11 H-16 L-17 10 L-19 9 Z',light>.48?'#ffe5a7':'#dbc6a0');
-    mark(c,'M-13 -8 L13 -8 L12 8 L-14 8 Z',edge,edge,2);
-    mark(c,'M-12 -4 L12 -5 L11 4 L-12 5 Z',
-      grad(c,0,-6,0,6,'#56212a','#aa2823','#651627'));
-    rivet(c,15,10,1.84);c.restore();
-  }
-
-  function mail(c,glints){
-    const brass=grad(c,9,-145,70,-52,'#927053','#6a5353','#514248','#332839');
-    for(let i=0;i<3;i++){
-      c.save();c.translate(i*1.14,-148+i*54);c.scale(1-.077*i,i?.78:1);
-      mark(c,'M-4 9 L6 0 L64 1 L75 10 L76 32 L69 46 L7 51 L-3 42Z',edge,edge,3.8);
-      mark(c,'M1 7 L8 0 L64 1 L72 9 L70 36 L64 42 L9 46 L0 37Z',brass,'#170f18',2);
-      mark(c,'M2 9 L8 1 L64 2 L70 8 L62 6 L9 5 L4 14 L3 28Z',
-        glints?'#fac581':'#a78868');
-      mark(c,'M1 30 L9 39 L64 37 L70 30 L68 39 L63 43 L8 46 L2 39Z','#1a1924');
-      mark(c,'M42 3 L45 40 M9 15 L26 13 M12 20 L24 19',null,'#18131d',3);
-      mark(c,'M45 6 L48 39 M11 17 L24 15',null,'#86664ebd',1.45);
-      if(!i){rivet(c,58,14,2.56);rivet(c,59,28,2.6);}
-      c.restore();
-    }
-  }
-  function straps(c){
-    // Two red straps, with light catching the woven outer edge.
-    mark(c,'M-32 -170 L-1 -170 C6 -100 -17 -42 -15 12 L-45 12 Q-24 -102 -32 -170Z',
-      grad(c,-39,-99,-3,-95,'#4e1422','#972622','#b72d25','#671222'),edge,2.7);
-    mark(c,'M-29 -153 Q-24 -133 -33 -52 L-30 -113Z','#ee6643');
-    mark(c,'M73 -166 L94 -164 Q107 -134 85 -54 L76 -2 L58 4 Q80 -108 73 -166Z',
-      grad(c,74,-119,99,-111,'#5d1622','#972421','#651526'),edge,2.7);
-    mark(c,'M92 -154 Q99 -116 84 -62 Q95 -121 88 -150Z','#f35f36');
-    // Needle highlights run along the outside stitch of both straps.
-    mark(c,'M-27 -142 Q-26 -80 -39 -16 M-20 -140 Q-18 -81 -31 -40 M81 -125 Q91 -117 71 -17',
-      null,'#f791664f',1.03);
-    mark(c,'M-28 -44 L-24 -47 L-29 -42 L-25 -37 L-34 -42Z','#e47442');
-    mark(c,'M-11 -105 L-10 -119 L-11 -80 L-20 -34 L-15 -47Z','#4a101d');
-    mark(c,'M78 -61 L88 -53 L77 -57Z','#d75231');
-  }
-
-  function bib(c,m,p){
-    const y=clip(m.yaw/39,-1,1),t=m.drift;
-    const rise=sin(t*1.264)*2.71*(1-m.motion)-2.5*m.brace;
-    const light=m.cast;
-    c.save();c.translate(p[0],p[1]);c.rotate(m.lean);
-    c.lineJoin='round';c.lineCap='round';
-    c.save();c.translate(y*4,0);
-    // Upper mounting seam. The webbing moves against the belt.
-    mark(c,'M-7 -160 Q37 -172 85 -155 L80 -75 L62 1 L-3 -1Z','#201823',edge,2.91);
-    mark(c,'M-2 -158 Q36 -165 72 -155 L70 -150 L7 -152 Z','#5c4337');
-    c.save();c.translate(y*4,rise);
-    c.transform(1+.024*y,-.026*y,.023*y,1,0,0);
-    patch(c,light.hot>.48?'litMail':'mail',-9,-157,93,163,mail,light.hot>.48);
-    c.restore();
-    patch(c,'harness',-49,-176,160,197,straps);
-    c.save();c.translate(-16+y*1.4,-153+rise);
-    patch(c,light.near>.48?'nearBrass':'left',-26,-20,49,44,clasp,light.near);c.restore();
-    c.save();c.translate(83,-148+rise);c.scale(.74,1);
-    patch(c,light.key>.48?'nearBrass':'left',-26,-20,49,44,clasp,light.key);
-    c.restore();
-    c.restore();
-    // The projected arm and the head cast moving shadows onto the cloth.
-    const arm=m.arms[1],s=pr(arm.shoulder),elbow=pr(arm.elbow),wrist=pr(arm.wrist);
-    c.clip(mark(c,'M-105 -186 L-73 -240 L20 -239 L70 -200 Q114 -135 81 -69 L68 4 L-74 4Z'));
-    const e=cos(m.lean),j=sin(m.lean);
-    c.transform(e,-j,j,e,-e*p[0]-j*p[1],j*p[0]-e*p[1]);
-    const d=(light.near-light.key)*19-light.hot*13;
-    c.beginPath();c.moveTo(s[0]+d,s[1]+13);c.lineTo(elbow[0]+d,elbow[1]+12);c.lineTo(wrist[0]+d,wrist[1]+13);
-    c.strokeStyle='#100c1e49';c.lineWidth=83;c.stroke();
-    c.strokeStyle='#0a081944';c.lineWidth=58;c.stroke();
-    const neck=pr(m.head);
-    c.translate(neck[0],neck[1]);c.rotate(.19*m.tilt);
-    oval(c,20+d,-4,109,66,'#150c1b67');oval(c,31+d,-14,97,62,'#110e194c');
-    c.restore();
-  }
-
-  global.AlexGear={hand,shoulder,bib};
+  global.AlexGear={prepare,draw,contact};
 })(window);

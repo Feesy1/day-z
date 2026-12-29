@@ -995,6 +995,25 @@
       play('gun_lock',.21,1.36);
       play('case_mag',.17,1.41,.1);
     });
+    cueSfx('trophy:drop',(_,play)=>play('case_mag',.22,1.21,.29));
+    cueSfx('trophy:pick',({kind,level},play)=>{
+      play('gun_lock',.33,kind==='plate'?.78:1.03);
+      play(kind==='plate'?'armor_hit':'case_mag',.25,1.07+.09*level,.083);
+    });
+    cueSfx('trophy:hit',({kind},play)=>{
+      if(kind==='frost')play('sp_vent',.25,1.47,.039);
+      else if(kind==='arc')play('gun_tesla',.26,1.31,.035);
+      else play('armor_break',.23,.79,.033);
+    });
+    cueSfx('trophy:block',(_,play)=>play('armor_hit',.46,.92));
+    cueSfx('trophy:perk',({kind},play)=>{
+      if(kind==='plate')play('case_mag',.27,1.31,.102);
+      else if(kind==='frost')play('sp_vent',.29,1.52);
+      else if(kind==='blast')play('armor_break',.32,.82);
+    });
+    cueSfx('trophy:boost',(_,play)=>{
+      play('case_mag',.31,.71,.23);play('gun_lock',.39,1.2,.48);
+    });
     cueSfx('journey:kit',({equipped},play)=>{
       play('case_mag',.39,.89);
       if(equipped)play('gun_lock',.32,1.15,.106);

@@ -636,6 +636,7 @@
         global.EventBus.emit('shield:absorb',p);
         return;
       }
+      if (eng.fieldKit?.plate && global.Trophies.guard(eng,amount,side)) return;
       // One grace window per hit on the training route, including overlapping attackers.
       if (eng.dayConfig?.missionId === 'd2_m0') p.invuln = .78;
       if (eng.dayConfig?.day === 1) {

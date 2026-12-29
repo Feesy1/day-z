@@ -74,7 +74,7 @@
           const tBdg = document.getElementById('comic-threat-fs-badge');
           const tNm = document.getElementById('comic-threat-fs-name');
           const tDs = document.getElementById('comic-threat-fs-desc');
-          if (tImg) tImg.src = cfg.threat.img + '?v=v99';
+          if (tImg) tImg.src = cfg.threat.img + '?v=v100';
           if (tBdg) tBdg.textContent = cfg.threat.badge || '';
           if (tNm) tNm.textContent = cfg.threat.name || '';
           if (tDs) tDs.textContent = cfg.threat.desc || '';

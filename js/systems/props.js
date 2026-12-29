@@ -282,9 +282,12 @@
       if (barrel.pier && eng.journey && dmg>0 && global.Mooring.release(eng,barrel)) return;
       barrel.hp -= dmg;
       barrel.hitFlash = 0.08;
+      barrel.strikeAt=eng.time;
+      barrel.strikeFrom=barrel.x<(eng.player?.x??0)?-1:1;
       global.VfxSystem.spawnBurst(barrel.x, barrel.y - 42, '#fbbf24', 6, true);
       if (barrel.hp <= 0) {
         barrel.exploded = true;
+        if(!barrel.pier)global.EventBus.emit('barrel:break',barrel);
         const idx = this.barrels.indexOf(barrel);
         if (idx !== -1) this.barrels.splice(idx, 1);
         if (barrel.pier && eng.shore) return global.Shore.blast(eng,barrel);

@@ -341,7 +341,7 @@
             : ('./assets/weapons_hd/' + wid + '.webp?v=v98'));
         }));
       });
-      if (!_hdBarrelImg) {
+      if (!_hdBarrelImg && !global.FuelDrum?.available()) {
         tasks.push(new Promise((resolve) => {
           const img = new Image();
           img.onload = () => { _hdBarrelImg = img; this._hdReadyCount++; resolve(); };

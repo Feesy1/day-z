@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict');
 
 module.exports=async function checkLayout(browser,url){
+  const loot=process.argv.includes('--trophies');
   const sizes=[
     [844,390],[736,414],[667,375],[640,360],[568,320],[540,300],
     [520,300],[480,300],[424,280],[384,260],[360,240],[426,240],
@@ -17,19 +18,32 @@ module.exports=async function checkLayout(browser,url){
   });
   page.on('pageerror',e=>errors.push(e.message));
   try{
-    await page.goto(url);
+    await page.addInitScript(()=>{
+      Object.defineProperty(window,'AudioContext',{value:undefined});
+      Object.defineProperty(window,'webkitAudioContext',{value:undefined});
+      HTMLMediaElement.prototype.play=async function(){this.muted=true};
+    });
+    await page.goto(url+'?mobile=1&silent=1');
     await page.waitForFunction(()=>window.GameUI?.currentScreen==='menu');
-    await page.evaluate(()=>{
+    await page.evaluate(loot=>{
       AudioEngine.setMuted(true);
       const e=GameEngine,s=SaveManager.state;
       const step=e.update.bind(e);
       e.update=()=>{};
-      s.unlockedDay=4;
+      s.unlockedDay=loot?3:4;
       s.prologueDone=true;
       s.equipped=['ak47','pistol','spas12','uzi'];
       s.lastWeaponId='ak47';
       for(const id of s.equipped){s.ownedWeapons[id]=3;s.ammo[id]=998;}
-      GameUI.launchMission({mode:'campaign',mission:GameData.getDayMissions(3)[1]});
+      if(loot){
+        for(const k of Itinerary.stops)if(k.index<5)s.clearedPins[k.id]=true;
+        s.journey={id:'d3_m1',atSite:true,arrived:true,
+          trophy:{parts:211,charge:6,mod:'blast',quality:2,plate:2,wave:1,
+            pending:{mod:'arc',quality:3,alt:'blast'}}};
+        GameUI.launchMission(Journey.options());
+        if(!e.journey?.trophy.box||e.dayConfig.type!=='subway_train')throw Error('Missing train cache '+e.dayConfig?.missionId+' '+JSON.stringify(e.journey?.trophy));
+        e.journey.wait=false;
+      }else GameUI.launchMission({mode:'campaign',mission:GameData.getDayMissions(3)[1]});
       e.elapsed=9;
       step(1/60);
       e.combo=111;e.comboTimer=3;
@@ -37,7 +51,7 @@ module.exports=async function checkLayout(browser,url){
       Object.assign(PropsSystem,{shieldTimer:10,dmgBoostTimer:11,speedTimer:11});
       e.touchState.right=e.touchState.fire=true;
       GameUI.updateHud(true);
-    });
+    },loot);
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       await page.waitForFunction(([w,h])=>Math.abs(GameEngine.viewWidth/GameEngine.viewHeight-w/h)<.002,
@@ -66,6 +80,7 @@ module.exports=async function checkLayout(browser,url){
           const portrait=innerWidth<=innerHeight;
           const fields=['#btn-hud-pause','#btn-hud-sound','#hud-combo-wrap','#hud-boost-wrap',
             '#phone-brake','#hud-weapons','.zd-hp-shell'];
+          if(e.journey)fields.push('#hud-salvage');
           if(portrait||innerHeight>335)fields.push('.zd-objective-row');
           if(portrait||innerWidth>519)fields.push('.zd-portrait-hex');
           for(const id of hands.concat(fields)){
@@ -89,9 +104,11 @@ module.exports=async function checkLayout(browser,url){
             r._drawEdgeIndicators(document.createElement('canvas').getContext('2d'),e.viewWidth,sample);
             if(items.filter(([id])=>id.startsWith('arrow')).length!==2)bad.push('Missing arrows');
           }finally{r._drawTouchThreat=old;}
+          if(bad.length)bad.push(items.filter(([id])=>/arrow|combo|boost|touch-left|touch-fire|salvage/.test(id))
+            .map(([id,b])=>id+'='+Math.round(b.top)+'..'+Math.round(b.bottom)).join(' '));
           return bad;
         },lang);
-        assert.deepEqual(errorsAtSize,[],width+'x'+height+' '+lang+' '+errorsAtSize.join(', '));
+        if(errorsAtSize.length)errors.push(width+'x'+height+' '+lang+' '+errorsAtSize.join(', '));
       }
     }
     assert.deepEqual(errors,[]);

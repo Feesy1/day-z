@@ -174,6 +174,7 @@
           global.Extraction.target(global.PropsSystem)<eng.player.x
         : patterns !== hold && cycle % 2;
       const side = Math.sign(delay) * (reverse ? -1 : 1);
+      if (eng.journey?.trophy && global.Trophies.formation(eng,this,slots,side,delay)) return;
       const lead = this._pickWeightedZombie(cfg.pool, eng.elapsed, cfg);
       if (!lead) {
         this.spawnTimer = .15;

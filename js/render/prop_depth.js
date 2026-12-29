@@ -49,7 +49,7 @@
   }
 
   // Blend the influence of nearby lanterns so crossing a midpoint never flips a shadow.
-  function ground(ctx, x, y, img, height, radius, flash, worldX=x) {
+  function ground(ctx, x, y, img, height, radius, flash, worldX=x, dryBase=false) {
     const eng = global.GameEngine;
     const lamps = eng.biomeKey === 'art_test' ? global.ArtTestLocation?._lampsCache
       : global.ArtRemaster?.isActive(eng) ? global.ArtRemaster._lampsCache : null;
@@ -75,11 +75,11 @@
     if (img?.width && img.height) {
       const width = height * img.width / img.height;
       ctx.save();
-      ctx.transform(1, 0, -offset, -.18, 0, 0);
+      ctx.transform(1, 0, -offset, dryBase ? -.113 : -.18, 0, 0);
       ctx.globalAlpha *= .56;
       ctx.drawImage(silhouette(img), -width / 2, -height, width, height);
       ctx.restore();
-      if (eng.dayConfig?.type !== 'subway_train' &&
+      if (!dryBase && eng.dayConfig?.type !== 'subway_train' &&
           global.ArtQuality?.get().reflections === 'full') {
         ctx.drawImage(reflection(img), -width / 2, 0, width, Math.min(26, height * .24));
       }
@@ -118,6 +118,7 @@
   const { _drawBioNest, _drawBioCase, _drawBarrel, _drawCrate, _drawGenerator, _drawStreetHazard, _drawConvoyVan } = renderer;
   Object.assign(renderer, {
     _drawBioNest(ctx, nest, time) {
+      if(global.Colony.supported(nest))return global.Colony.alive(ctx,nest,time);
       const beat = Math.sin(time * 5 + (nest.pulsePhase || 0));
       ground(ctx, nest.x, nest.y + 6, global.RootsPass.skin(nest,this.images.prop_cocoon), 178, 106, false);
       spill(ctx, nest.x, nest.y + 7, 182 + beat * 9, '251, 64, 101',
@@ -131,6 +132,7 @@
       _drawBioCase.call(this, ctx, box, time);
     },
     _drawBarrel(ctx, bar, time) {
+      if(global.FuelDrum.available())return global.FuelDrum.draw(ctx,bar,time);
       if (!bar.pier) {
         const img = global.ArtCharMaterials?.getHdBarrelImg() || this.images.prop_barrel;
         ground(ctx, bar.x, bar.y, img, 102, 43, bar.hitFlash > 0);

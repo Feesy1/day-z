@@ -4,6 +4,8 @@
   'use strict';
   let id = 'lightsaber',
     level = 5,
+    moduleId = '',
+    lastPreview = -100,
     original = null,
     returnTo = 'menu';
   const gallery = global.WeaponGallery;
@@ -25,6 +27,8 @@
     if (!original) return;
     global.SaveManager.state = original;
     original = null;
+    moduleId = '';
+    global.GameEngine.range = null;
     toggle.classList.add('hidden');
     global.GameUI.updateSoundButtons();
   }
@@ -40,7 +44,47 @@
   function paint(now) {
     if (!dialog.open) return;
     frame = requestAnimationFrame(paint);
-    global.WeaponPreview.show(canvas, image, id, level, now);
+    if(now-lastPreview<32)return;
+    lastPreview=now;
+    if(!moduleId||!previewKit(now))global.WeaponPreview.show(canvas, image, id, level, now);
+  }
+  // The range uses the same rig, gun attachments and load-bearing gear
+  // as the street. The preview has its own pose and never advances a run.
+  function previewKit(now){
+    if(!image?.naturalWidth||!canvas.clientWidth||!canvas.clientHeight)return false;
+    const d=Math.min(2,global.devicePixelRatio||1,1200/canvas.clientWidth);
+    const w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    const c=canvas.getContext('2d');
+    const t=now*.001;
+    const player={activeWeaponId:id,facing:1,shotIdleTimer:.78,shotKickAnim:0};
+    const art={image,aspect:image.naturalWidth/image.naturalHeight,level};
+    const shield=moduleId==='plate';
+    const levels=global.Trophies.levels;
+    const previewKit={parts:levels.at(-1),rank:levels.length,plate:shield?2:0,mod:shield?'arc':moduleId,charge:shield?0:6,cool:0};
+    const blade=id==='katana'||id==='lightsaber';
+    const scale=Math.min(w/(blade?1370:1090),h/(blade?1080:906));
+    c.clearRect(0,0,w,h);
+    c.save();
+    c.translate(w*.5-scale*(blade?145:125),h*.5+scale*451);
+    c.scale(scale,scale);
+    const pose=global.Alex2D.illustration(c,{player,time:t,moveBlend:0,coverArt:art,previewKit});
+    c.restore();
+    return !!pose;
+  }
+  function kitChoice(kind){
+    moduleId=kind;
+    lastPreview=-100;
+    for(const b of dialog.querySelectorAll('[data-kit]')){
+      b.setAttribute('aria-pressed',String(kind===b.dataset.kit));
+    }
+    const tips={
+      arc:t('Попади в первого. Ток ударит и за спину.','Hit the lead walker. The current can also reach behind you.'),
+      frost:t('Заморозь врага и отойди. Лёд задержит погоню.','Freeze a target and back off to lay an ice trap.'),
+      blast:t('Стреляй по группе или растолкай её рывком.','Fire at a group or dash through to scatter them.'),
+      plate:t('Прими сильный удар. Щит вернёт заряд «Разряда».','Take a heavy hit. A shield breaks and restores one Arc.'),
+    };
+    $('.wt-hint').textContent=tips[kind]||t('Испытай оружие с трофеем или без него.','Try a weapon on its own or with a field module.');
   }
   function select() {
     const w = global.GameData.WEAPON_MAP[id];
@@ -51,11 +95,11 @@
       b.setAttribute('aria-pressed', String(b.dataset.id === id || +b.dataset.level === level));
     }
     const img = (image = new Image());
-    $('canvas').style.visibility = 'hidden';
+    canvas.style.visibility = 'hidden';
     $('.wt-fight').disabled = true;
     img.onload = () => {
       if (img !== image) return;
-      $('canvas').style.visibility = '';
+      canvas.style.visibility = '';
       $('.wt-fight').disabled = false;
     };
     img.onerror = () => {
@@ -66,13 +110,13 @@
   }
   async function fight() {
     if (pendingFight) return;
-    const request = { id, level };
+    const request = { id, level, moduleId };
     pendingFight = request;
     const item = gallery.preload(id, level, true);
     await item.ready;
     if (pendingFight !== request) return;
     pendingFight = null;
-    if (!dialog.open || request.id !== id || request.level !== level) return;
+    if (!dialog.open || request.id !== id || request.level !== level || request.moduleId !== moduleId) return;
     if (item.failed) {
       select();
       return;
@@ -104,6 +148,8 @@
       if (eng.active) eng.stopMission();
       global.GameUI.launchMission({ mode: 'endless', biome: 'suburbs' });
     }
+    global.Trophies.practice(eng,moduleId);
+    eng.onHudUpdate?.(true);
   }
   function build() {
     if (dialog) dialog.remove();
@@ -119,7 +165,9 @@
       t('Без сохранения', 'Progress off') +
       '</span><button class="wt-exit"></button></header>' +
       '<div class="wt-list"></div><section><div class="wt-info"><b class="wt-name"></b><span class="wt-skin"></span></div>' +
-      '<canvas aria-hidden="true"></canvas><div class="wt-bottom"><div class="wt-levels" role="group" aria-label="' +
+      '<canvas aria-hidden="true"></canvas><div class="wt-hint" aria-live="polite"></div>' +
+      '<div class="wt-kits" role="group" aria-label="'+t('Трофеи','Field modules')+'"></div>' +
+      '<div class="wt-bottom"><div class="wt-levels" role="group" aria-label="' +
       t('Уровень', 'Level') +
       '"></div><button class="wt-fight">' +
       t('В БОЙ', 'FIGHT') +
@@ -130,9 +178,14 @@
       const btn = document.createElement('button');
       btn.dataset.id = w.id;
       const name = w.name[global.I18n.getLang()] || w.name.ru;
-      btn.innerHTML = gallery.icon(w.id, 'wt-thumb', 5) + '<span></span>';
-      btn.querySelector('span').textContent = name;
-      btn.querySelector('img').alt = '';
+      const badge=global.CelWeapons.badge(w.id,1);
+      const label=document.createElement('span');
+      label.textContent=name;
+      if(badge){
+        badge.className='wt-thumb';
+        btn.appendChild(badge);
+      }
+      btn.appendChild(label);
       btn.onclick = () => {
         id = w.id;
         select();
@@ -148,6 +201,20 @@
         select();
       };
       $('.wt-levels').appendChild(btn);
+    }
+    for(const kind of ['','arc','frost','blast','plate']){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.dataset.kit=kind;
+      if(kind){
+        const kit=global.Trophies;
+        btn.style.setProperty('--tone',kit.colors[kind]);
+        btn.innerHTML='<svg aria-hidden="true" viewBox="-16 -16 32 32"><path d="'+
+          global.TrophyPass.symbols[kind]+'"></path></svg>';
+        btn.append(kit.label(kind,global.I18n.getLang()==='ru'));
+      }else btn.textContent=t('Без бонуса','Standard');
+      btn.onclick=()=>kitChoice(kind);
+      $('.wt-kits').appendChild(btn);
     }
     $('.wt-fight').onclick = fight;
     $('.wt-exit').onclick = leave;
@@ -185,6 +252,7 @@
     $('.wt-exit').textContent = original ? back : t('Закрыть  ×', 'Close  ×');
     dialog.classList.remove('hidden');
     dialog.showModal();
+    kitChoice(moduleId);
     select();
     const chosen = $('.wt-list [aria-pressed="true"]');
     chosen.focus({ preventScroll: true });

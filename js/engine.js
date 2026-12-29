@@ -22,6 +22,8 @@
     ended: false,
     mode: 'campaign',
     journey:null,
+    range:null,
+    get fieldKit(){return this.journey?.trophy||this.range?.trophy;},
     worldLeft:0,
     get onRoad(){return this.journey?.mode==='road';},
     get atExit(){return this.journey?.mode==='out';},
@@ -217,6 +219,7 @@
       }
 
       this.worldLeft=0;
+      this.range=null;
       this.journey=global.Journey?.begin(this,options)||null;
       if(this.journey)global.TrailKit.rank(this);
       // Prepare only the pages that can be used by the next crowd.
@@ -483,6 +486,7 @@
       if (this.player) global.SaveManager.save();
       this.isReplay = false;
       this.journey=null;
+      this.range=null;
       this.worldLeft=0;
       this.active = false;
       if (this.shore) {
@@ -742,6 +746,7 @@
       }
       if(!this.travelling)global.Transmissions.update(this,step);
       if(this.journey && global.Journey.update(this,step))return;
+      if(this.range)global.Trophies.update(this,this.range);
       if(!this.travelling)this._checkMissionObjective();
       if(this.travelling){
         global.Journey.camera(this,step);

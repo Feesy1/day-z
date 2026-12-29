@@ -101,7 +101,10 @@
       if(n.root?.pulse || (n.x>=l-760 && n.x<=r+760))global.RootsPass.draw(g,n,e.time);
       if(n.x<l-184 || n.x>r+184)continue;
       if(n.destroyed){
-        if(n.removedAt!=null)husk(g,n,e.time-n.removedAt,global.RootsPass.skin(n,img));
+        if(n.removedAt!=null){
+          if(global.Colony.supported(n))global.Colony.husk(g,n,e.time-n.removedAt);
+          else husk(g,n,e.time-n.removedAt,global.RootsPass.skin(n,img));
+        }
         continue;
       }
       const elapsed=e.time-n.flashAt;

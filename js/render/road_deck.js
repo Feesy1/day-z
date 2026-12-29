@@ -216,10 +216,10 @@
     // Keep each reflection attached to the soles. Break it up in the water.
     const mat=surfaces[e.biomeKey]||surfaces.suburbs;
     const budget=full?1:.76;
-    const opacity=(train ? .1:mat.wet)*budget;
+    const opacity=(train ? .048:mat.wet*.36)*budget;
     const t=global.VfxSystem?.reduced ? 0 : e.time*2;
     const strip=probe(train);
-    ripples(band,strip,train?14:47-mat.height*.8,train?13:17,t,opacity,.049);
+    ripples(band,strip,train?14:47-mat.height*.8,train?4:8,t,opacity,.023);
     let dir=.08, intensity=0;
     const x=e.player?.x??e.cameraX+w/2;
     const art=global.ArtRemaster;
@@ -232,7 +232,7 @@
     const shot=art._muzzleFloor*(global.VfxSystem?.reduced ? .12 : .46);
     dir+=shot*Math.max(-1,Math.min(1,(x-art._muzzleX)/100));
     const skew=(train ? .54:1.04)*dir/(.45+intensity);
-    band(strip.lo*skew,strip.hi*skew,strip.lo,strip.hi,0,1,Math.min(.59,.43+intensity*.15+shot*.24)*budget,1);
+    band(strip.lo*skew,strip.hi*skew,strip.lo,strip.hi,0,1,Math.min(.36,.17+intensity*.09+shot*.21)*budget,1);
   }
   global.RoadDeck={draw,reflect,project,canvasBands,reflectCamera,ripples,probe};
 })(window);

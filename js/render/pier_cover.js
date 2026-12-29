@@ -9,8 +9,8 @@
   const {min,max,sin,cos,abs,PI}=Math;
   const ink='#111322',stone='#202737',wine='#35263a';
   const tones=[
-    {sky:['#182b4b','#627b9a','#eb9273','#ffbd6d','#ffe299'],haze:'#f59967',lamp:'#ffb150',
-      cloud:'#45354b',far:'#995659',bank:'#473648',water:'#223147',ray:'#fff7c0'},
+    {sky:['#44355c','#7e4569','#d76368','#ff8450','#ffb764'],haze:'#ff9666',lamp:'#ffb050',
+      cloud:'#673c5a',far:'#9e5d6c',bank:'#4e4c6b',water:'#1c4663',ray:'#ffed84'},
     {sky:['#122f45','#3d6175','#9d9792','#e1b06d','#ffbf6b'],haze:'#c37c4b',lamp:'#ff9245',
       cloud:'#253143',far:'#724454',bank:'#312c3e',water:'#223044',ray:'#ffd07f'},
     {sky:['#0d162d','#45395c','#945065','#cf7048','#ffca73'],haze:'#e25d35',lamp:'#ff9129',
@@ -78,7 +78,7 @@
     const y=act===3?148:act===4?162:236;
     const r=act===3?33:act===4?68:74;
     const aura=act===3?'#aaf4ff':act===4?'#64ffd2':'#ffb74a';
-    glow(c,x,y,775,566,aura,.56);glow(c,x,y,382,343,p.ray,.42);
+    glow(c,x,y,775,566,aura,act===0?.34:.56);glow(c,x,y,382,343,p.ray,act===0?.26:.42);
     oval(c,x,y,r,r,grad(c,0,y-r,0,y+r,p.ray,act===3?'#9eb4da':act===4?'#f6ffe4':'#ffdc7f'));
     oval(c,x,y,r-3,r-3,p.ray+'ab');
     // Fine halftone and hand-broken streaks at the edges of the light.
@@ -86,7 +86,7 @@
       const px=rand()*(w+100)-50,h=86+rand()*224;
       const a=rand()*89+9;
       path(c,[px,h,px+a*.23,h-rand()*3,px+a,h-1,px+a*.67,h+1],
-        rand()>.49?p.ray+'62':p.far+'42');
+        rand()>.49?p.ray+(act===0?'3e':'62'):p.far+'42');
     }
     for(let j=0;j<6;j++){
       const u=x+(j%2?1:-1)*r*(.94+.08*rand()),h=y+j*5.87+16;
@@ -278,14 +278,16 @@
   function water(c,v){
     const {w,sun,cy,ink:p}=v;
     const r=seed(9514),level=cy+23;
-    block(c,-32,level,w+64,304,grad(c,0,level,0,level+221,'#393349',p.bank,'#243047',p.water,'#101827'));
+    const port=v.act===0;
+    block(c,-32,level,w+64,304,grad(c,0,level,0,level+221,
+      port?'#546289':'#393349',port?'#305776':p.bank,port?'#244f69':'#243047',p.water,'#101827'));
     c.save();
     for(let i=0;i<1090;i++){
       const dx=r()*(w+66)-33;
       const d=r(),u=d*d;
       const y=level+u*204;
       const len=(3+u*56)*(r()+.31);
-      const color=r()>.5?p.haze+'61':'#0e122acc';
+      const color=r()>.5?p.haze+(port?'34':'61'):(port?'#0c294577':'#0e122acc');
       path(c,[dx-len,y,dx,y-u*2.7-.58,dx+len*.73,y,dx-len*.38,y+1.1*u],color);
     }
     const a=grad(c,sun-136,0,sun+136,0,p.haze+'00',p.lamp+'29',p.haze+'ae',p.lamp+'3d',p.haze+'00');

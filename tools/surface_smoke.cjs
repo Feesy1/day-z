@@ -13,7 +13,7 @@ const w={
 };
 const sandbox=vm.createContext({window:w,console});
 vm.runInContext("Math.random=()=>{throw Error('Rendering changed gameplay RNG')}",sandbox);
-for(const name of ['district','road_cone','road_scatter','ground_contact','road_cast','road_mesh','alex_motion']){
+for(const name of ['district','set_piece','field_art','road_cone','road_scatter','road_world','ground_contact','road_cast','road_mesh','alex_motion']){
   const file=path.resolve(__dirname,'../js/render',name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),sandbox,{filename:file});
 }
@@ -24,6 +24,26 @@ const ctx={
 };
 for(const name of ['translate','rotate','scale','moveTo','lineTo','fillRect','ellipse','quadraticCurveTo'])
   ctx[name]=(...args)=>{if(!args.every(Number.isFinite))throw Error(name+args);};
+sandbox.document={createElement(){
+  return {getContext(){const g=Object.create(ctx);g.canvas=this;g.globalAlpha=1;return g;}};
+}};
+sandbox.Path2D=class Path2D{
+  constructor(path){assert.ok(!/NaN|Infinity/.test(path));}
+};
+ctx.globalAlpha=1;
+for(const name of ['transform','arc','bezierCurveTo','rect']){
+  ctx[name]=(...args)=>{assert.ok(args.every(Number.isFinite),name+args);};
+}
+ctx.createLinearGradient=()=>({addColorStop(){}});
+ctx.clip=()=>{};
+ctx.drawImage=(img,...args)=>{
+  assert.ok(img.width>0&&img.height>0);
+  assert.ok(args.every(Number.isFinite));
+  if(args.length===8){
+    assert.ok(args[0]>=0&&args[1]>=0&&args[0]+args[2]<=img.width+.01&&args[1]+args[3]<=img.height+.01);
+  }
+  painted++;
+};
 function fire(name,payload){
   for(const fn of listeners[name]||[])fn(payload);
 }
@@ -80,13 +100,23 @@ for(const key of ['suburbs','downtown','industrial','slaughter','factory','react
   assert.equal(hits.size,sites?.length||0,key);
   assert.ok(indices.length%3===0 && indices.every(id=>id<points.length/7));
   e.player={x:368,vx:0};e.biomeKey=key;
+  const train=key==='train';
+  const surface=w.RoadWorld.prepare(e,null,train);
+  // The river planks use a shorter repeat and a double-density ink layer.
+  assert.equal(surface.width,key==='pier'?1070*2:options.w);
+  if(key==='pier')assert.equal(surface.height,126*2);
+  assert.ok(surface.height>=65);
+  const before=w.RoadWorld.passes;
   for(let i=-6;i<=20;i++){
     e.time=i+7;e.cameraX=i*984;
     fire('combat:land',{landingX:e.cameraX+131,heavy:true,fallDir:1});
-    w.RoadScatter.draw(ctx,e,options);
+    w.RoadWorld.draw(ctx,e,e.viewWidth,720,null,train);
     w.GroundContact.draw(ctx,e);
     assert.equal(saved,0);
   }
+  assert.equal(w.RoadWorld.passes-before,27);
+  assert.equal(w.RoadWorld.prepare(e,null,train),surface);
+  assert.equal(w.RoadWorld.triangles,0);
 }
 let hits=0,err=0,lift=0;
 for(const fps of [30,60,120])for(const facing of [-1,1])for(const speed of [103,172,251,-148,-215]){
@@ -109,3 +139,46 @@ for(const fps of [30,60,120])for(const facing of [-1,1])for(const speed of [103,
 assert.ok(err<.01&&lift<.2,JSON.stringify({err,lift}));
 assert.ok(painted>0&&hits>190);assert.equal(saved,0);
 console.log('Road surfaces and movable cones OK',{hits,err,lift});
+
+// Check the drum as the camera passes its centre. No renderer may use
+// combat RNG, change the barrel's collider or carry fragments into a retry.
+const motion={matches:false};
+w.matchMedia=()=>motion;
+w.CombatSignals={glow(){}};
+w.PropDepth={ground(){}};
+const drumFile=path.resolve(__dirname,'../js/render/fuel_drum.js');
+vm.runInContext(fs.readFileSync(drumFile,'utf8'),sandbox,{filename:drumFile});
+let cans=0;
+for(const motionless of [true,false])for(const reduced of [true,false]){
+  motion.matches=motionless;w.VfxSystem.reduced=reduced;
+  e.player={x:170};
+  e.barrels=[];
+  e.time=2.3;
+  for(const key of ['suburbs','docks','pier','quarantine']){
+    e.biomeKey=key;
+    for(const delta of [-896,-580,-232,0,287,600,896]){
+      for(const hp of [1,26,42]){
+        const b=Object.freeze({x:873,y:490,pier:key==='pier',hp,maxHp:42,
+          hitFlash:hp===1?.06:0,strikeAt:2.22,strikeFrom:delta<0?-1:1});
+        e.cameraX=b.x-delta-e.viewWidth*.5;
+        w.FuelDrum.draw(ctx,b,e.time);
+        assert.equal(saved,0);
+        const t=w.FuelDrum.target(e,b.x,b.y);
+        assert.ok(Math.abs(t.x-b.x)<=28&&t.y>b.y-55&&t.y<b.y-38);
+        cans++;
+      }
+    }
+  }
+  fire('barrel:break',{x:220,strikeFrom:1});
+  for(let j=0;j<=79;j++){
+    const n=painted;e.time=2.3+j/60;
+    w.FuelDrum.debris(ctx,e,-50,600);
+    assert.ok(painted>n);
+    assert.equal(saved,0);
+  }
+  e.barrels=[];
+  const old=painted;
+  w.FuelDrum.debris(ctx,e,-50,600);
+  assert.equal(painted,old,'empty checkpoint inherited an exploded barrel');
+}
+console.log('Fuel drums and tread marks OK',{cans});

@@ -168,9 +168,9 @@
           }
           global.Alex2D.queue(rigs,this,o);
         }
-        if (rigs._templates.ref_hound_z || rigs._templates.hound_z) {
-          global.Canine2D.queue(rigs, this, { x: 350, y: 430, moving: true });
-        }
+        // The hound builds a standalone illustration. It never registers
+        // a humanoid template, even when it opens the very first encounter.
+        if (global.Canine2D) global.Canine2D.queue(rigs, this, { x: 350, y: 430, moving: true });
         if (save?.hasCyberDog) global.Canine2D.queue(rigs, this, { x: 470, y: 430 }, true);
         if (!r.isCanvasStage) {
           // A real hidden draw links all three programs. compile() alone
@@ -212,7 +212,7 @@
       // Every phone layer and the direct Canvas fallback share the viewport density.
       const density = global.__WORLD_DPR__ || (global.devicePixelRatio || 1) * (global.__WORLD_ZOOM__ || 1);
       const direct = this.renderer.isCanvasStage;
-      const dpr = direct || isMobGpu() ? density : Math.max(.62, Math.min(2, density));
+      const dpr = direct || isMobGpu() ? density : Math.max(.62, Math.min(2.55, density));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this._lastDpr === dpr &&

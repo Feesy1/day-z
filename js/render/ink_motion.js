@@ -22,7 +22,7 @@
     tank: [0.64,1.51,7.15,.84,.026],
     riot: [0.603,1.1,7.65,1.03,.019],
     worker: [0.565, 1.6, 8.0, 1.23, 0.014],
-    runner: [0.417, 2.723, 19.5, 1.42, 0.024],
+    runner: [0.417, 2.723, 14.2, 1.42, 0.024],
     leaper: [0.406, 2.107, 20.5, 1.42, 0.022],
     scientist: [0.576, 0.946, 7.0, 1.12, 0.012],
     bucket: [0.584, 1.294, 6.5, 1.26, 0.013],
@@ -67,16 +67,17 @@
   }
   function footprint(rig, leg, i, q, move, limp, air, speed) {
     const [stance, , clearance] = gait[rig.key];
-    const fast = rig.fast;
-    const heel = fast ? 0.395 : 0.438,
-      toe = fast ? -0.69 : -0.507;
+    const fast = rig.fast, runner = rig.key === 'runner';
+    // Broad lace-up boots keep more of their tread on wet boards.
+    const heel = rig.key==='worker' ? .277 : runner ? .071 : fast ? .395 : .438,
+      toe = rig.key==='worker' ? -.384 : runner ? -.62 : fast ? -.69 : -.507;
     const center = rig.home[0] + leg.hip[0];
     const step = speed * stance;
     let x,
       r,
       lift = 0;
     if (q < stance) {
-      r = heel * (1 - smooth(0, stance * 0.255, q)) + toe * smooth(stance * 0.621, stance, q);
+      r = heel * (1 - smooth(0, stance * 0.255, q)) + toe * smooth(stance * (runner ? .491 : .621), stance, q);
       x = speed * (q - stance * 0.5) + leg.roll(r);
     } else {
       const t = (q - stance) / (1 - stance),
@@ -86,7 +87,7 @@
       const a = step * 0.5 + leg.roll(toe),
         b = -step * 0.5 + leg.roll(heel);
       const peak = fast ? 0.178 : 0.118,
-        before = fast ? 0.854 : 0.875;
+        before = runner ? .77 : fast ? 0.854 : 0.875;
       const back = a + delta * 0.54 * peak,
         front = b - delta * 0.51 * (1 - before);
       const progress = smooth(peak, before, t);
@@ -97,20 +98,23 @@
             ? mix(back, front, progress + 0.029 * sin(tau * progress))
             : curve(t, before, 1, front, b, 0, delta);
       const pitch = toe - (fast ? 0.51 : 0.32);
-      r = t < 0.31 ? mix(toe, pitch, smooth(0, 0.31, t)) : mix(pitch, heel, smooth(0.31, 0.948, t));
+      r = t < 0.31 ? mix(toe, pitch, smooth(0, 0.31, t)) : mix(pitch, heel, smooth(0.31, runner ? .75 : .948, t));
       const height = leg.footH(toe) + clearance * (fast ? 0.575 : 0.84);
-      const crest = fast ? 0.265 : 0.314;
+      const crest = runner ? .21 : fast ? 0.265 : 0.314;
       const up =
         t < crest
           ? mix(leg.footH(toe), height, smooth(0, crest, t))
-          : mix(height, leg.footH(heel), smooth(crest, 1, t));
+          : mix(height, leg.footH(heel), smooth(crest, runner ? .828 : 1, t));
       lift = max(0, up - leg.footH(r));
       // Keep the remaining boot close to the road during a hobble.
       if (limp) lift *= rig.key === 'spitter' ? .38 : fast ? .13 : .2;
     }
-    const rest = (rig.key==='spitter' ? (i ? -15 : 14) : (i ? 12 : -14)) + rig.home[0];
-    x = mix(rest, center + x + (fast ? 0.8 : 1.45), move);
-    r *= move;
+    // The broad cuff is on the outside of the nearer leg. Keep it
+    // forward at rest so its trouser seam leads into its own boot.
+    const dock = rig.key==='worker';
+    const rest = rig.home[0]+(dock?(i ? -21:19):runner?(i ? -18:18):rig.key==='spitter'?(i ? -15:14):(i ? 12:-14));
+    x = mix(rest, center + x + (runner ? 8.95 : fast ? 0.8 : 1.45), move);
+    r = mix(dock ? (i ? .115:-.28):runner ? (i ? -.015:-.205):0,r,move);
     lift *= move;
     if (air > 0) {
       x = mix(x, rig.home[0] + (i ? -23 : 30), air);
@@ -308,6 +312,9 @@
       landing * 7 + tumble*3 + push*14 - heightBias*compression*5 +
       18 * list + carriagePose.yieldY * compression * (1-air) + 1.65*rush -
       air * 3;
+    // Keep room for the weighted shin between knee and boot as a
+    // worker rises into a two-handed grab.
+    if(key==='worker'&&!limp)y-=(3.21*idle+1.37*reach)*(1-air)*(1-push);
     if (limp) y += 2 + 2.6 * move * sin(w + 0.5);
     // Spine and head rotate about anatomical anchors while their volume stays fixed.
     let lean =
@@ -437,7 +444,7 @@
       r = mix(r, (front ? -0.24 : -0.94) + (habit ? habit.wind*(front?1:-1) : 0), wind);
       r = mix(r, front ? 1.98 : 0.88, reach);
       if(run){
-        r+=(front?-.32:.39)*wind+(front?.41:-.43)*reach;
+        r+=(front?-.32:.39)*wind+(front?.22:-.43)*reach;
       }else if(leap){
         const arc=pulse(.03,.32,.615,a);
         r+=(front?1.13:-.27)*arc+(front?.33:.12)*reach;
@@ -554,8 +561,13 @@
       const part = rig.legs[i],
         q = cycle(u + (i ? 0 : 0.5));
       const ankle = footprint(rig, part, i, q, move, limp, air, stride);
+      // A forward lean plants both feet ahead of the belt. Keep the
+      // offset constant through contact so it never changes tread speed.
+      if(key==='worker'){
+        if((z?.uniform??o.fallen?.uniform)===0)ankle.x-=2.82*(1-air);
+      }else if(run)ankle.x+=(i?1.38:-.56)*(1-air);
+      if(o.stance)ankle.x+=o.stance*(i ? -.22:.15);
       if(rig.elbows&&z?._attackFooting)stopBoot(part,ankle,z._attackFooting,i,time,a);
-      if(o.stance)ankle.x+=o.stance*(i ? .21:-1);
       if (spitter && z?.brace && z.brace.distance===(o.walkDistance || 0)) {
         const f=z.brace.feet[i];
         const settle=smooth(0,f.planted?.13:.192,time-z.brace.time);
@@ -632,10 +644,12 @@
       const showShin = !detachable || !limp || !i;
       const front = key !== 'worker' && key !== 'scientist';
       if(!showShin)ankle.hidden=true;
-      if (showShin) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
+      const foldedBoot = key === 'worker' || run;
+      if (showShin && !foldedBoot) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
       if (!front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
       put('thigh' + i, l.x, l.y, l.upper - part.upper);
       if (front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
+      if (showShin && foldedBoot) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
     }
     sleeve(0);
     leg(0);
@@ -770,7 +784,7 @@
       );
       // A forward tumble rolls the cheek towards its resting plane.
       // Keep the pivot at the neck. The jaw cannot carry the whole body.
-      if(side<0&&rig.cheek!=null)neckTurn=clamp(rig.cheek-angle,-.61,0);
+      if(side<0&&rig.cheek!=null)neckTurn=clamp(rig.cheek-angle,rig.key==='runner'?-.79:-.61,0);
       if(rig.reservoir&&side>0)neckTurn=clamp(2.13-angle,0,.62);
       const pivot=neckTurn ? y([5,19],angle)+y([-5,-19],angle+neckTurn):0;
       if(y(rig.eye,angle)+pivot+limit(head,angle+neckTurn)>=height)break;

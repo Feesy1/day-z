@@ -2,98 +2,76 @@
 // harness. Their masks, weapons, shoulder silhouette and tells differ.
 (function(global){
   'use strict';
-  const {register,pens,bolt,chain,tone,chrome,ice,steel,grey,pitch,amber,
+  const {register,pens,bolt,chain,gold,sun,glare,tone,chrome,ice,steel,grey,pitch,amber,
     reach,arms,support,smooth,turn,mix,clamp,point}=global.BossInk;
-  const {sin,cos,PI,max,min,atan2}=Math;
-  const hide=['#ffcf92','#b47945','#694037','#372136'];
+  const {sin,cos,PI,max,atan2}=Math;
+  const hide=['#ffdd8a','#df7732','#a84224','#54253b'];
   const oxide=['#ffc491','#be6241','#753136','#3c1831'];
   const ash=['#dce4d5','#9aafa0','#546674','#303045'];
-  const jade=['#d1d39c','#91a067','#58604f','#313045'];
+  const jade=['#eee6a9','#bfc781','#73815d','#402c42'];
   const rust=['#f5c48d','#b07550','#6b5144','#362333'];
-  const red=['#ff9663','#dd4231','#932235','#4d1930'];
-  const bone='#fff0b5',inc='#ff5434',cold='#7ce3f1';
+  const red=['#ffb85a','#f42f32','#ab173a','#531432'];
+  const bone='#fff0b5',inc='#ff5434';
   function eye(c,x,y,side,alpha){
-    const {paint,line,spot,wash}=pens(c);
-    c.save();c.translate(x,y);c.scale(side,1);
-    paint('M-25 -9 L-6 -5 L21 -16 L23 -3 C20 15 3 19 -9 14 L-21 6Z',tone,4);
-    paint('M-18 1 L19 -10 Q13 12 -6 9Z',wash(-7,-8,-2,11,'#e23922','#ff7015','#8b0a1f'),2.1);
-    spot(-.5,2,6.7,5.5,alpha?'#ffcd1b':inc);
-    spot(0,1.3,3.8,3.5,'#fff78c');
-    line('M-23 -4 L-14 -7 L21 -19',alpha?amber[0]:'#e4c67f',3);
-    line('M10 15 L16 11 L24 1','#6d2528',3);
-    c.restore();
+    glare(c,x,y,29*Math.abs(side),alpha?26:24,side<0,alpha);
   }
 
   function head(c,kit){
-    const {paint,line,wash,spot}=pens(c);
+    const {paint,line,wash}=pens(c);
     const alpha=kit.alpha,flesh=alpha?rust:jade;
     const mask=alpha?red:hide;
     // The cranium is behind the lip of an asymmetrical iron mask. The
     // exposed ear and scalp face away from the muzzle flash.
-    paint('M-101 -93 Q-105 -163 -36 -177 C16 -192 73 -161 86 -102 L80 -55 Q94 -25 64 -4 L17 11 L-32 19 L-96 -14 L-105 -49Z',
-      wash(-98,-154,80,-61,...flesh),5);
-    paint('M-12 -174 Q60 -178 81 -105 L69 -101 L55 -132 L25 -145 L15 -155 L-42 -154Z',
-      wash(36,-178,44,-110,flesh[0],flesh[1],flesh[2]),2.2);
-    paint('M68 -78 L79 -90 Q109 -97 105 -65 C99 -36 84 -26 64 -33Z',wash(74,-88,99,-42,...flesh),4.5);
-    line('M78 -75 Q92 -91 96 -74 L90 -58 L78 -56 L81 -45 M72 -85 L61 -74',flesh[3],4);
-    bolt(c,84,-42,5,bone,hide[2]);
-    line('M-5 -161 L13 -162 L21 -157 M40 -153 L55 -143 M66 -134 L72 -120 M99 -79 L98 -69',bone,2.4);
-    for(const [x,y,a] of [[32,-154,-.6],[52,-129,.26],[56,-68,-.9],[19,-22,.3]]){
-      c.save();c.translate(x,y);c.rotate(a);
-      line('M-18 -9 L-9 -6 L5 3 L21 10',tone,3.7);
-      line('M-12 -10 L-18 1 M-3 -5 L-9 5 M8 0 L2 11 M17 6 L13 16',flesh[3],3.2);
-      line('M-15 -9 L-17 -4 M-5 -5 L-7 -1 M6 1 L4 5 M15 7 L13 10',flesh[0],1.85);
-      c.restore();
-    }
-    paint('M-91 -122 L-5 -122 L73 -130 L85 -108 L67 -97 L16 -90 L-99 -83Z',
-      wash(61,-127,62,-95,...hide),4.1);
-    line('M46 -122 L65 -124 L75 -126 M61 -103 L75 -111',bone,2.3);
-    bolt(c,65,-114,5.3);
-    paint('M-89 -65 Q-58 -79 -34 -71 L13 -98 L60 -96 L67 -68 L42 -43 L33 -13 L-12 5 L-74 -13 L-98 -31Z',
-      wash(-50,-82,8,-17,flesh[0],flesh[1],flesh[2],flesh[3]),3.55);
-    line('M13 -53 L25 -56 L38 -72 M22 -34 L31 -35 L34 -42 M-22 -35 L-30 -30',flesh[3],3.4);
-    paint('M-95 -38 Q-62 -28 -32 -37 L-4 -46 L9 -36 L2 -24 L11 -14 L-4 9 L-87 -4 L-98 -17Z',tone,2.7);
-    paint('M-84 -32 L-74 -30 L-75 -18 L-80 -15 L-86 -23Z M-66 -30 L-52 -30 L-52 -20 L-62 -18Z M-47 -30 L-36 -32 L-29 -21 L-36 -15 L-43 -17Z M-26 -34 L-15 -39 L-8 -25 L-19 -16Z',
-      wash(-53,-36,-51,-13,bone,'#c38d51','#7b3b39'),3.2);
+    paint('M-100 -101 C-92 -217 91 -202 89 -98 L80 -55 Q94 -25 64 -4 L17 11 L-32 19 L-96 -14 L-105 -49Z',
+      flesh[1],5);
+    paint('M-101 -93 Q-84 -193 25 -172 Q-20 -143 -37 -112Z',flesh[0]);
+    paint('M36 -156 Q86 -140 86 -102 L69 -41 L32 -13 L44 -71 L17 -88 L47 -99Z',flesh[2]);
+    line('M-5 -161 Q20 -171 51 -139',flesh[3],5.5);
+    line('M15 -170 L5 -154 M32 -160 L22 -144 M48 -149 L38 -135',flesh[3],6.1);
+    paint('M59 -77 Q100 -114 106 -72 Q109 -37 69 -29 L55 -49Z',flesh[1],4.7);
+    paint('M66 -70 Q94 -100 97 -66 Q93 -71 81 -62 L78 -50 L65 -48Z',flesh[3]);
+    line('M92 -87 Q104 -81 102 -67',ice,3.8);
+    bolt(c,84,-41,6.6,bone,hide[2]);
+    paint('M-84 -123 Q-17 -138 78 -118 L84 -97 L60 -88 L-90 -86Z',mask[2],4);
+    paint('M-97 -74 Q-68 -105 -13 -86 L41 -92 L59 -70 L41 -43 Q-6 7 -90 -21Z',
+      wash(-62,-77,28,-35,...flesh),4.6);
+    paint('M-95 -38 Q-50 -29 -20 -45 Q0 -53 9 -34 L11 -14 L-4 9 L-87 -4 L-98 -17Z',tone,4);
+    paint('M-88 -33 L-73 -32 L-72 -18 L-80 -14 L-87 -21Z M-66 -32 L-52 -33 L-52 -20 L-62 -18Z M-47 -33 L-36 -35 L-30 -21 L-36 -15 L-44 -17Z M-27 -38 L-14 -43 L-9 -29 L-20 -20Z',
+      bone,2.4);
     // Hand-hammered sheet with a split temple and a narrow nose guard.
-    paint('M-108 -87 L-106 -127 L-91 -153 L-58 -172 L-29 -178 L-12 -173 L1 -160 L-7 -147 L3 -137 L-4 -124 L-16 -119 L-12 -107 L-26 -101 L-33 -81 L-38 -52 L-62 -42 L-75 -49 L-72 -67 L-93 -71 L-94 -39 L-87 -28 L-92 -18 L-105 -26Z',
-      wash(-109,-165,-29,-57,...mask),5.05);
-    paint('M-63 -118 L-29 -125 L-32 -101 L-42 -84 L-42 -52 L-62 -48 L-73 -55 L-69 -94Z',
-      wash(-71,-96,-39,-97,...rust),3.7);
-    paint('M-109 -84 L-106 -120 L-76 -126 L-66 -88 L-75 -60 L-89 -66 L-94 -50 L-105 -47Z',
-      wash(-112,-106,-69,-93,...mask),3.2);
-    line('M-99 -130 Q-94 -154 -59 -163 L-42 -167 M-102 -114 L-90 -116 M-61 -111 L-64 -67 M-70 -55 L-61 -53',bone,2.85);
-    paint('M-47 -102 L-41 -118 L-19 -117 L-8 -125 L17 -128 L30 -119 L49 -120 L56 -99 L45 -86 L45 -59 L32 -44 L10 -40 L-6 -54 L2 -74 L-21 -69 L-35 -73Z',
-      wash(-43,-129,37,-58,...mask),4.45);
-    line('M-31 -108 L-15 -108 L7 -118 L18 -120 M29 -50 L37 -58 L38 -74 M49 -113 L49 -104',bone,2.65);
-    eye(c,-88,-87,-.56,alpha);eye(c,-12,-88,1.11,alpha);
-    paint('M-59 -64 L-41 -67 L-36 -53 L-44 -52 L-60 -55Z',wash(-55,-66,-42,-53,grey[0],grey[1],grey[3]),2.55);
-    for(const [x,y,r] of [[-98,-124,4.7],[-78,-129,5.2],[-54,-132,5.8],[-30,-134,4.9],[35,-106,6.6],[25,-59,5.3],[57,-88,4.7]]){
-      bolt(c,x,y,r,bone,mask[2]);
-    }
-    line('M-83 -154 L-77 -147 L-81 -143 M-16 -147 L-29 -143 M15 -91 L11 -81 L17 -74 M-78 -53 L-83 -45',tone,2.7);
+    paint('M-108 -87 Q-112 -157 -37 -180 L-11 -173 L1 -155 L-11 -142 L1 -129 L-14 -108 L-31 -101 L-37 -56 L-62 -42 L-75 -51 L-78 -74 L-94 -54 L-91 -26 L-104 -24Z',
+      mask[1],5.4);
+    paint('M-105 -122 Q-98 -164 -37 -175 L-17 -167 L-59 -159 L-80 -123Z',gold);
+    paint('M-103 -128 Q-93 -159 -43 -173 Q-79 -155 -92 -131Z',sun);
+    paint('M-64 -113 L-31 -111 L-39 -57 L-61 -46 L-71 -55Z',
+      wash(-70,-85,-37,-94,...mask),3.7);
+    paint('M-49 -101 L-36 -123 Q-21 -114 2 -129 Q39 -147 58 -115 L52 -82 L42 -47 L26 -39 L5 -51 L2 -74 L-29 -64 L-41 -76Z',
+      mask[1],4.7);
+    paint('M-37 -101 Q-18 -103 6 -119 Q29 -134 47 -113 Q28 -113 11 -107 Q-15 -89 -37 -101Z',mask[0]);
+    paint('M20 -96 L45 -104 L36 -61 L25 -52 L3 -62Z',mask[2]);
+    eye(c,-89,-84,-.64,alpha);
+    eye(c,-10,-82,1.14,alpha);
+    paint('M-62 -61 L-39 -69 L-35 -56 L-49 -48 L-63 -53Z',grey[0],3);
+    bolt(c,-85,-122,6.4,bone,mask[2]);bolt(c,-54,-130,6.4,bone,mask[2]);
+    bolt(c,40,-112,7,bone,mask[2]);
     if(alpha){
-      paint('M-110 -132 L-98 -163 L-71 -187 L-32 -197 L7 -195 L40 -180 L63 -171 L76 -146 L82 -128 L63 -119 L19 -130 L-11 -140 L-26 -123 L-50 -126 L-62 -133 L-92 -127Z',
-        wash(-69,-199,-12,-124,...red),4.7);
+      paint('M-110 -132 Q-90 -199 -26 -197 C52 -210 76 -163 82 -128 L66 -119 L18 -132 L-11 -140 L-26 -123 L-50 -126 L-62 -133 L-92 -127Z',
+        wash(-60,-200,8,-129,...red),4.7);
+      paint('M-103 -136 Q-92 -181 -36 -194 L-65 -176 L-90 -136Z',sun);
       paint('M-64 -134 L-51 -198 L-34 -215 L-16 -204 L-12 -185 L-24 -180 L-10 -160 L-35 -144 L-25 -134 L-44 -110 L-38 -136 L-53 -143 L-33 -160 L-44 -167 L-36 -177 L-42 -184 L-54 -153Z',
         wash(-51,-184,-24,-153,...amber),4.25);
-      line('M-91 -164 L-79 -176 L-62 -182 M-26 -191 L-18 -186 M2 -186 L22 -177 M41 -171 L55 -163 L66 -141','#ffb46f',3);
       for(const [x,y,k] of [[25,-164,.79],[52,-147,.92],[70,-131,1.12]]){
         c.save();c.translate(x,y);c.rotate(k);
         paint('M-12 -5 L-4 -26 L3 -42 L11 -21 L14 0 L0 7Z',
           wash(-9,-25,13,0,...steel),3.9);
-        line('M-5 -12 L-1 -27',ice,2.3);
+        line('M-6 -13 L.5 -31',ice,3.2);
         bolt(c,-1,1,6.1,bone,'#531823');c.restore();
       }
-    }else{
-      line('M-30 -175 L-21 -168 L-15 -169 M-25 -169 L-20 -165 L-24 -158 M57 -152 L66 -146 L63 -141',bone,2.3);
-      for(const [x,y,r] of [[6,-151,2.4],[32,-142,2],[14,-164,3.5],[58,-127,1.9]])spot(x,y,r,r,flesh[3]);
     }
-    line('M93 -86 Q107 -83 101 -65 M79 -31 L72 -28',cold,2.35);
   }
 
   function jaw(c,kit){
-    const {paint,line,wash}=pens(c);
+    const {paint,wash}=pens(c);
     const skin=kit.alpha?rust:jade;
     paint('M-124 16 L-97 19 L-67 16 L-37 16 L-20 -16 L-11 -23 L6 -16 L13 -4 L5 20 L-22 44 L-54 57 L-104 55 L-126 43Z',
       wash(-86,12,-26,45,...skin),4.75);
@@ -103,7 +81,7 @@
       wash(-96,24,-29,48,...(kit.alpha?red:hide)),4.25);
     paint('M-114 31 L-85 36 L-69 33 L-49 28 L-52 39 L-76 48 L-106 46Z',
       wash(-84,33,-84,49,...steel),2.7);
-    line('M-103 40 L-82 40 L-68 37 M-37 22 L-22 10',chrome,2.45);
+    paint('M-123 29 L-85 32 L-57 28 L-84 39 L-118 38Z',sun);
     bolt(c,-116,40,4.5,bone,hide[2]);bolt(c,-11,6,8.4,bone,hide[1]);
   }
 
@@ -121,13 +99,13 @@
       wash(-73,-97,47,19,...leather),5.35);
     paint('M-65 -103 L-31 -103 L-12 -111 L14 -105 L19 -64 L8 -36 L-49 -31 L-73 -55Z',
       wash(-46,-111,-31,-42,'#eed697','#ab7f51','#714037','#411d2d'),3.15);
-    line('M-68 -81 L-63 -66 L-57 -61 M-22 -100 L-14 -99 M-57 -26 L-72 27 M-42 5 L-46 21 M10 13 L3 34 M37 14 L41 34',hide[0],3.35);
-    line('M-41 -73 L-28 -66 L-35 -56 M4 -42 L16 -69 M-39 6 L-23 27 L-24 34 M-55 1 L-68 20 M-2 4 L-6 28 M53 -23 L55 20',tone,3.8);
+    paint('M-73 -103 L-68 -65 L-50 -63 L-60 -92Z M-59 -26 L-73 26 L-57 11 L-47 -19Z',hide[0]);
+    paint('M-40 3 L-20 23 L-26 32Z M24 7 L30 37 L42 23Z',leather[2]);
     paint('M-74 -52 L-15 -39 L61 -55 L63 -27 L-32 -6 L-79 -21Z',
       wash(-7,-57,-8,-13,...pitch),4.6);
     paint('M-38 -45 L-2 -42 L2 -20 L-36 -14Z',wash(-29,-46,-6,-12,...ash),3.45);
     line('M-31 -37 L-10 -34 L-8 -25 L-27 -24 M-75 -43 L-51 -39 M18 -39 L47 -45',tone,3.55);
-    line('M-31 -42 L-11 -39 M-19 -29 L-8 -29 M-75 -31 L-54 -27',bone,2.4);
+
     for(const x of [-65,-49,14,32,49])bolt(c,x,-29-Math.abs(x+17)*.21,3.8,bone,leather[2]);
     // The top chain leads to the actual launcher. A spare cleaver sits
     // under the sash, edge down, before the first throw.
@@ -146,15 +124,15 @@
       wash(-44,13,32,35,...skin),4.6);
     paint('M-35 14 L-16 -1 L13 3 L21 19 L14 44 L-6 58 L-21 55 L-32 45Z',
       wash(-31,11,7,48,skin[0],skin[1],skin[2]),3.3);
-    line('M-26 21 L-23 37 L-14 46 M27 21 L24 31',skin[0],3.6);
-    line('M-6 40 L-1 35 L14 33 M9 53 L15 51 L21 42 M-27 53 L-16 62',skin[3],2.65);
+    paint('M-32 19 Q-32 40 -21 48 L-25 34 L-22 15Z',sun);
+
     paint('M-54 -14 Q-52 -46 -13 -56 L12 -54 Q46 -45 49 -6 L44 10 L20 13 L12 23 L-15 17 L-30 20 L-52 7Z',
       wash(-43,-47,23,19,...plate),4.95);
     paint('M-50 -17 Q-32 -48 2 -49 L16 -44 L-10 -28 L-13 -16 L-39 -8Z',
       wash(-33,-39,-9,-18,...plate),2.65);
     paint('M-54 -4 L-22 -13 L-12 -9 L3 -16 L45 -18 L50 0 L6 3 L-13 13 L-30 9 L-52 15Z',
       wash(-34,-13,15,12,...ash),3.7);
-    line('M-48 -20 Q-36 -37 -13 -42 M-48 -1 L-32 -7 M6 -9 L26 -13 M37 -37 L41 -24',bone,2.75);
+    paint('M-49 -16 Q-46 -45 -13 -52 Q-33 -40 -37 -19Z',gold);
     for(const [x,y] of [[-33,1],[-5,1],[32,-7]])bolt(c,x,y,5.9,bone,plate[2]);
     for(const [x,y,a] of [[-11,-40,-.12],[19,-34,.48],[41,-20,1.04]]){
       c.save();c.translate(x,y);c.rotate(a);
@@ -186,7 +164,7 @@
     paint('M-32 -11 L-11 -22 L4 -21 L13 -14 L12 -5 L-8 -4 L-18 7 L-29 5Z',
       wash(-21,-23,-10,5,...skin),3.15);
     line('M-20 10 L-9 8 L3 -3 L9 5 L6 22 M-6 12 L-5 25 M15 0 L23 9 L19 18 M-30 -3 L-21 -8',tone,3.35);
-    line('M-26 -11 L-12 -16 M-20 11 L-14 9 M1 5 L-2 10 M14 6 L18 12',skin[0],2.5);
+    paint('M-32 -10 L-22 -19 L-4 -22 L-15 -14 L-30 -5Z',sun);
   }
   function reel(c,kit){
     const {paint,line,wash}=pens(c);
@@ -234,7 +212,7 @@
       wash(-38,14,-34,32,...pitch),3.75);
     paint('M-64 4 L-51 -7 L-38 -10 L-30 -3 L-26 10 L-37 20 L-65 17Z',
       wash(-62,-6,-37,16,...(kit.alpha?red:ash)),3.66);
-    line('M-57 4 L-47 -3 L-41 -2 M-53 22 L-40 24 M-11 21 L3 19',chrome,2.7);
+    paint('M-61 7 Q-47 -11 -37 -5 L-47 1 L-60 12Z',sun);
     chain(c,-27,4,13,-13,13,chrome,steel[2],tone);
     bolt(c,11,3,7.4,bone,hide[2]);
     if(kit.alpha){
@@ -298,8 +276,9 @@
       paint('M-6 -193 Q73 -190 88 -126 L80 -55 L57 -43 L26 -63 L16 -84 L-1 -104Z',
         wash(19,-182,79,-64,...red),4.7);
       paint('M64 -134 L43 -102 L53 -69 L68 -63 L82 -74 L88 -120Z',wash(51,-96,85,-75,...oxide),3.9);
-      eye(c,38,-94,1.3,true);
-      line('M12 -180 Q54 -171 68 -138 M57 -128 L26 -113 M73 -104 L70 -95',bone,3.3);
+      eye(c,39,-94,1.1,true);
+      paint('M13 -188 Q67 -184 80 -139 Q53 -168 27 -170Z',gold);
+      line('M15 -183 Q54 -171 68 -145 M56 -128 L26 -113',bone,3.45);
       bolt(c,72,-120,6);bolt(c,68,-73,5);
       c.restore();
     }
@@ -327,7 +306,9 @@
     paint('M-97 -108 L-59 -98 L-31 -105 L8 -94 L57 -101 L94 -110 L93 -77 L58 -72 L23 -61 L-25 -65 L-50 -72 L-88 -77Z',
       wash(-12,-107,-11,-64,...hide),4.2);
     for(const [x,y] of [[-71,-88],[-43,-88],[39,-83],[72,-87]])bolt(c,x,y,6);
-    line('M-80 -125 Q-60 -161 -16 -176 M48 -164 L69 -143 M-52 -47 L-21 -38 L4 -42 L37 -33 M-31 -18 L-11 -21 L12 -12',rust[0],3.05);
+    paint('M-88 -122 Q-63 -185 -10 -185 L4 -170 Q-46 -171 -88 -122Z',gold);
+    line('M-80 -135 Q-54 -168 -24 -175 M48 -164 L69 -143',sun,3.65);
+    line('M-52 -47 L-21 -38 L4 -42 L37 -33',rust[0],3.6);
     for(let i=0;i<4;i++){
       const y=-173+i*37;
       c.save();c.translate(0,y);
@@ -368,40 +349,35 @@
     line('M-63 -43 L-45 -43 M-19 -13 L-34 20 M5 -9 L8 17 M37 -19 L45 15',hide[0],2.65);
   }
   function* sides(put){
-    put('visor',-116,-226,234,264,visor,8.35);
-    put('nape',-116,-226,234,264,nape,8.35);
+    put('visor',-116,-226,234,264,visor);
+    put('nape',-116,-226,234,264,nape);
     yield;
-    put('chest',-113,-184,228,240,harnessFront,6.1);
-    put('spine',-113,-184,228,240,harnessBack,6.1);
+    put('chest',-113,-184,228,240,harnessFront);
+    put('spine',-113,-184,228,240,harnessBack);
   }
 
   function attach(f,add,rec){
-    const T=global.THREE;
     f.visor=add('visor',rec.headG,0,0);
     f.nape=add('nape',rec.headG,0,0);
     f.chest=add('chest',rec.torsoG,0,0);
     f.spine=add('spine',rec.torsoG,0,0);
-    f.hub=new T.Group();
-    f.inverse=new T.Matrix4();f.axis=new T.Matrix4();f.scale=new T.Vector3();
-    rec.torsoG.add(f.hub);
-    f.hub.add(rec.armFG);
-    f.hub.add(rec.armBG);
+    f.joints=[rec.armFG,rec.armBG,f.elbow,f.grip,f.back];
     f.arms=[rec.armFM,rec.armBM,f.links.bracer.mesh,f.links.grip.mesh,
       f.links.tool.mesh,f.links.backGlove.mesh];
   }
-  // The hand follows a circle in XZ around the spine. Compensate for
-  // foreshortening across a limb's radius while keeping both endpoints
-  // and its projected length on the real joint path.
-  function rotateLink(f,node,roll,weight,minimum){
-    const c=f.cos;
-    const dx=c*sin(roll),dy=cos(roll);
-    const length=Math.hypot(dx,dy);
-    const turn=atan2(dx,dy);
-    f.axis.makeRotationZ(turn);
-    f.scale.set(1+.077*weight,max(minimum,length)*(1+.042*weight),1);
+  // A turn is a sequence of side, front and back drawings. Project the
+  // elbow and wrist onto the screen while leaving the saved pose intact.
+  // Width stays legible even when the arm points at the camera.
+  function joint(node,x,y,angle){
     node.matrixAutoUpdate=false;
-    node.matrix.makeRotationZ(-roll).multiply(f.inverse).multiply(f.axis).scale(f.scale);
+    node.matrix.makeRotationZ(angle).setPosition(x,y,0);
     node.matrixWorldNeedsUpdate=true;
+  }
+  function lengthAt(angle,c){
+    return Math.hypot(c*sin(angle),cos(angle));
+  }
+  function compress(node,length,weight,minimum){
+    node.scale.set(1+.077*weight,max(minimum,length)*(1+.042*weight),1);
   }
   function socket(rec,o,out,m,x,y){
     out.x=o.x+(m[12]-rec.root.position.x)+m[0]*x+m[4]*y;
@@ -413,16 +389,17 @@
     const dying=o.fallen?.spinning;
     const yaw=dying&&age<.29?
       mix(dying,Math.ceil(dying/(2*PI))*PI*2,smooth(0,.29,age)):o.whirlSpin||0;
-    const c=f.cos=cos(yaw),s=sin(yaw),side=Math.abs(c)>.69;
+    const c=cos(yaw),s=sin(yaw),side=Math.abs(c)>.69;
     rec.headM.visible=rec.torsoM.visible=f.jaw.visible=side;
     rec.headG.scale.x=rec.torsoM.scale.x=side&&c<0?-1:1;
     f.visor.visible=f.chest.visible=!side&&s>0;
     f.nape.visible=f.spine.visible=!side&&s<=0;
-    f.hub.rotation.y=yaw;
-    rec.armFG.position.z=yaw?12.4:0;
-    rec.armBG.position.z=yaw?-12.4:0;
     if(!yaw){
-      if(f.rotating)for(const m of f.arms)m.matrixAutoUpdate=true;
+      if(f.rotating){
+        for(const m of f.arms)m.scale.set(1,1,1);
+        for(const n of f.joints)n.matrixAutoUpdate=true;
+        rec.headM.scale.x=f.links.jaw.mesh.scale.x=1;
+      }
       f.rotating=false;
       return;
     }
@@ -433,16 +410,14 @@
     rec.headG.position.x*=c;
     const rear=c<0,angle=side?s*(rear?-1:1):-c*(s>0?1:-1);
     if(side){
-      rec.headM.rotation.y=-.12+angle*.65;
-      f.links.jaw.mesh.rotation.y=rec.headM.rotation.y;
-      rec.torsoM.rotation.y=.11+angle*.47;
+      rec.headM.scale.x=f.links.jaw.mesh.scale.x=cos(-.12+angle*.65);
+      rec.torsoM.scale.x*=cos(.11+angle*.47);
     }else{
-      f.links.visor.mesh.rotation.y=f.links.nape.mesh.rotation.y=angle*.57;
-      f.links.chest.mesh.rotation.y=f.links.spine.mesh.rotation.y=angle*.42;
+      f.visor.scale.x=f.nape.scale.x=cos(angle*.57);
+      f.chest.scale.x=f.spine.scale.x=cos(angle*.42);
     }
     const a=rec.armFG.rotation.z,b=a+f.elbow.rotation.z,w=b+f.grip.rotation.z;
-    const left=rec.armBG.rotation.z;
-    f.inverse.makeRotationY(-yaw);
+    const left=rec.armBG.rotation.z,back=left+f.back.rotation.z;
     const kit=rec.tpl.rig.costume;
     const sh=12.4*c-s*rec.armFG.position.x;
     const opposite=-12.4*c-s*rec.armBG.position.x;
@@ -451,12 +426,23 @@
     const sword=hand+s*20*sin(w);
     const primary=sh+elbow>0,high=hand+elbow>0;
     const link=f.links;
-    rotateLink(f,rec.armFM,a,clamp((sh+elbow)/50,-1,1),.47);
-    rotateLink(f,rec.armBM,left,clamp(opposite/23,-1,1),.51);
-    rotateLink(f,link.bracer.mesh,b,clamp(hand/35,-1,1),.48);
-    rotateLink(f,link.backGlove.mesh,left+f.back.rotation.z,clamp(-hand/35,-1,1),.53);
-    rotateLink(f,link.grip.mesh,w,clamp(hand/35,-1,1),.78);
-    rotateLink(f,link.tool.mesh,w,clamp(sword/41,-1,1),.27);
+    const A=atan2(c*sin(a),cos(a)),B=atan2(c*sin(b),cos(b));
+    const W=atan2(c*sin(w),cos(w)),L=atan2(c*sin(left),cos(left));
+    const R=atan2(c*sin(back),cos(back));
+    const upper=lengthAt(a,c),lower=lengthAt(b,c);
+    const wrist=lengthAt(w,c),far=lengthAt(left,c);
+    const fore=rec.armFG.position,other=rec.armBG.position;
+    joint(rec.armFG,c*fore.x+12.4*s,fore.y,A);
+    joint(rec.armBG,c*other.x-12.4*s,other.y,L);
+    joint(f.elbow,0,-kit.upper*upper,B-A);
+    joint(f.grip,0,-kit.lower*lower,W-B);
+    joint(f.back,0,-kit.backUpper*far,R-L);
+    compress(rec.armFM,upper,clamp((sh+elbow)/50,-1,1),.47);
+    compress(rec.armBM,far,clamp(opposite/23,-1,1),.51);
+    compress(link.bracer.mesh,lower,clamp(hand/35,-1,1),.48);
+    compress(link.backGlove.mesh,lengthAt(back,c),clamp(-hand/35,-1,1),.53);
+    compress(link.grip.mesh,wrist,clamp(hand/35,-1,1),.78);
+    compress(link.tool.mesh,wrist,clamp(sword/41,-1,1),.27);
     rec.armFM.renderOrder=order+(primary?19:3);
     rec.armBM.renderOrder=order+(opposite>0?18:4);
     link.bracer.mesh.renderOrder=order+(high?20:5);
@@ -570,20 +556,20 @@
     else if(!f.tool.visible)z.toolTip=point(z.toolTip||{},rec,o,f.grip,0,0);
   }
   function* paint(put,kit){
-    put('head',-121,-226,237,259,head,7.35);
-    put('jaw',-137,-31,160,97,jaw,3.8);
+    put('head',-121,-226,237,259,head);
+    put('jaw',-137,-31,160,97,jaw);
     yield;
-    put('torso',-100,-185,196,248,body,6.45);
-    put('arm_weapon_1p',-64,-98,156,194,upper,3.5);
-    put('arm_back_1p',-64,-98,156,194,upper,3.2);
+    put('torso',-100,-185,196,248,body);
+    put('arm_weapon_1p',-64,-98,156,194,upper);
+    put('arm_back_1p',-64,-98,156,194,upper);
     yield;
-    put('bracer',-46,-38,91,135,bracer,2.4);
-    put('backGlove',-47,-38,99,157,reel,2.36);
-    put('grip',-44,-38,88,77,fist,2.15);
-    put('tool',-92,-155,kit.alpha?162:129,222,blade,.8);
+    put('bracer',-46,-38,91,135,bracer);
+    put('backGlove',-47,-38,99,157,reel);
+    put('grip',-44,-38,88,77,fist);
+    put('tool',-92,-155,kit.alpha?162:129,222,blade);
     yield;
-    put('thigh',-44,-32,95,111,leg,2.6);
-    put('shin',-38,-25,78,100,calf,2.1);
+    put('thigh',-44,-32,95,111,leg);
+    put('shin',-38,-25,78,100,calf);
     put('shoe',-80,-29,123,71,boot);
     if(kit.alpha){
       yield;

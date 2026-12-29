@@ -3,7 +3,7 @@
   // Each inventory icon and in-hand pose uses a single, complete drawing.
   // Empty slots fall back to the original art. No attachments are stamped on it.
   const editions = {
-    pistol: {"version":"v91","levels":[["Светлый затвор","Silver slide"],["Красная вставка","Red inlay"],["Пятка магазина","Magazine base"],["Бумажный флот","Paper Fleet"]],"mount":[158,0.23,0.55,0.25,0.68,0.982,0.205]},
+    pistol: {"version":"v91","levels":[["Светлый затвор","Silver slide"],["Красная вставка","Red inlay"],["Пятка магазина","Magazine base"],["Бумажный флот","Paper Fleet"]],"mount":[232,0.179,0.592,0.25,0.68,0.982,0.205]},
     deagle: {"version":"v92","base":"./assets/art_ref/weapons/deagle.webp?v=v98","levels":[["Янтарь","Amber"],["Медный клюв","Copper beak"],["Синяя сталь","Blue steel"],["Золотой орёл","Golden eagle"]],"mount":[184,0.222,0.54,0.24,0.68,0.995,0.2]},
     uzi: {"version":"v92","base":"./assets/art_ref/weapons/uzi.webp?v=v98","levels":[["Обмотка","Sea wrap"],["Бортовая скоба","Side brace"],["Плавник","Fin"],["Парные УЗИ","Twin Uzis"]],"mount":[165,0.34,0.48,0.693,0.293,0.986,0.21]},
     katana: {"version":"v92","base":"./assets/art_ref/weapons/katana.webp?v=v98","levels":[["Шёлковый узел","Silk knot"],["Солнечная гарда","Sun guard"],["Утренняя волна","Morning tide"],["Первый луч","First light"]],"mount":[595,0.186,0.48,0.11,0.5,0.984,0.111]},
@@ -59,7 +59,7 @@
     const old=cache.get(id);
     if (old?.level===level && !(retry && old.failed)) return old;
     const url=selectedArt(id,level);
-    const item=decode(url,level);
+    const item=decode(url,level,id);
     cache.delete(id);
     cache.set(id,item);
     if (old?.texture) old.texture.dispose();
@@ -81,14 +81,21 @@
   function preview(id,level){
     const old=cache.get(id);
     if(old?.level===level&&!old.failed)return old;
-    return decode(selectedArt(id,level),level);
+    return decode(selectedArt(id,level),level,id);
   }
-  function decode(url,level){
+  function decode(url,level,id){
     const image=new Image();
     const item={level,image,aspect:0,texture:null};
     item.ready=new Promise(resolve=>{
       image.onload=()=>{ item.aspect=image.naturalWidth/image.naturalHeight; resolve(); };
-      image.onerror=()=>{ item.failed=true; resolve(); };
+      image.onerror=()=>{
+        item.failed=true;
+        try{
+          const badge=global.CelWeapons?.badge(id,level);
+          if(badge){item.image=badge;item.aspect=badge.width/badge.height;}
+        }catch(_){ /* The renderer can still use the base weapon. */ }
+        resolve();
+      };
       image.src=url;
     });
     return item;

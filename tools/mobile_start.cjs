@@ -43,10 +43,11 @@ module.exports=async function mobileStart(browser,url){
       await page.waitForFunction(()=>window.GameUI?.currentScreen==='menu');
       const menu=await page.evaluate(()=>{
         const f=performance.getEntriesByType('resource');
-        const loaded=GameRenderer.images;
+        if(f.some(e=>/\/(?:pier_(?:deck|horizon|props|wharf)|bg_zd_\w+|train_car_comic)\./.test(e.name)))
+          throw Error('Unused scene bitmap requested during boot');
         if(f.some(e=>e.name.includes('city_map_act')))throw Error('Archive fetched during gameplay boot');
         const cast=GameRenderer._openingCast();
-        if(cast.ferry&&!['pier_deck','pier_horizon','pier_props','pier_wharf'].every(k=>loaded[k]?.width))
+        if(cast.ferry&&!(window.Estuary&&window.PierKit?.get('launch')?.width&&RoadWorld.prepare({shore:true},null,false)?.width))
           throw Error('Missing boat scenery');
         return {menuMs:Math.round(performance.now()),requests:f.length,
           kib:Math.round(f.reduce((a,f)=>a+f.encodedBodySize,0)/1024)};

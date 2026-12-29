@@ -62,7 +62,7 @@ module.exports=async function scenery(browser,url){
           GameUI.hideAllModals();
           GameUI.launchMission({mode:'campaign',mission});
           const key=GameData.BIOMES[e.biomeKey].bg;
-          const sw=now();
+          const sw=now(),passes=RoadWorld.passes;
           const measured=await new Promise((resolve,reject)=>{
             timer=setTimeout(()=>reject(Error('Stalled '+id)),(seconds+10)*1000);
             e.update=function(dt){
@@ -87,7 +87,7 @@ module.exports=async function scenery(browser,url){
               const t=now();
               if(e.ended||e.paused)return reject(Error('Interrupted '+id));
               firstRendered??=t;
-              if(!e.shore&&!g.rawBgImages?.[key])return;
+              if(!e.shore&&!DrawnDistrict.enabled(e)&&!g.rawBgImages?.[key])return;
               if(!ready){ready=true;firstRendered=t;return;}
               if(t-firstRendered<520)return;
               if(first==null){first=last=t;return;}
@@ -97,7 +97,7 @@ module.exports=async function scenery(browser,url){
               backendChange||=document.getElementById('game-canvas').width!==width;
               if(t-first>=seconds*1000)resolve({id,key,fps:+(intervals.length*1000/(last-first)).toFixed(1),frames:intervals.length,
                 startMs:Math.round(firstRendered-sw),p95ms:p95(intervals),p95cpu:p95(frame),p95scene:p95(scene),
-                gaps:intervals.filter(x=>x>25).length,maxEnemies,triangles:RoadWorld.triangles,districtCount,width,backendChange});
+                gaps:intervals.filter(x=>x>25).length,maxEnemies,roads:RoadWorld.passes-passes,triangles:RoadWorld.triangles,districtCount,width,backendChange});
             };
           });
           if(e.shore){
@@ -142,7 +142,8 @@ module.exports=async function scenery(browser,url){
             const r=Math.random;
             const test=document.createElement('canvas'),plate=g._stageProjection;
             test.width=1172;test.height=640;
-            const c=test.getContext('2d'),img=g._getSeamlessBg(key);
+            if(!DrawnDistrict.enabled(e))throw Error('Unregistered district '+id);
+            const c=test.getContext('2d'),img=null;
             const counter=e.kills;
             const before=e.player.x;
             const metrics=SetPiece.meters;
@@ -176,7 +177,8 @@ module.exports=async function scenery(browser,url){
       },[id,seconds]);
       console.log(JSON.stringify(result));
       assert(result.frames>0&&result.width>=640);
-      if(!canvas&&quality!=='low')assert(result.triangles>0);
+      assert(result.roads>=result.frames,'Missing 2D road on '+id);
+      assert.equal(result.triangles,0,'Road should not allocate geometry');
       assert.deepEqual(errors,[]);
     }
   }finally{await page.close();}

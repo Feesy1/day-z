@@ -179,9 +179,18 @@ for(const post of I.stops){
   actor.climbAt=e.time-.43;
   actor._swingTarget=e.player;
   const bolt={x:t.gate+155,prevX:t.gate+97,vx:671,y:e.groundY-101};
-  const grenade={x:t.gate-30,y:e.groundY-70,vx:40,groundY:e.groundY};
+  const grenade={x:t.gate-30,y:e.groundY-70,vx:40,groundY:e.groundY,from:17};
   CombatSystem.bullets.push(bolt);
   CombatSystem.grenades.push(grenade);
+  // Compare the flying packet with the same throw on an uninterrupted street.
+  const side=post.index%2?1:-1;
+  const packet={type:'ammo',x:t.gate-172*side,y:e.groundY,age:0,dx:110*side,
+    from:t.gate-172*side,launch:81,lift:33,life:10};
+  const medkit={type:'medkit',x:t.gate+145,y:e.groundY,life:16,from:23};
+  const loose={type:'ammo',x:t.gate-139,y:e.groundY,life:10};
+  for(let i=0;i<4;i++)FieldAmmo.flight(packet,.03);
+  const control={...packet};
+  CombatSystem.pickups.push(packet,medkit,loose);
   const c={x:t.gate-108,y:e.groundY,life:1.88,pierThrow:{start:t.gate-60,contactX:t.gate-65,travel:-88}};
   VfxSystem.corpses.push(c);
   const cash=s.state.coins;
@@ -221,6 +230,22 @@ for(const post of I.stops){
   assert.equal(bolt.prevX,origin+97);
   assert.equal(grenade.x,origin-30);
   assert.equal(grenade.groundY,h);
+  assert.equal(grenade.from,17);
+  assert(CombatSystem.pickups.includes(medkit)&&CombatSystem.pickups.includes(loose));
+  assert.equal(medkit.x,origin+145);
+  assert.equal(medkit.from,23);
+  assert.equal(loose.x,origin-139);
+  assert(!('from' in loose));
+  assert.equal(CombatSystem.pickups.filter(it=>it===packet).length,1);
+  assert.equal(packet.from,origin-172*side);
+  assert.equal(packet.dx,control.dx);
+  for(let i=0;i<14;i++){
+    assert(Math.abs((packet.x-origin)-(control.x-t.gate))<1e-6);
+    assert.equal(packet.age,control.age);
+    assert.equal(packet.height,control.height);
+    assert.equal(FieldAmmo.flight(packet,.03),FieldAmmo.flight(control,.03));
+  }
+  assert.equal(packet.x,origin-62*side);
   assert(e.corpses.includes(c));
   assert.equal(c.pierThrow.start,origin-60);
   assert.equal(c.pierThrow.contactX,origin-65);

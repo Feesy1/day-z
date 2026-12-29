@@ -8,6 +8,7 @@
   const R=52,Y=-70,L=83,Z=53,ink='#130e17';
   let tex,original;
   function material(img){
+    if(img.fieldProp)return img;
     if(img===original&&tex)return tex;
     const g=layer(208,280);
     const w=img.width/227,h=img.height/180;

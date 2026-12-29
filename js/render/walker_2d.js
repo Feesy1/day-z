@@ -13,87 +13,38 @@
     });
     const frame = global.ArtLighting?.uniforms;
     if (!frame) return m;
-    m.customProgramCacheKey = () => 'walker_ink_v99';
+    m.customProgramCacheKey = () => 'ink_cels_v100';
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, frame);
-      // The atlas and the live portraits use the same scene lights. The
-      // animated meshes also carry curved normals in each joint's space.
+      // The paint carries the form and ink. Interpolate only the light
+      // falling on the cels. Sample each coloured texel once per fragment.
       shader.vertexShader = `
-        uniform float uCameraX,uViewH;
-        varying vec2 vInkPosition;
-        varying vec4 vForm;
+        uniform float uArtEnabled,uCameraX,uViewH;
+        uniform vec3 uWarmColor,uCoolAmbient,uFlashColor,uRedFanColor;
+        uniform vec4 uLamp0,uLamp1,uLamp2,uFanLight,uMuzzleLight;
+        varying vec3 vStageLight;
+        float falloff(vec4 lamp,vec2 pt){
+          vec2 d=(lamp.xy-pt)/max(lamp.z,1.);
+          float f=max(0.,1.-dot(d,d));
+          return f*f*lamp.w;
+        }
       `+shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
         vec2 screen=(modelMatrix*vec4(transformed,1.)).xy;
-        vInkPosition=vec2(screen.x+uCameraX,uViewH-screen.y);
-        vec2 bend=(modelMatrix*vec4(normal.xy,0.,0.)).xy;
-        float sz=length(modelMatrix[0].xy);
-        vForm=vec4(bend*vec2(1.,-1.),normal.z,
-          (1.-smoothstep(.90,1.02,sz))*smoothstep(.66,.83,sz));
-      `);
-      shader.fragmentShader = `
-        uniform float uArtEnabled,uGroundY;
-        uniform vec3 uWarmColor,uCoolAmbient,uFlashColor,uRedFanColor;
-        uniform vec4 uLamp0,uLamp1,uLamp2,uFanLight,uMuzzleLight;
-        varying vec2 vInkPosition;
-        varying vec4 vForm;
-        vec3 pool(vec4 lamp){
-          vec2 offset=(lamp.xy-vInkPosition)/max(lamp.z,1.);
-          float fade=max(0.,1.-length(offset));
-          return vec3(1.,offset*3.1)*(fade*fade*lamp.w);
-        }
-        float emboss(vec4 ink){
-          return dot(ink,vec4(.11,.20,.06,.87));
-        }
-      `+shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
-        #ifdef USE_MAP
-        vec4 paint=texture2D(map,vUv,-.46*uArtEnabled);
-        diffuseColor*=paint;
-        if(uArtEnabled>.5){
-          vec3 warm=pool(uLamp0)+pool(uLamp1)+pool(uLamp2);
-          vec3 accent=pool(uFanLight);
-          vec3 flash=pool(uMuzzleLight);
-          // Sample the silhouette in screen axes, even on a bent sleeve
-          // or a mirrored hero. The radius is in world units on every DPR.
-          float radius=3.92/max(.18,abs(dFdx(vInkPosition.x)));
-          vec2 dx=dFdx(vUv)*radius,dy=dFdy(vUv)*radius;
-          float mip=log2(radius)+.44;
-          vec2 rounded=vec2(
-            emboss(texture2D(map,vUv-dx,mip))-emboss(texture2D(map,vUv+dx,mip)),
-            emboss(texture2D(map,vUv+dy,mip))-emboss(texture2D(map,vUv-dy,mip)));
-          vec3 rgb=diffuseColor.rgb;
-          float tone=dot(rgb,vec3(.26,.64,.10));
-          float relief=tone+.21*paint.a;
-          vec2 grain=vec2(-dFdx(relief),dFdy(relief));
-          vec2 n=vForm.xy*.74+rounded*.96+grain*.32;
-          n*=inversesqrt(max(1.,dot(n,n)));
-          vec2 key=vec2(-.32,-.69);
-          float high=smoothstep(-6.,126.,uGroundY-vInkPosition.y);
-          float volume=dot(n,key);
-          float plane=smoothstep(-.21,.01,volume);
-          vec3 sky=mix(vec3(.25,.29,.41),uCoolAmbient*.81+vec3(.18,.16,.13),high);
-          sky*=.84+.23*plane+.33*volume;
-          float amber=max(0.,warm.x*.42+dot(n,warm.yz)*1.17);
-          float red=max(0.,accent.x*.53+dot(n,accent.yz)*1.11);
-          float flare=max(0.,flash.x*.55+dot(n,flash.yz)*1.88);
-          vec3 beam=uWarmColor*amber+uRedFanColor*red+uFlashColor*flare;
-          float rim=smoothstep(.35,.91,dot(rounded,rounded));
-          float paper=smoothstep(.42,.91,max(rgb.r,rgb.g));
-          float mask=smoothstep(.003,.158,tone);
-          vec3 light=(sky+beam)*vForm.z;
-          rgb*=mix(light,vec3(1.),paper*.62);
-          vec3 edge=(beam*.145+vec3(.05,.074,.11)*max(0.,-n.y+.37*n.x));
-          rgb+=edge*rim*(.25+.75*mask);
-          rgb+=uFlashColor*flare*.048*mask;
-          rgb=mix(rgb,rgb*.80+vec3(.017,.027,.039),vForm.w);
-          diffuseColor.rgb=rgb;
-        }
-        #endif
-      `);
+        vec2 pt=vec2(screen.x+uCameraX,uViewH-screen.y);
+        float key=falloff(uLamp0,pt)+falloff(uLamp1,pt)+falloff(uLamp2,pt);
+        vec3 rim=uRedFanColor*falloff(uFanLight,pt)*.22
+                 +uFlashColor*falloff(uMuzzleLight,pt)*1.12;
+        vStageLight=mix(vec3(1.),vec3(.862,.855,.888)+uCoolAmbient*.17+
+                     uWarmColor*min(.21,key*.16)+rim,uArtEnabled);
+        `);
+      // Keep subpixel ink when a shoulder or a face turns away. The
+      // negative bias changes the mip choice, not the sample count.
+      const albedo=T.ShaderChunk.map_fragment.replace('texture2D( map, vUv )','texture2D( map, vUv, -0.29 )');
+      shader.fragmentShader='varying vec3 vStageLight;\n'+shader.fragmentShader.replace(
+        '#include <map_fragment>',albedo+'\n diffuseColor.rgb *= vStageLight;');
     };
     return m;
   }
@@ -292,9 +243,6 @@
     position.setUsage(T.DynamicDrawUsage);
     uv.setUsage(T.DynamicDrawUsage);
     geo.setAttribute('position', position);
-    const normal=new T.BufferAttribute(new Float32Array(12*capacity),3);
-    normal.setUsage(T.DynamicDrawUsage);
-    geo.setAttribute('normal',normal);
     geo.setAttribute('uv', uv);
     const idx = [];
     for (let i = 0; i < capacity; i++) {
@@ -310,7 +258,7 @@
     data.paint = nodes;
     data.pieces = rig.pieces;
     geo.name = rig.key;
-    const p = geo.attributes.position, normal=geo.attributes.normal,
+    const p = geo.attributes.position,
       uv = geo.attributes.uv;
     const slots = data.slots;
     let count = 0, uvChanged = false;
@@ -325,7 +273,6 @@
           for (let k=0; k<4; k++) {
             const v=cloth[j+k];
             p.setXYZ(start+k, v[0], -v[1], 0);
-            normal.setXYZ(start+k,(k&1)?.51:-.51,0,1);
           }
           if (slots[count] !== row) {
             slots[count] = row;
@@ -347,24 +294,6 @@
       p.setXYZ(n + 1, x + c * x1 - s * y0, -y - s * x1 - c * y0, 0);
       p.setXYZ(n + 2, x + c * x0 - s * y1, -y - s * x0 - c * y1, 0);
       p.setXYZ(n + 3, x + c * x1 - s * y1, -y - s * x1 - c * y1, 0);
-      // Bend the surface normal in the local axis of each joint. These are
-      // interpolated by the same triangles that rotate the painted limb.
-      // The final component carries occlusion from the nearer arm or leg.
-      const piece=rig.pieces[id];
-      if(!piece.form){
-        const face=id==='head'||id==='bare'||id==='helmet';
-        const shoe=id.startsWith('shoe');
-        const trunk=id==='coat'||id==='torso'||id==='chest';
-        const far=id.endsWith('0')&&!face;
-        piece.form=[face?.86:shoe?.49:trunk?.65:.72,
-                    face?.88:shoe?.78:trunk?.45:.31,far?.65:1];
-      }
-      const [rx,ry,visibility]=piece.form;
-      const xx=c*rx,xy=-s*rx,yx=-s*ry,yy=-c*ry;
-      normal.setXYZ(n,-xx-yx,-xy-yy,visibility);
-      normal.setXYZ(n+1,xx-yx,xy-yy,visibility);
-      normal.setXYZ(n+2,-xx+yx,-xy+yy,visibility);
-      normal.setXYZ(n+3,xx+yx,xy+yy,visibility);
       // The order can change during an attack, hit or dismemberment.
       // Otherwise these coordinates stay identical throughout a stride.
       if (slots[count - 1] === rect) continue;
@@ -375,7 +304,7 @@
       uv.setXY(n + 2, rect[0], rect[3]);
       uv.setXY(n + 3, rect[2], rect[3]);
     }
-    p.needsUpdate = normal.needsUpdate = true;
+    p.needsUpdate = true;
     if (uvChanged) uv.needsUpdate = true;
     geo.setDrawRange(0, 6 * count);
   }
@@ -398,7 +327,16 @@
     if (!o.settledBody || rec.body !== o.settledBody) {
       if(art.rig.elbows&&o.actor)global.InkMotion.plant(art.rig,o.actor,o.time);
       const pose = global.InkMotion.sample(art.rig, o, scale);
-      if (o.actor) o.actor._paintedPose = pose;
+      if(o.actor){
+        o.actor._paintedPose=pose;
+        // The small wound gauge needs the moving crown of a cap, helmet
+        // or quiff, not the fixed combat height of the whole archetype.
+        if(o.actor._hpBarTimer>0){
+          const head=pose.find(n=>n[0]==='head'||n[0]==='bare');
+          const edge=head&&art.rig.pieces[head[0]]?.edge;
+          if(edge)pose.crown=scale*(global.InkBinding.support(edge,head[3]+Math.PI)-head[2]);
+        }
+      }
       update(root.geometry, art.rig, pose);
       rec.body = o.settledBody || null;
     }
@@ -498,5 +436,9 @@
     const type=id.startsWith('ref_')?id.slice(4):id;
     return !!atlases[type==='walker'?'worker':type];
   }
-  global.Walker2D = { ready, illustration, helmet:()=>hat, fragmentPose, climb, immersed, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
+  function makeInkAtlas(page){
+    const tex=textureFactory(page,1024);
+    return { mat:paintedMaterial(tex),flash:impactFactory(tex) };
+  }
+  global.Walker2D = { geometry, update, makeInkAtlas, ready, illustration, helmet:()=>hat, fragmentPose, climb, immersed, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
 })(window);

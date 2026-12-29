@@ -5,190 +5,118 @@
   'use strict';
   const H=global.HeavySteps;
   const {min,max,sin,PI}=Math;
-  const ink='#100f17',black='#0c101b',edgeColor='#efdbac';
-  const warm={line:'#fff2ad',light:'#ffae2b',oxide:'#9e4c29',braid:'#cf8643',
-    metal:['#442c42','#b48d62','#ffeab7','#95684b','#391c31']};
-  const cold={line:'#ddffff',light:'#49ebfc',oxide:'#77534c',braid:'#588bba',
-    metal:['#23324d','#738ab2','#c9eee7','#657ea1','#1c1932']};
-  const iron=['#15152c','#485478','#a0b6ca','#404564','#1d1b32'];
-  const dark=['#15141c','#45405a','#78788a','#383853','#151326'];
+  const ink='#180f25',sun='#ffdf82',gold='#ffb440';
+  const warm={line:'#fff2ad',light:'#ff8a24',
+    metal:['#fff0c1','#e4ab5f','#ac5560','#52223e']};
+  const cold={line:'#ddffff',light:'#49ebfc',
+    metal:['#d8fbff','#83bee6','#536ba6','#2d294d']};
+  const iron=['#acddff','#668abe','#384578','#221a37'];
+  const dark=['#927394','#584771','#372b54','#20162c'];
 
-  function enamel(c,x,y,u,v,palette){
-    const g=c.createLinearGradient(x,y,u,v);
-    palette.forEach((v,i)=>g.addColorStop(i/(palette.length-1),v));
-    return g;
-  }
-  function path(c,d,col=null,border=ink,k=4){
-    const p=new Path2D(d);
-    if(col){c.fillStyle=col;c.fill(p);}
-    if(border){c.strokeStyle=border;c.lineWidth=k;c.stroke(p);}
-    return p;
-  }
-  function line(c,d,paint,k=2){path(c,d,null,paint,k);}
-  function disk(c,x,y,r,col,border=ink,k=2.5){
-    c.beginPath();c.arc(x,y,r,0,PI*2);
-    c.fillStyle=col;c.fill();
-    if(border){c.strokeStyle=border;c.lineWidth=k;c.stroke();}
-  }
-  function pin(c,x,y,r=5){
-    disk(c,x,y,r+1.4,black,ink,1.8);
-    disk(c,x,y,r*.75,'#707176',null);
-    disk(c,x-r*.17,y-r*.27,r*.39,'#eedabb',null);
-    line(c,'M'+(x-r*.5)+' '+(y+r*.37)+'l'+r+' -'+r*.63,'#30232a',1.45);
-  }
-  function seam(c,d,w=2){line(c,d,black,w+3);line(c,d,'#d7c9ae8a',w);}
-  function chips(c,shape,w,h,s,seed){
-    c.save();c.clip(shape);
-    let r=seed;
-    const random=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/4294967296);
-    for(let i=0;i<Math.round(w*h*.0016);i++){
-      const x=random()*w,y=random()*h,a=(random()-.1)*10,b=(random()-.7)*9;
-      const d='M'+x+' '+y+'l'+a+' '+b;
-      line(c,d,i%8?'#0c17264c':s.oxide,.6+random()*2);
-      if(i%5===0)line(c,'M'+x+' '+(y+1.7)+'l'+a*.64+' '+b*.64,'#ddd7be65',1);
-      if(i%13===0){
-        disk(c,x,y,1.6+random()*2.5,'#12111ac4',null);
-        disk(c,x+1,y+1,1.3,s.oxide,null);
-      }
-    }
-    c.restore();
-  }
-  function warning(c,shape,x,y,n,pitch,s){
-    c.save();c.clip(shape);
-    for(let i=0;i<n;i++){
-      const u=x+i*pitch;
-      path(c,'M'+u+' '+y+'l-23 32h'+pitch*.5+'l23 -32Z',s.braid,ink,1.7);
-      line(c,'M'+u+' '+y+'l-23 32',s.line,2);
-    }
-    c.restore();
+  function pin(c,x,y,r=8){
+    const {spot}=global.BossInk.pens(c);
+    spot(x,y,r+3.4,r+3.4,ink);
+    spot(x,y,r,r,iron[2]);
+    spot(x-r*.28,y-r*.35,r*.51,r*.46,iron[0]);
   }
 
   function thigh(c,s){
-    const fabric=s===warm ? ['#18191d','#524d35','#676348','#3c3b32','#1c1f23'] :
-      ['#191825','#3b3e50','#565964','#313543','#131622'];
-    const shell=path(c,'M24 28Q45 14 84 19L128 23 Q153 25 156 53L165 104Q171 121 152 139L151 180L136 201L134 228Q98 269 46 236L39 201L23 180L26 142L10 93L16 65Z',enamel(c,10,106,167,95,fabric),ink,6);
-    path(c,'M22 60L113 72L74 79L35 75L102 112L63 108L35 84L29 155L16 120Z','#1d1b25a9',null);
-    path(c,'M149 74L132 169L112 178L99 212L129 206L137 239L45 239L46 199L87 194L73 181L117 171Z','#14121da8',null);
-    line(c,'M58 67L96 71L126 60M38 193L88 191L76 186M91 96L138 80','#ada68888',2);
-    // Two straps wrap the same holster instead of stopping at its edge.
+    const {paint,line,wash,spot}=global.BossInk.pens(c);
+    paint('M24 28 Q46 12 86 19 L129 23 Q153 25 156 53 L165 104 Q171 121 152 139 L151 180 L136 201 L134 228 Q98 269 46 236 L39 201 L23 180 L26 142 L10 93 L16 65Z',
+      wash(10,78,151,154,...dark),10);
+    paint('M25 51 L138 78 L72 88 L38 81 L93 128 L41 113 L30 150 L19 110Z',dark[2]);
     for(const y of [83,147]){
       c.save();c.translate(0,y);
-      path(c,'M21 0Q91 14 156 -5L162 20Q112 36 23 23Z',enamel(c,5,0,165,11,dark),ink,5);
-      seam(c,'M29 4Q91 17 158 -1');
-      line(c,'M80 20Q120 28 158 11','#605951',2);
-      path(c,'M94 3L124 0L127 28L96 30Z','#807975',ink,3.8);
-      path(c,'M100 8L119 7L120 20L101 22Z','#302c2c',ink,2.1);
-      line(c,'M116 14L126 13',edgeColor,3);
+      paint('M21 0 Q91 14 156 -5 L162 20 Q112 36 23 23Z',wash(83,-2,94,34,...iron),7);
+      paint('M98 2 L129 -2 L130 26 L102 30Z',wash(99,2,130,26,...s.metal),5);
+      line('M108 12 L123 10',s.line,5);
       c.restore();
     }
-    const guard=path(c,'M8 77L34 62L69 66L84 77L87 173L67 196L22 190L10 175Z',enamel(c,-2,118,86,111,s.metal),ink,5);
-    path(c,'M13 85L32 75L59 76L66 82L69 163L55 180L25 173L19 157Z',enamel(c,12,101,70,91,iron),ink,3);
-    path(c,'M26 76L43 76L35 102L27 108L28 126L18 112L16 87Z','#f1e4bf64',null);
-    const wrap=path(c,'M9 123L83 130L84 151L9 145Z','#14151a',ink,2);
-    warning(c,wrap,15,120,5,23,s);
-    line(c,'M9 117L12 81L37 67L65 69','#fff6cfab',3.3);
-    line(c,'M82 150L80 168L65 188L22 185','#0b111caa',6);
-    for(const pair of [[21,88],[64,84],[63,164],[24,161]])pin(c,...pair,4);
-    chips(c,shell,172,267,s,7159);
-    chips(c,guard,126,207,s,3699);
-    disk(c,88,219,38,enamel(c,50,207,129,207,dark),ink,5.6);
-    disk(c,87,219,27,'#0e111a',ink);
-    disk(c,85,220,16,'#3b3d42',ink);
-    pin(c,85,220,7);
-    line(c,'M62 197Q74 183 97 187','#b9ae98a3',3);
+    paint('M8 77 L34 62 L69 66 L84 77 L87 173 L67 196 L22 190 L10 175Z',
+      wash(12,75,82,160,...s.metal),9.2);
+    paint('M15 111 L75 126 L76 169 L63 184 L21 178Z',iron[2],5);
+    paint('M11 126 L33 130 L19 162 L14 154Z M45 132 L71 138 L48 168 L28 163Z',s.light);
+    paint('M15 86 L37 69 L69 73 L35 82 L13 104Z',sun);
+    pin(c,60,98);
+    spot(88,219,40,40,ink);
+    spot(88,219,30,30,iron[2]);
+    pin(c,85,220,15);
   }
 
   function lower(c,s){
-    // A hollow rear channel exposes the steel piston and a return hose.
-    const wrap=path(c,'M30 50 Q36 17 74 11L125 18L151 38L164 77L143 111L135 183L115 209L63 211L46 185L31 128L18 76Z',enamel(c,22,82,163,71,dark),ink,6);
-    path(c,'M92 84L142 69L147 104L125 186L88 192Z','#0e101d');
-    const lineTube='M130 67Q184 86 143 154L121 176';
-    line(c,lineTube,ink,18);
-    line(c,lineTube,'#44444a',9);
-    line(c,'M140 74Q175 98 142 148','#b7ab92',1.8);
-    path(c,'M113 83L137 86L126 168L102 164Z',enamel(c,111,118,134,121,['#343745','#f0dcc1','#656877','#20202a']),ink,4);
-    path(c,'M100 48L149 47L143 98L104 94Z',enamel(c,107,48,141,54,iron));
-    for(let i=0;i<5;i++){
-      const y=55+i*7;
-      line(c,'M110 '+y+'l34 4',black,3.8);
-    }
-    const l=path(c,'M31 55L88 51L115 76L109 129L116 157L96 178L49 183L34 168L23 92Z',enamel(c,18,101,114,92,s.metal),ink,5.6);
-    path(c,'M32 79L48 71L79 74L90 85L87 152L74 166L54 164L44 153Z',enamel(c,35,102,90,90,iron),ink,3.3);
-    path(c,'M47 75L60 75L65 118L55 138L49 149L43 106Z','#f4e3b844',null);
-    line(c,'M35 88L41 136L48 158L57 163','#c7bfa9',2.4);
-    path(c,'M91 91L110 77L106 150L90 161L95 122Z','#292731',null);
-    for(let j=0;j<3;j++){
-      const x=59+j*8;
-      line(c,'M'+x+' 97l3 36',ink,4.7);
-      line(c,'M'+(x+2)+' 100l1.5 24',s.braid,1.3);
-    }
-    for(const pair of [[37,82],[85,78],[101,147],[53,155]])pin(c,...pair,4);
-    path(c,'M40 166Q95 173 134 153L144 164L139 184Q69 206 42 184Z',enamel(c,70,153,75,196,dark));
-    line(c,'M46 169Q107 173 135 158','#c3b9a2bb',3.3);
-    chips(c,wrap,172,212,s,1810);
-    chips(c,l,124,201,s,594);
-    disk(c,90,198,23,enamel(c,70,192,109,189,iron),ink,4.7);
+    const {paint,line,wash,spot}=global.BossInk.pens(c);
+    // The bright piston sits behind the kneecap and above the heel.
+    paint('M30 50 Q36 17 74 11 L125 18 L151 38 L164 77 L143 111 L135 183 L115 209 L63 211 L46 185 L31 128 L18 76Z',
+      wash(22,82,163,71,...dark),10);
+    const tube='M130 67 Q184 86 143 154 L121 176';
+    line(tube,ink,23);
+    line(tube,iron[1],9);
+    paint('M113 83 L137 86 L126 168 L102 164Z',wash(111,118,134,121,...iron),5);
+    paint('M100 48 L149 47 L143 98 L104 94Z',wash(107,48,141,54,...iron),7);
+    line('M110 64 L143 68 M110 80 L140 84',ink,8);
+    paint('M31 55 L88 51 L115 76 L109 129 L116 157 L96 178 L49 183 L34 168 L23 92Z',
+      wash(18,76,114,124,...s.metal),9.3);
+    paint('M32 79 L48 71 L79 74 L90 85 L87 152 L74 166 L54 164 L44 153Z',
+      wash(35,81,91,164,...iron),6.2);
+    paint('M29 97 L39 77 L57 78 L44 98 L52 144 L38 156Z',gold);
+    line('M60 99 L65 141 M75 93 L80 136',ink,7.8);
+    line('M56 99 L61 130',s.light,5.1);
+    pin(c,100,148,6.8);
+    paint('M40 166 Q95 173 134 153 L144 164 L139 184 Q69 206 42 184Z',
+      wash(70,153,75,196,...dark),7.8);
+    line('M51 173 Q107 178 135 162',s.line,5);
+    spot(90,198,26,26,ink);
+    spot(90,198,16,16,iron[2]);
   }
 
   function bearing(c,s){
-    const mask=s===warm?'M4 23L24 9L86 6L119 27L119 71L98 98L39 108L13 95Z':
-      'M4 28L38 4L91 6L117 35L114 79L82 106L21 99L9 85Z';
-    const cap=path(c,mask,enamel(c,4,50,119,38,s.metal),ink,5.8);
-    path(c,'M13 30L30 16L73 13L86 22L82 82L58 96L26 93L16 75Z',
-      enamel(c,19,10,75,88,iron),ink,3.7);
-    path(c,'M20 32L31 21L65 17L74 24L65 47L27 57L31 46L19 53Z','#eee5cb4e',null);
-    path(c,'M21 71L62 62L69 66L61 80L31 84Z','#151623',ink,3);
-    line(c,'M28 75L60 69',s.light,7);
-    line(c,'M20 31L32 20L65 17',s.line,3.8);
-    line(c,'M32 74L52 70','#ffefc2',1.75);
-    for(const p of [[26,29],[64,27],[33,88]])pin(c,...p,3.7);
-    disk(c,94,58,22,enamel(c,81,39,109,76,s.metal),ink,4.3);
-    disk(c,94,58,15,ink);
-    disk(c,94,58,10,s.braid,null);
-    seam(c,'M88 64L100 52',2.3);
-    line(c,'M8 28L26 13L74 9','#ede6cfbf',3.1);
-    line(c,'M33 47L50 35L47 42L54 39','#121019be',1.5);
-    chips(c,cap,124,108,s,567);
+    const {paint,line,wash,spot}=global.BossInk.pens(c);
+    const mask=s===warm?'M9 23 L24 9 L86 7 L119 27 L119 71 L98 98 L39 108 L13 95Z':
+      'M9 28 L38 7 L91 7 L117 35 L114 79 L82 106 L21 99 L9 85Z';
+    paint(mask,wash(18,16,97,103,...s.metal),9.5);
+    paint('M16 33 L32 19 L74 18 L87 27 L83 78 L58 94 L26 90 L17 75Z',
+      wash(19,10,75,88,...iron),6.4);
+    paint('M11 29 L33 13 L76 12 L61 23 L32 25 L15 44Z',gold);
+    line('M19 27 L34 17 L64 15',sun,6.1);
+    paint('M24 62 L68 50 L76 61 L61 78 L32 82Z',ink,4);
+    line('M31 69 L63 60',s.light,10);
+    line('M31 67 L49 62',s.line,4.6);
+    spot(94,57,23,23,ink);
+    spot(94,57,15,15,s.metal[2]);
+    spot(90,52,7,7,s.line);
   }
 
   function boot(c,s){
-    const outline=path(c,'M5 93L12 69L34 55L61 51L90 36L110 12L152 9L206 16L220 32L227 72L236 89L231 105L153 110L120 119L43 118L13 109Z',
-      enamel(c,88,19,109,116,dark),ink,5.7);
-    path(c,'M127 12Q118 55 108 69L84 77L146 80L196 64L211 21L200 14Z',enamel(c,142,12,199,70,iron),ink,5.1);
-    path(c,'M142 19Q108 32 111 53L131 59L122 78L176 76L192 40L175 19Z','#161820',ink,4.6);
-    for(let j=0;j<3;j++){
-      const x=94-j*8,y=25+j*15;
-      path(c,'M'+x+' '+y+'l11 -7q25 4 41 22l-5 9q-25 -14 -48 -13Z',
-        enamel(c,x+3,y,x+51,y+19,s.metal),ink,3.6);
-      line(c,'M'+(x+12)+' '+(y-3)+'l20 8','#dddacd9d',1.9);
-      pin(c,x+37,y+12,3);
+    const {paint,line,wash}=global.BossInk.pens(c);
+    paint('M7 93 L12 69 L34 55 L61 51 L90 36 L110 12 L152 9 L206 16 L220 32 L227 72 L233 89 L231 105 L153 110 L120 117 L43 117 L13 109Z',
+      wash(88,19,109,116,...dark),8.6);
+    paint('M127 12 Q118 55 108 69 L84 77 L146 80 L196 64 L211 21 L200 14Z',
+      wash(142,12,199,70,...iron),8);
+    paint('M142 19 Q108 32 111 53 L131 59 L122 78 L176 76 L192 40 L175 19Z',dark[3],7);
+    for(let j=0;j<2;j++){
+      c.save();c.translate(94-j*13,26+j*22);
+      paint('M0 0 L11 -7 Q36 -3 56 13 L52 29 L-4 14Z',
+        wash(3,0,51,19,...s.metal),5.2);
+      line('M9 0 L32 8',s.line,6.2);
+      c.restore();
     }
-    path(c,'M14 72L35 58L72 50L93 59L109 94L38 101L10 90Z',enamel(c,48,54,48,99,iron),ink,4.7);
-    path(c,'M23 70Q46 56 70 56L85 62L65 69L44 67L25 77Z','#ffe8bbe0',null);
-    line(c,'M20 86L64 88L91 83','#121219',5);
-    line(c,'M16 81L23 71L42 61',s.line,3.3);
-    line(c,'M69 81L84 77',s.light,4.2);
-    path(c,'M159 82L167 59L180 39L213 26L220 40L226 76L211 88Z',enamel(c,165,52,224,45,s.metal),ink,4.3);
-    disk(c,183,62,18,ink);
-    disk(c,182,61,13,'#6b6462',ink,2.4);
-    pin(c,182,61,7.8);
-    line(c,'M209 34L214 68','#ded6bb8c',2.7);
-    for(const pair of [[209,70],[95,81],[144,72]])pin(c,...pair,3.9);
-    chips(c,outline,222,107,s,428);
-    // Flat rubber teeth occupy the exact contact plane at y=122.
-    path(c,'M6 85Q71 99 118 90L142 82L223 74L233 80L236 110L228 121H174L160 115L149 102L114 121H25L4 108Z',
-      enamel(c,110,81,114,122,['#555354','#272731','#1b1924','#100f16']),ink,5.4);
-    line(c,'M12 89Q74 102 113 94L140 86L222 78','#c5b9a1ad',2.9);
-    for(const x of [25,43,61,79,97,170,191,212]){
-      path(c,'M'+x+' 121l-3 -12l9 -3l3 15Z','#0c0d13','#0c0d13',2);
-      line(c,'M'+(x+9)+' 108l3 8','#564e4c',1.5);
-    }
-    for(const x of [181,197,213])line(c,'M'+x+' 92l5 8',s.braid,4);
+    paint('M14 72 L35 58 L72 50 L93 59 L109 94 L38 101 L10 90Z',wash(48,54,48,99,...iron),7.1);
+    paint('M14 81 L32 64 L70 55 L85 62 L51 71 L27 82Z',gold);
+    line('M23 74 L43 63 L69 58',sun,6.8);
+    line('M68 81 L87 77',s.light,6.8);
+    paint('M159 82 L167 59 L180 39 L213 26 L220 40 L226 76 L211 88Z',
+      wash(165,52,224,45,...s.metal),7.6);
+    pin(c,188,60,15.2);
+    line('M209 38 L215 68',s.line,5.4);
+    // The bottom of the tread, including ink, follows the contact plane.
+    paint('M6 85 Q71 99 118 90 L142 82 L223 74 L231 80 L233 110 L228 119 H174 L160 115 L149 102 L114 119 H25 L6 108Z',
+      wash(110,81,114,122,...dark),8.2);
+    line('M17 92 Q74 104 113 96 L140 88 L218 80',iron[1],5);
+    line('M45 119 L44 110 M83 119 L82 110 M196 118 L195 107',ink,8);
+    line('M184 94 L188 100 M207 91 L212 98',s.light,6);
   }
 
-  // Orthographic scene. A bearing sits in front of the piston on a
-  // separate plane, so the two faces shift as the shin turns in depth.
-  // Keep the pivot of each surface in rig units for both renderers.
+  // The calf, knee and shoe share the same pivots in both renderers.
   const plates=new Map();
   function art(s,tex,material,flash){
     if(plates.has(s))return plates.get(s);
@@ -213,16 +141,16 @@
   // solver keeps a rolling toe or a protruding knee on top of the deck.
   function* suit(put,kit){
     const s=kit.cold?cold:warm;
-    const add=(name,w,h,hx,hy,draw,depth)=>put(name,-hx,-hy,w,h,c=>{
+    const add=(name,w,h,hx,hy,draw)=>put(name,-hx,-hy,w,h,c=>{
       c.translate(-hx,-hy);
       c.lineJoin=c.lineCap='round';
       draw(c,s);
-    },depth,.1);
-    add('thigh',176,272,88,62,thigh,2.1);
-    add('shin',180,226,90,54,lower,1.9);
+    },.1);
+    add('thigh',176,272,88,62,thigh);
+    add('shin',180,226,90,54,lower);
     yield;
-    add('tread',240,126,164,52,boot,0);
-    add('knee',128,115,91,56,bearing,1.4);
+    add('tread',240,126,164,52,boot);
+    add('knee',128,115,91,56,bearing);
   }
   function fitted(tpl){
     const part=k=>{
@@ -240,11 +168,8 @@
     knee.frustumCulled=shoe.frustumCulled=false;
     const cap=new T.Group();
     shin.add(cap);cap.add(knee);
-    knee.position.set(-1.25,0,4.35);
+    knee.position.set(-2.2,0,0);
     shin.add(shoe);
-    // Apply yaw after the shin and ankle cancel. Their combined pitch
-    // must not change with the foot's position on the player's screen.
-    shoe.rotation.order='ZYX';
     shoe.position.y=-H.calf;
     const thigh=rec['thigh'+key+'M'],shaft=rec['shin'+key+'M'];
     thigh.geometry=parts.thigh.geo;
@@ -328,11 +253,10 @@
       const bend=thigh.rotation.z+shin.rotation.z;
       const relax=opts.fallen?limit((opts.progress||0)*2):limit((opts.jumpZ||0)/60);
       leg.shoe.rotation.z=a.live&&opts.actor?leg.ankle:(-.72*bend-.18)*(1-.9*relax);
-      leg.shoe.rotation.y=(i?.095:-.095)-yaw*.23*face;
       leg.cap.rotation.z=-shin.rotation.z*.42;
-      leg.cap.rotation.y=-.23+.32*sin(thigh.rotation.z)-yaw*.55*face;
-      leg.thigh.rotation.y=leg.cap.rotation.y*.48;
-      leg.shaft.rotation.y=leg.cap.rotation.y*.27;
+      // Slide the lip over the piston as the knee bends. The two
+      // contact points of the rigid sole never follow this offset.
+      leg.knee.position.x=-2.2+1.32*sin(thigh.rotation.z)-yaw*1.6*face;
     }
   }
   function contact(c,z,t){

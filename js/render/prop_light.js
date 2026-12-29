@@ -23,7 +23,7 @@
     edge.drawImage(img,Math.max(3,w*.014),Math.max(3,h*.014));
     s={body:shade.canvas,rim:edge.canvas};skins.set(img,s);return s;
   }
-  function paint(ctx,img,x,y,w,h,wx){
+  function paint(ctx,img,x,y,w,h,wx,polished=false){
     if(global.ArtQuality?.level==='low'||!global.ArtRemaster?.isActive()){
       ctx.drawImage(img,x,y,w,h);return;
     }
@@ -45,7 +45,8 @@
       side+=offset*shine;
       intensity+=shine;
     }
-    ctx.drawImage(s.body,x,y,w,h);
+    // Polished metal already contains the gold bounce from the water.
+    ctx.drawImage(polished?img:s.body,x,y,w,h);
     if(intensity>.03){
       ctx.save();
       ctx.globalCompositeOperation='lighter';

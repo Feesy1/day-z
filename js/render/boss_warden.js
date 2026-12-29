@@ -3,16 +3,16 @@
 // lifts the stun launcher into the shell's actual departure position.
 (function(global){
   'use strict';
-  const {register,pens,bolt,chrome,ice,steel,amber,tone,
+  const {register,pens,bolt,glare,sun,gold,chrome,ice,steel,amber,tone,
     clamp,turn,smooth,mix,arms,reach,support}=global.BossInk;
-  const {cos,sin,PI,max,min,atan2}=Math;
-  const blue=['#ccf7de','#719099','#354467','#171e38'];
+  const {cos,sin,PI,max}=Math;
+  const blue=['#b7efff','#5294b9','#365285','#1d233f'];
   const copper=['#ffe787','#e07e43','#96373b','#341633'];
-  const skin=['#efec95','#89b85e','#498051','#223337'];
+  const skin=['#fff4b1','#b7d85a','#569e65','#295250'];
   const aqua=['#f1ffff','#32fbec','#179db0','#1b3d73'];
 
   function head(c){
-    const {line,paint,wash,spot}=pens(c);
+    const {line,paint,wash}=pens(c);
     // Folded, sprung neck protection behind the ear pads.
     paint('M37 -75L88 -63Q97 -13 128 -5L126 24L101 33L60 23L24 -14Z',wash(83,-47,104,28,...steel),5.2);
     paint('M55 -50Q76 8 128 11L110 22L83 11L58 -14Z',tone);
@@ -21,37 +21,36 @@
     paint('M-100 -109L-35 -153L40 -117L40 -35L7 -17L1 14L-41 22L-77 11L-85 -15L-105 -26L-107 -61L-114 -84Z',
       wash(-98,-83,9,13,...skin),5.1);
     paint('M-92 -28L-99 -14L-90 4L-74 17L-40 11L-11 0L-3 -17L-23 -33L-58 -27L-84 -32Z',tone,3.8);
-    paint('M-91 -58L-67 -28L-43 -38L-10 -52L-4 -80L-34 -60L-64 -72Z','#213531');
-    paint('M-66 -50L-95 -63L-107 -69L-101 -42L-85 -40Z',tone,3);
-    paint('M-65 -53L-29 -77L-8 -79L-17 -49L-45 -43Z',tone,3.5);
-    paint('M-75 -48L-89 -55L-99 -57L-97 -48L-88 -45Z',wash(-100,-57,-84,-45,'#ffb758','#fc4535','#ad0c44'));
-    paint('M-55 -53L-24 -69L-18 -67L-23 -54L-38 -49Z',wash(-45,-65,-32,-49,'#ffd688','#ff3824','#e70441'));
-    spot(-35,-57,5,4,'#fff78c');spot(-90,-51,3.4,2.7,'#fff796');
-    line('M-106 -74L-90 -69L-73 -55L-61 -59L-45 -77L-16 -84M-58 -85L-65 -73M-71 -43L-85 -28L-68 -26L-64 -32',tone,4.4);
-    line('M-97 -70L-84 -63M-57 -71L-48 -79L-32 -84M-28 -38L-17 -42L-7 -54M-98 -38L-90 -36',skin[0],3);
-    paint('M-47 -40L-30 -38L-5 -54L-14 -34L-30 -33L-45 -16L-52 -21L-32 -33Z',skin[2],2);
-    paint('M-82 -39L-74 -34L-83 -28L-90 -25Z',tone);
-    line('M-32 -29L-28 -20L-18 -16M-101 -29L-93 -27M-2 -37L-9 -24',tone,3.1);
-    for(let i=0;i<5;i++){
-      c.save();c.translate(-92+i*12,-21-max(0,i-1)*1.5);
-      paint('M0 0L11 -1L8 9L3 10Z',i===2?skin[1]:'#fff9bf',1.9);c.restore();
-    }
-    // Broad crown, three reinforcing rails, a latch and a battered rim.
+    paint('M-103 -65 Q-53 -90 -3 -72 L2 -39 L-37 -25 L-48 -22 L-90 -27 L-104 -37Z',skin[1]);
+    paint('M-103 -44 Q-82 -30 -59 -38 L-44 -34 L-18 -38 L-26 -21 L-87 -26Z',skin[0]);
+    glare(c,-91,-58,15,19,true);
+    glare(c,-39,-60,29,21,false,true);
+    paint('M-74 -53 L-68 -53 L-58 -39 L-63 -32 L-82 -32Z',wash(-77,-51,-61,-32,...skin),3.7);
+    paint('M-74 -33 L-70 -42 L-67 -33Z',tone);
+    paint('M-98 -23 Q-76 -32 -37 -26 L-21 -23 L-32 -19 L-96 -16Z','#d45757',2.4);
+    paint('M-97 -23 L-84 -23 L-86 -10 L-92 -6Z M-82 -24 L-67 -24 L-68 -12 L-78 -12Z M-63 -24 L-50 -23 L-52 -16 L-60 -14Z M-47 -23 L-31 -26 L-34 -14 L-41 -9Z',
+      wash(-62,-24,-61,-10,'#edbb6a','#fffad1','#ffe9b2'),2.45);
+    // A broad crown with a warm enamel rim above the hinged visor.
     paint('M-112 -88Q-114 -153 -70 -173Q-32 -200 45 -181Q103 -166 105 -105L101 -69L63 -39L9 -46L-1 -84L-65 -92Z',
       wash(-67,-200,25,-67,...blue),6.1);
-    paint('M-100 -132Q-61 -184 -7 -178L31 -169Q-51 -176 -100 -132Z',blue[0]);
-    paint('M-18 -176Q34 -165 57 -126L58 -93L84 -86L92 -121L69 -151Z','#253352');
-    paint('M-66 -185L-41 -189Q-72 -152 -69 -105L-95 -98Q-100 -147 -66 -185Z',wash(-93,-166,-66,-156,...blue),3.7);
-    line('M-85 -133L-82 -146L-75 -162M-80 -116L-76 -132M-21 -178L4 -174L19 -164M76 -154L86 -140',chrome,3.4);
-    paint('M-79 -149L-27 -156L-16 -148L-25 -119L-41 -104L-65 -110L-76 -124Z',wash(-63,-155,-33,-104,...steel),4.4);
-    paint('M-67 -139L-29 -144L-32 -129L-43 -116L-61 -121Z',wash(-67,-142,-26,-123,...amber),2.3);
-    line('M-56 -130L-45 -132L-41 -125',tone,3.8);
+    paint('M-106 -102 C-92 -191 2 -201 62 -169 Q0 -183 -50 -153 Q-77 -140 -80 -105Z',gold);
+    paint('M-92 -140 Q-60 -188 13 -181 Q-41 -169 -63 -142Z',sun);
+    paint('M-34 -166 Q35 -181 65 -147 L91 -124 Q44 -157 -10 -140Z',blue[1]);
+    paint('M-65 -185 L-40 -189 Q-74 -150 -69 -105 L-95 -98 Q-99 -147 -65 -185Z',wash(-93,-166,-66,-156,...blue),3.9);
+    line('M-86 -128 Q-83 -157 -65 -176 M-26 -176 L8 -177',chrome,4.2);
+    // Shield badge carries the same lightning mark as the arm.
+    paint('M-85 -149 L-54 -160 L-22 -154 L-21 -125 L-48 -104 L-72 -111Z',wash(-56,-159,-39,-106,...amber),4.3);
+    paint('M-77 -145 L-53 -151 L-30 -148 L-30 -129 L-49 -112 L-68 -122Z',wash(-77,-149,-39,-121,...blue),2.6);
+    paint('M-59 -147 L-41 -147 L-51 -134 L-42 -136 L-58 -116 L-56 -130 L-64 -128Z',sun,2.1);
+    line('M70 -151 Q92 -137 95 -108',ice,3.8);
     paint('M-123 -91L-111 -111Q-46 -125 24 -106L48 -90L36 -69L7 -74L-1 -84Q-50 -98 -103 -81L-123 -80Z',
       wash(-70,-123,-70,-78,...blue),5.3);
-    line('M-112 -105Q-89 -112 -64 -112M-42 -113L5 -106M-109 -91L-79 -98',chrome,3.2);
+    paint('M-116 -98 L-108 -108 Q-51 -120 9 -106 Q-54 -111 -96 -99Z',sun);
+    line('M-110 -104 Q-80 -111 -56 -111',chrome,4);
     paint('M26 -108L61 -123L89 -115L98 -80L92 -31L74 -16L34 -23L19 -42Z',wash(23,-115,93,-27,...blue),5);
     paint('M56 -104L75 -108L86 -97L81 -52L66 -37L49 -40L45 -58Z',wash(49,-99,77,-40,...steel),3.4);
-    line('M55 -98L67 -101M54 -88L52 -67M86 -44L76 -30',ice,2.3);
+    paint('M32 -106 L61 -117 L81 -111 L57 -108 L39 -96 L31 -57Z',gold);
+    line('M55 -98L67 -101M86 -46L76 -30',ice,3.5);
     bolt(c,63,-55,5.6);bolt(c,36,-57,4.9);
   }
   function jaw(c){
@@ -60,16 +59,17 @@
     paint('M-98 9L-92 4L-83 15L-76 6L-67 13L-60 1L-51 9L-38 2L-30 3L-38 21L-91 22Z','#fff6bd',2.4);
     line('M-85 16L-83 21M-64 12L-63 20M-46 6L-47 19M-101 25L-88 29L-51 26L-28 15',tone,2.45);
     paint('M-14 -12L3 -16L11 7L-29 34L-55 52L-99 51L-113 37L-111 21L-91 33L-51 29L-26 13Z',wash(-92,24,-73,56,...blue),4.2);
-    line('M-103 33L-90 42M-79 39L-59 35M-20 13L-8 9',chrome,2.25);bolt(c,-36,27,5);
+    line('M-103 33L-90 42L-59 39M-20 13L-8 9',sun,4.25);bolt(c,-36,27,5);
   }
   function visor(c){
     const {line,paint,wash}=pens(c);
     // Local to the axle. Visor rocks forward as the shield takes a hit.
     paint('M-144 -9Q-95 -29 -19 -12L10 -7L9 6L-12 16L-28 53L-47 60L-55 51L-63 63L-107 65L-129 66L-139 58Z',
-      wash(-115,-9,-50,60,'#4ef5fc88','#129fb756','#4074a64e','#279aaca8'),4,'#132844');
-    paint('M-129 1L-108 -6L-123 33L-133 41ZM-50 -9L-39 -8L-81 54L-90 53ZM-36 -6L-30 -4L-60 39Z','#baffff54');
-    line('M-134 5L-130 46L-125 57M-115 58L-84 56M-44 53L-35 45L-31 34M-50 47L-39 25L-46 21L-31 10M-38 25L-28 24M-46 21L-61 16',ice,2.65);
-    line('M-143 -8Q-89 -23 -27 -11L4 -6',blue[1],6.1);
+      wash(-115,-9,-50,60,'#4ef5fc50','#129fb71a','#4074a61f','#279aac72'),4.1,tone);
+    paint('M-134 2L-116 -3L-130 33ZM-22 5L-13 3L-42 45L-53 50ZM-35 -6L-31 -6L-62 38Z','#baffff55');
+    line('M-134 5L-130 46L-125 57M-115 58L-84 56M-44 53L-35 45L-31 34',ice,3.85);
+    line('M-141 -8Q-89 -23 -27 -11L4 -6',blue[1],6.1);
+    line('M-137 -8 Q-107 -18 -66 -15',chrome,3.2);
     bolt(c,0,0,13.3);bolt(c,0,0,6.8,ice,blue[2]);
   }
   function vest(c){
@@ -99,8 +99,9 @@
     line('M-35 42L-10 58M-11 38L13 63M15 36L31 49',tone,8.2);
     paint('M-44 19L-48 -8L-37 -38L-9 -52L18 -48L40 -34L51 -3L47 28L0 40L-31 34Z',wash(-35,-44,7,33,...blue),5.4);
     paint('M-30 -21L-5 -36L15 -32L32 -24L37 -2L21 12L-18 17L-34 2Z',wash(-15,-46,17,28,...steel),3.6);
-    line('M-38 -18L-29 -32L-9 -44M-6 -30L15 -27M33 -13L34 -7M-19 25L1 27L30 20',blue[0],3.2);
-    line('M-19 1L4 -14L23 -9M-14 10L5 -3L16 -1','#f0b635',5.2);
+    paint('M-42 -6 L-33 -34 L-8 -47 L26 -39 L-11 -37 L-29 -23 L-38 9Z',sun);
+    line('M35 -13L37 -3M-19 25L1 27L30 20',blue[0],3.6);
+    line('M-19 1L4 -14L23 -9M-14 10L5 -3L16 -1',gold,6.6);
     bolt(c,41,12);bolt(c,-22,78,5);
   }
   function cuff(c){
@@ -109,7 +110,8 @@
       wash(-34,29,33,41,...blue),4.8);
     paint('M-31 -10L-13 -23L13 -16L20 3L13 43L-14 51L-28 39Z',wash(-30,6,9,47,...steel),3.25);
     paint('M-15 -4L0 -10L-3 9L9 6L-7 32L-8 16L-17 19Z',wash(-15,0,4,36,...amber),2.6);
-    line('M-28 2L-25 23M-7 -14L10 -9M20 59L-1 67L-23 62',chrome,2.4);
+    paint('M-30 -11 L-22 -24 L2 -27 L-14 -20 L-25 -5 L-28 28Z',sun);
+    line('M20 59L-1 67L-23 62',chrome,3.2);
     line('M-32 52L-15 58L11 56L31 48',tone,4);bolt(c,24,29,4.4);
   }
   function grip(c){
@@ -145,7 +147,8 @@
     paint('M-28 -17L15 -22L33 -9L38 28L33 36L-63 35L-69 27L-65 9L-43 5Z',wash(-41,-15,1,35,...steel),5.2);
     paint('M-67 15L-51 8L-15 12L-5 25L-64 28Z',wash(-41,7,-38,30,...blue),3.4);
     paint('M-65 25L-22 28L35 20L36 36L14 36L7 32L-11 36L-62 36Z',tone,2.4);
-    line('M-60 17L-54 15L-34 16M-19 -6L8 -11M-10 4L14 -3M21 21L31 16',chrome,2.65);
+    line('M-60 17 L-50 12 L-34 15 M-19 -6 L8 -11',sun,5.25);
+    paint('M-62 28 L-28 31 L29 24 L31 31 L0 30 L-10 33 L-61 33Z',steel[2]);
     bolt(c,16,6,5.1);
   }
   function shield(c){
@@ -163,8 +166,8 @@
     paint('M-96 -99L-66 -104L-56 -89L-54 -60L-68 -50L-102 -55L-107 -79Z',
       wash(-87,-97,-77,-53,...steel),3.7);
     paint('M-101 -75L-66 -84L-65 -65L-99 -60Z',wash(-94,-78,-71,-61,...aqua),3.75);
-    line('M-97 -71L-83 -74M-73 -76L-69 -78M-97 -91L-74 -98M-51 -111L-14 -115L1 -109M-31 -66L-28 -29M-27 4L-24 19',
-      chrome,2.5);
+    paint('M-105 -82 L-94 -99 L-68 -107 L-57 -104 L-93 -90Z M-38 -110 L-11 -119 L6 -109 L-19 -111 L-30 -90Z M-29 -57 L-24 -64 L-21 1 L-31 26Z',sun);
+    line('M-97 -71L-83 -74 M-51 -111L-14 -115L1 -109',chrome,3.5);
     paint('M-107 43L-63 49L-49 90L-67 104L-89 84L-103 77Z',wash(-96,54,-66,104,...steel),3.65);
     paint('M-105 48L-57 58L-54 74L-99 66Z',wash(-91,50,-84,71,...amber),2.6);
     line('M-89 53L-96 64M-69 57L-76 68',tone,8.2);
@@ -279,25 +282,25 @@
     f.glass.rotation.z=mix(p?.[27]??-.049,-.049,r)+.29*sin(PI*t);
   }
   function* paint(put){
-    put('head',-130,-201,266,243,head,7.23);
-    put('jaw',-120,-26,145,86,jaw,2.4);
-    put('glass',-151,-26,172,99,visor,2.15);
+    put('head',-130,-201,266,243,head);
+    put('jaw',-120,-26,145,86,jaw);
+    put('glass',-151,-26,172,99,visor);
     yield;
-    put('torso',-96,-190,194,228,vest,6.32);
-    put('arm_weapon_1p',-55,-58,113,160,sleeve,3.8);
-    put('arm_back_1p',-55,-58,113,160,sleeve,3.6);
+    put('torso',-96,-190,194,228,vest);
+    put('arm_weapon_1p',-55,-58,113,160,sleeve);
+    put('arm_back_1p',-55,-58,113,160,sleeve);
     yield;
-    put('bracer',-45,-39,90,133,cuff,2.54);
-    put('backGlove',-45,-39,90,145,gauntlet,2.4);
-    put('grip',-41,-35,81,73,grip,1.8);
-    put('tool',-133,-29,187,59,launcher,1.5);
+    put('bracer',-45,-39,90,133,cuff);
+    put('backGlove',-45,-39,90,145,gauntlet);
+    put('grip',-41,-35,81,73,grip);
+    put('tool',-133,-29,187,59,launcher);
     yield;
-    put('thigh',-46,-34,94,113,thigh,2.85);
-    put('shin',-39,-29,80,107,shin,2.35);
+    put('thigh',-46,-34,94,113,thigh);
+    put('shin',-39,-29,80,107,shin);
     put('shoe',-76,-29,122,73,boot);
     yield;
-    put('wall',-143,-130,168,254,shield,2.7);
-    put('pin',-18,-53,36,95,rod,1.15);
+    put('wall',-143,-130,168,254,shield);
+    put('pin',-18,-53,36,95,rod);
   }
   register('warden',{paint,act,attach,aim,drop,save,memory:3,ankle:10.8,upper:15.95,lower:16.55,backUpper:14,backLower:13.7,
     balance:-12.25,tip:[-25,0],jaw:[-.7,-1.7],order:{glass:17,wall:18,pin:17.5},

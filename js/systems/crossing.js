@@ -55,6 +55,9 @@
     for(const [system,key,objects] of lists)for(const obj of objects){
       if(obj.chargeOn&&!crowd.includes(obj.chargeOn))continue;
       move(obj,dx);
+      // FieldAmmo.flight rebuilds x from the launch point and a relative throw.
+      if(key==='pickups' && obj.type==='ammo' && Number.isFinite(obj.age) && Number.isFinite(obj.dx))
+        offset(obj,'from',dx);
       // The next district already owns the props beyond the near apron.
       if(key==='barrels'||key==='streetHazards'){
         if(obj.x>t.entry+e.viewWidth || obj.x<t.entry-526)continue;

@@ -11,68 +11,51 @@
     return tex;
   }
 
-  function path(c,d,fill,edge,width=4) {
-    const p=new Path2D(d);
-    if(fill){c.fillStyle=fill;c.fill(p);}
-    if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke(p);}
-    return p;
-  }
-
-  function tank(c) {
-    const ink='#0b0c12';
-    const tube='M90 73 Q95 39 61 24 Q30 12 7 47';
-    path(c,tube,null,ink,17);
-    path(c,tube,null,'#3c4651',9);
-    path(c,'M91 46 Q57 -4 20 30',null,'#9b9b8b',3);
-    path(c,'M66 70 L68 39 L112 39 L108 69Z','#676f7b',ink,5);
-    path(c,'M101 43 L119 26 L126 30 L120 53Z','#b6a575',ink);
-    for(let i=0;i<5;i++){
-      c.fillStyle=i%2?'#2a2a32':'#bcbdae';c.fillRect(73+i*6,48,5,11);
+  function tank(c,liveDial=false) {
+    const {pens,tone,steel,amber,chrome,gold,sun}=global.BossInk;
+    const {paint,line,wash,spot}=pens(c);
+    const tube='M90 73 Q95 39 61 24 Q30 12 10 47';
+    line(tube,tone,17);
+    line(tube,steel[2],8);
+    line('M73 33 Q44 12 21 32',chrome,4);
+    paint('M66 70 L68 39 L112 39 L108 69Z',steel[1],5);
+    paint('M101 43 L119 26 L126 30 L120 53Z',gold,4);
+    paint('M40 104 Q38 65 77 63 L100 62 Q134 67 134 99 L131 253 Q130 281 111 282 L57 283 Q35 282 36 260Z',
+      wash(36,0,131,0,'#ffb13c','#fc462b','#b5173b','#611735'),6.4);
+    paint('M47 100 Q45 69 84 68 L101 72 Q64 77 60 97 L53 139 L44 138Z',gold);
+    paint('M48 91 Q55 72 83 71 L70 79 L57 96Z M44 125 L50 137 L50 192 L42 214Z',sun);
+    paint('M117 75 L126 86 L124 210 L117 190Z','#ff845d');
+    paint('M53 163 L84 126 L116 158 L83 202Z',
+      wash(83,126,82,196,...amber),4.6);
+    paint('M68 169 Q67 156 78 151 L81 161 Q91 153 85 143 Q106 157 93 178 L86 164 L79 180Z',tone);
+    for(const y of [106,215,258]) {
+      c.save();c.translate(0,y);
+      paint('M32 0 Q86 5 138 -2 L137 17 Q83 26 32 19Z',wash(36,0,139,3,...steel),5.35);
+      line('M44 7 Q61 10 86 8',chrome,4);
+      paint('M99 2 L117 1 L116 14 L99 15Z',tone);
+      paint('M101 4 L110 3 L110 9 L101 10Z',gold);
+      c.restore();
     }
-    const l=c.createLinearGradient(36,0,131,0);
-    ['#180e14','#763021','#c33c1b','#fb7740','#be2f13','#611c17','#331519'].forEach((col,i)=>l.addColorStop(i/6,col));
-    const skin=path(c,'M40 104 Q38 65 77 63 L100 62 Q134 67 134 99 L131 253 Q130 281 111 282 L57 283 Q35 282 36 260Z',l,ink,7);
-    c.save();c.clip(skin);
-    path(c,'M70 74 Q89 64 109 72 Q93 82 66 81Z','#ffb772');
-    path(c,'M70 88 L79 81 L76 263 L66 264Z','#ffd29d43');
-    path(c,'M118 110 L120 213 L110 222 L120 236 L111 300 L136 300 L136 84Z','#160d19a8');
-    for(let i=1;i<58;i++) {
-      const x=38+(i*59)%96,y=93+(i*43)%182;
-      path(c,'M'+x+' '+y+'l'+(3+i%11)+' -'+(1+i%9)+'l-4 6Z',i%4?'#27132074':'#ffa963d9');
-    }
-    path(c,'M59 159 L84 126 L111 156 L82 194Z','#ebb630',ink,4);
-    path(c,'M72 166 Q70 158 80 153 L83 160 Q90 154 86 143 Q106 161 89 174 L85 161 L81 174Z','#1d141c');
-    for(const y of [106,215,265]) {
-      const strap=c.createLinearGradient(34,0,142,0);
-      strap.addColorStop(0,'#1b2028');strap.addColorStop(.54,'#798391');strap.addColorStop(1,'#141a22');
-      path(c,'M32 '+y+' q44 9 110 -2 v20 q-55 12 -111 1Z',strap,ink,5);
-      path(c,'M51 '+(y+6)+' q23 4 55 0',null,'#d7dccf',2.4);
-      c.fillStyle='#0a1119';c.fillRect(94,y+6,10,10);
-      c.fillStyle='#c1bca0';c.fillRect(96,y+7,5,4);
-    }
-    c.restore();
-    // A pressure dial at the shoulder gives the charge a fixed source.
-    c.fillStyle=ink;c.beginPath();c.arc(88,39,23,0,Math.PI*2);c.fill();
-    c.fillStyle='#e2d5a5';c.beginPath();c.arc(88,39,17,0,Math.PI*2);c.fill();
-    path(c,'M73 33 Q75 25 86 24 L86 30 L78 36Z','#ba3529');
-    path(c,'M94 47 L78 29 L90 40Z','#271716',ink,1.3);
+    if(liveDial)return;
+    spot(88,39,23,23,tone);
+    spot(88,39,17,17,sun);
+    paint('M73 33 Q75 25 86 24 L86 30 L78 36Z','#ba3529');
+    paint('M94 47 L78 29 L90 40Z',tone,1.3);
   }
 
   function coat(c){
-    const body=path(c,'M7 8 C125 11 163 66 295 45 L269 60 L300 68 L242 72 Q258 84 295 92 L249 105 L279 119 L231 117 L212 147 L200 127 L154 141 L174 115 L125 135 L136 114 L62 126 L8 76Z','#4b1023','#130e18',7);
+    const {pens,gold,sun}=global.BossInk;
+    const {paint,line}=pens(c);
+    const body=paint('M7 8 C125 11 163 66 295 45 L269 60 L300 68 L242 72 Q258 84 295 92 L249 105 L279 119 L231 117 L212 147 L200 127 L154 141 L174 115 L125 135 L136 114 L62 126 L8 76Z','#511538',7.4);
     c.save();c.clip(body);
-    path(c,'M8 3 Q72 13 130 23 T309 38 L308 70 Q186 82 134 51 T18 30Z','#a22b36');
-    path(c,'M11 38 C93 15 157 105 273 72 Q263 110 194 95 T12 59Z','#822439');
-    path(c,'M17 56 Q70 45 149 92 Q79 77 58 99 L8 73Z','#2e1024');
-    path(c,'M109 73 Q158 105 243 92 L218 105 C165 116 156 87 109 73Z','#cf3b3f');
-    path(c,'M13 21 C100 21 148 79 286 56',null,'#ff8366',3);
-    path(c,'M153 59 C193 71 242 74 283 66',null,'#e1a061',2.7);
-    path(c,'M133 41 L160 69 L186 56 L168 81 L160 71 L154 78Z','#be7444','#491d2a',2);
-    path(c,'M148 59 L160 69 L178 60',null,'#ffb678',2);
-    for(let j=0;j<20;j++){
-      const x=53+(j*41)%207,y=47+Math.sin(j*3.93)*28+j*2;
-      path(c,'M'+x+' '+y+'l'+(9+j%21)+' 5l-7 0Z',j%3?'#1e0a1e74':'#e2806582');
-    }
+    paint('M12 12 Q72 13 130 23 T309 38 L308 70 Q186 82 134 51 T18 30Z','#fa343a');
+    paint('M11 38 C93 15 157 105 273 72 Q263 110 194 95 T12 59Z','#bc1039');
+    paint('M17 56 Q70 45 149 92 Q79 77 58 99 L8 73Z','#351733');
+    paint('M109 73 Q158 105 243 92 L218 105 C165 116 156 87 109 73Z','#fa343a');
+    line('M13 21 C100 21 148 79 286 56',gold,7.8);
+    line('M153 59 C193 71 242 74 283 66',sun,3.8);
+    paint('M133 41 L160 69 L186 56 L168 81 L160 71 L154 78Z',gold,3.7);
+    line('M148 59 L160 69 L178 60',sun,3.6);
     c.restore();
   }
 

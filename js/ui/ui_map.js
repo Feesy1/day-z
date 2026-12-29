@@ -154,7 +154,7 @@
         const tInfo = m.threatId ? dossiers[m.threatId] : null;
         if (tInfo) {
           const image = document.getElementById('brief-threat-img');
-          this._setImgNoFlash(image, tInfo.img + '?v=v99');
+          this._setImgNoFlash(image, tInfo.img + '?v=v100');
           const tBdg = document.getElementById('brief-threat-badge');
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');

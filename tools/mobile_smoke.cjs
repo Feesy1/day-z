@@ -45,6 +45,7 @@ module.exports = async function checkMobile(browser, url) {
     const before = await progress();
     await page.tap('#btn-open-dev');
     assert.equal(await page.locator('#modal-dev [data-id]').count(),23);
+    assert.equal(await page.locator('#modal-dev [data-kit]').count(),5);
     // A queued close must not hide a new trial opened in the same frame.
     await page.evaluate(async () => {
       const dialog = document.getElementById('modal-dev');
@@ -60,13 +61,21 @@ module.exports = async function checkMobile(browser, url) {
     await page.tap('#btn-range-swap');
     await page.tap('#modal-dev [data-id="uzi"]');
     await page.tap('#modal-dev [data-level="3"]');
+    await page.tap('#modal-dev [data-kit="arc"]');
     await page.tap('.wt-fight:enabled');
     await page.waitForFunction(() => !GameEngine.paused && GameEngine.player.activeWeaponId === 'uzi');
     assert(await page.evaluate(() => GameEngine.player === rangePlayer && SaveManager.state.ownedWeapons.uzi === 3));
+    assert.deepEqual(await page.evaluate(()=>[GameEngine.fieldKit.mod,GameEngine.fieldKit.charge,
+      GameEngine.fieldKit.tier,!!GameEngine.journey]),['arc',6,4,false]);
+    await send('touchStart',await point('#touch-fire-btn',1));
+    await tick(19);
+    await send('touchEnd');
+    assert(await page.evaluate(()=>GameEngine.fieldKit.charge<6),'test arc missed the sample line');
     await page.tap('#btn-range-swap');
     await page.tap('.wt-exit');
     assert.deepEqual(await progress(),before,'Weapon trials changed campaign progress');
     assert.equal(await page.isVisible('#btn-range-swap'),false);
+    assert(await page.evaluate(()=>!GameEngine.range&&!GameEngine.fieldKit));
     await page.evaluate(() => {
       GameUI.selectedWeaponId = 'plasma';
       GameUI._openArmoryOnTab('weapons');

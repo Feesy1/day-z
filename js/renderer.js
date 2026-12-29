@@ -60,14 +60,14 @@
       }
       const biome = global.GameData.BIOMES[eng.biomeKey] || global.GameData.BIOMES.suburbs;
       const ferry=eng.journey?.ferry;
-      // Use the pier lighting and mesh for the returning boat without
+      // Use the pier lighting and deck for the returning boat without
       // turning the pier tutorial back on for the campaign simulation.
       let river=eng.shore?eng:null;
       if(ferry){
         river=ferry.view??=Object.create(eng);
         river.shore=ferry;
       }
-      const bg = river ? null : this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
+      const bg = river || global.DrawnDistrict?.enabled(eng) ? null : this._getSeamlessBg(biome.bg) || this._getSeamlessBg('bg_zd_street');
       const groundY = eng.groundY || Math.floor(h * 0.85);
       const camL = eng.cameraX - 200;
       const camR = eng.cameraX + w + 200;
@@ -201,6 +201,7 @@
       if(global.CombatSystem.devices.length)global.HuntPass.ground(ctx,eng,global.CombatSystem.devices);
       if (eng.night?.flare) global.NightPass.ground(ctx,eng);
       if (eng.generator) global.DefensePass.draw(ctx,eng);
+      global.FuelDrum.debris(ctx,eng,camL,camR);
       global.GroundContact.draw(ctx,eng);
       this._drawShellsPass(ctx, eng, camL, camR);
       if(global.VfxSystem.explosions.length)global.Detonation.back(ctx,eng,camL,camR);
@@ -495,6 +496,7 @@
         }
       }
       global.BattlePrint.frame(eng,w,h,ctx.canvas,useFxLayer ? global.SpineWebGL.canvas : null,useFxLayer ? oc.canvas : null);
+      if(eng.fieldKit)global.TrophyPass.draw(oc,eng);
       this._drawFloatingTextsPass(oc, eng, camL, camR);
 
       oc.restore(); // end world camera

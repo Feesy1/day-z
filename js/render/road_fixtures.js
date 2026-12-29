@@ -334,18 +334,18 @@
   }
 
   function medical(c,w,h){
-    const green=['#a1a578','#676f48','#303737'];
-    armor(c,1,3,w-2,h-6,green,2);
-    block(c,3,7,w-6,2,'#19242392');
-    block(c,4,h-9,w-8,3,'#3b3b36');
+    const green=['#a2ccb1','#366e67','#293647'];
+    armor(c,1,2,w-2,h-4,green,3);
+    block(c,4,7,w-9,6,'#67988a');
+    block(c,4,h-9,w-8,5,'#2b4248');
     for(const i of [9,w-20]){
-      armor(c,i,2,11,h-3,gun);
-      armor(c,i-1,3,13,16,metal);
+      armor(c,i,2,11,h-3,['#9da8ad','#475063','#292337']);
+      armor(c,i-1,4,13,15,['#ecbc72','#986455','#5c3440']);
       rivet(c,i+5,h-10);
     }
-    path(c,[24,11,62,11,62,36,24,36],'#424d34',ink,1.35);
-    block(c,39,13,8,21,'#e5d6b3');block(c,32,20,22,7,'#f8eaca');
-    scars(c,3,3,w-6,h-6,93,357);
+    path(c,[24,9,62,9,62,38,24,38],'#235255',ink,2.1);
+    block(c,38,12,10,23,'#fff5cd');block(c,31,19,24,9,'#fffadd');
+    scars(c,3,3,w-6,h-6,18,357);
   }
   function cache(c,e,box){
     const age=box.used==null?-1:e.time-box.used;
@@ -363,7 +363,7 @@
       f.bar(x,-22,14,x,-22,34,ink,4);
       f.bar(x,-23,14,x,-23,34,'#ac8c63',1.3);
     }
-    lid(c,k,-43,44,48,'#8f8a5d','#414541','#c7b682');
+    lid(c,k,-43,44,48,'#80a780','#30374f','#dfc488');
     f.enamel(front,-43,-46,86,46);
     for(const i of [-29,29]){
       armor(c,i-4,-44-k*3,8,11,brass);
@@ -439,9 +439,9 @@
       }
       f.case(-66,y-2,132,7,18,23,metal);
       for(const x of [-55,42])f.case(x,y-8,14,7,22,18,gun);
-      if(!d.issued&&d.icon?.naturalWidth){
-        const w=min(d.id==='pistol'?91:145,58*d.icon.naturalWidth/d.icon.naturalHeight);
-        const h=w*d.icon.naturalHeight/d.icon.naturalWidth;
+      if(!d.issued&&d.icon?.width){
+        const w=min(d.id==='pistol'?91:145,58*d.icon.width/d.icon.height);
+        const h=w*d.icon.height/d.icon.width;
         // Slide the last short distance onto the same grip the pickup
         // motion reaches. Immediately after transfer Alex draws the gun.
         const catchUp=e.player?ease(1-(d.x-e.player.x-59)/62):0;

@@ -425,7 +425,7 @@
       id: 'alex',
       sprite: 'hero_alex_body',
       imgPath: './assets/art_ref/ref_alex/card78.webp',
-      portraitPath: './assets/art_ref/ref_alex/portrait99.webp',
+      portraitPath: './assets/art_ref/ref_alex/portrait99.webp?v=v100',
       nameKey: 'survAlexName',
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',

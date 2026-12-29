@@ -7,22 +7,101 @@
   const steps=new WeakMap();
   const wet=e=>!!e.shore||e.biomeKey==='suburbs'||!!global.GameData.BIOMES[e.biomeKey]?.rain;
   const small=()=>global.ArtQuality?.level==='low'||global.__IS_MOBILE_DEVICE__;
-  function shadow(c,x,y,width,h){
+  function shadow(c,x,y,width,h,soleX){
     if(h>12)return;
     const k=1-h/12;
+    if(soleX!=null){
+      // A wide penumbra lies below the whole boot. The darkest spot
+      // follows the point currently taking the weight, heel through toe.
+      c.globalAlpha=.34*k*k;
+      oval(c,soleX,y-.18,width*1.08,1.83,'#0a0c1e');
+      c.globalAlpha=.49*k*k*k;
+      oval(c,x,y-.21,width*.63,1.48,'#01040b');
+      return;
+    }
     c.globalAlpha=.22*k;
     oval(c,x,y+1,width*1.22,3.8,'#020a1a');
     c.globalAlpha=.66*k*k;
     oval(c,x,y+.5,width*.87,2.1,'#01040b');
   }
+  // A low sun joins the soles to a broad shape on the deck. Work in the
+  // walking plane, measuring the free space in front of this particular row.
+  // Project each foot separately. Their shadows meet at the hips and
+  // form one tapering silhouette. The back row gets the same low sun.
+  function dockCast(c,x,w,height,x0,x1,y0,y1,air,compact){
+    const y=(y0+y1)*.5;
+    const k=height/144;
+    const reach=height*(compact?.083:.126),far=x+height*.631;
+    const left=x+min(x0,x1),right=x+max(x0,x1);
+    const rear=x0<x1?y0:y1,front=x0<x1?y1:y0;
+    const joint=x+w*1.67;
+    c.globalAlpha=.91-.43*min(1,air/12);
+    c.fillStyle='#0c142e';
+    c.beginPath();
+    c.moveTo(left-w*.59,rear-.16);
+    c.quadraticCurveTo(left-w*.54,rear-2.6,left+w*.53,rear-1.6);
+    c.quadraticCurveTo(left+w*.88,rear+.08,joint-w*.48,y+reach*.45);
+    c.lineTo(right-w*.62,front+.28);
+    c.quadraticCurveTo(right-w*.26,front-2.44,right+w*.57,front-.46);
+    c.quadraticCurveTo(right+w*.83,front+1.57,joint+w*.31,y+reach*.36);
+    c.quadraticCurveTo(joint+w*.92,y+reach*.54,joint+w*.69,y+reach*.59);
+    c.quadraticCurveTo(far-8*k,y+reach*.78,far-2.6*k,y+reach*.9);
+    c.quadraticCurveTo(far+4*k,y+reach*1.02,far-7*k,y+reach);
+    c.lineTo(far-w*.54,y+reach*.96);
+    c.lineTo(joint+w*.04,y+reach*.84);
+    c.lineTo(joint-w,y+reach);
+    c.quadraticCurveTo(joint-w*1.52,y+reach*.99,left-w*.59,rear-.16);
+    c.closePath();c.fill();
+    c.globalAlpha=1;
+  }
+  function cast(c,e,x,y,w,height,x0,x1,y0=y,y1=y,air=0,compact=false){
+    if(e.shore||e.journey?.ferry){
+      dockCast(c,x,w,height,x0,x1,y0,y1,air,compact);
+      return;
+    }
+    let left=min(x0,x1),right=max(x0,x1);
+    const train=e.dayConfig?.type==='subway_train';
+    const rim=e.groundY+(train?13:51);
+    const reach=min(max(4,rim-y),height*(train?.085:.158));
+    let offset=.13;
+    const lamp=global.ArtRemaster._lampsCache[0];
+    if(lamp?.intensity)offset+=max(-.43,min(.43,(x-lamp.x)/620));
+    if(e.player?.muzzleFlash>0)offset+=.06*Math.sign(x-e.player.x);
+    const skew=offset*reach/.2;
+    const nearY=y+reach*.49;
+    const back=x+skew*.55,front=x+skew;
+    left=min(-4,left);right=max(4,right);
+    c.fillStyle='#15173095';
+    c.beginPath();
+    c.moveTo(x+left-w*.34,y+1);
+    c.lineTo(x+left+w*.17,y-2);
+    c.lineTo(back-w*.35,nearY-1);
+    c.lineTo(x+right-w*.3,y-1);
+    c.lineTo(x+right+w*.27,y-1);
+    c.lineTo(back+w*.64,nearY-2);
+    c.lineTo(back+w,nearY+2);
+    c.lineTo(front+w*.58,y+reach*.7);
+    c.lineTo(front+w*.48,y+reach);
+    c.lineTo(front-w*.61,y+reach-.3);
+    c.lineTo(front-w*.48,y+reach*.78);
+    c.lineTo(back-w*.8,nearY+2);
+    c.closePath();c.fill();
+  }
   function alex(c,p,pose){
     if(!pose?.legs||p.jumpZ>10)return;
     c.save();
     const k=global.AlexMotion.scale,dir=p.facing;
+    const [l0,l1]=pose.legs;
+    const a=global.AlexGear.contact(l0),b=global.AlexGear.contact(l1);
+    const x0=k*dir*(a.x+a.center*.57+a.tx*.43);
+    const x1=k*dir*(b.x+b.center*.57+b.tx*.43);
+    const rise=(p.jumpZ||0)+k*min(l0.sole.h,l1.sole.h);
+    cast(c,global.GameEngine,p.x,p.y+k*a.floor,31,144,x0,x1,p.y+k*a.floor,p.y+k*b.floor,rise);
     for(const l of pose.legs){
-      const o=l.sole;
-      const x=p.x+(l.ankle[0]-.275*l.ankle[2]+o.tx)*k*dir;
-      shadow(c,x,p.y+(l.near?.6:-.9),15-6*min(1,abs(o.a)*2.1),max(0,k*o.h+(p.jumpZ||0)));
+      const o=l.sole,shoe=l.tread;
+      const x=p.x+(shoe.x+shoe.tx)*k*dir;
+      const center=p.x+(shoe.x+shoe.center)*k*dir;
+      shadow(c,x,p.y+k*shoe.floor-.12,17-6*min(1,abs(o.a)*2.1),max(0,k*o.h+(p.jumpZ||0)),center);
     }
     c.restore();
   }
@@ -59,6 +138,14 @@
     let prev=steps.get(z);
     if(water&&!prev){prev={cycle:pose.phase,at:-1,stamp:t};steps.set(z,prev);}
     c.save();
+    const q0=pose.legs[0]?.ankle,q1=pose.legs[1]?.ankle;
+    if(q0&&q1){
+      const s=z.raidDrop?.scale||z.roadScale||1;
+      const base=e.shore?.56:1;
+      const x0=flipX*(q0.x+(q0.tx||0)*base-(e.shore?1:0))*s;
+      const x1=flipX*(q1.x+(q1.tx||0)*base-(e.shore?5:0))*s;
+      cast(c,e,z.x,z.y,31*s,146*s,x0,x1,z.y-.47*s,z.y+.61*s,(z.jumpZ||0)+min(q0.lift,q1.lift)*s,true);
+    }
     for(let i=0;i<pose.legs.length;i++){
       // Poses are ordered draw lists. Use the actual ankle and support
       // coordinates instead of looking for named properties on an array.
@@ -67,7 +154,11 @@
       const scale=z.raidDrop?.scale||z.roadScale||1;
       const x=z.x+flipX*(a.x+(a.tx||0))*scale;
       const y=z.y+(i?.5:-.6);
-      shadow(c,x,y,(13-min(1,abs(a.r)*2.1)*6)*scale,max(0,a.lift*scale+(z.jumpZ||0)));
+      const h=max(0,a.lift*scale+(z.jumpZ||0));
+      if(e.shore){
+        const center=z.x+flipX*(a.x-(i?7:2)+(a.tx||0)*.24)*scale;
+        shadow(c,x,y,(19-min(1,abs(a.r)*1.6)*6)*scale,h,center);
+      }else shadow(c,x,y,(13-min(1,abs(a.r)*2.1)*6)*scale,h);
       if(water&&a.planted&&a.phase<.18&&t-prev.stamp<.14&&z._moveBlend>.29){
         const old=i?prev.cycle:(prev.cycle+.5)%1;
         if(old>.71&&t-prev.at>.19){

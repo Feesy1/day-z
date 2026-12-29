@@ -144,6 +144,19 @@
     add(stats,'i','');
     add(stats,'b',xp+' / '+goal+' XP');
     stats.style.setProperty('--xp',Math.min(100,Math.round(100*xp/goal))+'%');
+    const q=t.trophy;
+    if(q&&(q.mod||q.parts||q.box)){
+      const k=global.Trophies,range=k.levels;
+      const row=add(strip,'div','','route-kit');
+      const status=(ru()?'Трофеи · ранг ':'Kit · rank ')+q.rank;
+      const next=range[q.rank];
+      add(row,'b',status+(next?'   '+q.parts+'/'+next:''));
+      const charges=q.charge?k.label(q.mod,ru())+' ×'+q.charge:'';
+      const shield=q.plate?k.label('plate',ru())+' ×'+q.plate:'';
+      const pending=q.box?(ru()?'Выбери на дороге':'Choose on the road'):'';
+      const slots=[charges,shield].filter(Boolean).join('   ');
+      add(row,'span',slots||pending||(ru()?'Ищи носителя':'Hunt the carrier'));
+    }
   }
   function pause(e){
     const el=byId('pause-decoration'),p=log.summary(e,false);
