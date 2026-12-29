@@ -128,44 +128,12 @@
 
   function harbor(c,d,p){
     if(p.x>d.w+21||p.x+d.span< -15)return;
-    const j=mod(p.j,12),t=d.t,slow=d.reduced?.25:1;
-    const age=t-d.run.alarm;
-    const alert=age<3;
-    const pulse=.47+.36*sin(t*(alert?9:3.72)+p.i);
-    const search=sin((t*.62+j)*slow);
-    if(p.x+549<d.w&&p.x+1100>0){
-      const lampX=924,lampY=274;
-      // The warship's running lights and rotating search beam.
-      const k=.74+.25*cos(t*2.3);
-      if(j%4!==2){
-        for(let i=0;i<5;i++){
-          const a=905+i*9;
-          c.fillStyle=i%3?'#8f8275':'#e5b467';c.fillRect(a,284,5,5);
-        }
-        glow(c,922,286,148,91,'#ffc479',.22);
-        oval(c,lampX,lampY,6.6,4.7,ink);
-        oval(c,lampX-2,lampY,3,2.68,'#f0f9fc');
-        shaft(c,lampX-4,lampY,641+188*search,343+19*search,91,frost,k*.72);
-        glow(c,lampX-5,lampY,68,62,'#ceffff',.43);
-      }
-      glow(c,989,111,46,43,'#ff513c',pulse*.77);
-      oval(c,989,111,1.94,1.8,pulse>.47?'#ff8b67':'#993c39');
-      line(c,936,199,962,199,'#233a4b',2);
-      // The ship's radar dish turns edge on and broadside.
-      const rad=cos(1.7*t*slow+j);
-      c.save();c.translate(1013,233);c.scale(rad,1);
-      path(c,[-16,-3,15,-6,15,2,-16,5],iron,ink,2);
-      line(c,-13,-2,14,-4,edge,1.2);
-      c.restore();
-      if(j%4===2||j%4===3){
-        D.fire(c,884,320,.43,t+j,d.low);
-        D.fire(c,1033,294,.57,t+j*1.48,d.low);
-      }
-      D.haze(c,746,331,414,129,.2);
+    const j=mod(p.j,12),t=d.t;
+    if(p.x+344<d.w&&p.x+1100>0){
       c.save();
-      c.beginPath();c.rect(337,194,740,196);c.rect(441,194,12,196);c.clip('evenodd');
+      c.beginPath();c.rect(222,194,960,196);c.clip();
       const f=mod(t+j*3,15);
-      if(f<10.7&&!d.reduced){
+      if(f<10.7&&!d.quiet){
         const dir=j%2?1:-1;
         const x=707+dir*(99*f-530);
         launch(c,x,374,t,dir);
@@ -175,8 +143,8 @@
         const f=mod(i*.1394+t*.38,1),x=547+sin(t*2+i)*6+mod(37*i,102),y=353+mod(i*13+t*3.4,36);
         line(c,x,y,x+13*f+4,y-.6,'#aacced4c',1);
       }
-      if(!d.reduced&&d.m?.day!==19&&j%3===0)cargo(c,d,p,d.t*.74+j);
-      if(j%3===1&&!d.reduced){
+      if(!d.quiet&&d.m?.day!==19&&j%3===0)cargo(c,d,p,d.t*.74+j);
+      if(j%3===1&&!d.quiet){
         // Recede into mist on either side of the channel. The search
         // helicopter never changes its facing in an open stretch of sky.
         const u=mod(t+j*2.7,13)/13;
@@ -190,23 +158,9 @@
         }
       }
     }
-    if(p.x+332>0&&p.x+51<d.w){
-      // Painted cargo labels stay flush with the corrugation.
-      const n=104+mod(61*p.j,513);
-      stamp(c,130,284,27,String(n),'#d0c4aa67');
-      for(let i=0;i<4;i++)line(c,243,263+4*i,263-3*(i%2),263+4*i,'#cec6a479',1.63);
-      if(j%2){
-        path(c,[191,255,211,274,191,293,171,274],'#ba853eaa',ink,2.2);
-        line(c,191,267,191,276,ink,2.7);
-        oval(c,191,281,1.8,1.8,ink);
-      }
-      if(j%3===2){
-        global.Inhabitants.ribbon(c,313,244,11,45,t*3.1,.46,'#9b4d38','#b96249');
-      }
-    }
     // A wet breakwater. Little arcs of spray and falling drips, all
     // within the concrete face, not on the playable deck.
-    if(d.low||d.reduced)return;
+    if(d.low||d.quiet)return;
     for(let i=0;i<22;i++){
       const x=mod(i*241.79+p.j*194,1191),u=mod(t*.64+i*.39,1);
       if(p.x+x<0||p.x+x>d.w)continue;
@@ -219,7 +173,9 @@
     }
   }
   D.rooms.docks=(c,d)=>{
+    global.SetPiece.basin(c,d);
     D.tiles(c,d,harbor,54);
+    global.SetPiece.quay(c,d);
     D.drift(c,d,370,31,432,718,97,.16,.837);
     if(!d.low)D.drift(c,d,503,-23,507,668,49,.09,.957);
   };

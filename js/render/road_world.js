@@ -4,6 +4,8 @@
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 albedo;
     layout(location=2) in float kind;
+    uniform vec4 loose;
+    uniform vec4 turn;
     uniform vec4 view;   // centre X, width, camera height in target, target height
     uniform vec4 strip;  // tile width, far Z, inverse atlas height, floor depth
     uniform float origin;
@@ -20,7 +22,22 @@
       if(kind==5.)row=strip.w-position.y*.64;
       if(kind==6.)row=strip.w+167.+position.z-143.;
       if(kind==7.)row=strip.w+232.-position.y*1.35;
+      if(kind==8.)row=strip.w+${global.RoadCast.baseline.toFixed(1)}-position.y*${global.RoadCast.scale.toFixed(1)};
       uv=vec2(position.x/strip.x,row*strip.z);
+      // Only the two transform uniforms change after a kick. The mouth,
+      // reflective bands and rubber shoe all share the road's perspective.
+      if(kind>=9.){
+        float a=turn.x,b=turn.y;
+        vec2 s=vec2(dot(position.xy,vec2(b,a)),dot(position.xy,vec2(-a,b)));
+        float lift=max(max(abs(a)*22.+b*26.,abs(a)*4.1-b*30.),abs(a)*16.+b*16.);
+        world=loose.xyz+vec3(dot(vec2(s.x,position.z),turn.zw),s.y+lift,dot(vec2(-s.x,position.z),turn.wz));
+        if(kind>9.5){
+          world=vec3(loose.x,0.,loose.z)+position;
+          uv=position.xz;
+        }else{
+          uv=position.xy;
+        }
+      }
       float depth=world.z/1080.;
       float q=1.-depth;
       gl_Position=vec4((world.x-view.x)*2./view.y,
@@ -32,6 +49,8 @@
     uniform vec4 strip;
     uniform vec4 lights;
     uniform vec4 strengths;
+    uniform vec4 loose;
+    uniform vec4 turn;
     uniform vec4 view;
     uniform vec3 lampTint;
     uniform vec4 blast;  // X of the blast, then its attenuated RGB
@@ -42,6 +61,25 @@
     flat in float material;
     out vec4 paint;
     void main(){
+      if(material>9.5){
+        float k=min(1.,abs(turn.x)*1.3);
+        vec2 a=(uv-vec2(6.,8.))/vec2(36.+k*8.,26.);
+        vec2 b=(uv-vec2(0.,6.))/vec2(23.+k*11.,21.);
+        float shade=.29*(1.-smoothstep(0.,1.5,dot(a,a)))/(1.+loose.y*.024)
+                   +.64*(1.-smoothstep(0.,1.32,dot(b,b)))/(1.+loose.y*.078);
+        vec2 z0=(uv-vec2(1.,38.))/vec2(17.+k*9.,12.);
+        float r=.36*max(0.,1.-loose.y/15.)*(1.-smoothstep(0.,1.15,dot(z0,z0)));
+        paint=vec4(vec3(.005,.011,.035)*shade+r*vec3(.85,.31,.12)*loose.w,shade+r);
+        return;
+      }
+      if(material>8.5){
+        float d=abs(uv.x+.28*(16.-uv.y*.239));
+        float highlight=(1.-smoothstep(.0,3.8,d))*smoothstep(-21.,-17.,uv.y);
+        vec3 col=tint*loose.w+vec3(.21,.17,.12)*highlight;
+        col*=.81+.19*smoothstep(-26.,-8.,uv.y);
+        paint=vec4(col,1.);
+        return;
+      }
       vec3 base=texture(road,uv).rgb;
       float grain=dot(base,vec3(.27,.58,.15));
       float x=view.x+(world.x-view.x)/(1.-world.z/1080.);
@@ -97,7 +135,7 @@
     if(!gl.getProgramParameter(pass,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pass));
     gl.useProgram(pass);gl.enable(gl.DEPTH_TEST);
     const loc={};
-    for(const k of ['view','strip','origin','lights','strengths','lampTint','brake','blast'])loc[k]=gl.getUniformLocation(pass,k);
+    for(const k of ['view','strip','origin','lights','strengths','lampTint','brake','blast','loose','turn'])loc[k]=gl.getUniformLocation(pass,k);
     canvas.onwebglcontextlost=event=>{event.preventDefault();disabled=true;};
     canvas.onwebglcontextrestored=()=>{gpu=null;disabled=false;};
     return {gl,canvas,loc,count:0,loaded:null,slots:[]};
@@ -149,18 +187,19 @@
       case 'reactor':case 'quarantine':gl.uniform3f(loc.lampTint,1,.26,.18);break;
       default:gl.uniform3f(loc.lampTint,1,.61,.27);
     }
+    gpu.deck=active.vao;
     gpu.count=active.count;
     gpu.loaded=surface;
   }
 
-  function mesh(ctx,eng,w,h,train){
+  function mesh(ctx,eng,w,h,train,loose){
     if(disabled || global.SpineWebGL?.renderer?.isCanvasStage || global.ArtQuality?.level==='low')return false;
     if(!gpu)gpu=create();
     if(!gpu){disabled=true;return false;}
     const {gl,canvas,loc}=gpu;
     if(gpu.loaded!==surface)upload();
     const joint=eng.preview||eng.travelling;
-    const top=joint?127:train?66:surface.key==='pier'?54:127;
+    const top=Math.max(loose?.top||0,joint?127:train?66:surface.key==='pier'?54:127);
     const height=train&&!joint?102:Math.ceil(h-eng.groundY+top+15);
     const scale=Math.min(global.__IS_MOBILE_DEVICE__?1.12:1.55,2048/w);
     const width=Math.ceil((w+16)*scale),size=Math.ceil(height*scale);
@@ -209,6 +248,7 @@
       gl.uniform1f(loc.origin,i*surface.w);
       gl.drawElements(gl.TRIANGLES,gpu.count,gl.UNSIGNED_SHORT,0);
     }
+    global.RoadCone.submit(gpu,loose?.cones);
     if(masked)gl.disable(gl.SCISSOR_TEST);
     ctx.drawImage(canvas,0,0,width,size,eng.cameraX-8,eng.groundY-top,w+16,height);
     return true;
@@ -253,15 +293,16 @@
   }
   function draw(ctx,eng,w,h,bg,train){
     select(eng,bg,train);
+    const loose=global.RoadScatter.prepare(eng,surface);
     let done=false;
     try{
-      done=mesh(ctx,eng,w,h,train);
+      done=mesh(ctx,eng,w,h,train,loose);
     }catch(error){
       disabled=true;console.warn('Road mesh unavailable',error);
     }
     triangles=done?gpu.count/3:0;
     if(!done)flat(ctx,eng,w,train);
-    global.RoadScatter.draw(ctx,eng,surface);
+    global.RoadScatter.draw(ctx,eng,surface,loose,done);
   }
   function prime(){
     // Driver initialization and shader linking can overlap the artwork

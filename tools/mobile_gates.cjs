@@ -106,4 +106,46 @@ module.exports=async function gates(page, backend){
       assert(result.resized<=2);
     }
   }
+
+  // The opposite district owns the same physical post before and after
+  // a camera handoff. Exercise every destination with and without a save.
+  const gateStats=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=844;canvas.height=390;
+    const c=canvas.getContext('2d');
+    const marks=new Set(),styles=new Set(),biomes=new Set();
+    const write=c.fillText;
+    c.fillText=function(text,x,y,...args){
+      if(!Number.isFinite(x+y))throw Error('Invalid sign coordinates');
+      marks.add(text);
+      write.call(this,text,x,y,...args);
+    };
+    const stops=Itinerary.stops;
+    for(const post of stops.slice(1)){
+      const mission=Itinerary.mission(post.id);
+      const old=Itinerary.mission(stops[post.index-1].id);
+      const style=DistrictGate.site({biomeKey:old.biome},post);
+      if(style!==DistrictGate.site({biomeKey:mission.biome},post))
+        throw Error('Post changed at the camera handoff '+post.id);
+      styles.add(style);biomes.add(mission.biome);
+      const e={groundY:420,cameraX:0,viewWidth:1024};
+      for(const x of [180,782]){
+        marks.clear();
+        const bakes=SetPiece.meters.bakes;
+        c.save();c.scale(.8,.8);c.translate(x,e.groundY-44);
+        DistrictGate.panel(c,e,x,e.groundY-44,post,post.index+1,231,x/200,style);
+        c.restore();
+        if(x!==180&&SetPiece.meters.bakes!==bakes)throw Error('Geometry cache follows camera '+post.id);
+        const title=post.name[I18n.getLang()==='ru'?0:1].toUpperCase();
+        if(!marks.has(title)||!marks.has(String(post.index+1).padStart(2,'0')))
+          throw Error('Wrong name on post '+post.id);
+        if(SetPiece.meters.pixels>4750000)throw Error('Post cache overflow '+post.id);
+      }
+    }
+    return {posts:stops.length-1,materials:styles.size,districts:biomes.size};
+  });
+  console.log(JSON.stringify(gateStats));
+  assert.equal(gateStats.posts,62);
+  assert.equal(gateStats.districts,11);
+  assert(gateStats.materials>=8);
 };

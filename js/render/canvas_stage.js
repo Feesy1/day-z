@@ -5,10 +5,15 @@
   // Winding, pivot, pose, draw order and the bending arm strips come from the same meshes.
   global.createCanvasStage = function (reflection = false) {
     const parts = [];
-    let dpr = 1;
+    let dpr = 1, mirrorTop = 0;
     const collect = obj => {
       if (!obj.isMesh || !obj.material?.visible || !obj.material.map?.image) return;
-      if (reflection && !obj.geometry.userData.paint && obj.geometry.attributes.position?.count !== 4) return;
+      if (reflection) {
+        const g=obj.geometry;
+        if(g.userData.costume){
+          if(global.BossInk.aboveMirror(g.userData.costume,obj.matrixWorld.elements,mirrorTop))return;
+        }else if(!g.userData.paint&&g.attributes.position?.count!==4)return;
+      }
       parts.push(obj);
     };
     const highlights = new WeakMap();
@@ -53,8 +58,10 @@
       const pos = mesh.geometry.attributes.position;
       if (!img.width || !img.height || !pos?.count) return;
       const m = mesh.matrixWorld.elements;
-      const a = m[0]*dpr, b = -m[1]*dpr, c = -m[4]*dpr, d = m[5]*dpr;
-      const x0 = (m[12]-camera.left)*dpr, y0 = (camera.top-m[13])*dpr;
+      const sy=reflection ? camera.stretch||dpr : dpr;
+      const offset=reflection ? (mesh.userData.floorOffset||0)*(camera.shift||0) : 0;
+      const a = m[0]*dpr, b = -m[1]*sy, c = -m[4]*dpr, d = m[5]*sy;
+      const x0 = (m[12]-camera.left)*dpr, y0 = (camera.top-m[13]-offset)*sy;
       ctx.globalAlpha = mat.opacity;
       const {paint,pieces}=mesh.geometry.userData;
       if (paint) {
@@ -87,9 +94,9 @@
       // Clip in device pixels. A subpixel bleed keeps the shared edges closed.
       const cols = pos.count / 2 - 1;
       const point = i => {
-        const x = pos.getX(i), y = pos.getY(i);
-        return [(x*m[0] + y*m[4] + m[12] - camera.left) * dpr,
-                (camera.top - x*m[1] - y*m[5] - m[13]) * dpr];
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        return [(x*m[0] + y*m[4] + z*m[8] + m[12] - camera.left) * dpr,
+                (camera.top - x*m[1] - y*m[5] - z*m[9] - m[13] - offset) * sy];
       };
       let prevTop = point(0), prevBottom = point(1);
       for (let i=0; i<cols; i++) {
@@ -108,6 +115,7 @@
         // The game has already drawn the floor. Paint straight onto it,
         // without clearing and copying another full-screen RGBA surface.
         parts.length = 0;
+        mirrorTop = camera.top;
         scene.traverseVisible(collect);
         parts.sort((a,b) => a.renderOrder-b.renderOrder);
         ctx.save();

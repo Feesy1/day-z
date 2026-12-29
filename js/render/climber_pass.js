@@ -104,8 +104,9 @@
     if(h.sleep)return;
     const row=h._paintedPose?.find(p=>p[0]==='head');
     // Eye socket in the painted head's local coordinate frame.
-    h.eyeX=h.x-h.dir*(row?row[1]-10.8*cos(row[3])+15.3*sin(row[3]):-20);
-    h.eyeY=h.y+(row?row[2]-10.8*sin(row[3])-15.3*cos(row[3]):-119);
+    const [ex,ey]=global.ClimberRig.eye;
+    h.eyeX=h.x-h.dir*(row?row[1]+ex*cos(row[3])-ey*sin(row[3]):-20);
+    h.eyeY=h.y+(row?row[2]+ex*sin(row[3])+ey*cos(row[3]):-119);
   }
   function shine(c,e,h,x,y,soft){
     const bright=h.light;

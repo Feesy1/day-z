@@ -202,7 +202,9 @@
   }
 
   function pull(ctx,z,p,t) {
-    const x=z.x+z.facing*19,y=z.y-global.ZDPuppet.visualHeight(z)*.7;
+    const h=z._paintedPose?.howl,k=z.roadScale||1;
+    const x=h?z.x-z.facing*h[0]*k:z.x+z.facing*19;
+    const y=h?z.y-(z.jumpZ||0)+h[1]*k:z.y-global.ZDPuppet.visualHeight(z)*.7;
     const dx=p.x-x,dy=p.y-100-y;
     ctx.save();
     ctx.globalCompositeOperation='lighter';

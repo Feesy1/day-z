@@ -243,15 +243,6 @@
       z.x+=dir*z.speed*speed*dt;
       z.animTime+=dt*speed;
       z._isMoving=true;
-      const heavy=z.height>370;
-      z._stompCd=(z._stompCd||0)-dt*speed;
-      if (z._stompCd<=0) {
-        z._stompCd=heavy ? .52:.6;
-        if(!entering){
-          eng.addShake(heavy?3:1.85,.075);
-          global.VfxSystem.spawnDust(z.x,z.y+4,-dir*18,7);
-        }
-      }
     } else {
       z.animTime+=dt*.58;
       if (dist>88) z.x+=dir*z.speed*.22*slow*dt;

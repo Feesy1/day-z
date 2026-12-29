@@ -75,16 +75,70 @@
     line(c,-10,-6,10,5,'#ffda82',3);line(c,-10,5,10,-6,'#ffda82',3);
     c.restore();
   }
+  // A piece starts in the road. It reaches the palm as the knuckles
+  // curl under it, then leaves the hand slightly before the game spawns
+  // the projectile. Both paths share the exact final release position.
+  function held(z,u,handX,handY,endX,endY,dir,large){
+    const lift=ease((u-.044)/.146),cast=ease((u-.83)/.17);
+    const grab=z.x+dir*(large?27:23)*(z.roadScale||1);
+    const x=mix(mix(grab,handX,lift),endX,cast);
+    const y=mix(mix(z.y-(large?12:9),handY,lift),endY,cast);
+    return [x,y,lift,cast];
+  }
+  function pickup(c,z,x,u,large){
+    if(u>.39)return;
+    const spread=u*33;
+    c.save();c.translate(x,z.y+1);
+    c.globalAlpha=clamp(1-u/.39);
+    oval(c,0,0,(large?39:25)+spread,6,'#130f1fcd');
+    for(let i=0;i<7;i++){
+      const d=i%2?-1:1;
+      const x=d*(18+(i*7%14)+u*(46+i*9));
+      const y=min(2,(i*2%5)-2-10*sin(clamp((u-.065)*3.65)*PI));
+      path(c,[x-4,y,x-1,y-5,x+4,y-2,x+2,y+2],'#8e775d',ink,1.3);
+    }
+    c.restore();
+  }
+  function stone(c,x,y,angle){
+    c.save();c.translate(x,y);c.rotate(angle);
+    path(c,[-19,-8,-7,-21,14,-16,21,3,7,18,-14,14],'#637084',ink,3.2);
+    path(c,[-17,-7,-6,-19,13,-15,2,-6,-5,-2],'#d6c6a9');
+    path(c,[-15,-4,-1,1,7,15,-11,12],'#35394e');
+    line(c,8,-9,4,-2,ink,2.1);
+    line(c,4,-2,13,4,ink,2.1);line(c,12,10,7,11,'#aa8c68',2);
+    c.restore();
+  }
+  function rock(c,z){
+    const palm=z._paintedPose?.stone;
+    if(!palm||z.rockWindup<=0||z._dead)return;
+    const d=z.facing,k=z.roadScale||1;
+    const u=clamp(1-z.rockWindup/.52);
+    const [x,y,lift,cast]=held(z,u,z.x-palm[0]*k,z.y+palm[1]*k,
+      z.x+d*42,z.y-z.height*.62,d,false);
+    pickup(c,z,x,u,false);
+    c.save();
+    if(lift<1){
+      c.beginPath();c.rect(x-31,z.y-230,62,233);c.clip();
+    }
+    stone(c,x,y,d*(.15+.93*sin(u*PI))*(1-cast));
+    c.restore();
+  }
   function hand(c,e,z){
     const a=z.castSlab;
     if(!a||z._dead||z.hp<=0||e.time-a.start>1.46||e.atExit)return;
     const u=a.age/a.span,light=.36+.27*sin(u*PI*6);
     const px=z.x+a.dir*53;
-    const x=mix(a.handX??px,px,ease((u-.89)/.11));
-    const y=mix(a.handY??z.y-z.height*(.2+.63*ease(u/.6)),z.y-z.height*.75,ease((u-.89)/.11));
+    const [x,y,lift,cast]=held(z,u,a.handX??px,a.handY??z.y-z.height*(.2+.63*ease(u/.6)),
+      px,e.groundY-z.height*.75,a.dir,true);
     marker(c,a.targetX,e.groundY,.42*u);
+    pickup(c,z,x,u,true);
+    c.save();
+    if(lift<1){
+      c.beginPath();c.rect(x-83,z.y-237,166,240);c.clip();
+    }
     glow(c,x,y,76,79,'#ff9b43',light);
-    block(c,x,y,a.dir*(-.19+.57*sin(u*PI)),false);
+    block(c,x,y,a.dir*(-.19+.57*sin(u*PI))*(1-cast),false);
+    c.restore();
   }
   function flight(c,b){
     if(b.vanished)return;
@@ -114,5 +168,5 @@
     }
     c.strokeStyle='#ffcf54';c.lineWidth=3;c.stroke();
   }
-  global.RubblePass={hand,flight,pose};
+  global.RubblePass={hand,flight,pose,stone,rock,held};
 })(window);

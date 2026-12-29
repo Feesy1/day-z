@@ -61,6 +61,7 @@
        (d.t-d.run.blast<.22&&Math.abs(p.wx+x*d.s-d.run.blastX)<610)){
       if(!(d.t-p.hide<4.2))p.hide=d.t;
     }
+    if(!D.visible(d,p,x-148,x+148))return;
     const age=d.t-(p.hide??-10);
     const duck=clamp(age*5.2)*clamp((2.29-age)*1.5);
     const angle=cos(d.t*1.52+p.i)*.075;
@@ -108,7 +109,7 @@
     c.beginPath();c.moveTo(-44,-24);c.quadraticCurveTo(-52,-1,-64,3);
     c.strokeStyle=ink;c.lineWidth=2;c.stroke();
     c.translate(-53,-24);
-    const swing=d.reduced?0:Math.min(1,Math.exp(-age*2.3))*.22*sin(age*12);
+    const swing=d.quiet?0:Math.min(1,Math.exp(-age*2.3))*.22*sin(age*12);
     c.rotate(.035*sin(t*2.17+p.i)+swing);
     for(const u of [-5,5])line(c,u,0,u,12,ink,2);
     c.translate(0,30);
@@ -143,26 +144,26 @@
     if(p.broken==null && d.t-d.run.blast<.4&&Math.abs(p.wx+883*d.s-d.run.blastX)<425){
       p.broken=d.run.blast;
     }
-    fascia(c,n,191,300,218,language);
-    fascia(c,m,708,307,187,language);
+    if(D.visible(d,p,158,442))fascia(c,n,191,300,218,language);
+    if(D.visible(d,p,681,931))fascia(c,m,708,307,187,language);
     if(!(n%2))windowLight(c,d,p,n===2?609:542,220,n===4);
     else windowLight(c,d,p,j%4===1?741:824,222,j%3===0);
-    if(m===5||m===6)cross(c,d,p);
-    if(j%3!==0){
-      const x=j%2?744:260;
+    const x=j%2?744:260;
+    if(j%3!==0&&D.visible(d,p,x-85,x+85)){
       plank(c,x,386,j%2?80:121,-.35);
       plank(c,x,397,j%2?86:135,.43);
     }
-    if(j%3===0||n===4){
+    if((j%3===0||n===4)&&D.visible(d,p,426,544)){
       plank(c,479,389,86,.23);
       plank(c,483,417,82,-.28);
       plank(c,481,405,78,-.056);
     }
-    if(j%2){
+    if(j%2&&D.visible(d,p,76,290)){
       line(c,132,165,208,182,'#201e2a',2);
       I.ribbon(c,169,174,11,38,2+t*3.1,.44,'#81342d','#a55747');
       I.ribbon(c,189,178,7,58,1+t*3.1,.51,'#aa8c70','#c7aa83');
     }
+    if(!D.visible(d,p,878,1283))return;
     const out=p.broken!=null;
     const k=out?.09:.63+.32*sin(4*t+p.i);
     glow(c,1045,317,76,80,'#ff4322',k*.8);
@@ -174,31 +175,27 @@
       glow(c,1094,487,126,17,'#ff7b32',.39+.08*sin(t*17));
     }
   }
+  D.chemistSign=(c,d,p)=>{
+    const m=5+mod(mod(p.j,20)+1,4);
+    if((m===5||m===6)&&D.visible(d,p,495,1015))cross(c,d,p);
+  };
   D.rooms.suburbs=(c,d)=>{
     D.tiles(c,d,block);
     D.drift(c,d,466,26,389,630,74,.106);
   };
 
   const perches=[
-    [[350,324,.94],[275,360,1.07],[447,348,.86]],
-    [[1079,307,1.1],[888,253,.79],[982,357,.91],[821,368,1.08]],
-    [[245,104,.84],[332,193,.88],[207,107,.79]]
+    [[350,321,.94],[277,324,1.07],[447,323,.86]],
+    [[1079,321,1.1],[888,324,.79],[982,323,.91],[821,322,1.08]],
+    [[164,316,.84],[332,324,.88],[412,322,.79]]
   ];
   function yard(c,d,p){
     const j=mod(p.j,6),t=d.t;
     const group=perches[mod(j,3)];
     if(p.x+d.span>0&&p.x<d.w){
-      if(j%3!==1){
-        const power=.75+.21*sin(5*t+j);
-        for(let i=-1;i<=1;i+=2){
-          const x=471+i*6;
-          path(c,[x-2,150,x,145,x+2,150,x+2,160,x-2,160],'#ffc376');
-          glow(c,x,156,25,38,'#ffb365',power*.47);
-        }
-      }
       // A slow procession descends the path through the opening. The
       // fence piers hide the silhouettes at either end of their walk.
-      if(j!==4){
+      if(j!==4&&D.visible(d,p,562,715)){
         c.save();c.beginPath();c.rect(568,220,140,183);c.clip();
         for(let i=0;i<4;i++){
           const phase=t+i*3.6+j*4.6;
@@ -211,11 +208,6 @@
         }
         c.restore();
         D.haze(c,636,357,254,69,.19);
-      }
-      if(!(j%2)){
-        line(c,294,194,336,185,'#1c1e2b',1.3);
-        I.ribbon(c,308,194,8,66,t*3.65+p.j,.32,'#702e41','#9b4842');
-        I.ribbon(c,325,191,6,40,t*3.65+p.j-.85,.35,'#9b7955','#ae986f');
       }
       if(j===0||j===3){
         const key=mod(t+j,12.7);
@@ -230,7 +222,7 @@
   }
 
   function leaves(c,d){
-    if(d.reduced)return;
+    if(d.quiet)return;
     const period=986,t=d.t;
     for(let i=0;i<(d.low?7:13);i++){
       const phase=t*(1.3+i%3*.38)+i*2.7;
@@ -248,9 +240,10 @@
     }
   }
   D.rooms.downtown=(c,d)=>{
+    global.Churchyard.paint(c,d);
     D.tiles(c,d,yard,725);
-    D.drift(c,d,412,29,381,698,155,.31,.825);
-    if(!d.low)D.drift(c,d,473,63,308,550,98,.24,.962);
+    D.drift(c,d,412,29,381,698,155,.14,.825);
+    if(!d.low)D.drift(c,d,473,63,308,550,98,.13,.962);
     leaves(c,d);
   };
 })(window);

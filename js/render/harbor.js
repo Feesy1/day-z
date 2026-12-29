@@ -3,7 +3,6 @@
 (function(global){
   'use strict';
   const fx=global.CombatSignals;
-  const tau=Math.PI*2;
   const cycle=x=>x-Math.floor(x);
   function current(ctx,w,y,edge,cam,light,boat,t){
     const layers=global.__IS_MOBILE_DEVICE__?10:17;
@@ -73,7 +72,20 @@
     ctx.restore();
   }
 
-  function launch(ctx,x,y,t,h,index,prop){
+  function skiff(c,w,h){
+    const sheet=global.GameRenderer.images.pier_wharf;
+    c.imageSmoothingQuality='high';
+    c.drawImage(sheet,20,674,700,275,0,0,w,h);
+    c.globalCompositeOperation='source-atop';
+    const g=c.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#ffb45c18');g.addColorStop(.43,'#48627b40');
+    g.addColorStop(1,'#0c2543d4');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='source-over';
+  }
+  function launch(ctx,x,y,t,h,index){
+    if(!global.GameRenderer.images.pier_wharf?.width)return;
+    const texture=global.SetPiece.layer('est-skiff',286,112,skiff);
     const u=t*2.16+index;
     const angle=Math.sin(u)*.035+Math.cos(u*1.7)*.021;
     const height=2.1*Math.sin(u+.8)+Math.sin(u*1.7);
@@ -81,16 +93,13 @@
     ctx.scale(h/47,h/47);
     ctx.globalAlpha=.53;
     fx.glow(ctx,0,1,152,19,'#010918',.97);
-    // Only the bottom part of the hull is visible as a broken reflection.
-    const texture=global.GameRenderer.images.pier_wharf;
-    if(texture?.width){
-      for(let j=0;j<5;j++){
-        ctx.globalAlpha=.34-j*.064;
-        ctx.drawImage(texture,20,920-j*19,700,17,-60+Math.sin(j*3+u)*4,1+j*2.6,120,1.9);
-      }
+    // Break the reflection into shorter bands around the two fenders.
+    for(let j=0;j<7;j++){
+      ctx.globalAlpha=.37-j*.049;
+      ctx.drawImage(texture,0,102-j*5,286,5,-60+Math.sin(j*3+u)*4,-1+j*2.14,120,1.9);
     }
     ctx.save();ctx.rotate(angle);
-    ctx.globalAlpha=.84;prop(ctx,'launch',0,2,47);ctx.restore();
+    ctx.globalAlpha=.92;ctx.drawImage(texture,-60,-43,120,47);ctx.restore();
     // Submerge the keel. Movement of the bow always pushes a small wave.
     ctx.save();ctx.translate(0,1);
     ctx.globalAlpha=.87;ctx.fillStyle='#142838';
@@ -104,6 +113,7 @@
       ctx.globalAlpha=.68*(1-f);
       fx.streak(ctx,x-8*side,y-1,x+13*side,y+1,.82,'#a4ced5');
     }
+    global.District.haze(ctx,-1,-1,205,27,.32);
     ctx.restore();ctx.restore();
   }
 

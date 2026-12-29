@@ -298,9 +298,53 @@ for(const post of I.stops){
   assert(b.hp<b.maxHp);
   ReactorGrid.tick(e,t);
   assert.equal(t.grid.spent,1);
+  // Return over the same contacts. Each new circuit needs its own
+  // footfall, even if the player already crossed that plate on the way out.
+  for(let turn=0;turn<4;turn++){
+    e.time=t.grid.nextAt+.02;
+    const px=turn%2?n.x+411:n.x;
+    e.player.x=t.lastX=px;
+    b.x=px+(turn%2?277:-277);
+    e.cameraX=px-e.viewWidth*.5;
+    const before=b.hp;
+    ReactorGrid.tick(e,t);
+    assert.equal(t.grid.spent,1+turn,'discharge without a new contact');
+    const active=t.grid.active;
+    assert(active&&active.x===(turn%2?n.x:n.x+411));
+    assert(!active.pending);
+    assert.equal(b.hp,before);
+    e.player.x=active.x;
+    ReactorGrid.tick(e,t);
+    assert.equal(t.grid.spent,2+turn);
+    assert(b.hp<before);
+  }
+}
+{
+  // A killing blow on the walk out of a cleared arena is different
+  // from failing the next boss. Its loot and the objective bank once.
+  const t=load('d24_m1',null,true);
+  e.keys.KeyD=true;tick(1);e.keys={};
+  assert(!t.wait);
+  const c=s.state.coins;
+  e.endMission(true);
+  assert(e.atExit);
+  assert.equal(t.after.id,'d25_m0');
+  const bank=s.state.coins;
+  assert(bank>c);
+  const count=s.state.totalKills;
+  e.kills=3;e.lootCash=27;e.player.hp=0;
+  Journey.fall(e);Journey.fall(e);
+  tick(120);
+  assert.equal(e.journey.post.id,'d25_m0');
+  assert(e.journey.wait&&e.onRoad);
+  assert.equal(e.journey.attempt,0);
+  assert(e.journey.cue.line.includes(t.after.name[0]));
+  assert.equal(s.state.totalKills,count+3);
+  assert.equal(s.state.coins,bank+27);
 }
 // Cloud clocks can run ahead. Reset boundaries still take priority.
 {
+  load('d30_m1',null,true);
   const sdk=global.YandexSDK;
   require('../js/yandex.js');
   const old={...s.state,updatedAt:81,journey:{id:'d30_m1',atSite:true,hp:79},heroLevel:12,heroXp:652};

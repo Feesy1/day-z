@@ -60,12 +60,14 @@
     if(water&&!prev){prev={cycle:pose.phase,at:-1,stamp:t};steps.set(z,prev);}
     c.save();
     for(let i=0;i<pose.legs.length;i++){
-      if(!pose['shoe'+i])continue;
+      // Poses are ordered draw lists. Use the actual ankle and support
+      // coordinates instead of looking for named properties on an array.
       const a=pose.legs[i].ankle;
-      if(a.lift>12)continue;
-      const x=z.x+flipX*(a.x+(a.tx||0));
+      if(!a||a.hidden||a.lift>12)continue;
+      const scale=z.raidDrop?.scale||z.roadScale||1;
+      const x=z.x+flipX*(a.x+(a.tx||0))*scale;
       const y=z.y+(i?.5:-.6);
-      shadow(c,x,y,12-min(1,abs(a.r)*2.1)*5,max(0,a.lift+(z.jumpZ||0)));
+      shadow(c,x,y,(13-min(1,abs(a.r)*2.1)*6)*scale,max(0,a.lift*scale+(z.jumpZ||0)));
       if(water&&a.planted&&a.phase<.18&&t-prev.stamp<.14&&z._moveBlend>.29){
         const old=i?prev.cycle:(prev.cycle+.5)%1;
         if(old>.71&&t-prev.at>.19){

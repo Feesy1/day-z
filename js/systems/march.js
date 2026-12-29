@@ -320,7 +320,8 @@
         w.side>0?(r?'Сбей с троса →':'Shoot him down →'):(r?'← Сбей с троса':'← Shoot him down');
       alert=true;
     }else if(t.crew?.able){
-      lead=global.LiftCrew.hint(e,t.crew,r);
+      lead=global.LiftCrew.badge(t.crew.i,r);
+      text=global.LiftCrew.hint(e,t.crew,r);
       if(t.crew.paused)alert=true;
     }else if(t.rearUntil>e.time){
       text=r?'← Стая сзади':'← Pack behind';alert=true;

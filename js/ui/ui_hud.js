@@ -6,6 +6,7 @@
   // In portrait, health and the objective share a row. A short landscape
   // row also has to fit all four weapon slots.
   const compactBoss = global.matchMedia?.('(max-width: 389px), (orientation: landscape) and (max-width: 559px)');
+  const reducedMotion = global.matchMedia?.('(prefers-reduced-motion: reduce)');
   const playedTips = new Set();
   function killWord(n) {
     if (n % 100 >= 11 && n % 100 <= 14) return 'убийств';
@@ -263,7 +264,6 @@
       }
       this._setHudTxt('hud-gems', String(curTotalGems));
 
-      const comboWrap = this._hudEl('hud-combo-wrap');
       if (eng.combo >= 2 && !eng.firstRun) {
         this._setHudHidden('hud-combo-wrap', false);
         this._setHudTxt('hud-combo', String(eng.combo));
@@ -275,10 +275,14 @@
         this._setHudTxt('combo-reward',reward ? '+$'+reward : '');
         if (eng.combo !== this._lastComboShown) {
           this._lastComboShown = eng.combo;
-          if (!global.__IS_MOBILE_DEVICE__ && comboWrap) {
-            comboWrap.classList.remove('combo-pop');
-            void comboWrap.offsetWidth;
-            comboWrap.classList.add('combo-pop');
+          // Only the number reacts. The panel and the brake warning never
+          // expand into each other, even for rapid multi-kills at the edge.
+          if (!reducedMotion?.matches) {
+            this._streakPulse?.cancel();
+            this._streakPulse = this._hudEl('hud-combo')?.animate?.(
+              [{transform:'scale(1.13)',color:'#ffefae'}, {transform:'scale(1)'}],
+              {duration:166,easing:'ease-out'}
+            );
           }
         }
       } else {
@@ -424,7 +428,10 @@
           const vPct = van ? Math.max(0, Math.ceil((van.hp / van.maxHp) * 100)) : 100;
           if (van && !van.delivered) {
             objectiveAlert = van.needsEscort || van.blocked || !!van.gripped || vPct <= 30;
-            if (van.needsEscort) {
+            if(van.job){
+              dTxt=global.Roadside.hint(eng,van,ru);
+              objectiveAlert=van.job.phase!=='board';
+            } else if (van.needsEscort) {
               const label = lang === 'ru' ? 'К фургону' : 'To the van';
               dTxt = van.x > p.x ? label + ' →' : '← ' + label;
             } else if (van.gripped) {
@@ -493,7 +500,7 @@
                 objectiveAlert=!covered;
               }
             }
-          }else if(cfg.day===1&&eng.journey&&p.x>477&&p.x<1352&&
+          }else if(cfg.day===1&&eng.journey&&eng.time-(eng.journey.yard?.opened??-8)>2&&p.x>477&&p.x<1352&&
                    (p.frontKick||!global.SaveManager.state.tutorialsDone?.boot)){
             const step=p.frontKick?.dir||(p.stepOut?.ready&&p.stepOut.dir);
             const arrow=step>0?'→':'←';
@@ -591,7 +598,10 @@
       }
       if(eng.journey?.yard && !objectiveAlert && !eng.atExit){
         const dog=global.Rescue.hint(eng,eng.journey,ru);
-        if(dog)dTxt=dog;
+        if(dog){
+          dTxt=ru?'Плита с лапой':'Paw switch';
+          oTxt=dog;
+        }
       }
       const showLoot=!!eng.runLoot && !duelCue && !(p.hookPullTimer>0 || p.screamerPullTimer>0 || p.burnTimer>0 || p.bleedTimer>0);
       this._setHudHidden('hud-day-label', showLoot);
@@ -659,6 +669,7 @@
       if (duelCue) this._setHudWidth('duel-timing',duelCue.progress+'%');
 
       const boss = eng.getActiveBoss();
+      hud.classList.toggle('duel-airborne',!!duelCue&&boss?.state==='overlord_jump');
       if (boss && !duelCue) {
         this._setHudHidden('hud-boss-bar', false);
         this._setHudTxt('hud-boss-name', global.I18n.t(boss.nameKey));

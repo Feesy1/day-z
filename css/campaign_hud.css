@@ -1,3 +1,20 @@
+/* The edges fade into the sky, while the two lines and progress rail
+   remain readable over illuminated buildings and the sun on the pier. */
+#hud {
+  --goal-shade:linear-gradient(90deg,#08101b63 0%,#09131fce 17%,#0b1722de 50%,#09131fce 83%,#08101b63 100%);
+}
+body:not(.touch-ui) #hud .zd-objective-row {background:var(--goal-shade)}
+#app #hud .zd-obj-meta {text-shadow:0 1px 2px #000b}
+#app #hud .zd-obj-val {text-shadow:0 1px 3px #030c15}
+#app #hud .zd-hp-fill {
+  background:linear-gradient(#ff9772 0 8%,#ed5336 10%,#d94433 60%,#ba322d 91%,#872735 92%);
+}
+#hud .zd-hp-track::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent 24.3%,#4f112585 24.3% 25.2%,transparent 25.2% 74.3%,#4f112585 74.3% 75.2%,transparent 75.2%);
+}
+#hud .zd-hp-text {z-index:1}
+#hud #hud-combo {transform-origin:center left;font-variant-numeric:tabular-nums}
 /* Campaign objectives share the same progress track on desktop and touch. */
 #hud:is([data-mission=active],[data-mission=alert]) .zd-obj-val {
   font-variant-numeric: tabular-nums;
@@ -61,7 +78,8 @@ body:not(.touch-ui) #hud #objective-progress {
 body:not(.touch-ui) #hud .zd-combo-text {
   position:relative;display:grid;grid-template-columns:auto auto;gap:4px 8px;
   padding:4px 13px 8px 10px;align-items:center;
-  text-shadow:none;background:#07101de8;transform:skewX(-7deg);border-left:3px solid #ffbd43;
+  text-shadow:0 1px 3px #050d19;background:linear-gradient(100deg,#07101ddd,#07101d74);
+  transform:skewX(-6deg);border-left:2px solid #ffbd43;
 }
 body:not(.touch-ui) #hud .zd-combo-text span {
   font:700 clamp(24px,4.7vh,36px)/1 var(--press);color:#ffc348;
@@ -107,13 +125,19 @@ body:not(.touch-ui) #hud[data-brake=brake] #brake-progress {display:none}
 #hud-effect-special {color:#dab2ff}
 .touch-ui #hud-boost-wrap svg {height:14px;width:14px}
 .touch-ui #hud-boost-wrap b {font-size:12px}
+@media (orientation:portrait),(max-width:519px),(max-height:335px) {
+  .touch-ui #app #hud #hud-boost-wrap {padding:3px;gap:3px}
+  .touch-ui #hud-boost-wrap span {gap:0}
+  .touch-ui #hud-boost-wrap svg {height:11px;width:11px}
+  .touch-ui #hud-boost-wrap b {font-size:10px}
+}
 
 /* The upper line follows the attack clock. The lower line is health. */
 #duel-timing { display:none }
 #hud { --tell:#ffdc81 }
 #hud[data-duel]:not([data-duel=""]) .zd-objective-row {
   width:min(100%,238px);
-  background:linear-gradient(112deg,#121520 30%,#27202bf7);
+  background:linear-gradient(112deg,#101726e3 30%,#27202bca);
   padding-top:8px;
   padding-bottom:10px;
 }
@@ -148,6 +172,18 @@ body:not(.touch-ui) #hud[data-brake=brake] #brake-progress {display:none}
 }
 #hud[data-regroup=incoming]:not([data-regroup=""]) .objective-track #objective-progress {
   background:#ffcb57
+}
+
+/* Keep the health rail when the final leap crosses the nameplate. The
+   ground brackets already mark the impact for the whole flight. */
+#app #hud.duel-airborne .zd-objective-row {
+  translate:0 calc(6px - 100%);
+  clip-path:inset(calc(100% - 6px) 5% 0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #hud[data-duel]:not([data-duel=""]) .zd-objective-row {
+    transition:translate .13s ease-out;
+  }
 }
 #hud[data-duel=won] .zd-objective-row {--tell:#85ffde}
 #hud[data-duel=won] .objective-track,

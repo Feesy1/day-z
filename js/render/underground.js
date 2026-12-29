@@ -50,17 +50,8 @@
 
   // The train painted on a platform has articulated sliding doors. They
   // have no gameplay hitbox. Riders and incident lights stay behind glass.
-  function platform(c,d,p){
-    const r=d.line,t=d.t;
-    const j=mod(p.j,6);
-    const stop=p.section;
-    const local=mod(p.i,3);
-    const brake=d.e.trainBrakeState;
-    const holding=brake==='brake'||brake==='warn';
-    const k=holding?.8:.26;
-    const id=r.train?stop:j%5;
-    const caption=r.stations[id];
-    const alarm=d.e.trainBrakeState==='warn'||d.t-d.run.alarm<1.6;
+  function nameplate(c,d,r,local,stop,j){
+    const caption=r.stations[r.train?stop:j%5];
     if(local!==1||!r.train){
       c.save();c.translate(164,252);
       path(c,[-90,-27,90,-27,90,29,-90,29],'#151c2a',ink,4);
@@ -77,11 +68,15 @@
       oval(c,158,249,34,34,'#1d2730');
       global.PortArt.stamp(c,158,248,35,no,'#b7b9aa');
     }
+  }
+  function carriage(c,d,p,r,local,j){
+    const t=d.t;
     if(local===1||!r.train){
       const dx=mod(t+j*1.7,8.5);
-      const swing=d.reduced?.67:clamp(Math.min((dx-.6)*1.46,(7.3-dx)*1.36));
+      const swing=d.quiet?.67:clamp(Math.min((dx-.6)*1.46,(7.3-dx)*1.36));
       const dist=75*swing*swing*(3-2*swing);
       c.save();c.beginPath();c.rect(579,240,153,196);c.clip();
+      global.SetPiece.carriage(c,d,p);
       const depth=.64+.25*sin(t*1.7+j);
       glow(c,643,345,135,210,r.light,.26*depth);
       if(mod(p.i,3)!==2){
@@ -98,6 +93,7 @@
       c.restore();
     }else{
       c.save();c.beginPath();c.rect(578,237,151,202);c.clip();
+      global.SetPiece.carriage(c,d,p);
       for(let i=0;i<3;i++){
         const side=i%2?1:-1;
         const u=t*2.7+j*3.1+i;
@@ -107,9 +103,26 @@
       }
       c.restore();
     }
+  }
+  function platform(c,d,p){
+    const r=d.line,t=d.t;
+    const j=mod(p.j,6);
+    const stop=p.section;
+    const local=mod(p.i,3);
+    const brake=d.e.trainBrakeState;
+    const holding=brake==='brake'||brake==='warn';
+    const k=holding?.8:.26;
+    const alarm=d.e.trainBrakeState==='warn'||d.t-d.run.alarm<1.6;
+    if(D.visible(d,p,67,262))nameplate(c,d,r,local,stop,j);
+    if(global.SetPiece.isExit(p,d)){
+      global.SetPiece.station(c,d,p);
+      if(alarm)glow(c,634,165,563,214,'#fd3a20',.31+.092*sin(t*7));
+      return;
+    }
+    if(D.visible(d,p,570,741))carriage(c,d,p,r,local,j);
     c.fillStyle=r.color;c.fillRect(435,216,493,9);
     line(c,442,218,913,218,'#cad7d561',1.4);
-    if(j!==1){
+    if(j!==1&&D.visible(d,p,809,920)){
       c.save();c.beginPath();c.rect(817,258,94,76);c.clip();
       c.fillStyle=alarm?'#963c31':'#937856';c.fillRect(815,251,98,90);
       for(let i=0;i<(j%2?2:1);i++){
@@ -120,6 +133,7 @@
       c.restore();
       line(c,816,275,912,275,'#221b24',3.3);
     }
+    global.SetPiece.station(c,d,p);
     glow(c,892,232,88,68,alarm?'#ff3e29':r.light,k);
     if(alarm)glow(c,634,165,563,214,'#fd3a20',.31+.092*sin(t*7));
     if(!d.low&&d.t-d.run.blast<1.58){
@@ -193,7 +207,7 @@
       global.DistrictSky.horizon(c,d,405);
       d.cam=cam;
       const x=mod(1719-offset*.254-d.t*66,3550)-258;
-      if(!d.reduced)global.DistrictSky.helicopter(c,d,x,174+sin(d.t)*12,.51,-1,371);
+      if(!d.quiet)global.DistrictSky.helicopter(c,d,x,174+sin(d.t)*12,.51,-1,371);
       c.fillStyle='#182a3e';c.fillRect(-9,402,d.w+18,100);
       for(let x=mod(-offset*.56,717)-717;x<d.w+131;x+=717){
         line(c,x,383,x+177,-31,ink,9.5);line(c,x+3,383,x+180,-31,iron,4);
@@ -207,7 +221,7 @@
       for(let x=-mod(offset*.48,1136);x<d.w;x+=1136){
         c.drawImage(art,x,0,1136.6,494);
         if(!d.low&&x+515<d.w&&x+611>0){
-          M.fan(c,x+542,233,54,d.t*(d.reduced?.27:2.86),0,.28,false);
+          M.fan(c,x+542,233,54,d.t*(d.quiet?.27:2.86),0,.28,false);
         }
       }
       if(d.top<1){c.fillStyle=ink;c.fillRect(0,d.top-7,d.w,10-d.top);}

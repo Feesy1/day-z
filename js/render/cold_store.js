@@ -44,7 +44,7 @@
 
   function trolley(c,d){
     const t=d.t,spacing=391;
-    const origin=d.cam*.91+(d.reduced?0:t*23.5);
+    const origin=d.cam*.91+(d.quiet?0:t*23.5);
     const y=52;
     const start=Math.floor((origin-110)/spacing);
     if(d.top<90){
@@ -65,7 +65,7 @@
       const near=Math.abs(wx-d.run.blastX);
       const age=t-d.run.blast;
       const shock=clamp(1-near/692)*Math.exp(-age*1.1)*Math.sign(d.run.blastX-wx);
-      const angle=d.reduced?.026:.081*sin(t*2.35+i*4.26)+.052*cos(t*.81+i)+shock*.59*sin(age*6.85);
+      const angle=d.quiet?.026:.081*sin(t*2.35+i*4.26)+.052*cos(t*.81+i)+shock*.59*sin(age*6.85);
       const a=x-len*sin(angle),b=y+17+len*cos(angle);
       if(d.top<93){
         M.bolt(c,x,y-4,17,0);
@@ -90,7 +90,7 @@
     const pulse=clamp(Math.min(age*1.61,(4.55-age)*.83));
     const boost=clamp(1-heat*.7);
     const servo=mod(p.j,4)===1?.71:.125*(1+sin(.83*t+p.i));
-    const shift=Math.round((d.reduced?.31:Math.max(pulse,servo))*98);
+    const shift=Math.round((d.quiet?.31:Math.max(pulse,servo))*98);
     const open=shift/98;
     const x=498-shift;
     const parallax=(d.w*.5-(p.x+507))*.061;
@@ -108,7 +108,7 @@
     glow(c,518+parallax,364,203,313,'#51b7ff',intensity*.78);
     for(let i=0;i<3;i++){
       const a=430+57*i+parallax*(.22*i);
-      const tilt=(d.reduced?0:.086)*sin(t*2.43+i);
+      const tilt=(d.quiet?0:.086)*sin(t*2.43+i);
       c.save();c.translate(a,250);c.rotate(tilt);c.scale(.68+i*.1,.68+i*.1);
       line(c,0,-2,0,63,ink,3);
       c.translate(0,63);
@@ -138,22 +138,24 @@
   function chill(c,d,p){
     if(p.x>d.w+40||p.x+d.span< -15)return;
     const t=d.t;
-    if(p.x+199<d.w&&p.x+712>0)vault(c,d,p,t);
-    if(p.x+936>0&&p.x+676<d.w){
+    const variant=mod(p.j,4);
+    if(variant%2&&p.x+199<d.w&&p.x+712>0)vault(c,d,p,t);
+    if(variant!==3&&p.x+936>0&&p.x+676<d.w){
       const on=clamp(1-(d.t-d.run.power)*.77);
       const k=mod(p.j,3);
       const x=774+k*14,y=k===2?335:309;
-      M.fan(c,x,y,k===2?71:59,(t+(d.reduced?0:.19*cos(t*2.6)))*(d.reduced?.27:2.61),0,on,d.low);
+      M.fan(c,x,y,k===2?71:59,(t+(d.quiet?0:.19*cos(t*2.6)))*(d.quiet?.27:2.61),0,on,d.low);
       if(on)glow(c,x,y,178,153,cold,.47*on);
       if(k===1){
         M.chain(c,913,128,172,.071*sin(t*1.87),.86);
         c.save();c.translate(913-12*sin(t*1.87),298);c.scale(.77,.77);steelHook(c,t,true);c.restore();
       }
     }
+    global.SetPiece.freezer(c,d,p,packageCut,steelHook);
     const pressure=clamp(1-(t-d.run.power)*.53);
     const vapor=Math.max(pressure,.64*clamp(3*sin(t*.95+p.i)-1.51));
     M.steam(c,d,196,318,t,vapor,-1);
-    if(!d.reduced){
+    if(!d.quiet){
       for(const x of [115,310,801,957,1105]){
         const u=mod(t*.67+x*.429,1);
         const y=94+368*u*u;

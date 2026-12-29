@@ -193,5 +193,10 @@
     if(age>.159&&beam(e,n,h,dt))release(e,h,true);
     else if(h.wind>=1)release(e,h,false);
   }
-  global.Climber={install,perch,update,lineY};
+  function dislodge(e,h){
+    if(!h||h!==e.night?.high||h.phase==='drop')return false;
+    release(e,h,true);
+    return true;
+  }
+  global.Climber={install,perch,update,lineY,dislodge};
 })(window);

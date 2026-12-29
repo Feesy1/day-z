@@ -11,97 +11,28 @@
     return t*t*(3-2*t);
   }
   function pulse(a,b,c,t) { return smooth(a,b,t) * (1-smooth(b,c,t)); }
-  // Scale at the standard game height. The neck and collar share a drawing.
-  // The sleeve, glove, short handle and blade share another.
-  const layout = {
-    coat:  [0,0,756,887, 443,790,.886,.804],
-    axe:   [765,0,731,645, 765+165*731/812,109*645/708, .852*812/731,.984*708/645],
-    reach: [8,907,779,318, 667,1021,.631,.655],
-    shoe1: [10,1247,276,198,196,1328, .837,.796],
-    shoe0: [324,1247,276,198,510,1328,.837,.796],
-  };
-  const headOutline='M0 0H532V322L479 340L452 322L403 351L346 389L319 443L268 480L226 487H0Z';
-  const pageWidth=2048, pageHeight=1488;
-  // Reuse the walking art. The hand can let go on impact without changing
-  // the live silhouette or rotating the whole axe through the helmet.
-  function* looseAxe(c,canvas,save) {
-    const [, ,w,h,x,y,sx,sy]=layout.axe;
-    const hand=canvas(w,h),tool=canvas(w,h);
-    const g=hand.getContext('2d'),a=tool.getContext('2d');
-    g.save();
-    g.clip(new Path2D('M0 0H401V340L370 370L368 412Q366 434 353 464L347 488H164L203 421L206 421L221 371L192 319L0 315Z'));
-    g.drawImage(c,0,0);
-    g.restore();
-    // Complete the hidden side of the thumb with the painted leather.
-    g.save();
-    g.clip(new Path2D('M222 372Q204 387 205 429Q225 419 238 430L243 378Z'));
-    g.drawImage(c,250,403,28,47,202,372,43,61);
-    g.restore();
-    g.beginPath();g.moveTo(222,373);g.quadraticCurveTo(203,385,205,426);
-    g.lineWidth=5;g.strokeStyle='#120c09';g.stroke();
-    a.save();
-    a.clip(new Path2D('M0 336H193V426H0Z M372 402H471V248H731V645H372Z'));
-    a.drawImage(c,0,0);
-    a.restore();
-    // Continue the same grain across the short section hidden in the fist.
-    a.save();
-    a.translate(192,368);
-    a.transform(181/94,.29,0,.936,0,0);
-    a.drawImage(c,380,404,94,98,0,-13,94,98);
-    a.restore();
-    save('hand',hand,x-765,y,sx,sy,1510,637);
-    yield;
-    save('tool',tool,541,480,sx,sy,1380,1128);
-  }
-  function* steps(img, canvas, cut, pack, support) {
-    // Keep the intact drawing for all normal poses. If the helmet is already
-    // in flight, the same collar outline leaves only the jacket and air tank.
-    const pieces = {}, W=pageWidth, H=pageHeight;
-    const page=canvas(W,H), paint=page.getContext('2d');
-    paint.drawImage(img,0,0);
-    yield;
-    function save(id,c,px,py,sx,sy,u,v) {
-      const q=pieces[id]=cut(id,c,px,py,sx*unit,sy*unit);
-      q.u=u;q.v=v;q.pageW=W;q.pageH=H;
-      paint.drawImage(c,q.l,q.t,q.w,q.h,u,v,q.w,q.h);
-      q.uv=[u/W,1-v/H,(u+q.w)/W,1-(v+q.h)/H];
-      delete q.source;
+  // Geometry is registered in the same 980-unit reference pose used by
+  // HelmetBash. Only the two trouser panels need a deforming triangle mesh.
+  function bind(pieces,page){
+    const {support,cut}=global.InkBinding;
+    for(const id of ['leg0','leg1']){
+      const leg=pieces[id];
+      leg.rows=clothRows(leg);
     }
-    for(const [id,[x,y,w,h,px,py,sx,sy]] of Object.entries(layout)) {
-      const c=canvas(w,h),g=c.getContext('2d',{willReadFrequently:true});
-      g.drawImage(img,x,y,w,h,0,0,w,h);
-      const p=pieces[id]=cut(id,c,px-x,py-y,sx*unit,sy*unit);
-      p.u=x+p.l;p.v=y+p.t;
-      p.pageW=W;p.pageH=H;
-      p.uv=[p.u/W,1-p.v/H,(p.u+p.w)/W,1-(p.v+p.h)/H];
-      delete p.source;
-      yield;
-      if (id==='coat') {
-        g.globalCompositeOperation='destination-out';
-        g.fill(new Path2D(headOutline));
-        save('jacket',c,px,py,sx,sy,1510,8);
-      }
-      if (id==='axe') yield* looseAxe(c,canvas,save);
-      yield;
-    }
-    // Sample the painted trouser boundaries once. Mesh margins are transparent
-    // and cannot be used as ground contact points for a folded knee.
-    const swatch=canvas(260,704).getContext('2d',{willReadFrequently:true});
-    swatch.drawImage(img,808,688,260,704,0,0,260,704);
-    const cloth=swatch.getImageData(0,0,260,704).data;
-    img=null;
+    const {u,v,w,h}=pieces.leg1;
+    const swatch=document.createElement('canvas');
+    swatch.width=w;swatch.height=h;
+    const g=swatch.getContext('2d',{willReadFrequently:true});
+    g.drawImage(page,u,v,w,h,0,0,w,h);
+    const cloth=g.getImageData(0,0,w,h).data;
     const profile=Array.from({length:25},(_,i)=>{
-      const y=min(703,Math.round(704*i/24));
-      let left=260,right=-1;
-      for(let x=0;x<260;x++) if(cloth[(y*260+x)*4+3]>=115){
+      const y=min(h-1,Math.round(h*i/24));
+      let left=w,right=-1;
+      for(let x=0;x<w;x++)if(cloth[(y*w+x)*4+3]>=115){
         left=min(left,x);right=x;
       }
-      return right>=left ? [left/260,(right+1)/260] : null;
+      return right>=left?[left/w,(right+1)/w]:null;
     });
-    for (let i=0;i<2;i++) {
-      const u=i?808:1096, v=688;
-      pieces['leg'+i]={u,v,w:260,h:704,rows:clothRows(u,v)};
-    }
     const sole = a => support(pieces.shoe1.edge,a)/unit;
     // The ankle rolls around the painted outsole. Its displacement cancels
     // the local speed of the contact point even on heel strike and toe-off.
@@ -119,7 +50,7 @@
     const sweep = [[r,groundX(r),(groundX(r)-groundX(r-delta))/delta],
       [.672,groundX(r)+5,-520],[.77,98,-2395],[.886,-135,-1220],[.952,-187,0],[1,groundX(0),stride]];
     return {key:'firefighter', page,pieces,support,sole,groundX,sweep,stride:stride*unit,
-      roll,cut,profile,settled:new WeakMap(),capacity:6+2*(pieces.leg1.rows.length-1)};
+      roll,cut,profile,settled:new WeakMap(),capacity:7+2*(pieces.leg1.rows.length-1)};
   }
 
   // Positions and derivatives per cycle. The final pose and first derivative
@@ -143,12 +74,13 @@
   // Rest cross-sections follow a single continuous painting from hip to cuff.
   // UV coordinates never change when the seam of the trousers bends.
   const L1=166,L2=164;
-  function clothRows(u,v) {
-    const centres=[301,302,299,303,300,292,279,267,261,254,248,241,235,241,253,261,268,274,276,274,273,271,270,269,270];
-    return centres.map((cx,i)=>{
-      const y=9+995*i/24;
-      const s=y<497?(y-497)*L1/338:(y-497)*L2/524;
-      return [(91-cx)*.637,(473-cx)*.637,s, v+i*704/24];
+  function clothRows(piece) {
+    const {x0,x1,y0,y1,h,v}=piece;
+    const s=global.PatrolGear.unit;
+    return Array.from({length:25},(_,i)=>{
+      const y=lerp(y0,y1,i/24)/s;
+      const offset=y<137?(y-137)*L1/94:(y-137)*L2/149;
+      return [x0/unit,x1/unit,offset,v+i*h/24];
     });
   }
   // Two rigid bones and a shared knee. Envelope rotation about the joint
@@ -190,7 +122,7 @@
   }
   function standing(rig,o,scale) {
     const seed=o.phaseSeed||0,time=o.time||0;
-    const u=fract(o.walkDistance==null?(o.stridePhase||0)/tau:o.walkDistance/(rig.stride*scale)+seed/tau);
+    const u=fract(o.walkDistance==null?(o.stridePhase||0)/tau:(o.actor?.stepDistance??o.walkDistance)/(rig.stride*(o.actor?.roadScale?o.actor.railJump?.scale||1:scale))+seed/tau);
     const t=u*tau, m=smooth(0,1,o.moveBlend??(o.moving?1:0)),idle=1-m;
     const weight=cos(2*t-1.024), breath=sin(time*2.7+seed), limp=!!o.legCrippled;
     const hit=(o.flinch||0)*(o.hitDir||o.flipX||1)*(o.flipX||1);
@@ -211,7 +143,11 @@
       const l=leg(x+sign*(12-19*cos(t-.03)*m),y+3*sign*m*sin(t-.43),f);
       legs.push(l);
       const missing=i===1 && limp;
-      if(!missing)put('shoe'+i,f.x,f.y,f.r);
+      if(!missing){
+        put('shoe'+i,f.x,f.y,f.r);
+        const tx=(rig.sole(f.r+.03)-rig.sole(f.r-.03))*(unit/.06);
+        l.ankle={x:f.x*unit,r:f.r,lift:f.lift*unit,tx,phase:p,planted:f.grounded};
+      }
       const key='leg'+i;
       const cloth=skin(rig.pieces[key],l);
       if(missing)cloth.length=26;
@@ -233,7 +169,7 @@
   // Canvas 2D follows the same vertices as the main renderer. A slight
   // overlap inside each triangle keeps its shared edges opaque.
   function drawCloth(ctx,img,v,cutout=false) {
-    const sx=img.width/pageWidth,sy=img.height/pageHeight;
+    const sx=1,sy=1;
     const m=ctx.getTransform(), pad=.71/max(.1,hypot(m.a,m.b));
     function corner(p,cx,cy) {
       const dx=p[0]-cx,dy=p[1]-cy,f=1+pad/max(.001,sqrt(dx*dx+dy*dy));
@@ -346,8 +282,8 @@
     if(axe && !o.armLost){
       // The heavy blade is already on the ground. The haft tips out of the
       // fingers and lands on the end cap with one small rebound.
-      const [, ,,,px,py,sx,sy]=layout.axe;
-      const [dx]=rotate((765+541-px)*sx,(480-py)*sy,axe[3]);
+      const s=global.PatrolGear.unit/unit;
+      const [dx]=rotate(158*s,175*s,axe[3]);
       const a=lerp(axe[3],-.475,smooth(.02,.59,t))+.076*pulse(.59,.704,.87,t);
       // Let the blade skid clear of the tank before the body rolls onto it.
       const start=axe[1]/unit+dx;
@@ -357,7 +293,7 @@
     }
     return nodes;
   }
-  function sample(rig,o,scale=1) {
+  function pose(rig,o,scale) {
     if(o.fall!=null){
       if(o.fall===0 && o.previous?.hip && !o.headless && !o.armLost && !o.legCrippled)return o.previous;
       if(o.fall<1 || !o.previous)return collapse(rig,o,scale);
@@ -372,9 +308,25 @@
     if (o.strike || o.actor?.helmetBash) return global.HelmetBash.pose(rig,o,scale,o.strike||o.actor.helmetBash);
     return standing(rig,o,scale);
   }
+  function sample(rig,o,scale=1){
+    const row=pose(rig,o,scale);
+    if(o.headless||row.some(n=>n[0]==='head'))return row;
+    const index=row.findIndex(n=>n[0]==='coat');
+    if(index<0)return row;
+    const [,x,y,r]=row[index];
+    const [dx,dy]=rotate(...rig.neck,r);
+    // A helmet follows through slightly behind the shoulders. Its axis
+    // returns to the fixed support contour before the head takes weight.
+    const t=o.time||0,w=t*3.1+(o.phaseSeed||0);
+    const turn=o.fall!=null?0:
+      .028*sin(w)+.032*(row.movement||0)*sin(2*tau*(row.phase||0))+
+      .14*(o.flinch||0)-.111*pulse(.38,.63,.94,row.elapsed||0);
+    row.splice(index+1,0,['head',x+dx,y+dy,r+turn]);
+    return row;
+  }
   // Match detached pieces to their original pivots, including a kill in the
   // middle of the lunge. Other characters continue to use their own rigs.
-  function fragmentPose(z,part) {
+  function fragmentPose(rig,z,part) {
     const pose=z._paintedPose;
     if(z.type!=='firefighter'||!pose?.hip)return;
     const flip=-z.facing;
@@ -386,14 +338,12 @@
     }else if(part==='arm'){
       node=pose.find(n=>n[0]==='axe');
       if(!node)return;
-      const [, ,,,cx,cy,sx,sy]=layout.axe;
-      px=(765+391-cx)*sx;py=(301.5-cy)*sy;
-    }else{
-      node=pose.find(n=>n[0]==='coat');
-      px=(266-443)*.886;py=(243.5-790)*.804;
+      const p=rig.pieces.axe;
+      px=(p.x0+p.x1)*.5/unit;py=(p.y0+p.y1)*.5/unit;
     }
     const [dx,dy]=rotate(px,py,node[3]);
-    return {x:z.x+flip*(node[1]+dx*unit),y:z.y+node[2]+dy*unit,rot:node[3]*flip};
+    const k=z.roadScale||1;
+    return {x:z.x+flip*(node[1]+dx*unit)*k,y:z.y-(z.jumpZ||0)+(node[2]+dy*unit)*k,rot:node[3]*flip};
   }
   function fragment(rig,part) {
     const c=document.createElement('canvas'),p=rig.pieces.axe;
@@ -413,14 +363,6 @@
     }
     const {edge}=rig.cut(part,c,c.width/2,c.height/2,w/c.width,h/c.height);
     return {c,w,h,edge};
-  }
-  function headCanvas(img) {
-    const c=document.createElement('canvas');
-    c.width=532;c.height=487;
-    const g=c.getContext('2d',{willReadFrequently:true});
-    g.clip(new Path2D(headOutline));
-    g.drawImage(img,0,0);
-    return c;
   }
   // Trail particles use travelled distance, so they stop with the zombie.
   function scrape(g,pose,reduced=false) {
@@ -459,7 +401,6 @@
     glow(0,0,6.6,'#ff7e0b');glow(0,0,2.8,'#ffeca4');
     g.restore();
   }
-  function bind(...args){ return global.InkBinding.finish(steps(...args)); }
-  global.Firefighter2D={bind,steps,sample,unit,drawCloth,headCanvas,fragmentPose,fragment,scrape,
+  global.Firefighter2D={bind,sample,unit,drawCloth,fragmentPose,fragment,scrape,
     standing,leg,skin,drag,rotate,pulse,smooth,lerp,fract,sat};
 })(typeof window==='undefined'?globalThis:window);

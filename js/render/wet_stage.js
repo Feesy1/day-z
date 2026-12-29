@@ -112,15 +112,17 @@
       b.mesh.visible=true;
     }
     const order=(a,b)=>a.renderOrder-b.renderOrder;
-    function flush(){
+    function flush(shift){
       queue.sort(order);
       let used=0,n=0,maps=0,b;
       for(const item of queue){
         const g=item.geometry;
-        const quads=Math.min(g.attributes.position.count/4,g.drawRange.count/6);
+        const curved=g.userData.convex;
+        const quads=curved?g.attributes.position.count/2-1:Math.min(g.attributes.position.count/4,g.drawRange.count/6);
         if(!quads)continue;
         const mat=item.material,map=mat.map,m=item.matrixWorld.elements;
         const pos=g.attributes.position.array,uv=g.attributes.uv.array;
+        const origin=m[13]+(item.userData.floorOffset||0)*shift;
         const mirror=m[0]*m[5]-m[1]*m[4]<0;
         let index=b?b.sheets.indexOf(map):-1;
         if(!b||n+quads>capacity||(index<0&&maps===limit)){
@@ -132,13 +134,28 @@
         const tag=(index+1)*(map.encoding===T.sRGBEncoding?-1:1);
         const dst=b.buf.array;
         let j=n*28;
+        if(curved){
+          // A shell has two vertices per seam. Expand adjacent columns
+          // into quads, preserving the original diagonal and depth.
+          for(let col=0;col<quads;col++)for(let q=0;q<4;q++){
+            const k=col*2+(mirror?q:(q===1?2:q===2?1:q));
+            const x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
+            dst[j++]=x*m[0]+y*m[4]+z*m[8]+m[12];
+            dst[j++]=x*m[1]+y*m[5]+z*m[9]+origin;
+            dst[j++]=m[14];
+            dst[j++]=uv[k*2];dst[j++]=uv[k*2+1];
+            dst[j++]=tag;dst[j++]=mat.opacity;
+          }
+          n+=quads;
+          continue;
+        }
         for(let i=0;i<quads*4;i++){
           // Swapping the two shared indices reverses the winding without
           // choosing a different diagonal on a bent sleeve.
           const k=mirror&&((i&3)===1||(i&3)===2)?i^3:i;
           const x=pos[k*3],y=pos[k*3+1];
           dst[j++]=x*m[0]+y*m[4]+m[12];
-          dst[j++]=x*m[1]+y*m[5]+m[13];
+          dst[j++]=x*m[1]+y*m[5]+origin;
           dst[j++]=m[14];
           dst[j++]=uv[k*2];dst[j++]=uv[k*2+1];
           dst[j++]=tag;dst[j++]=mat.opacity;
@@ -167,17 +184,18 @@
     const pool=[];
     const caps=sp.renderer.capabilities;
     const batches=caps?.isWebGL2&&caps.maxTextures>=8?makeStripBatches(scene):null;
-    // The pier uses ten moving bands, the pavement uses nine. Their
-    // penumbra is the last quad, projected away from the active lamp.
+    // Up to eighteen bands span both sides of Alex. Their last quad
+    // is the penumbra cast away from the live key light.
+    const corners=19*4;
     const geom=new T.BufferGeometry(),indices=[];
     const attr=(name,n)=>{
-      const a=new T.BufferAttribute(new Float32Array(44*n),n);
+      const a=new T.BufferAttribute(new Float32Array(corners*n),n);
       a.setUsage(T.DynamicDrawUsage);
       geom.setAttribute(name,a);
       return a;
     };
     const pos=attr('position',3),tc=attr('uv',2),style=attr('paint',2);
-    for(let i=0;i<44;i+=4)indices.push(i,i+2,i+1,i+1,i+2,i+3);
+    for(let i=0;i<corners;i+=4)indices.push(i,i+2,i+1,i+1,i+2,i+3);
     geom.setIndex(indices);
     const uniforms={
       strip:{value:target.texture},pier:{value:false},
@@ -193,7 +211,7 @@
     plane.renderOrder=-1000000;
     plane.visible=false;
     sp.scene.add(plane);
-    let used=0,quads=0,origin=0,width=0;
+    let used=0,quads=0,origin=0,width=0,strip,mirrorTop;
     function band(x0,x1,y0,y1,v0,v1,alpha,shade){
       const i=quads++*4;
       pos.setXYZ(i,x0,origin-y0,0);
@@ -207,7 +225,9 @@
     function collect(item){
       const m=item.material,g=item.geometry;
       if(!item.isMesh||!m?.visible||!m.map?.image||!g?.attributes?.uv)return;
-      if(!g.userData.paint&&g.attributes.position.count!==4)return;
+      if(g.userData.costume){
+        if(global.BossInk.aboveMirror(g.userData.costume,item.matrixWorld.elements,mirrorTop))return;
+      }else if(!g.userData.paint&&g.attributes.position.count!==4)return;
       if(batches){
         batches.queue.push(item);
         used++;
@@ -230,6 +250,7 @@
       part.visible=true;
       part.renderOrder=item.renderOrder;
       part.matrixWorld.copy(item.matrixWorld);
+      part.matrixWorld.elements[13]+=(item.userData.floorOffset||0)*strip.shift;
       part.geometry=g;
       const u=part.material.uniforms;
       u.sheet.value=m.map;
@@ -244,9 +265,11 @@
       const first=pier?0:Math.max(0,count-(full?12:1));
       const last=pier?roots.length:Math.min(count,roots.length);
       const old=used;
+      strip=global.RoadDeck.probe(train&&!pier);
+      mirrorTop=sp.viewH-e.groundY+strip.top;
       used=0;
       for(let i=first;i<last;i++)roots[i].traverseVisible(collect);
-      if(batches)batches.flush();
+      if(batches)batches.flush(strip.shift);
       else for(let j=used;j<old;j++){
         pool[j].visible=false;
         pool[j].material.uniforms.sheet.value=null;
@@ -263,8 +286,8 @@
       }
       target.viewport.set(0,0,rw,rh);
       camera.right=width;
-      camera.bottom=sp.viewH-e.groundY;
-      camera.top=camera.bottom+rh*width/rw;
+      camera.bottom=sp.viewH-e.groundY+strip.bottom;
+      camera.top=sp.viewH-e.groundY+strip.top;
       camera.updateProjectionMatrix();
       const r=sp.renderer;
       const before=r.getRenderTarget();
@@ -277,7 +300,7 @@
       uniforms.edge.value.set(.5/target.width,.5/target.height);
       uniforms.span.value.set(rw/target.width,rh/target.height);
       uniforms.pier.value=pier;
-      quads=0;origin=camera.bottom-1;
+      quads=0;origin=sp.viewH-e.groundY-1;
       if(pier)global.PierStage.project(e,band);
       else global.RoadDeck.project(e,train,full,band);
       pos.needsUpdate=tc.needsUpdate=style.needsUpdate=true;

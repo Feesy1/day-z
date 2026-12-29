@@ -58,6 +58,10 @@
       rail:train?{}:null,trainSpeedMult:next||past?0:e.trainSpeedMult,trainBrakeState:'cruise',getActiveBoss:()=>null,
       renderer:preview,projection:preview._stageProjection
     };
+    if(past?.missionId==='d1_m0'&&!e.journey.patrol){
+      global.FerryRun.preload();
+      v.shore=global.Shore.past(gate);
+    }
     if(next){
       const post=e.journey.after;
       const journey={entry:gate,site:gate+post.length,post,mode:'road',patrol:post.number||0};
@@ -204,8 +208,8 @@
     const w=e.viewWidth,y=e.groundY,time=forward?near.time:D.clock(e);
     const cx=e.cameraX+w*.5;
     const deck=near.train||e.dayConfig.type==='subway_train';
-    const kind=deck?1:post.index%3;
-    const mark=kind===1?'#73dbff':kind===2?'#ffbf57':'#61ffcb';
+    const theme=global.DistrictGate.site(e,post);
+    const mark=theme.trim;
     const lit=.8+.14*Math.cos(time*4.4);
     const anchor=cx+(x-cx)*(1-44/372.6);
     const delta=anchor-x;
@@ -214,56 +218,7 @@
     c.save();c.translate(x,y);
     plates(c,0,cx-x,e.viewHeight-y,mark,deck);
     c.translate(delta,-44);
-    // Thick side view of the joint between outdoor blocks, tunnels and
-    // service bays. This covers the meeting line of the two sky layers.
-    rect(c,-34,-y-5,68,y+8,'#0e1927');
-    rect(c,-24,-y-5,38,y+5,'#2e3946');
-    rect(c,14,-y-5,11,y+5,'#465567');
-    rect(c,-27,-y-5,5,y+5,'#566878');
-    for(let h=-23;h>-y;h-=82){
-      if(kind===1){
-        rect(c,-16,h-72,11,77,'#0b1720');rect(c,-13,h-70,3,71,'#657584');
-        line(c,-1,h-72,11,h-73,ink,5);
-      }else{
-        line(c,-21,h-3,12,h-72,'#060f1a',12);
-        line(c,-21,h-3,12,h-72,'#54616a',5.7);
-      }
-      beam(c,-35,h-14,70,14);
-    }
-    const y0=-signH;
-    // Cantilever with a powered green signal and a hanging district sign.
-    for(const dir of [-1,1]){
-      c.save();c.scale(dir,1);
-      path(c,[15,y0-161,159,y0-54,138,y0-54,15,y0-139],'#4b5762',ink,3);
-      line(c,19,y0-153,148,y0-53,'#84908e',3);
-      line(c,38,y0-126,38,y0-58,ink,4);
-      line(c,101,y0-82,101,y0-47,ink,4);
-      c.beginPath();c.moveTo(163,y0-53);c.quadraticCurveTo(249,y0-5,412,y0-131);
-      c.strokeStyle=ink;c.lineWidth=4;c.stroke();
-      c.restore();
-    }
-    beam(c,-174,y0-58,348,18);
-    board(c,-139,y0-39,278,48,'#182633',ink,4);
-    board(c,-135,y0-35,270,40,'#162634','#96a59e',1.4);
-    rect(c,-131,y0-31,40,32,mark);
-    label(c,-111,y0-7,String(number).padStart(2,'0'),20,ink,35);
-    const name=post.name[ru()?0:1].toUpperCase();
-    label(c,6,y0-7,name,20,'#f3f5d9',177);
-    chevron(c,102,y0-15,11,mark);
-    for(const side of [-1,1]){
-      beam(c,side*152-11,y0-44,22,47);
-      oval(c,side*152,y0-20,7.5,12,ink);
-      oval(c,side*152,y0-20,4.7,7.8,mint);
-      glow(c,side*152,y0-20,36,33,mint,.46*lit);
-      glow(c,side*152,y0-7,37,77,mint,.098);
-    }
-    for(const side of [-1,1]){
-      rect(c,side*25-2,y0+11,4,signH-49,mark);
-      board(c,side*25-5,-92,10,57,'#1c2633');
-      for(let j=0;j<4;j++)rect(c,side*25-3,-88+j*13,6,6,mint);
-    }
-    board(c,-39,-44,78,40,'#33414b');stripes(c,-38,-41,76,12);
-    beam(c,-44,-13,88,16);
+    global.DistrictGate.panel(c,e,anchor,y-44,post,number,signH,time,theme);
     c.restore();
     c.save();c.translate(x,y);
     glow(c,0,-12,134,41,mint,.19*lit);
@@ -582,117 +537,11 @@
       c.restore();
     }
   }
-  function cache(c,e,box){
-    c.save();c.translate(box.x,e.groundY-5);
-    const k=box.used!=null?ease(clamp((e.time-box.used)*4.7)):0;
-    oval(c,0,6,79,8,'#081423a4');
-    path(c,[33,-40,48,-48,48,-5,33,4],'#293a42',ink,2);
-    board(c,-45,-40,78,44,'#4c6455',ink,3);
-    for(const s of [-36,15]){
-      board(c,s,-39,12,43,'#243339');
-      bolt(c,s+6,-9);bolt(c,s+6,-31);
-    }
-    rect(c,-11,-30,10,26,'#d7eada');rect(c,-19,-22,26,10,'#d7eada');
-    c.save();c.translate(-45,-43);c.rotate(-k*.35);
-    path(c,[0,0,16,-11,94,-11,78,0],'#90a480',ink,2);
-    board(c,0,-3,79,12,'#47594b');
-    for(const i of [9,59])rect(c,i,-2,11,7,k?'#889281':mint);
-    c.restore();
-    if(!k)glow(c,0,-34,73,55,mint,.28);
-    c.restore();
-  }
-  function marker(c,e,t){
-    const x=t.site,y=e.groundY;
-    if(x<e.cameraX-191 || x>e.cameraX+e.viewWidth+191 || e.shore)return;
-    const lit=!e.onRoad,col=lit?mint:yellow;
-    const elapsed=lit?e.time-t.fieldAt:0;
-    const flash=lit?clamp(1-elapsed/1.26):.15+.09*Math.sin(e.time*5);
-    c.save();c.translate(x,y);
-    oval(c,0,1,78,10,'#06112182');
-    const m=global.VanFrame.forProp(e,x,1,0,8);
-    m.box(c,-34,-2,34,8,0,68,'#4d6065','#172332');
-    beam(c,-35,-5,70,12);
-    rect(c,-17,-3,34,4,col);
-    for(const i of [-1,1]){
-      rect(c,i*27-3,-22,6,17,col);
-      glow(c,i*27,-20,23,26,col,.28);
-    }
-    if(lit&&elapsed<1 && !global.VfxSystem.reduced){
-      c.save();c.globalAlpha=(1-elapsed)**1.4;
-      c.beginPath();c.ellipse(0,0,36+Math.sqrt(elapsed)*131,10+Math.sqrt(elapsed)*17,0,0,Math.PI*2);
-      c.strokeStyle=col;c.lineWidth=3.5;c.stroke();c.restore();
-    }
-    // A small stamped checkpoint number on a signal post. Keep its silhouette
-    // out of the way of the generator, the van and the road centre line.
-    const post=x-146,frame=global.VanFrame.forProp(e,post,1,0,0,-12);
-    c.translate(-146,-12);
-    oval(c,0,0,49,6,'#090e1990');
-    frame.box(c,-28,-26,28,2,0,42,'#60717a','#222d39');
-    board(c,-28,-26,56,28,'#374653');
-    stripes(c,-24,-23,48,9,'#92977d');
-    bolt(c,-18,-6,3);bolt(c,18,-6,3);
-    board(c,-6,-154,12,126,'#33434c');
-    rect(c,-4,-153,3,121,'#7c938d');
-    const flagY=-162;
-    frame.box(c,-26,flagY,26,flagY+62,0,24,'#536675','#263546');
-    board(c,-26,flagY,52,62,'#142234',ink,2.7);
-    board(c,-21,flagY+6,42,49,'#112334',col,1.7);
-    label(c,0,flagY+49,String(t.number).padStart(2,'0'),20,'#f3f5e1',35);
-    if(lit){
-      line(c,-10,flagY+17,-3,flagY+23,col,4);
-      line(c,-3,flagY+23,9,flagY+11,col,4);
-    }else{
-      c.save();c.translate(-8,flagY+17);c.scale(1.48,.84);chevron(c,0,0,8,col);c.restore();
-    }
-    beam(c,-16,-174,32,12);
-    oval(c,0,-178,11,8,ink);oval(c,0,-179,8,6,col);
-    glow(c,0,-176,71,79,col,.27+.57*flash);
-    if(flash>0)glow(c,141,1,118,39,col,.33*flash);
-    c.restore();
-  }
   function sockets(c,e,g){
     const t=e.time;
     for(const n of g.panels){
       if(n.x<e.cameraX-106||n.x>e.cameraX+e.viewWidth+106)continue;
-      c.save();c.translate(n.x,e.groundY);
-      const live=n===g.active, firing=live&&n.pending, age=t-(n.spent??-9);
-      const color=live?(firing?mint:yellow):age<.84?mint:'#5a7487';
-      const bright=live||age<.84;
-      const intensity=live?(.75+.16*Math.cos(t*10)):clamp(1.13-age);
-      // A low transformer with two ceramic bushings, cable and footplate.
-      oval(c,0,6,118,15,'#03111c99');
-      for(const side of [-1,1]){
-        const x=side*33;
-        line(c,x,-35,x,-86,ink,12);
-        for(let j=0;j<4;j++)board(c,x-10,-49-j*8,20,7,'#667c84',ink,2);
-        board(c,x-6,-90,12,11,color);
-        if(bright)glow(c,x,-84,26,32,color,intensity*.67);
-      }
-      beam(c,-61,-50,122,42,'#6c8999','#25323b');
-      board(c,-45,-42,90,25,'#0a1a22');
-      for(let j=0;j<4;j++)rect(c,-41+21*j,-38,17,15,j<g.feeds?color:'#35414b');
-      path(c,[-60,-12,60,-12,80,11,-80,11],ink);
-      path(c,[-55,-9,55,-9,69,7,-69,7],'#4c5459');
-      stripes(c,-51,-7,104,11,color);
-      if(bright){
-        glow(c,0,-12,150,44,color,intensity*.53);
-        glow(c,0,15,93,26,color,intensity*.27);
-        c.save();c.globalAlpha=intensity;
-        for(let i=0;i<2;i++){
-          const y=-86-42*i;
-          c.beginPath();c.moveTo(-33,y);c.lineTo(-12,y+7);
-          c.lineTo(22,y-5);c.lineTo(33,y);
-          c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
-        }
-        c.restore();
-      }
-      if(live){
-        const y=-133-5*Math.cos(t*5);
-        board(c,-17,y-24,34,41,'#201e20',color,2);
-        path(c,[0,y-18,11,y-18,4,y-8,11,y-8,-6,y+12,-2,y-2,-10,y-2],color);
-        c.save();c.translate(0,y+23);c.rotate(Math.PI*.5);chevron(c,0,0,9,color);c.restore();
-      }
-      c.restore();
+      global.RoadFixtures.contact(c,e,g,n);
     }
     const a=g.active;
     if(!a||a.pending||e._finish)return;
@@ -719,65 +568,17 @@
       const src=global.WeaponGallery.selectedArt(d.id,d.level);
       if(src){d.icon=new Image();d.icon.src=src;}
     }
-    const raise=open*(d.issued?clamp(1-age*4.5):1);
-    const m=global.VanFrame.forProp(e,d.x,1,0,4);
+    const raise=ease(clamp((open-.19)/.79))*(d.issued?1-ease(clamp(age*3.25)):1);
     const orange=d.trial?'#ffa452':'#8dead9';
     const y=e.groundY+4;
     c.save();c.translate(d.x,y);
     c.lineJoin='round';
-    const [sx,sy]=m.point(0,-3,27);
-    c.drawImage(global.GameRenderer._getSoftShadowSprite(),sx-143,sy-19,286,42);
-    const depth=69;
-    m.box(c,-83,-50,83,-4,0,depth,'#12202d','#243c49');
-    const side=m.cx<0?-1:1;
-    for(let i=0;i<4;i++){
-      const z=8+i*14;
-      m.stroke(c,83*side,-39,83*side,-8,z,z,'#0e1a25',4.3);
-      m.stroke(c,83*side,-37,83*side,-13,z+3,z+3,'#52717a',1.5);
-    }
-    const theta=open*1.77;
-    const ly=-51-Math.sin(theta)*depth,lz=depth*(1-Math.cos(theta));
-    const a=m.point(-86,-51,depth),b=m.point(86,-51,depth);
-    const u=m.point(-86,ly,lz),v=m.point(86,ly,lz);
-    path(c,[...a,...b,...v,...u],theta<.29?'#486069':'#172a34',ink,3);
-    m.stroke(c,-84,ly,84,ly,lz,lz,'#587481',7);
-    if(open>.56){
-      m.stroke(c,-72,ly+8,72,ly+8,lz,lz,orange,2.1);
-      const spot=m.point(0,ly+12,lz);
-      glow(c,spot[0],spot[1],122,55,orange,.15*raise);
-    }
-    for(const dir of [-1,1]){
-      const x=dir*54;
-      m.stroke(c,x,-38,x,-47-48*raise,36,26,ink,9);
-      m.stroke(c,x,-36,x,-47-48*raise,36,26,'#728e95',4.3);
-      m.stroke(c,x,-29,x,-59,36,36,'#314556',7.4);
-    }
-    const lift=m.point(0,-49-52*raise,26);
-    if(!d.issued && lift[1]< -50 && d.icon?.naturalWidth){
-      const w=Math.min(d.id==='pistol'?91:145,58*d.icon.naturalWidth/d.icon.naturalHeight);
-      const h=w*d.icon.naturalHeight/d.icon.naturalWidth;
-      glow(c,lift[0],lift[1]-3,109,66,orange,.39);
-      c.save();c.translate(lift[0],lift[1]);c.rotate(-.07);
-      c.drawImage(d.icon,-w*.5,-h*.5,w,h);c.restore();
-    }
-    board(c,-83,-49,166,45,'#2d434d',ink,3);
-    rect(c,-80,-46,160,6,'#68868b');
-    rect(c,-78,-12,156,6,'#16202a');
-    for(const dir of [-1,1]){
-      const x=dir*58;
-      board(c,x-9,-50,18,47,'#172a38');
-      board(c,x-7,-50,14,25,'#577182');
-      rect(c,x-5,-43,10,9,orange);
-      bolt(c,x,-15,3.8);
-      bolt(c,dir*75,-29,2.6);
-    }
-    board(c,-40,-40,80,27,'#0b1722');
-    for(let j=0;j<5;j++)rect(c,-34+j*14,-34,11,15,j<d.level?orange:'#38454b');
+    global.RoadFixtures.delivery(c,e,d,open,raise,orange);
     if(!d.issued){
       glow(c,0,-31,121,71,orange,.24+.07*Math.sin(D.clock(e)*7));
       glow(c,0,-3,117,25,orange,.32);
       for(const dir of [-1,1]){
-        c.save();c.translate(dir*91,-69-raise*28);c.scale(-dir,1);
+        c.save();c.translate(dir*88,-37);c.scale(-dir*.7,.62);
         chevron(c,-16,0,10,orange);c.restore();
       }
     }else if(age<1.38){
@@ -815,7 +616,7 @@
     else if(t.circuit && t.circuit.bar>e.cameraX-622 && t.circuit.x<e.cameraX+e.viewWidth+190)
       cabinet(c,e,t.circuit);
     if(t.cache && Math.abs(t.cache.x-e.cameraX-e.viewWidth*.5)<e.viewWidth*.5+113)
-      cache(c,e,t.cache);
+      global.RoadFixtures.cache(c,e,t.cache);
     if(t.pin && e.time-t.pin.at<1.46){
       const u=e.time-t.pin.at;
       c.save();c.translate(t.pin.x,e.groundY+8);
@@ -830,7 +631,7 @@
     if(t.delivery)drop(c,e,t.delivery);
     if(t.push)global.BreakthroughPass.draw(c,e);
     if(t.grid && !e.onRoad){if(!e.atExit)sockets(c,e,t.grid);}
-    else marker(c,e,t);
+    else global.RoadFixtures.marker(c,e,t);
     return gate;
   }
   function foreground(c,e,r){

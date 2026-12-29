@@ -6,7 +6,7 @@
   const {path,oval,line,glow,mod,fire}=D;
   const {sin,cos}=Math;
   const dark='#111926';
-  const deck=354;
+  const deck=366;
   function rivet(c,x,y,shine){
     oval(c,x,y,2.4,2.35,'#0e1929');
     oval(c,x-.7,y-.9,1.35,1.1,shine);
@@ -54,7 +54,7 @@
     const base=depth?222:145;
     // Catenary sampled at uniformly spaced vertical suspenders.
     const sag=x=>base-(depth?344:416)*(x*2-1)**2;
-    const sway=d.reduced?0:1.75*Math.sin(d.t*1.35+depth*3.47);
+    const sway=d.quiet?0:1.75*Math.sin(d.t*1.35+depth*3.47);
     for(let i=index;i*span+shift<cam+d.w+100;i++){
       const start=i*span+shift-cam;
       c.beginPath();
@@ -164,32 +164,20 @@
   function foreground(c,d,p){
     const j=p.j;
     if(j%2 && d.top<57)overhead(c,d,819,j);
-    for(const [x,side] of [[162,1],[522,1],[827,-1],[1171,-1]])streetLamp(c,d,x,side,j+x);
-    // Keep the original wreck silhouettes and parapet at road depth.
-    c.save();c.beginPath();
-    c.moveTo(0,359);c.lineTo(0,350);c.lineTo(33,349);c.lineTo(50,342);
-    c.lineTo(111,343);c.lineTo(144,357);
-    c.lineTo(803,357);c.lineTo(843,353);c.lineTo(868,338);c.lineTo(956,338);
-    c.lineTo(985,354);c.lineTo(1011,338);c.lineTo(1083,338);
-    c.lineTo(1104,356);c.lineTo(d.span,356);c.lineTo(d.span,396);c.lineTo(0,396);
-    c.closePath();c.clip();c.drawImage(d.bg,0,0,d.span+.6,720);c.restore();
-    const x=1036;
-    if(p.x+x>-130 && p.x+x<d.w+122){
-      fire(c,x,378,.97,d.t+j*.57,d.low);
-      glow(c,x,399,248,35,'#ff7d43',.65);
-    }
+    for(const [x,side] of [[162,1],[827,-1]])streetLamp(c,d,x,side,j+x);
   }
   function render(c,d){
-    S.horizon(c,d,356);
+    S.horizon(c,d,430);
     const dirs=(d.m?.day||3)%2 ? 1 : -1;
     const x=mod(672+d.t*126-d.cam*.22*dirs,2596)-222;
     const y=Math.min(278,Math.max(136,d.top+108))+sin(d.t*.73)*19+sin(d.t*1.9)*3;
     S.helicopter(c,d,dirs>0?x:d.w-x,y,d.top>72 ? .49 : .61,dirs,346);
-    c.save();c.beginPath();c.rect(-12,d.top-8,d.w+24,364-d.top);c.clip();
+    c.save();c.beginPath();c.rect(-12,d.top-8,d.w+24,374-d.top);c.clip();
     suspension(c,d,1);
     suspension(c,d,0);
     c.restore();
     D.tiles(c,d,foreground,81);
+    global.SetPiece.lanes(c,d);
   }
   D.rooms.overpass=render;
 })(window);

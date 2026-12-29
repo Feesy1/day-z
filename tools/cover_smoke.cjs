@@ -37,6 +37,37 @@ module.exports=async function(browser,url){
           return entry;
         };
       });
+      // Test a real menu frame before walking 4,440 progress states.
+      // Compare pixels from the same camera. Reduced motion has to hold
+      // the pose still even when the pointer or the clock moves.
+      await page.waitForFunction(()=>!document.getElementById('pier-cover').hidden);
+      const signature=()=>page.evaluate(()=>{
+        const cover=document.getElementById('pier-cover');
+        const image=document.createElement('canvas');
+        image.width=143;image.height=99;
+        const c=image.getContext('2d');
+        c.drawImage(cover,0,0,image.width,image.height);
+        return c.getImageData(0,0,image.width,image.height).data.reduce((h,v)=>Math.imul(h^v,16777619)>>>0,2166136261);
+      });
+      await page.evaluate(async()=>{
+        window.checkedPistol=WeaponGallery.preload('pistol',4,true);
+        await window.checkedPistol.ready;
+      });
+      const first=await signature();
+      await page.waitForTimeout(380);
+      assert.notEqual(await signature(),first,'No movement at the pier');
+      assert(await page.evaluate(()=>window.checkedPistol===WeaponGallery.preload('pistol',4)),
+        'Menu changed the preloaded pistol');
+      await page.evaluate(()=>WeaponGallery.preload('pistol',1).ready);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForTimeout(225);
+      const frozen=await signature();
+      await page.mouse.move(65,118);
+      await page.waitForTimeout(300);
+      assert.equal(await signature(),frozen,'Motion was not reduced');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.waitForTimeout(322);
+      assert.notEqual(await signature(),frozen,'Camera still frozen after resuming');
       const screens=mobile?small:[[1133,744],[1220,690],[1280,720],[1920,1080]];
       for(const [width,height] of screens){
         await page.setViewportSize({width,height});
@@ -45,6 +76,12 @@ module.exports=async function(browser,url){
           const $=id=>document.getElementById(id);
           const box=id=>$(id).getBoundingClientRect();
           let bad=0,count=0,examples={};
+          const turn=box('mobile-rotate-hint');
+          if(turn.width){
+            const dev=box('btn-open-dev');
+            if(turn.right>dev.left||turn.top<box('btn-play-campaign').bottom)
+              throw Error('Rotation tip covers a menu button');
+          }
           for(const [lang,n] of [['ru',0],['en',1]]){
             I18n.setLang(lang);
             for(let i=0;i<111;i++){
@@ -60,6 +97,7 @@ module.exports=async function(browser,url){
               const start=box('cover-route'),site=box('cover-site'),story=box('cover-story'),issue=box('issue-label');
               const dev=box('btn-open-dev'),pro=box('btn-play-prologue');
               check('clip',issue.top<1||b.bottom>innerHeight-2||pro.bottom>innerHeight-1||b.left<0||b.right>innerWidth);
+              if(turn.width)check('hint',turn.top<b.bottom);
               check('dev',!dev.width||dev.right>innerWidth+1||dev.bottom>innerHeight+1||dev.top<b.bottom&&dev.left<b.right);
               check('action',action.right>arrow.left+.5||action.left<b.left||b.height<41||arrow.right>b.right+.5);
               check('label',site.right>box('cover-step').left||start.bottom>story.top+1||story.bottom>b.top+1);
@@ -85,6 +123,10 @@ module.exports=async function(browser,url){
       await page.waitForFunction(()=>GameEngine.active&&!!GameEngine.journey);
       const spot=await page.evaluate(()=>[GameEngine.shore.beat,GameEngine.journey.wait,GameEngine.player.x]);
       assert.deepEqual(spot,['wreck',true,2272]);
+      assert(await page.evaluate(()=>{
+        const c=document.getElementById('pier-cover');
+        return c.hidden&&c.width===1&&c.height===1;
+      }),'Title canvas retained during gameplay');
       assert.deepEqual(errors,[]);
     }finally{await page.close()}
   }

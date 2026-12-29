@@ -233,47 +233,137 @@
     ctx.restore();
   }
 
-  // A three-cell lightning arrester. Both ends are bound to the weapon
-  // arm so the insulators tilt with the actual shield, even at a turn.
+  // Three lenses are painted in the shield. Fill only those surfaces,
+  // using the live forearm and rim as a basis, even through a recoil.
   function conductor(ctx,z,pt,t,fx){
-    const c=z.duel.coil,upper=z.conductor,live=c?.grounded;
-    const turn=upper?.frame===t?Math.atan2(upper.x-pt.x,pt.y-upper.y):0;
-    const u=live?1:c ? c.charge/c.capacity:0;
-    const s=z.height/330;
+    const d=z.duel,c=d.coil,pole=z.conductor,cell=z.coilHub,pin=z.arrester;
+    const live=c?.grounded,u=live?1:c?c.charge/c.capacity:0;
+    const charging=d.action==='mortar'&&z.state==='windup';
+    const dt=t-d.releaseAt;
+    if(charging||d.action==='mortar'&&dt>=0&&dt<.145){
+      const on=charging?1-z.stateTimer/d.duration:1-dt/.145;
+      fx.glow(ctx,pt.x,pt.y,56,56,fx.amber,.8*on);
+      if(!charging)fx.embers(ctx,pt.x,pt.y,'#ffb457',t,23);
+    }
+    const arc=z.voltShieldTimer>0;
+    if(cell?.frame!==t||pole?.frame!==t||!c&&!arc)return;
+    const s=z.height*.0108,hand=-z.facing;
+    const turn=Math.atan2(pole.x-cell.x,cell.y-pole.y);
     ctx.save();
-    ctx.translate(pt.x,pt.y);
+    ctx.translate(cell.x,cell.y);
     ctx.rotate(turn);
-    ctx.scale(-z.facing*s,s);
-    ctx.translate(4,-11);
-    ctx.fillStyle='#192837';ctx.strokeStyle='#070f18';ctx.lineWidth=2.2;
-    ctx.beginPath();
-    ctx.moveTo(-7,-22);ctx.lineTo(5,-22);ctx.lineTo(9,-17);ctx.lineTo(9,18);
-    ctx.lineTo(4,23);ctx.lineTo(-7,23);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='#85939b';ctx.fillRect(-6,-19,1.7,39);ctx.fillRect(-6,-21,10,2);
+    ctx.scale(hand*s,s);
     for(let i=0;i<3;i++){
-      const y=7-i*12,k=Math.max(0,Math.min(1,u*3-i));
-      ctx.fillStyle='#060b11';ctx.fillRect(-6,y-1,15,12);
-      ctx.fillStyle=c?'#92401d':'#364654';ctx.fillRect(-5,y,13,9);
-      ctx.fillStyle=c?'#ffc063':'#748792';ctx.fillRect(-5,y,13,2);
+      const y=4.8-i*4.8,k=Math.max(0,Math.min(1,u*3-i));
+      const x=-2.7;
+      ctx.fillStyle=c?'#9c451f':'#305c82';
+      ctx.fillRect(x,y-1.42,5.4,2.84);
+      ctx.fillStyle=c?'#ffa23d':'#2ef5ff';
+      ctx.fillRect(x,y-1.65,5.4,.74);
       if(k>0){
         ctx.fillStyle=live?'#73ffde':'#3be5ff';
-        ctx.fillRect(-5,y+9*(1-k),13,k*9);
-        if(k===1){ctx.fillStyle='#d9ffff';ctx.fillRect(-3,y+1,8,2);}
+        ctx.fillRect(x,y+1.5-3*k,5.4,3*k);
+        if(k===1){ctx.fillStyle='#ebffff';ctx.fillRect(-2,y-1,2.5,.9);}
       }
     }
-    if(c){
-      ctx.globalCompositeOperation='lighter';
-      const warmth=Math.max(0,1-(t-c.hit)/.19);
-      fx.glow(ctx,1,1,73+45*warmth,93+24*warmth,live?'#51ffbe':u===0?fx.amber:fx.frost,
-        live?.78:.19+warmth*.23+u*.36);
-      if(live){
-        const off=Math.sin(t*46)*6;
-        ctx.beginPath();ctx.moveTo(-1,-18);ctx.lineTo(7+off,-33);
-        ctx.lineTo(-5,-41);ctx.lineTo(2-off,-63);ctx.lineTo(-7,-74);
-        ctx.strokeStyle='#a5fff2';ctx.lineWidth=2.5;ctx.stroke();
+    if(arc){
+      ctx.beginPath();
+      ctx.moveTo(-2,-20);
+      for(let i=0;i<9;i++){
+        const w=i/8;
+        ctx.lineTo(-7-4*Math.sin(Math.PI*w)+1.2*Math.sin(i*31+t*43),-16+33*w);
+      }
+      ctx.lineTo(-2,21);
+      ctx.strokeStyle='#08a8f69a';ctx.lineWidth=2.2;ctx.stroke();
+      ctx.strokeStyle='#baf9ff';ctx.lineWidth=.75;ctx.stroke();
+    }
+    ctx.restore();
+    const warmth=c?Math.max(0,1-(t-c.hit)/.19):0;
+    fx.glow(ctx,cell.x,cell.y,s*(22+12*warmth),s*(29+10*warmth),live?'#51ffbe':c&&!u?fx.amber:fx.frost,
+      live?.68:.16+warmth*.23+u*.36);
+    if(live&&pin?.frame===t){
+      fx.glow(ctx,pin.x,pin.y,45,46,'#83fff6',.79);
+      ctx.save();
+      const off=Math.sin(t*46)*6;
+      ctx.beginPath();ctx.moveTo(pole.x,pole.y);
+      ctx.lineTo((pole.x+pin.x)/2+off,(pole.y+pin.y)/2);
+      ctx.lineTo(pin.x,pin.y);
+      ctx.lineTo(pin.x-off,pin.y-10);
+      ctx.strokeStyle='#abfff0';ctx.lineWidth=2.4;ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // A short tongue from the live nozzle lights only the slabs already
+  // active in the simulation. The booster vents behind the cylinder.
+  function burner(ctx,z,d,t,pt,fx){
+    const jet=z.jet;
+    if(!jet||jet.frame!==t)return false;
+    const rush=z.state==='rocket_charge',cast=z.state==='breaker'&&d.action==='flame';
+    const prep=d.action==='rocket'&&z.state==='windup';
+    const weak=z.backWeakTimer>0;
+    if(!(rush||cast||prep||weak))return false;
+    const k=z.height*.0108;
+    const warm=prep?Math.min(1,Math.max(0,1-z.stateTimer/d.duration)):0;
+    const pulse=.5+.5*Math.sin(t*37);
+    const reduced=global.VfxSystem.reduced;
+    ctx.save();
+    if(weak||prep){
+      const valve=z.valve;
+      const n=weak?1:warm;
+      fx.glow(ctx,valve.x,valve.y,28*k,24*k,fx.heat,n*(.57+pulse*.26));
+      if(!reduced)for(let i=0;i<5;i++){
+        const u=(i*.2+t*1.65)%1;
+        const w=(2.8+10*u)*k;
+        const x=valve.x-z.facing*(u*u*12+Math.sin(21*u+i)*1.7)*k;
+        ctx.globalAlpha=n*.48*(1-u);
+        fx.glow(ctx,x,valve.y-k*21*u,w,w*1.6,'#ebd7b4',.92);
       }
     }
     ctx.restore();
+    if(!cast&&!rush&&warm<.48)return false;
+    let dx,dy;
+    const from=cast?pt:jet;
+    if(cast){
+      const span=d.reach/d.pieces;
+      if(!d.pillar)return false;
+      const tip=(from.x-z.x)*z.facing;
+      const travel=Math.max((t-d.releaseAt)/.165+.5,(tip+35)/span);
+      const impact=Math.min(d.pillar-.014,travel);
+      dx=z.facing*Math.max(0,span*impact-tip);
+      dy=z.y-5-from.y;
+    }else{
+      const boost=rush?1:(warm-.48)*.7;
+      dx=-z.facing*k*(30+pulse*10)*boost;
+      dy=k*2.15*Math.sin(21*t);
+    }
+    const length=Math.hypot(dx,dy);
+    ctx.save();ctx.translate(from.x,from.y);ctx.rotate(Math.atan2(dy,dx));
+    const h=k*(cast?3.7:3.3)*Math.min(1,length/49);
+    fx.glow(ctx,0,0,k*27,k*22,fx.amber,.74);
+    fx.glow(ctx,length,0,31*k,12*k,fx.heat,.53);
+    const charge=Math.min(1,length/83);
+    for(let i=0;i<3;i++){
+      const n=i===0?1:i===1?.67:.28;
+      const slope=h*n*(cast?1.5:1);
+      const tip=length*(1-i*(cast?.025:.188));
+      ctx.globalAlpha=i?.91:.78;
+      ctx.fillStyle=i===0?'#d82f23':i===1?'#ff8b23':'#fff696';
+      ctx.beginPath();ctx.moveTo(-2,-slope*.52);
+      const p=1+Math.sin(t*43+i)*.37*charge;
+      ctx.lineTo(tip*.26,-slope*p);ctx.lineTo(tip*.41,-slope*.6);
+      ctx.lineTo(tip*.75,-slope*.97);ctx.lineTo(tip*.68,-slope*.28);
+      ctx.lineTo(tip,0);ctx.lineTo(tip*.52,slope*p);
+      ctx.lineTo(tip*.41,slope*.46);ctx.lineTo(tip*.22,slope*.96);
+      ctx.lineTo(-2,slope*.48);ctx.closePath();ctx.fill();
+    }
+    if(!reduced)for(let i=0;i<6;i++){
+      const u=(t*4+.16667*i)%1;
+      const y=h*(1.15+.72*u)*Math.sin(i*31+u*2);
+      fx.streak(ctx,length*u,y,length*u-11*charge,y*.82,1.31,fx.amber);
+    }
+    ctx.restore();
+    return true;
   }
 
   function draw(ctx,z,t){
@@ -323,17 +413,9 @@
       }
       ctx.restore();
     }
-    if (z.state==='rocket_charge' || z.state==='blitz_dash'){
-      const y=pt.y;
-      ctx.save();ctx.globalCompositeOperation='lighter';
-      const color=z.state==='blitz_dash'?'#ff3e5a':'#ff8b38';
-      for(let i=0;i<6;i++) {
-        const a=Math.sin(t*44+3*i);
-        const s=z.x-z.chargeDir*(62+19*i+a*24);
-        fx.streak(ctx,s,y+11*i-25,pt.x,pt.y,1.5+1.3*a,color);
-      }
-      ctx.restore();
-    }
+    if(z.type==='matriarch')global.BroodPaint.acid(ctx,z,d,t,fx);
+    if(z.type==='fire_chief'&&burner(ctx,z,d,t,pt,fx))return;
+    if(z.type==='general_z')global.GeneralPass.blade(ctx,z,d,t,fx);
   }
 
   function contact(ctx,finish){

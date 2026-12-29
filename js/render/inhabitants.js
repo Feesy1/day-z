@@ -90,7 +90,7 @@
     c.restore();
   }
   function flock(c,d,p,perches,centre,dir){
-    if(d.reduced)return;
+    if(d.quiet)return;
     const run=d.run;
     const wx=p.wx+centre*d.s;
     if(p.flight==null &&

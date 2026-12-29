@@ -1,5 +1,5 @@
 'use strict';
-// Repack the source rectangles read by InkBinding. Never resample a pose.
+// Repack the archived raster poses for comparison with the old renderer.
 // Runs only when the source drawings change, not during a normal build.
 const fs=require('node:fs');
 const path=require('node:path');
@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 const sharp=require('sharp');
 const cells=require('../source/poses/cells.json');
 const home=path.resolve(__dirname,'..');
-const dest=path.join(home,'assets/art_ref/field');
+const dest=path.join(home,'source/poses/packed');
 const check=process.argv.includes('--check');
 const packedFrames={};
 function copy(src,stride,x,y,dst,row,u,v,w,h){
@@ -46,7 +46,7 @@ async function bake(key,layout){
 (async()=>{
   if(!check)fs.mkdirSync(dest,{recursive:true});
   for(const [key,layout] of Object.entries(cells))await bake(key,layout);
-  const target=path.join(home,'js/render/ink_frames.js');
+  const target=path.join(home,'source/poses/ink_frames.js');
   const {worker,...ink}=packedFrames;
   const source=[
     '// Packed by tools/pack_poses.cjs. [x,y,w,h,left,top,width,height] in source pixels and world units.',

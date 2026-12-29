@@ -946,7 +946,8 @@
       if (gb.kind === 'shield') {
         const puppet=global.ZDPuppet;
         const key=puppet?._resolveZombieKey('riot');
-        const image=puppet?._templates[key]?.parts.shield?.frontMat.map?.image;
+        const image=puppet?._isArtRemasterOn()&&global.Walker2D?.ready('riot')?
+          global.Vanguard.looseShield():puppet?._templates[key]?.parts.shield?.frontMat.map?.image;
         if (image?.width) {
           ctx.drawImage(image,-22,-38,44,76);
         } else {
@@ -1738,21 +1739,8 @@
       if (ep.isSpinningCleaver||ep.isBoomerangCleaver||ep.isButcherHook||ep.isEnergySlash||ep.isReactorWave)
         return global.Ordnance.render(ctx,ep);
       ctx.save();
-      if (ep.isConcreteRock) {
-        ctx.translate(ep.x, ep.y);
-        ctx.rotate(ep.rot || 0);
-        ctx.fillStyle = '#64748b';
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(-18, -8); ctx.lineTo(-6, -20); ctx.lineTo(14, -15);
-        ctx.lineTo(20, 4); ctx.lineTo(8, 18); ctx.lineTo(-14, 14);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.moveTo(-10, -6); ctx.lineTo(-2, -14); ctx.lineTo(10, -8); ctx.lineTo(2, 2);
-        ctx.closePath(); ctx.fill();
+      if(ep.isConcreteRock){
+        global.RubblePass.stone(ctx,ep.x,ep.y,ep.rot||0);
         ctx.restore();
         return;
       }
@@ -1966,43 +1954,18 @@
       ctx.restore();
     },
 
-    _drawBioCocoon(ctx, cc, time) {
-      const pulse = 1 + Math.sin(time * 12) * 0.08;
-      ctx.save();
-      ctx.translate(cc.x, cc.y);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath(); ctx.ellipse(0, 4, 34, 10, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.scale(pulse, 1 / Math.sqrt(pulse));
-      ctx.fillStyle = cc.hitFlash > 0 ? '#ffffff' : '#365314';
-      ctx.strokeStyle = '#090b10'; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.ellipse(0, -34, 28, 36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#84cc16';
-      ctx.beginPath(); ctx.ellipse(-5, -40, 14, 20, -0.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(-7, -48, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      // Countdown Hatch Bar + HP Bar!
-      ctx.save();
-      const bw = 54;
-      const fracH = Math.max(0, cc.hp / cc.maxHp);
-      const fracT = Math.max(0, 1 - cc.timer / cc.maxTimer);
-      ctx.fillStyle = 'rgba(0,0,0,0.82)';
-      ctx.fillRect(cc.x - bw * 0.5, cc.y - 84, bw, 7);
-      ctx.fillStyle = '#84cc16';
-      ctx.fillRect(cc.x - bw * 0.5 + 1, cc.y - 83, (bw - 2) * fracH, 5);
-      ctx.fillStyle = 'rgba(0,0,0,0.82)';
-      ctx.fillRect(cc.x - bw * 0.5, cc.y - 92, bw, 5);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(cc.x - bw * 0.5 + 1, cc.y - 91, (bw - 2) * fracT, 3);
-      ctx.restore();
+    _drawBioCocoon(ctx,cc,time){
+      global.BroodPaint.egg(ctx,cc,time);
     },
 
     _drawSkyStrike(ctx, st, gy, time) {
       const prog = Math.max(0, Math.min(1, 1 - st.timer / Math.max(0.01, st.maxTimer)));
       if(st.coil?.grounded){
         // Move the tell with the Warden once the player is out of danger.
-        const z=st.owner,x=z.x;
-        const y=z.y-z.height*.72;
+        const z=st.owner,pin=z.arrester;
+        const current=pin&&time-pin.frame>=0&&time-pin.frame<.09;
+        const x=current?pin.x:z.x;
+        const y=current?pin.y:z.y-z.height*.72;
         ctx.save();
         ctx.globalCompositeOperation='lighter';
         signals.glow(ctx,x,y*.54,47+prog*31,y*1.6,signals.frost,.56);

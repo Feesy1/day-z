@@ -527,7 +527,7 @@
       const raw = stride(phase, side, pace, state?.race);
       if (move === 1 && !air && !down && !dash && !pivot && !skid && !boot && !lift) return raw;
       const forward = side < 0;
-      const plant = forward ? 97 : -106;
+      const plant = (forward ? 97 : -106) + (forward ? .8 : -1)*(o.stance||0);
       let x = mix(plant, raw.point[0], move);
       let a = raw.a * move,
         h = raw.h * move;
@@ -731,6 +731,42 @@
       W = pr(a.wrist);
     a.pitch = Math.atan2(W[1] - E[1], W[0] - E[0]) + (a.near ? 0.085 : 0.091);
   }
+  // A rifle pivots at the shoulder pocket. The trigger wrist is free to
+  // bend relative to the forearm. Keep both bone lengths through the
+  // transition from carry, through the shot, then back to the low ready.
+  // Local offsets also keep high rails and optics clear of Alex's chin.
+  const rests={
+    ak47:[157,52],scar:[158,58],m4laser:[157,69],sniper:[162,61],
+    doublebarrel:[151,50],spas12:[153,78],m249:[166,63],
+    mp5:[148,53],crossbow:[157,50],grenadelauncher:[160,54],
+    railgun:[166,68],rpg:[152,59],
+  };
+  function rest(m,a,mount,axis,pulse,amount){
+    const fixed=clip(amount);
+    if(fixed<.001)return;
+    const kick=clip(pulse,0,1.67);
+    // Incline the camera-facing shoulder to receive the moving stock.
+    const recoil=kick*(1-.38*m.motion);
+    a.shoulder[0]-=fixed*(3+11*recoil);
+    a.shoulder[1]-=fixed*(16-6*m.q+5*recoil);
+    const s=pr(a.shoulder);
+    const hand=place(s,mount[0]-8*recoil,mount[1]+13*m.motion,axis);
+    // Firing at an overhead target lifts the wrist but leaves the
+    // comb below the cheek. The support hand follows the actual barrel.
+    hand[1]+=max(0,-axis)*132;
+    const w=place(hand,-65,9,axis);
+    const old=pr(a.wrist);
+    const x=mix(old[0],w[0],fixed)-s[0],y=mix(old[1],w[1],fixed)-s[1];
+    const d=clip(hypot(x,y),36,203.5);
+    const dir=Math.atan2(y,x);
+    const u=dir+Math.acos(clip((d*d+117*117-87*87)/(234*d),-1,1));
+    a.elbow=depthPoint(place(s,117,0,u),a.elbow[2]);
+    a.wrist=depthPoint(place(s,d,0,dir),a.wrist[2]);
+    a.pitch=mix(a.pitch,axis,fixed);
+    m.head[0]+=fixed*(7-4*recoil);
+    m.head[1]+=fixed*(6-3*recoil);
+    m.tilt+=fixed*(.046-.037*recoil);
+  }
   function support(a, point, pitch) {
     const s = pr(a.shoulder);
     // Rotate around the contact patch. A change of palm angle must not lift
@@ -807,6 +843,7 @@
     const rack = sin(PI * smooth((reload - .67) / .19)) * handleWeight;
     const aim = (p.muzzleFlash > 0 ? 1 : max(ready, smooth((p.shotIdleTimer || 0) / .2))) * (1 - lift) * (1 - down);
     const dip = lowAim(p, id) * aim;
+    M.tilt+=dip*(dip<0 ? .57 : .503)*(1-M.shove)*(1-M.dash)*(1-M.boot);
     const recoilWeight = (1-lift) * (1-down);
     const kick = (M.armKick + M.oppositeKick) * recoilWeight;
     const blade = id === 'katana' || id === 'lightsaber';
@@ -934,6 +971,13 @@
         b=mix(b,sidearm||id==='uzi'?1.84:2.59,M.pat);
       }
       forward(near, u, b + dip, 117, 87, 1);
+      if(rests[id]){
+        const pack=rests[id];
+        const mount=aim*(1-.64*close)*(1-.73*M.shove)*(1-.84*M.shoulder)
+          *(1-.61*M.braceRail)*(1-.7*M.boot)*(1-M.pat)*(1-lift)*(1-down)*
+          (1-.7*pickup)*(1-swap)*(1-.57*bolt)*(1-.37*pump);
+        rest(M,near,pack,b+dip+.085,jolt,mount);
+      }
       near.hand = hand;
     }
     function mounted(a) {

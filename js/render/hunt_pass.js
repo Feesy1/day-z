@@ -118,7 +118,8 @@
   function link(c,e,d,pos){
     const t=e.time;
     const z=d.owner;
-    const x=z.x+z.facing*47, y=z.y-109-(z.jumpZ||0);
+    const grip=z.deviceHand&&Math.abs(z.deviceHand.frame-t)<.1?z.deviceHand:null;
+    const x=grip?.x??z.x+z.facing*47,y=grip?.y??z.y-109-(z.jumpZ||0);
     const len=Math.hypot(pos.x-x,pos.y-y);
     if(len<18||z._dead)return;
     const pull=d.phase==='pull',broken=d.phase==='spent';
@@ -274,5 +275,20 @@
     }
     c.restore();
   }
-  global.HuntPass={ground,front};
+  // The object in the palm and the one in flight share shape, angle
+  // and scale at the instant they change ownership.
+  function held(c,z,t){
+    const a=z.ambush,p=z.deviceHand;
+    if(a?.stage!=='wind'||p?.frame!==t||!a.kind)return;
+    const u=clamp((t-a.at)/a.wind),s=.68*clamp(u*4.75);
+    if(!s)return;
+    c.save();
+    c.lineJoin='round';c.lineCap='round';
+    c.translate(p.x,p.y);c.scale(s,s);c.rotate((.49-1.13*u)*a.dir);
+    if(a.kind==='serum')serum(c,t,0,true);
+    else if(a.kind==='anchor')anchor(c,t,0,true,a.dir);
+    else beacon(c,t,0,true,false);
+    c.restore();
+  }
+  global.HuntPass={ground,front,held};
 })(window);

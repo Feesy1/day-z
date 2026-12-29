@@ -59,8 +59,7 @@
     const old=cache.get(id);
     if (old?.level===level && !(retry && old.failed)) return old;
     const url=selectedArt(id,level);
-    const image=new Image();
-    const item={level,image,aspect:0,texture:null};
+    const item=decode(url,level);
     cache.delete(id);
     cache.set(id,item);
     if (old?.texture) old.texture.dispose();
@@ -74,6 +73,19 @@
         break;
       }
     }
+    return item;
+  }
+
+  // A persistent menu must never invalidate a texture being equipped or
+  // inspected. Reuse an equal edition, otherwise keep a private image.
+  function preview(id,level){
+    const old=cache.get(id);
+    if(old?.level===level&&!old.failed)return old;
+    return decode(selectedArt(id,level),level);
+  }
+  function decode(url,level){
+    const image=new Image();
+    const item={level,image,aspect:0,texture:null};
     item.ready=new Promise(resolve=>{
       image.onload=()=>{ item.aspect=image.naturalWidth/image.naturalHeight; resolve(); };
       image.onerror=()=>{ item.failed=true; resolve(); };
@@ -93,5 +105,5 @@
       || './assets/weapons/'+id+'.webp?v=v98';
     return '<img class="'+cls+'" src="'+url+'" alt="'+id+'" draggable="false"/>';
   }
-  global.WeaponGallery={selectedArt,labels,preload,model,icon,mount,frame};
+  global.WeaponGallery={selectedArt,labels,preload,preview,model,icon,mount,frame};
 })(window);

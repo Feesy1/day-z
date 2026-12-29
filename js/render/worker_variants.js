@@ -1,45 +1,5 @@
 (function(global){
   'use strict';
-  // Keep the worker's original inks, damage, seams and specular highlights.
-  // Bake work clothes once, before the first frame. No per-actor color filters.
-  const outfits=[
-    // Reflective vest in shadow and light, trousers, skin, hair.
-    [[10,35,55],[45,193,204],[.74,.99,1.14],[.92,1.03,1.04],[.66,.61,.72]],
-    [[95,11,25],[235,65,56],[1.12,.93,.76],[1,1.02,.92],[1.14,.91,.65]],
-    [[48,57,20],[176,184,68],[.79,.96,.93],[.90,.83,.76],[.55,.47,.45]],
-    [[49,57,66],[210,205,170],[.9,.87,1.02],[.84,.98,.93],[1.32,1.4,1.46]]
-  ];
-  const clamp=x=>x<0?0:x>1?1:x;
-  function dye(data,width,p,cloth){
-    const [shade,light,denim,skin,hair]=cloth;
-    const head=p.name==='head',coat=p.name==='coat';
-    const arm=p.name.startsWith('sleeve');
-    const hasVest=coat||p.name==='waist'||p.name==='thigh0';
-    for(let y=0;y<p.h;y++){
-      let i=4*((p.v+y)*width+p.u);
-      for(let x=0;x<p.w;x++,i+=4){
-        const r=data[i],g=data[i+1],b=data[i+2];
-        if(!data[i+3]||r+g+b<48)continue;
-        if(hasVest && r>g*1.14 && r-b>21 && g>b*.94 && (!coat||x<47||x>56&&y>5)){
-          const t=clamp((r*.72+g*.28-85)/134),k=clamp((r-b-18)*.025);
-          const f=clamp(r/111),glare=Math.max(0,g-138)*.84;
-          for(let j=0;j<3;j++)
-            data[i+j]+=(f*(shade[j]+t*(light[j]-shade[j]))+glare-data[i+j])*k;
-          continue;
-        }
-        let tint=denim;
-        if(head){
-          // Preserve the eye sockets, amber pupils, mouth and wounds.
-          if(y<55-x*.15 || (y<84&&x>117&&g<b+8))tint=hair;
-          else if(y>140||g<r*.66||b<g*.54||x<55&&y>96&&y<143||x>62&&x<119&&y>70&&y<122)continue;
-          else tint=skin;
-        }else if(arm&&r-b>12)tint=skin;
-        else if(r-b>23||Math.abs(r-b)<8&&r>165)continue;
-        data[i]=r*tint[0];data[i+1]=g*tint[1];data[i+2]=b*tint[2];
-      }
-    }
-  }
-
   const ink='#150f19';
   function accessories(c,n){
     const gradient=(x,y,X,Y,...colors)=>{
@@ -104,23 +64,9 @@
     }
   }
   function bake(rig){
-    const {page,pieces}=rig;
-    const source=page.getContext('2d').getImageData(0,0,page.width,page.height);
-    return outfits.map((cloth,index)=>{
-      const copy=document.createElement('canvas');
-      copy.width=page.width;copy.height=page.height;
-      const c=copy.getContext('2d');
-      const pixels=c.createImageData(copy.width,copy.height);
-      pixels.data.set(source.data);
-      for(const p of new Set(Object.values(pieces))){
-        if(!p.name.startsWith('shoe'))dye(pixels.data,copy.width,p,cloth);
-      }
-      c.putImageData(pixels,0,0);
-      const head=pieces.head;
-      c.translate(head.u,head.v);c.scale(head.w/170,head.h/189);
-      accessories(c,index+1);
-      return {...rig,page:copy};
-    });
+    // Each outfit owns its own silhouette and tear pattern. The gait
+    // and contact points on the same pair of boots remain identical.
+    return [1,2,3,4].map(shift=>({...rig,...global.DockSuit.dress(shift)}));
   }
-  global.WorkerVariants={bake};
+  global.WorkerVariants={bake,accessories};
 })(window);

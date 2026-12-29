@@ -200,5 +200,5 @@
     plates.set(image,bank);
     return c;
   }
-  global.BossGear={attach,reactor,canvas};
+  global.BossGear={attach,reactor,canvas,tank};
 })(window);

@@ -58,6 +58,11 @@ for(const hz of [20,30,60,120])for(const phone of [false,true]){
     assert(!t.cache||Math.abs(t.cache.x-u.start)>200);
     p.x=u.start-135;step();
     assert(u.able&&api.hint(e,u,true).startsWith('←'));
+    for(const ru of [true,false]){
+      const head=March.hud(e,t,ru);
+      assert.equal(head.lead,api.badge(u.i,ru));
+      assert(head.goal.startsWith('←')&&!head.goal.includes('→'));
+    }
     const quiet=e.zombies.length;
     p.x=u.start+446;step();
     assert(!t.locked&&!u.able&&!u.saved&&!api.hint(e,u,false));

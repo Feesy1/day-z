@@ -307,7 +307,7 @@
     // first simulation step before the renderer has seen this actor.
     facePoint(z) {
       const pose=z._paintedPose;
-      const scale=z.railJump?.scale||1;
+      const scale=z.railJump?.scale||z.roadScale||1;
       const node=Array.isArray(pose) && pose.find(n=>n[0]==='head'||n[0]==='bare');
       if(node && !z.trainLaunched && !z.backflipRot){
         return {x:z.x-z.facing*node[1]*scale,y:z.y-(z.jumpZ||0)+node[2]*scale};
@@ -317,7 +317,7 @@
         if(helmet)return helmet;
       }
       const h=global.ZDPuppet?.visualHeight(z)??z.height;
-      return {x:z.x+z.facing*17*scale,y:z.y-(z.jumpZ||0)-h*.78*scale};
+      return {x:z.x+z.facing*17*scale,y:z.y-(z.jumpZ||0)-h*.78*(z.railJump?.scale||1)};
     },
     _rayPoint(target,focused,startY,dir) {
       const z=target.ref;

@@ -519,9 +519,10 @@
         const drawH = global.ZDPuppet.visualHeight(z);
         if(z.guardStrikePending || z.exposedTimer>0 || time-z._parryAt<.41)signals.counter(ctx,z,eng,drawH);
         if (z.type==='spitter') global.SpitFX.pressure(ctx,z,time);
+        if(z.rockWindup>0)global.RubblePass.rock(ctx,z);
         if (z.type==='firefighter' && z._paintedPose?.tip && !z.armLost && !z.riseTimer && !jumpOff && !z.trainLaunched) {
           ctx.save();
-          ctx.translate(z.x,z.y);ctx.scale(-z.facing,1);
+          ctx.translate(z.x,z.y);ctx.scale(-z.facing*(z.roadScale||1),z.roadScale||1);
           global.Firefighter2D.scrape(ctx,z._paintedPose,global.VfxSystem.reduced);
           ctx.restore();
         }
@@ -563,7 +564,10 @@
         if (z.type === 'screamer') {
           // Localise the charge at the source, without marking the aura radius.
           const charge = 1-Math.min(1,(z._pullCd ?? 1.4)/.8);
-          signals.glow(ctx,z.x+z.facing*16,z.y-drawH*.7,39,26,
+          const socket=z._paintedPose?.howl,k=z.roadScale||1;
+          const x=socket?z.x-z.facing*socket[0]*k:z.x+z.facing*16;
+          const y=socket?z.y-jumpOff+socket[1]*k:z.y-drawH*.7;
+          signals.glow(ctx,x,y,39,26,
             charge>.65 ? signals.violet : signals.frost,.25+.54*charge);
         }
         if (!z.isBoss && (z.sonicBoost > 0 || z._generalBuffTimer > 0)) {
@@ -637,10 +641,14 @@
         }
         // Telegraphs for Riot Shield Bash, Raider Pitchfork Lunge, Leaper Flank Jump!
         if (z.hasShield && !z.shieldLost && (z.shieldBashWindup > 0 || z.shieldBashRush > 0)) {
-          signals.shield(ctx,z.x+z.facing*41,z.y-drawH*.47,drawH*.54,time);
+          const plate=z._paintedPose?.shield,k=z.roadScale||1;
+          if(plate)signals.shield(ctx,z.x-z.facing*plate[0]*k,z.y-jumpOff+plate[1]*k,77*k,time);
+          else signals.shield(ctx,z.x+z.facing*41,z.y-drawH*.47,drawH*.54,time);
         }
         if (z.lungeWindup > 0) {
-          signals.embers(ctx,z.x+z.facing*45,z.y-drawH*.46,signals.heat,time,28);
+          const tines=z._paintedPose?.fork,k=z.roadScale||1;
+          if(tines)signals.embers(ctx,z.x-z.facing*tines[0]*k,z.y-jumpOff+tines[1]*k,signals.heat,time,25);
+          else signals.embers(ctx,z.x+z.facing*45,z.y-drawH*.46,signals.heat,time,28);
         }
         if (z.backLeapWindup > 0) {
           signals.embers(ctx,z.x,z.y-2,signals.violet,time,50);
@@ -688,7 +696,7 @@
             ctx.restore();
             signals.embers(ctx,bxW,byW,signals.amber,time,36);
           }
-          if (z.voltShieldTimer > 0) {
+          if (z.voltShieldTimer > 0 && z.coilHub?.frame!==time) {
             signals.shield(ctx,z.x+z.facing*68,z.y-drawH*.48,drawH*.52,time);
           }
           if (z.state === 'whirlwind') {
@@ -773,7 +781,7 @@
       const roof=z.railJump ? z.railJump.car.lift*(1-z.railJump.progress) :
         z.perch ? 155 : z.vaultAt!=null ? z.jumpZ*Math.max(0,1-(time-z.vaultAt)*4.3) : 0;
       this._drawShadow(ctx, z.x, z.y - roof + (painted || z.type === 'hound_z' ? 1 : 4),
-        shRx * Math.max(.55, 1-jumpOff*.0025),!!(painted&&!roof));
+        shRx * (z.roadScale||1) * Math.max(.55, 1-jumpOff*.0025),!!(painted&&!roof));
 
       // Subtle fiery torso aura during Boss windup/charge via cached sprite!
       if (z.isBoss && (z.state === 'windup' || z.state === 'charge')) {
@@ -834,6 +842,7 @@
           time: time
         });
         if(painted&&wake>=1&&!roof)global.GroundContact.undead(ctx,z,time,flipX);
+        if(z.driveFeet)global.PoweredGait.contact(ctx,z,time);
       }
     },
 
@@ -1172,6 +1181,7 @@
       }
 
       if(frame)frame.scratches(ctx,van);
+      if(van.aid)global.RoadsidePass.body(ctx,global.GameEngine,van,time);
       ctx.restore(); // end sprung chassis
 
       if(frame){
@@ -1181,6 +1191,7 @@
       }
       ctx.restore();
       ctx.restore();
+      if(van.aid)global.RoadsidePass.front(ctx,global.GameEngine,van);
       if(frame && van.cables?.length)frame.ropes(ctx,van);
     },
 

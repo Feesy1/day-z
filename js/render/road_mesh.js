@@ -52,15 +52,6 @@
       panel(x,y,z,span,h,ink);
       for(let a=5;a<span-18;a+=25)panel(x+a,y+1,z+.2,11,h-2,col,.93,0,9);
     }
-    function bumper(x,z,span,col){
-      box(x,0,z,span,10,34,0x383d49);
-      box(x+3,9,z+2,span-6,9,29,0x606574);
-      face([x+3,18,z+31],[x+span-3,18,z+31],[x+span-5,38,z+22],[x+5,38,z+22],0x383c46);
-      box(x+5,38,z+7,span-10,15,15,0x575560);
-      hazard(x+8,39,z+22.4,span-16,13,col);
-      panel(x+4,11,z+31.5,span-8,3,dark);
-      for(let i=14;i<span-10;i+=span-28)rivet(x+i,16,z+32);
-    }
     function drain(x,y,z,len){
       lid(x,y,z,len,23,ink);
       for(let a=3;a<len-2;a+=10)lid(x+a,y+.3,z,5,23,steel,1.2);
@@ -181,6 +172,8 @@
         }
       }
       // Far fixtures sit behind both combatants and the interactable props.
+      const cast=global.RoadCast.sites[key];
+      if(cast)global.RoadCast.build(key,back,{box,lid,panel,face,rivet});
       if(bridge||prison){
         for(let x=80;x<w;x+=480)guard(x,back+5);
         for(let x=0;x<w;x+=960){
@@ -188,10 +181,7 @@
           panel(x,32,back+22.5,630,4,dark);
           panel(x,42,back+22.5,630,2,0x95989f);
           panel(x,26,back+22.5,630,2,ink);
-          bumper(x+687,back+2,194,signal);
         }
-      }else if(city){
-        bumper(1460,back+7,168,0xa14d39);
       }else if(cemetery){
         for(let x=40;x<w;x+=320){
           box(x,0,back+4,47,10,38,dark);
@@ -213,11 +203,8 @@
           for(let j=0;j<3;j++)post(x,12+6*j,back+28,19-j,19-j,4,0xab8761);
         }
       }else if(camp){
-        for(let x=140;x<w;x+=640){
-          bumper(x,back+2,244,signal);
-          guard(x+222,back+6);
-        }
-      }else if(!platform){
+        for(const [x] of cast)guard(x+222,back+6);
+      }else if(!platform&&!city){
         // Recessed service conduits. Their luminous band changes with location.
         for(let x=75;x<w;x+=480){
           box(x,0,back+4,270,24,23,dark);

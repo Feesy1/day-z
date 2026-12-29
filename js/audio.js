@@ -209,10 +209,7 @@
     return buffer;
   }
 
-  // A short electrical arc with a second spark and a fading coil resonance.
-  // Bake once on demand, independently of the encounter's random sequence.
-  function bakeFlare(ctx) {
-    // The field receiver opens for a fraction of a second between waves.
+  // The field receiver opens for a fraction of a second between waves.
   // Band-limited static, a squelch tail and the two edges of the relay.
   function bakeSquelch(ctx) {
     const sr=22050,n=sr*.43|0,buf=ctx.createBuffer(1,n,sr),out=buf.getChannelData(0);
@@ -233,6 +230,7 @@
   }
 
   // Match strike, hiss and the discontinuous crackling of a road flare.
+  function bakeFlare(ctx) {
     const sr=22050, buf=ctx.createBuffer(1,Math.floor(sr*1.25),sr), out=buf.getChannelData(0);
     let seed=8127, lp=0, mid=0, ember=0;
     for(let i=0;i<out.length;i++){
@@ -339,6 +337,32 @@
 
   // The plank splits in three short impulses. The low hollow sound of the
   // crosspiece arrives first, followed by two brighter splinters.
+  // Three contacts from a single powered step. Rubber makes the low
+  // impact, followed by the steel guard settling against its hinge.
+  function bakeTread(ctx){
+    const hz=24000,n=9010,buffer=ctx.createBuffer(1,n,hz);
+    const out=buffer.getChannelData(0),tau=Math.PI*2;
+    let seed=976,lo=0,mid=0;
+    for(let i=0;i<n;i++){
+      const t=i/hz;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const r=seed/2147483648-1;
+      lo+=.055*(r-lo);mid+=.46*(r-mid);
+      const punch=Math.sin(tau*(64*t+.94*(1-Math.exp(-94*t))));
+      const edge=Math.sin(tau*(143*t+.59*(1-Math.exp(-117*t))));
+      let v=(punch*.55+edge*.21)*Math.exp(-t*15)+lo*Math.exp(-t*21);
+      const foot=t-.017;
+      if(foot>0)v+=mid*.75*Math.min(1,foot*1200)*Math.exp(-foot*45);
+      const cuff=t-.071;
+      if(cuff>0){
+        const metal=Math.sin(tau*593*cuff)+Math.sin(tau*1031*cuff)*.53+Math.sin(tau*2151*cuff)*.38;
+        v+=(metal*.148+.25*(r-mid))*Math.min(1,cuff*1300)*Math.exp(-cuff*33);
+      }
+      out[i]=Math.min(1,i/49,(n-1-i)/120)*Math.tanh(1.33*v);
+    }
+    return buffer;
+  }
+
   function bakeWood(ctx) {
     const rate=24000, buf=ctx.createBuffer(1,9300,rate), samples=buf.getChannelData(0);
     let seed=8129;
@@ -900,6 +924,20 @@
       play('pot_clang',.27,.63,.079);
     });
     cueSfx('wire:arc',(d,play)=>play('gun_rail',d.n?.38:.23,1.46,0,true));
+    cueSfx('crew:return',(_,play)=>{
+      play('dash_air',.21,.69);
+      play('gun_lock',.21,1.25,.25);
+    });
+    cueSfx('crew:cover',(a,play)=>{
+      play('gun_sniper',.37,a.wire?1.13:.97,0,true);
+      play('armor_hit',a.link?.32:.21,1.48,.046);
+      if(a.hits>1)play('armor_break',.22,.91,.085);
+    });
+    cueSfx('crew:land',(_,play)=>play('body_land',.3,1.27));
+    cueSfx('crew:catch',(a,play)=>{
+      play('pick_health',.43,1.11);
+      if(a.quick)play('dash_air',.33,.68,.054);
+    });
     cueSfx('crew:signal',(_,play)=>{
       play('radio_in',.38,1.05);
       play('case_mag',.19,1.64,.24);
@@ -968,9 +1006,39 @@
       play('gun_lock',.24,.54,.041);play('pot_clang',.125,.86,.27);
     });
     const bossSfx=(event,fn)=>cueSfx('boss:'+event,fn);
+    bossSfx('step',(foot,play)=>{
+      if(!audio.buffers.tread)audio.buffers.tread=bakeTread(audio.ctx);
+      play('tread',foot.rush?.41:.47,(foot.rush?1.19:1)+foot.side*.045);
+    });
     bossSfx('ground',(_,play)=>{
       play('gun_tesla',.34,1.39);
       play('armor_hit',.22,.67,.071);
+    });
+    cueSfx('convoy:brake',(a,play)=>{
+      play('gate',.34,a.kind==='push'?.75:1.26);
+      play('armor_hit',.27,.69,.14);
+    });
+    cueSfx('convoy:seize',(_,play)=>{
+      play('armor_hit',.49,.62,0,true);
+      play('pot_clang',.3,.74,.056);
+    });
+    cueSfx('convoy:hook',(_,play)=>play('gun_lock',.35,1.14));
+    cueSfx('convoy:reel',(_,play)=>{
+      play('coil',.35,1.28);
+      play('gun_lock',.37,.66,.033);
+    });
+    cueSfx('convoy:roll',(_,play)=>play('body_land',.49,.89,0,true));
+    cueSfx('convoy:pull',(_,play)=>play('pot_clang',.44,.63));
+    cueSfx('convoy:catch',(_,play)=>play('gate',.32,1.36));
+    cueSfx('convoy:load',(a,play)=>{
+      play('armor_hit',.38,.67);
+      if(a.kind==='medic')play('pick_health',.38,.94,.13);
+      if(a.kind==='cell')play('coil',.33,.75,.07);
+    });
+    cueSfx('convoy:push',(_,play)=>play('body_land',.34,.93));
+    cueSfx('convoy:snap',(_,play)=>{
+      play('armor_break',.49,.78,0,true);
+      play('pot_clang',.28,1.37,.11);
     });
     cueSfx('convoy:chase',(_,play)=>play('zombie_snarl_0',.29,1.08));
     cueSfx('convoy:grip',(_,play)=>{

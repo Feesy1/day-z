@@ -382,7 +382,7 @@
       for (let ti = 0; ti < tplKeys.length; ti++) {
         const cid = tplKeys[ti];
         const tpl = zp._templates[cid];
-        if (!tpl || !tpl.parts || visitedTpls.has(tpl)) continue;
+        if (!tpl || tpl.rig?.costume || !tpl.parts || visitedTpls.has(tpl)) continue;
         visitedTpls.add(tpl);
         // O(1) dirty check: never re-scan already upgraded templates every time another rig loads!
         if (tpl._artAppliedTag === wantTag) continue;

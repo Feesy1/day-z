@@ -19,7 +19,7 @@ module.exports=async function mobileAssets(browser,url){
         if(e.type()==='error'&&!e.text().includes('ERR_FAILED'))errors.push(e.text().slice(0,200));
       });
       if(broken)await page.route('**/assets/art_ref/**',async route=>{
-        if(broken&&/\/(runner|worker|alex78)\.webp/.test(route.request().url())){
+        if(broken&&/\/(runner|worker|climber|spitter|firefighter|leaper|bucket|scientist|exploder|alex78)\.webp/.test(route.request().url())){
           denied++;
           return route.abort('failed');
         }
@@ -40,8 +40,10 @@ module.exports=async function mobileAssets(browser,url){
       assert(opening.ready,'No hero on initial frame');
       const classic=mode==='missing'||mode==='classic';
       assert.equal(opening.key,classic?'alex':'ref_alex');
+      // A damaged download still needs working opponents at the pier.
+      assert(!network.some(f=>f.endsWith('/field/worker.webp')));
       for(const actor of ['alex','walker']){
-        assert.equal(network.some(f=>f.includes('/assets/parts/'+actor+'/')),classic,mode+' '+actor);
+        assert.equal(network.some(f=>f.includes('/assets/parts/'+actor+'/')),actor==='walker'?mode==='classic':classic,mode+' '+actor);
       }
       const spriteCheck=await page.evaluate(async mode=>{
         const e=GameEngine;
@@ -60,11 +62,24 @@ module.exports=async function mobileAssets(browser,url){
           if(active.delete(this))metrics.current--;
           close.call(this);
         };
+        // Simulate a failed mobile texture preparation. The retry must
+        // clear the rejected cache entry even for a synchronous exception.
+        if(mode==='missing'){
+          const bake=PatrolGear.steps;
+          PatrolGear.steps=function*(id){
+            if(id==='firefighter')throw Error('Simulated allocation failure');
+            return yield* bake(id);
+          };
+          window.restoreBake=()=>PatrolGear.steps=bake;
+        }
         GameUI.launchMission({mode:'endless',biome:'suburbs'});
         e.update=()=>{};
         const ids=['walker','runner','bucket','leaper','scientist','firefighter','fire_chief',
           'spitter','exploder','riot','hazmat','raider','tank','screamer','hound_z'];
         await Promise.all(ids.map(id=>ZDPuppet.prepareRig(id)));
+        const [climber]=await Walker2D.prefetch(['climber']);
+        if(!climber)throw Error('Climber unavailable in '+mode);
+        if(mode==='missing'&&Walker2D.ready('firefighter'))throw Error('Unexpected successful allocation');
         window.createImageBitmap=native;
         ImageBitmap.prototype.close=close;
         if(!ids.every(id=>ZDPuppet.hasZombie(id)))
@@ -108,21 +123,27 @@ module.exports=async function mobileAssets(browser,url){
       },mode);
       if(spriteCheck){
         const {shape,metrics}=spriteCheck;
-        assert(metrics.calls>=4,'Missing mobile decode coverage');
-        assert.equal(metrics.peak,mode==='canvas'?0:1);
+        // The cast is drawn once from paths, including on an engine
+        // without the bitmap decoder. No full-size source sheet is needed.
+        assert.equal(metrics.calls,0,'Unexpected bitmap decode');
+        assert.equal(metrics.peak,0);
         assert.equal(metrics.current,0);
         if(reference)assert.deepEqual(shape,reference,'Changed actor geometry or walking contact');
         reference=shape;
         console.log(mode,metrics.calls,'sheets, simultaneous bitmaps',metrics.peak);
       }
+      assert(!network.some(f=>/\/ink\/(spitter|firefighter)\.webp/.test(f)));
+      assert(!network.some(f=>/\/field\/(worker|runner|leaper|bucket|scientist|exploder|climber)\.webp/.test(f)));
       const first=await page.evaluate(()=>poseTest());
       assert.ok(first.actors>=15&&first.hero);
       if(mode==='missing'){
         assert(denied>0&&denied<13);
-        assert.deepEqual(first.ink,[false,false]);
+        assert.deepEqual(first.ink,[true,true]);
         broken=false;
         const recovered=await page.evaluate(async()=>{
-          await Walker2D.prefetch(['walker','runner']);
+          window.restoreBake();
+          const [fire]=await Walker2D.prefetch(['firefighter']);
+          if(!fire||!Walker2D.ready('firefighter'))throw Error('No recovery on reconnect');
           await ZDPuppet.prepareRig('alex');
           return poseTest();
         });

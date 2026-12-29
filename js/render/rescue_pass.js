@@ -2,7 +2,8 @@
 // harness, moving ears and equipment are drawn in the river rescue colours.
 (function(global){
   'use strict';
-  const {min,max,sin,cos,abs,PI}=Math;
+  const {min,max,sin,cos,PI}=Math;
+  const calm=global.matchMedia?.('(prefers-reduced-motion: reduce)');
   const {path,line,oval,glow}=global.District;
   const ink='#1c1822',wine='#723a28',tan='#c47533',orange='#f4a346',
     light='#ffe7b0',cream='#fff0c9',sea='#2b908d',deep='#245769',teal='#7dffdc',
@@ -92,18 +93,18 @@
     }
     c.restore();
   }
-  function face(c,p,d,t){
+  function face(c,p,d,t,alert){
     const k=sin(t*3.1),run=p.run;
     const sample=d.bond||0;
-    const down=(d.rest>.38||d.task==='caged'?.49+.44*k:0)*(1-sample);
-    c.save();c.translate(p.head[0],p.head[1]+4*down);
+    const down=(d.rest>.38||d.task==='caged'?.49+.44*k:0)*(1-sample)*(1-alert);
+    c.save();c.translate(p.head[0],p.head[1]+4*down-3.8*alert);
     c.rotate(p.head[2]-.16*down+.08*cos(t*4.4)+sample*.34);
     path(c,[-12,-5,-9,-23,-3,-19,1,-7],wine,ink,2);
     path(c,[-9,-9,-8,-18,-4,-10],orange);
     oval(c,0,0,14.4,14.1,ink);
     oval(c,0,-.8,13,12.4,tan);
     path(c,[-12,-4,-9,-10,1,-12,8,-6,9,3,13,7,4,11,-11,6],orange);
-    const ear=2.9*run*cos(p.phase*2*PI);
+    const ear=2.9*run*cos(p.phase*2*PI)-3.4*alert;
     path(c,[.8,-7,10+ear+4*run,-23+run*5,14,-17,13,2,6,-3],tan,ink,2.1);
     path(c,[4,-7,10+ear+3*run,-18+run*4,11,-14,9,-3],'#623631');
     path(c,[-5,-12,-2,-12,-6,-4,-9,4,-14,6,-11,-4],cream);
@@ -164,7 +165,10 @@
     if(d.focus>.1)glow(c,u-12+wag,v+7,21,21,teal,d.focus*(.47+.28*sin(t*7)));
     c.save();c.translate(u+15,v);c.rotate(Math.atan2(b-v,a-u));
     pack(c,d,t);c.restore();
-    face(c,p,d,t);
+    const yard=e.journey?.yard;
+    const alert=yard?.active?ease((t-yard.notice)*5):d.task==='out'?1:0;
+    face(c,p,d,t,alert);
+    if(alert>0)glow(c,p.head[0],p.head[1]-3,71,72,'#ffc079',.14*alert);
     c.restore();
   }
   function station(c,e,t){
@@ -172,87 +176,44 @@
     const time=e.time;
     const delta=y.x-y.pedal;
     const open=y.opened!=null;
-    const phase=open?ease((time-y.opened)/.43):0;
+    const phase=open?ease((time-y.opened-.16)/.27):0;
     const blink=.64+.32*sin(time*8);
     const color=open?teal:y.active?ochre:'#62979d';
     if(y.pedal>e.cameraX+e.viewWidth+189||y.x<e.cameraX-191){paint(c,e,d);return;}
     const g=e.groundY;
     c.save();c.translate(y.pedal,g);
     c.lineJoin=c.lineCap='round';
-    c.beginPath();c.moveTo(20,0);
-    c.bezierCurveTo(170,38,235,-16,delta*.57,6);
-    c.quadraticCurveTo(delta-183,23,delta,-9);
-    c.lineWidth=6;c.strokeStyle='#101523';c.stroke();
-    c.lineWidth=2;c.strokeStyle=color;c.stroke();
+    // Both the instruction and the returning current follow the actual
+    // cable. No floating arrows cutting across boots or the open door.
+    const wire=k=>2+6*sin(3*PI*k)-8*k+11*sin(5*PI*k)*sin(PI*k);
+    c.beginPath();c.moveTo(20,wire(0));
+    for(let i=1;i<=38;i++)c.lineTo(20+(delta-20)*i/38,wire(i/38));
+    c.lineWidth=7;c.strokeStyle='#060b19ab';c.stroke();
+    c.lineWidth=4.5;c.strokeStyle='#161924';c.stroke();
+    c.lineWidth=1.6;c.strokeStyle=y.active?color:'#68716d';c.stroke();
     if(y.active){
+      const offset=calm?.matches?.12:time*.52;
       for(let j=0;j<4;j++){
-        const a=delta*(1-(time*.52+j*.25)%1);
-        c.save();c.translate(a,9+sin(a*.019)*4);
+        const k=1-(offset+j*.25)%1;
+        const x=20+(delta-20)*k;
+        c.save();c.translate(x,wire(k));
+        c.rotate(Math.atan((wire(k+.01)-wire(k-.01))/((delta-20)*.02)));
         path(c,[10,-6,0,-6,-12,0,0,6,10,6,-1,0],ochre,ink,1.3);
         c.restore();
       }
+    }else if(open&&time-y.opened<.45&&!calm?.matches){
+      for(let i=0;i<5;i++){
+        const k=clip((time-y.opened-i*.017)/.31);
+        glow(c,20+(delta-20)*k,wire(k),47-i*5,25-i*3,teal,.68);
+      }
     }
-    const pad=global.VanFrame.forProp(e,y.pedal,1,0,7);
-    oval(c,0,3,111,12,'#051223a2');
-    pad.box(c,-64,-11,64,7,0,62,'#495d6b','#171c29');
-    box(c,-64,-11,128,18,'#37424d');
-    for(let i=0;i<8;i++){
-      const x=-59+15*i;
-      path(c,[x,2,x+7,-7,x+14,-7,x+7,2],color);
-    }
-    const drop=open?phase*5:0;
-    pad.box(c,-44,-19+drop,44,-10,1,47,color,'#6a5747');
-    box(c,-44,-19+drop,88,7,color);
-    bar(c,-12,-29,0,-84,'#556773',8);
-    box(c,-26,-109,53,49,'#13232e');
-    rect(c,-23,-106,47,3,color);
-    paw(c,0,-84,1.14,color);
-    button(c,0,-116,6,color);
-    glow(c,0,-85,74,68,color,y.active?blink*.44:.12);
-    glow(c,0,-13,102,24,color,y.active?.68:.27);
-    if(y.active){
-      const k=-149+sin(time*7)*4;
-      path(c,[-16,k-14,0,k-4,16,k-14,16,k-4,0,k+7,-16,k-4],color,ink,2.4);
-    }
+    const gear=global.RoadFixtures;
+    if(y.pedal>e.cameraX-106)gear.footpad(c,e,y,paw,color,phase);
     c.restore();
-    // Aluminium animal transport box. Both planes of the door rise behind
-    // the front roof lip. The dog's leap clears the small lower rail.
-    const m=global.VanFrame.forProp(e,y.x,1,0,5);
+    // The cage has real depth; the moving door runs in front of Bosun.
+    if(y.x>e.cameraX+e.viewWidth+184){paint(c,e,d);return;}
     c.save();c.translate(y.x,g);
-    oval(c,0,3,137,15,'#050a16a9');
-    m.box(c,-96,-138,94,0,0,79,'#697d7c','#2b3c44');
-    box(c,-95,-135,188,128,'#202d3f',3.3);
-    box(c,-81,-103,162,100,'#101822');
-    for(let i=0;i<11;i++){
-      const x=-78+i*15;
-      line(c,x,-96,x+10,-19,'#192835',9);
-      line(c,x,-96,x+10,-19,'#2c3643',1.65);
-    }
-    rect(c,-78,-17,155,15,'#5c4c38');
-    for(let j=0;j<5;j++)line(c,-76,-13+j*3,76,-14+j*3,j%2?'#806541':'#342d2a',1.4);
-    rect(c,-94,-133,186,31,'#345e65');
-    rect(c,-92,-126,184,4,'#42767c');
-    rect(c,-83,-106,161,4,'#213e4d');
-    rect(c,-94,-131,186,3,'#91a39f');
-    for(let i=0;i<5;i++){
-      const x=-73+28*i;
-      line(c,x,-109,x+6,-112,'#213d4899',1.3);
-      line(c,x+3,-110,x+8,-112,'#9a997493',.9);
-    }
-    rect(c,-94,-133,186,3,'#9cc8bd');
-    for(const a of [-87,86]){
-      screw(c,a,-119,3.4);
-      line(c,a-9,-127,a-9,-102,'#193241',1.4);
-      line(c,a-8,-127,a-8,-102,'#638188',1.1);
-    }
-    paw(c,-63,-116,.63,cream);
-    c.fillStyle='#ffedc8';c.font='bold 17px Oswald,sans-serif';c.textAlign='center';
-    c.fillText(global.I18n.getLang()==='ru'?'СПАСАТЕЛИ':'RESCUE',7,-110,108);
-    for(const a of [-87,86]){
-      box(c,a-9,-103,18,101,'#556374');
-      rect(c,a-6,-99,3,88,'#9f937b');
-      for(const h of [-94,-19])screw(c,a,h,3.8);
-    }
+    gear.kennel(c,e,y,paw,color);
     c.restore();
     const inside=d.task==='caged'||d.task==='out';
     if(inside)paint(c,e,d);
@@ -268,10 +229,9 @@
     rect(c,-79,-16,158,3,'#c7be9a');
     c.restore();
     c.save();c.translate(y.x,g);
-    box(c,-102,-8,204,13,'#273b48');
-    for(let j=0;j<10;j++)rect(c,-93+j*20,-5,13,4,color);
-    box(c,-33,-149,66,14,'#1c2a33');
-    for(let j=0;j<4;j++)rect(c,-28+j*15,-146,11,7,color);
+    global.Hardware.armor(c,-102,-8,204,12,global.Hardware.gun);
+    for(let j=0;j<4;j++)rect(c,-29+j*16,-5,10,4,color);
+    for(const i of [-93,93])screw(c,i,-2,2);
     glow(c,0,-144,82,27,color,y.active?blink*.64:.17);
     if(y.active){
       for(let i=0;i<2;i++){

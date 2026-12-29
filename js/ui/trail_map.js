@@ -64,6 +64,95 @@
   function restart(e,loc){
     return checkpoint(e,loc)?.label||(loc?'From checkpoint':'С последнего поста');
   }
+  // One pencil mark on the paper map. A promise takes priority over an
+  // undiscovered lift. Consumed or missed encounters don't stay on the map.
+  function contact(e,plan){
+    const t=e.journey,crew=global.LiftCrew;
+    const {pos,first,points}=plan;
+    for(let n=pos;n<points.length&&n<=pos+4;n++){
+      const post=global.Itinerary.stops[first+n];
+      const i=crew.reunion(post.id,t.people);
+      if(i>=0&&(n!==pos||e.atExit||!t.relieved))return {i,n,post,saved:true};
+      const guest=crew.posts.indexOf(post.id);
+      if(guest<0||t.people&(1<<guest)||n>pos+2)continue;
+      if(n===pos&&!e.atExit&&(!e.onRoad||t.crew&&e.player.x>t.crew.start+383))continue;
+      return {i:guest,n,post,saved:false};
+    }
+  }
+  const stamps=[];
+  function portrait(i){
+    if(stamps[i])return stamps[i];
+    const image=document.createElement('canvas');
+    image.width=image.height=112;
+    const ctx=image.getContext('2d');
+    if(!ctx)return '';
+    ctx.translate(57,60);ctx.scale(1.95,1.95);
+    ctx.lineJoin=ctx.lineCap='round';
+    global.LiftPass.head(ctx,0,0,{i,medic:global.LiftCrew.medic(i),saved:true,walk:0},1.26,0);
+    return stamps[i]=image.toDataURL();
+  }
+  function place(plan,n,p,ticks,low){
+    const {points,pos}=plan,[x,y]=points[n],b=points[pos];
+    const blocked=points.map(([u,v],j)=>{
+      const boss=global.Itinerary.mission(global.Itinerary.stops[plan.first+j].id).bossId;
+      return [u,v,j===pos?34:j<pos?13:boss?17:11];
+    });
+    if(Math.hypot(p[0]-b[0],p[1]-b[1])>32)blocked.push([p[0],p[1],19]);
+    if(ticks)for(let i=0;i<ticks.total;i++){
+      blocked.push([b[0]+(i+.5-ticks.total*.5)*13,b[1]+(b[1]>309?-35:35),12]);
+    }
+    let best=null,score=-Infinity;
+    for(const scale of [1,.84,.72]){
+      for(const r of [87,102,119,138,159,183,212,239])for(let a=0;a<32;a++){
+        const dx=Math.cos(a*Math.PI/16),dy=Math.sin(a*Math.PI/16);
+        const u=Math.round(x+r*dx),v=Math.round(y+r*dy);
+        if(u<47*scale||u>640-47*scale||v<38*scale||v>360-53*scale)continue;
+        if(u<462&&(low?v>292-52*scale:v<68+37*scale))continue;
+        let gap=20;
+        for(const [j,k,w] of blocked){
+          const tx=Math.abs(u-j),ty=k-v;
+          const label=Math.hypot(Math.max(0,tx-45*scale),Math.max(0,Math.abs(ty-36*scale)-16*scale));
+          const face=Math.hypot(tx,ty)-36*scale;
+          gap=Math.min(gap,Math.min(label,face)-w);
+          if(gap<1)break;
+          if(j===x&&k===y)continue;
+          // Don't run a leader through the current post, a sub-checkpoint
+          // or the arrow marking Alex's exact position.
+          const along=Math.max(0,Math.min(r,(j-x)*dx+(k-y)*dy));
+          const line=Math.hypot(j-x-dx*along,k-y-dy*along);
+          if(line<w+2){gap=0;break;}
+        }
+        if(gap<1)continue;
+        const rank=gap-.19*r;
+        if(rank<=score)continue;
+        const reach=n===pos?33:18;
+        score=rank;
+        best={u,v,scale,m:x+dx*reach,h:y+dy*reach};
+      }
+      if(best)break;
+    }
+    return best;
+  }
+  function markCrew(e,plan,map,svg,p,save,loc){
+    const next=contact(e,plan);
+    if(!next)return;
+    const {i,n,post,saved}=next;
+    const spot=place(plan,n,p,save,map.classList.contains('at-north'));
+    if(!spot)return;
+    const {u,v,m,h}=spot,ink='#101826',tint=saved?'#81ffcf':'#f9ba4e';
+    const name=global.LiftCrew.nameOf(i,!loc);
+    draw(svg,'line',{x1:m,y1:h,x2:u,y2:v,stroke:ink,'stroke-width':7});
+    draw(svg,'line',{x1:m,y1:h,x2:u,y2:v,stroke:tint,'stroke-width':3});
+    const group=draw(svg,'g',{'data-ally':name,'data-meet':post.index+1});
+    group.setAttribute('transform','translate('+u+' '+v+') scale('+spot.scale+') translate('+(-u)+' '+(-v)+')');
+    draw(group,'circle',{cx:u,cy:v,r:33,fill:ink,stroke:ink,'stroke-width':6});
+    draw(group,'circle',{cx:u,cy:v,r:31,fill:saved?'#174744':'#775331',stroke:tint,'stroke-width':3});
+    draw(group,'image',{x:u-32,y:v-32,width:64,height:64,href:portrait(i)});
+    draw(group,'path',{d:'M'+(u-42)+' '+(v+21)+'h86l-5 30h-85Z',fill:ink});
+    draw(group,'text',{x:u,y:v+44,fill:tint,'text-anchor':'middle'}).textContent=name;
+    const verb=saved?(loc?'Backup':'Помощь'):(loc?'Rescue':'Спасение');
+    map.setAttribute('aria-label',map.getAttribute('aria-label')+' · '+verb+' · '+name+' · '+post.name[loc]);
+  }
   function paint(row,to,tour,remaining,loc,e){
     const plan=info(to,tour);
     const {town,points,door,pos,first}=plan;
@@ -130,6 +219,7 @@
     tag.textContent=(tour?'':('I'.repeat(town+1)+'   /   '))+title;
     if(b[1]<123&&b[0]<446)map.classList.add('at-north');
     map.append(tag);
+    if(!tour&&e?.journey)markCrew(e,plan,map,svg,p,save,loc);
   }
   global.TrailMap={paint,info,restart};
 })(window);

@@ -746,6 +746,30 @@ async function main() {
       await require('./mobile_assets.cjs')(browser, url);
       return;
     }
+    if (process.argv.includes('--portraits') || process.argv.includes('--write-portraits')) {
+      await require('./cast_portraits.cjs')(browser, url, process.argv.includes('--write-portraits'));
+      return;
+    }
+    if (process.argv.includes('--worker')) {
+      await require('./worker_smoke.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--chief')) {
+      await require('./chief_smoke.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--hero')) {
+      await require('./hero_smoke.cjs')(browser, url);
+      return;
+    }
+    if (process.argv.includes('--sfx')) {
+      await require('./effects_smoke.cjs')(browser);
+      return;
+    }
+    if (process.argv.includes('--hud-layout')) {
+      await require('./hud_layout.cjs')(browser, url);
+      return;
+    }
     if (process.argv.includes('--scenery')) {
       await require('./scenery_smoke.cjs')(browser, url);
       return;

@@ -425,7 +425,7 @@
       id: 'alex',
       sprite: 'hero_alex_body',
       imgPath: './assets/art_ref/ref_alex/card78.webp',
-      portraitPath: './assets/art_ref/ref_alex/portrait78.webp',
+      portraitPath: './assets/art_ref/ref_alex/portrait99.webp',
       nameKey: 'survAlexName',
       descKey: 'survAlexDesc',
       price: 0, currency: 'cash',
@@ -708,124 +708,124 @@
   // Illustrated Mutant, Elite Mini-Boss & Sector Boss Dossiers for Pre-Mission Comic Briefings!
   const THREAT_DOSSIERS = {
     scientist: {
-      img: './assets/threats/threat_scientist.png', kind: 'zombie',
+      img: './assets/threats/cast_scientist.webp', kind: 'zombie',
       name: { ru: 'ЗАРАЖЁННЫЙ ЛАБОРАНТ', en: 'INFECTED SCIENTIST' },
       role: { ru: 'После первого ранения бросается на тебя. Держи его под огнём до конца.', en: 'He sprints at you after the first hit. Keep firing until he drops.' }
     },
     raider: {
-      img: './assets/threats/threat_raider.png', kind: 'zombie',
+      img: './assets/threats/cast_raider.webp', kind: 'zombie',
       name: { ru: 'СМОТРИТЕЛЬ С ВИЛАМИ', en: 'THE GRAVEDIGGER' },
       role: { ru: 'Бросается вперёд с вилами. Держись подальше от острия и стреляй на подлёте.', en: 'He lunges with a pitchfork. Keep out of reach and shoot as he leaps.' }
     },
     firefighter: {
-      img: './assets/threats/threat_firefighter.png', kind: 'zombie',
+      img: './assets/threats/cast_firefighter.webp', kind: 'zombie',
       name: { ru: 'ПОЖАРНЫЙ', en: 'FIREFIGHTER' },
       role: { ru: 'Костюм защищает от огня. Выстрел в спину пробьёт баллон. Через полторы секунды он взорвётся.', en: 'His suit resists fire. A hit from behind punctures the tank. It explodes a second and a half later.' }
     },
     hound_z: {
-      img: './assets/threats/threat_hound_z.webp', kind: 'zombie',
+      img: './assets/threats/cast_hound_z.webp', kind: 'zombie',
       name: { ru: 'ЧУМНАЯ ГОНЧАЯ', en: 'PLAGUE HOUND' },
       role: { ru: 'Обгоняет орду и прыгает к ногам. После укуса ты ещё полторы секунды теряешь кровь.', en: 'It outruns the pack and leaps at your legs. Its bite makes you bleed for a second and a half.' }
     },
     screamer: {
-      img: './assets/threats/threat_screamer.png', kind: 'zombie',
+      img: './assets/threats/cast_screamer.webp', kind: 'zombie',
       name: { ru: 'СИРЕНА', en: 'SCREAMER' },
       role: { ru: 'Крик ускоряет стаю, а вблизи притягивает тебя. Рывок прервёт крик.', en: 'Her scream speeds up the pack and pulls you in at close range. Dash to break free.' }
     },
     hazmat: {
-      img: './assets/threats/threat_hazmat.png', kind: 'zombie',
+      img: './assets/threats/cast_hazmat.webp', kind: 'zombie',
       name: { ru: 'ЛИКВИДАТОР', en: 'HAZMAT TROOPER' },
       role: { ru: 'Скафандр не горит. После гибели ликвидатора отойди от кислотной лужи.', en: 'His suit stops fire. Step clear of the acid pool he leaves behind.' }
     },
     bucket: {
-      img: './assets/threats/threat_bucket.png', kind: 'zombie',
+      img: './assets/threats/cast_bucket.webp', kind: 'zombie',
       name: { ru: 'ЗОМБИ В КАСКЕ', en: 'HARD HAT' },
       role: { ru: 'Сбей каску прямым попаданием. Она может оглушить следующего зомби.', en: 'Knock off the helmet with a direct hit. It can stun the next zombie in line.' }
     },
     exploder: {
-      img: './assets/threats/threat_exploder.png', kind: 'zombie',
+      img: './assets/threats/cast_exploder.webp', kind: 'zombie',
       name: { ru: 'ПОДРЫВНИК', en: 'BOMBER' },
       role: { ru: 'Взрывается рядом с тобой, генератором или фургоном. Подстрели его издалека, пока он в толпе.', en: 'He explodes near you, the generator or the van. Shoot him at a distance while he’s still in the pack.' }
     },
     leaper: {
-      img: './assets/threats/threat_leaper.png', kind: 'zombie',
+      img: './assets/threats/cast_leaper.webp', kind: 'zombie',
       name: { ru: 'ТОННЕЛЬНЫЙ ПРЫГУН', en: 'TUNNEL LEAPER' },
       role: { ru: 'Приседает и прыгает за спину. После отрыва от земли уже не меняет цель.', en: 'It crouches, then leaps behind you. Once airborne, it can’t change course.' }
     },
     spitter: {
-      img: './assets/art_ref/ink/spitter.webp', kind: 'zombie',
+      img: './assets/threats/cast_spitter.webp', kind: 'zombie',
       name: { ru: 'ПЛЕВАЛЬЩИК', en: 'ACID SPITTER' },
       role: { ru: 'Плюёт поверх толпы. Отойди, когда баллон засветится. Кислота ранит и замедлит стаю.', en: 'It spits over the crowd. Move when its tank glows. The acid hurts and slows the pack.' }
     },
     riot: {
-      img: './assets/threats/threat_riot.png', kind: 'zombie',
+      img: './assets/threats/cast_riot.webp', kind: 'zombie',
       name: { ru: 'ЩИТОНОСЕЦ', en: 'RIOT TROOPER' },
       role: { ru: 'Щит прикрывает весь строй. Огонь и разряды проходят сквозь него.', en: 'His shield covers the whole line. Fire and electricity get through.' }
     },
     tank: {
-      img: './assets/threats/threat_tank.png', kind: 'zombie',
+      img: './assets/threats/cast_tank.webp', kind: 'zombie',
       name: { ru: 'ГРОМИЛА', en: 'TANK' },
       role: { ru: 'Долго замахивается, зато бьёт далеко. Отступи на замахе и стреляй, пока он восстанавливает равновесие.', en: 'His slow swing has a long reach. Step out as he winds up and fire while he regains his balance.' }
     },
     // --- 3 BESPOKE ELITE MINI-BOSSES ---
     plague_doc: {
-      img: './assets/threats/threat_plague_doc.png', kind: 'elite',
+      img: './assets/threats/cast_plague_doc.webp', kind: 'elite',
       name: { ru: 'ЧУМНОЙ ХИРУРГ', en: 'PLAGUE DOCTOR' },
       role: { ru: 'Лечит стаю. Потеряв половину здоровья, отскакивает и оставляет ядовитое облако.', en: 'He heals the pack. At half health he leaps back, leaving a toxic cloud.' }
     },
     executioner: {
-      img: './assets/threats/threat_executioner.png', kind: 'elite',
+      img: './assets/threats/cast_executioner.webp', kind: 'elite',
       name: { ru: 'ПАЛАЧ', en: 'EXECUTIONER' },
       role: { ru: 'Разгоняется с бензопилой. Дай ему промахнуться и бей, пока пила застряла в дороге.', en: 'He charges with a chainsaw. Sidestep the rush and attack while the saw is stuck in the road.' }
     },
     commando_z: {
-      img: './assets/threats/threat_commando_z.png', kind: 'elite',
+      img: './assets/threats/cast_commando_z.webp', kind: 'elite',
       name: { ru: 'ШТУРМОВИК', en: 'COMMANDO' },
       role: { ru: 'Красный лазер отмечает место взрыва. Отойди от метки до падения мины.', en: 'A red laser marks the blast site. Move away before the shell lands.' }
     },
     // --- 9 SECTOR BOSSES ---
     juggernaut: {
-      img: './assets/threats/threat_juggernaut.png', kind: 'boss',
+      img: './assets/threats/cast_juggernaut.webp', kind: 'boss',
       name: { ru: 'КОМАНДИР ОМОН Z', en: 'RIOT JUGGERNAUT' },
       role: { ru: 'Молот раскалывает дорогу. Выйди из полосы удара или пройди рывком сквозь трещину.', en: 'His hammer tears up the road. Move out of the marked lane or dash into the crack.' }
     },
     butcher: {
-      img: './assets/threats/threat_butcher.png', kind: 'boss',
+      img: './assets/threats/cast_butcher.webp', kind: 'boss',
       name: { ru: 'МЯСНИК', en: 'THE BUTCHER' },
       role: { ru: 'Крюк тащит тебя к тесаку. Вырвись рывком и стреляй, пока Мясник оглушён.', en: 'His hook pulls you toward the cleaver. Dash free, then fire while he’s stunned.' }
     },
     fire_chief: {
-      img: './assets/threats/threat_fire_chief.png', kind: 'boss',
+      img: './assets/threats/cast_fire_chief.webp', kind: 'boss',
       name: { ru: 'ОГНЕННЫЙ БРИГАДИР', en: 'FIRE CHIEF' },
       role: { ru: 'Огня не боится. Уходит в таран и оставляет за собой горящую полосу.', en: 'He resists fire. Stay clear of the burning trail he leaves when he charges.' }
     },
     matriarch: {
-      img: './assets/threats/threat_matriarch.png', kind: 'boss',
+      img: './assets/threats/cast_matriarch.webp', kind: 'boss',
       name: { ru: 'МАТРИАРХ', en: 'MATRIARCH' },
       role: { ru: 'Выплёвывает по четыре капли кислоты и оставляет коконы. Отойди от места падения капель.', en: 'She spits four globs of acid and lays sacs. Move away from the landing spots.' }
     },
     warden: {
-      img: './assets/threats/threat_warden.png', kind: 'boss',
+      img: './assets/threats/cast_warden.webp', kind: 'boss',
       name: { ru: 'КАРАТЕЛЬ', en: 'WARDEN' },
       role: { ru: 'Спереди его прикрывает электрический щит. Попадание в спину сразу сорвёт защиту.', en: 'An electric shield protects his front. One shot from behind cuts its power.' }
     },
     general_z: {
-      img: './assets/threats/threat_general_z.png', kind: 'boss',
+      img: './assets/threats/cast_general_z.webp', kind: 'boss',
       name: { ru: 'ГЕНЕРАЛ Z', en: 'GENERAL Z' },
       role: { ru: 'После потери половины здоровья делает два выпада подряд. Береги рывок для второго.', en: 'At half health he lunges twice in a row. Save your dash for his second pass.' }
     },
     alpha_butcher: {
-      img: './assets/threats/threat_alpha_butcher.png', kind: 'boss',
+      img: './assets/threats/cast_alpha_butcher.webp', kind: 'boss',
       name: { ru: 'МЯСНИК-АЛЬФА', en: 'ALPHA BUTCHER' },
       role: { ru: 'Когда начинает крутиться, отходи. После остановки он на секунду останется без защиты.', en: 'Back away when he spins. He’s exposed for a moment when he stops.' }
     },
     colossus: {
-      img: './assets/threats/threat_colossus.png', kind: 'boss',
+      img: './assets/threats/cast_colossus.webp', kind: 'boss',
       name: { ru: 'КОЛОСС', en: 'COLOSSUS' },
       role: { ru: 'Во второй фазе пускает две волны. Уйди с пути тарана, и гигант потеряет равновесие.', en: 'In phase two he sends two waves. Get clear of his charge to knock him off balance.' }
     },
     overlord: {
-      img: './assets/threats/threat_overlord.png', kind: 'boss',
+      img: './assets/threats/cast_overlord.webp', kind: 'boss',
       name: { ru: 'БЕГЕМОТ Z-0', en: 'BEHEMOTH Z-0' },
       role: { ru: 'Перед прыжком метит место посадки. Уходи с метки, как только Бегемот оторвётся от земли.', en: 'He marks the landing spot before a leap. Leave the marker as soon as he takes off.' }
     }

@@ -596,6 +596,7 @@
     },
 
     showScreen(name) {
+      if(name!=='menu'&&this.currentScreen==='menu')global.TitleScreen.stop();
       if (name !== 'game' && global.WeaponTest?.active) global.WeaponTest.restore();
       if (global.resetAllInputs) global.resetAllInputs();
       this.currentScreen = name;
@@ -738,6 +739,7 @@
       const surv = global.SaveManager.getSelectedSurvivor();
       const ru = global.I18n.getLang() === 'ru';
       const route=global.Journey.cover(ru);
+      global.TitleScreen.setRoute(route);
       const day=String(route.day).padStart(2,'0');
       document.querySelector('.ink-logo').setAttribute('aria-label',ru?'День Z':'Day Z');
       document.getElementById('issue-label').textContent=route.tour?

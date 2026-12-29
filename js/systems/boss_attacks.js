@@ -79,6 +79,23 @@
     z.attackDur=.8;z.attackAnim=Math.min(.325,hold);
   }
 
+  // The head of the hammer hits inside the first slab, clear of the
+  // leading boot. Damage still uses the full width of every slab.
+  function hammerOffset(z){
+    const d=z.duel;
+    const span=(d.reach||range(z,'rift'))/(d.day===21?4:3);
+    return Math.min((z.height||310)*.0108*32.5,span*.92);
+  }
+  // Shared by the Warden's two physical shells and the visible muzzle.
+  function launchPoint(z){
+    const k=(z.height||310)*.0108,forward=45.4,rise=47.1;
+    return {forward,rise,x:z.x+(z.chargeDir||z.facing)*k*forward,y:z.y-k*rise};
+  }
+  function launchAngle(z){
+    const m=launchPoint(z);
+    const dx=Math.abs((z.duel?.markX??z.x)-m.x);
+    return -clamp(.43,.81,Math.atan2(4*(78+Math.min(58,dx*.12))-(z.y-m.y),dx));
+  }
   function command(eng,z){
     const d=z.duel,fx=global.VfxSystem,cs=global.CombatSystem;
     const dir=z.chargeDir;
@@ -111,7 +128,8 @@
       z.stateTimer=d.active=.165*d.pieces;
       z.attackAnim=.36;
       eng.addShake(7.5,.20);
-      global.EventBus.emit('combat:explosion',{x:z.x+dir*68,y:z.y});
+      const contact=z.x+dir*(move==='rift'?hammerOffset(z):68);
+      global.EventBus.emit('combat:explosion',{x:contact,y:z.y});
       return;
     }
     let cd=3.45;
@@ -165,12 +183,14 @@
         }
         cd=4.2;break;
       }
-      case 'mortar':
+      case 'mortar': {
+        const muzzle=launchPoint(z);
         for(let i=0;i<2;i++) {
           const tx=d.markX+dir*(i===0?-49:126);
-          cs.launchMortar(z.x+dir*61,z.y-137,tx,z.y,.84+i*.29,Math.round(z.damage*.83),13);
+          cs.launchMortar(muzzle.x,muzzle.y,tx,z.y,.84+i*.29,Math.round(z.damage*.83),13);
         }
         break;
+      }
       case 'slash': case 'cross':
         // The rematch alternates high and low cuts. The last one returns.
         for(let i=0;i<3;i++){
@@ -209,8 +229,9 @@
       const flame=d.action==='flame';
       d.pillar++;
       if(!flame)global.Crowd.sweep(eng,z,x-half,x+half,z.facing,116,d.sweep);
-      fx.spawnDust(x,z.y+2,z.facing*86,9);
-      fx.spawnBurst(x,z.y-7,flame?'#ff9b48':'#ffe99b',7,true);
+      const contact=!flame&&d.pillar===1?z.x+z.facing*hammerOffset(z):x;
+      fx.spawnDust(contact,z.y+2,z.facing*86,9);
+      fx.spawnBurst(contact,z.y-7,flame?'#ff9b48':'#ffe99b',7,true);
       if (flame) global.PropsSystem.fires.push({x,y:z.y+2,halfW:half,life:3.2,maxLife:3.2,tickCd:.44});
       if(!d.hurt && Math.abs(eng.player.x-x)<=half+12){
         if(global.Duel.dash(eng)) {
@@ -290,6 +311,7 @@
     z.jumpVz=512*(1-2*u)/d.active;
     if(z.stateTimer>0)return;
     z.jumpZ=z.jumpVz=0;
+    z.impactAt=eng.time;
     global.Crowd.sweep(eng,z,z.x-d.radius,z.x+d.radius,0,168,d.sweep);
     eng.addShake(11,.26);
     fx.spawnDust(z.x,z.y+3,0,22);
@@ -328,5 +350,5 @@
       default:rush(eng,z,dt,slow);
     }
   }
-  global.BossAttacks={prepare,step,rushes,range};
+  global.BossAttacks={prepare,step,rushes,range,hammerOffset,launchPoint,launchAngle};
 })(window);

@@ -284,8 +284,8 @@
   function chestPoint(z) {
     const chest = z._paintedPose?.chest;
     return {
-      x: z.x - (z.facing || -1) * (chest?.[0] ?? -16),
-      y: z.y - (z.jumpZ || 0) + (chest?.[1] ?? -40) - 2
+      x: z.x - (z.facing || -1) * (chest?.[0] ?? -16)*(z.railJump?.scale||z.roadScale||1),
+      y: z.y - (z.jumpZ || 0) + (chest?.[1] ?? -40)*(z.railJump?.scale||z.roadScale||1) - 2
     };
   }
 

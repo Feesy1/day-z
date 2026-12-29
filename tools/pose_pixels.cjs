@@ -4,9 +4,9 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const cells=require('../source/poses/cells.json');
 const home=path.resolve(__dirname,'..');
-const dest=path.join(home,'assets/art_ref/field');
+const dest=path.join(home,'source/poses/packed');
 global.window=global;
-require('../js/render/ink_frames.js');
+require('../source/poses/ink_frames.js');
 (async()=>{
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true,args:['--mute-audio']});
   try{

@@ -48,6 +48,30 @@
     return dx*p.vx<0 && Math.abs(dx)<212;
   }
 
+  function flyingSteel(c,p,scale,color,flash){
+    const fighter=p.owner;
+    const tpl=global.ZDPuppet?._templates[fighter?.type];
+    const spec=tpl?.rig?.costume&&tpl.rig.tool;
+    const img=tpl?.parts.tool?.frontMat?.map?.image;
+    if(!spec||!img)return false;
+    const alpha=fighter.type==='alpha_butcher';
+    const catchUp=p.returning&&!p.returned?sat((195-Math.abs(p.x-fighter.x))/132):0;
+    const u=sat((p.flight||0)/.145)*(1-catchUp);
+    const sc=fighter.height*.0108/scale;
+    // The rotation centre is the thick part of the blade. Pull it close
+    // to the collision radius once clear of the hand.
+    const k=sc+(1.53-sc)*u*u*(3-2*u);
+    const x=-spec.w*spec.piv[0]+(alpha?0:5.8);
+    const y=-spec.h*spec.piv[1]+20;
+    c.save();
+    if(catchUp)c.rotate(-p.rot*(p.vx<0?-1:1)*catchUp);
+    c.scale(p.returning&&!p.returned?k:-k,k);
+    c.rotate(-tpl.rig.costume.tossPitch*(1-u));
+    c.drawImage(img,x,y,spec.w,spec.h);
+    c.restore();
+    shineAt(c,13*k,-5*k,color,flash?.95:.53);
+    return true;
+  }
   function cleaver(c,p){
     const boom=p.isBoomerangCleaver,back=p.returned;
     const flash=boom&&closing(p);
@@ -71,6 +95,7 @@
     draw(c,'M15 -28 C-8 -36 -32 -19 -32 5 Q-31 -26 15 -23Z',color);
     draw(c,'M7 -28 Q-12 -30 -25 -15 Q-9 -28 12 -23Z',shine);
     c.restore();
+    if(flyingSteel(c,p,k,color,flash))return;
     const steel=shade(c,-28,3,'#ebdfc8','#a6abbb','#5d637b','#30354b');
     draw(c,'M-12 -24 L11 -29 L19 -22 L16 -13 L13 -12 L15 -9 L10 -1 L-6 2Z',steel,3.8);
     draw(c,'M11 -27 L18 -22 L15 -14 L11 -13 L14 -9 L10 -2 L6 -2 L11 -16Z','#fff2c7');

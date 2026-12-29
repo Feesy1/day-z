@@ -1,0 +1,57 @@
+/* The still is rendered by the same camera as the first live frame. It
+   also remains available when the browser cannot prepare either rig. */
+#app #screen-menu .cover-plate,#app #screen-loading:before{
+  inset:0;background-position:74% 50%;background-size:cover;mask-image:none;
+}
+#screen-menu #pier-cover{
+  position:absolute;inset:0 auto auto 0;width:100%;height:100%;
+  display:block;background:none;mask-image:none;pointer-events:none;
+}
+#screen-menu #pier-cover[hidden]{display:none}
+#screen-menu:before,#screen-loading:after{
+  background:linear-gradient(90deg,#0b1019 0%,#0d1016e8 23%,#0d101689 36%,transparent 53%),
+    linear-gradient(#06080da8,transparent 23%,transparent 74%,#06090eaf);
+}
+@media (orientation:portrait){
+  #app #screen-menu .cover-plate,#app #screen-loading:before{
+    height:min(66vh,110vw);
+    background-image:url("../assets/pier-phone99.webp?v=v99");background-size:cover;background-position:center;
+  }
+  #app #screen-menu .cover-plate,#app #screen-loading:before,#screen-menu #pier-cover{
+    mask-image:linear-gradient(#000 76%,transparent);
+  }
+  #screen-menu:before,#screen-loading:after{background:linear-gradient(#090c14b5,transparent 18%,transparent 36%,#0d1016 68%)}
+  #screen-menu .cover-copy{bottom:max(9vh,calc(70px + env(safe-area-inset-bottom)))}
+  #screen-menu .ink-logo{max-width:38vh;margin:1vh 0 2.2vh}
+  #screen-menu #cover-route{margin-bottom:1.55vh}
+  #screen-menu #cover-story{margin-bottom:2vh;line-height:1.34}
+  #screen-menu #btn-play-campaign{min-height:clamp(48px,8vh,81px)}
+  body[data-screen="menu"] #app #mobile-rotate-hint{
+    left:max(4vw,var(--edge-l,12px));right:auto;width:auto;
+    bottom:max(15px,env(safe-area-inset-bottom))!important;
+    padding:0;gap:3px;box-shadow:none;background:transparent;border:0;transform:none;
+    justify-content:flex-start;max-width:calc(89vw - 120px);min-height:46px;
+  }
+  body[data-screen="menu"] #app #mobile-rotate-hint span{
+    font:600 12px/1.26 var(--font-ui);color:#e6dfce;
+    max-width:9.75em;min-width:0;
+  }
+  #app #mobile-rotate-hint .turn-icon{color:var(--signal);flex:none;margin-right:5px}
+  #app #mobile-rotate-hint button{
+    min-height:42px;border:1px solid #fff4d64d;border-radius:3px;
+    color:var(--paper);background:#121a24;font-size:12px;padding:0 10px;
+  }
+  #app #mobile-rotate-hint #btn-close-rotate-hint{width:42px;font-size:17px}
+}
+@media (orientation:portrait) and (max-height:740px){
+  #screen-menu .cover-copy{width:83vw;margin-left:8vw}
+  #screen-menu .ink-logo{max-width:34vh;margin:1vh 0 2vh}
+  #screen-menu #cover-story{font-size:clamp(13px,3.8vw,15px);max-width:100%}
+  #screen-menu #cover-route strong {font-size:18px}
+  #screen-menu #cover-route span {font-size:12px}
+}
+@media (orientation:portrait) and (max-height:620px){
+  #app #mobile-rotate-hint .turn-icon{display:none}
+  #screen-menu .ink-logo{max-width:30vh;margin:1vh 0 1.8vh}
+  #screen-menu #cover-route{margin-bottom:1.1vh;padding-bottom:7px}
+}

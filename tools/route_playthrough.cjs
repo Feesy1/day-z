@@ -16,9 +16,31 @@ global.__IS_MOBILE_DEVICE__=GameUI.touchVisible=mobile;
 e.setViewport(keyboard?1280:long?1024:1138,keyboard?720:long?576:526,mobile);
 
 const route=n=>n<=63?Itinerary.stops[n-1]:Patrol.stop(n-63);
-const points=new Set();
+const points=new Set(),reunions=new Set();
+EventBus.on('crew:return',u=>{
+  const t=e.journey;
+  assert(!t.patrol&&t.people&(1<<u.i));
+  assert.equal(LiftCrew.reunion(t.post.id,t.people),u.i);
+  reunions.add(u.i);
+});
 let cleared=0,deaths=0,crossed=0,steps=0,untilInput=0,phase='',entered=0,restarts=0;
-EventBus.on('journey:fall',()=>deaths++);
+let secured=null,afterExit=0;
+EventBus.on('journey:fall',()=>{
+  deaths++;
+  if(!e.atExit)return;
+  assert.equal(secured,null);
+  secured=route(cleared+1);
+  assert.equal(save.state.journey.id,secured.id);
+});
+EventBus.on('journey:entry',({post,retry})=>{
+  if(!secured)return;
+  assert(retry);
+  assert.equal(post.id,secured.id);
+  assert.equal(e.journey.number,cleared+1);
+  assert.equal(e.journey.attempt,0);
+  afterExit++;
+  secured=null;
+});
 EventBus.on('journey:clear',({post,next})=>{
   assert.equal(e.journey.number,++cleared);
   assert.equal(post.id,route(cleared).id);
@@ -74,7 +96,7 @@ function play(){
         if(m.day===2&&props.carryingBioCase&&distance<401)goal=p.x;
         break;
       case 'purge_nests': if(nest)goal=nest.x-145;break;
-      case 'convoy': goal=e.convoyVan.x+83;break;
+      case 'convoy': goal=Roadside.goal(e.convoyVan);break;
       case 'defend': goal=e.generator.short?.h.x??e.generator.x;break;
     }
     if(nest&&distance>350)target=nest.x;
@@ -158,7 +180,10 @@ function play(){
   if(dir)e.lastMoveDir=dir;
   const danger=boss&&(Math.abs(boss.x-p.x)<215||boss.state==='beam_charge'&&boss.stateTimer>0||
     boss.state==='overlord_jump'&&boss.stateTimer<.25);
-  if(!long&&mobile&&!e.shore&&p.dashCdTimer<=0&&(danger||p.hookPullTimer>0||
+  const escort=e.convoyVan,job=escort?.job;
+  const assist=job && (job.phase==='haul'&&!job.reel&&dir===-job.dir||
+    job.kind==='push'&&job.far&&dir===1&&p.x>escort.x-362);
+  if(!long&&mobile&&!e.shore&&p.dashCdTimer<=0&&(assist||danger||p.hookPullTimer>0||
     e.trainBrakeState==='warn'&&e.trainBrakeTimer<.29||distance<85&&p.hp<p.maxHp*.85))e.triggerDash();
 }
 
@@ -188,10 +213,12 @@ while(cleared<target){
   e.update(dt);steps++;
   assert(!e.ended&&e.active&&!results.length&&Number.isFinite(e.player.hp+e.player.x+e.cameraX),key);
 }
-assert.equal(crossed,cleared-1);
+assert.equal(secured,null);
+assert.equal(crossed+afterExit,cleared-1);
 assert.equal(save.state.unlockedDay,30);
 assert.equal(save.state.signals,9);
 assert(save.state.journey.rescued);
 assert.equal(LiftCrew.count(save.state.journey.people),10);
+assert.equal(reunions.size,10);
 if(reload)assert.equal(restarts,99);
-console.log({mobile,hz,cleared,crossed,restarts,deaths,seconds:Math.round(steps*dt),kills:save.state.totalKills});
+console.log({mobile,hz,cleared,crossed,reunions:reunions.size,afterExit,restarts,deaths,seconds:Math.round(steps*dt),kills:save.state.totalKills});

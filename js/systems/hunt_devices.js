@@ -47,9 +47,16 @@
     z.facing=a.dir;z.eliteState=a.kind;
     event('deploy',z);
   }
+  // The same palm position feeds the attack solver and the flight.
+  // The device travels above a 35-unit pedestal at the destination.
+  function palm(z){
+    const scale=(z.height||278)*.0108;
+    const reach=36.8,rise=38.4;
+    return {reach,rise,x:reach*scale,h:rise*scale-35};
+  }
   function send(e,z,a,offset,other){
     const kind=a.kind,dir=a.dir;
-    const x0=z.x+dir*(kind==='anchor'?54:73);
+    const hand=palm(z),x0=z.x+dir*hand.x;
     const x=max((e.worldLeft||0)+68,min(e.worldWidth-68,a.player-dir*offset));
     const duration=kind==='anchor'?.395:other?.84:.535;
     const fuse=kind==='serum'?1.66:kind==='beacon'?(e.dayConfig.day===8?1.83:1.35):offset<0?.65:.91;
@@ -57,7 +64,7 @@
     // Later weak points grow more slowly than the officers carrying them.
     const hp=Math.round((kind==='beacon'?64:kind==='anchor'?68:77)*
       min(2.62,e.dayConfig.hpScale));
-    const d={huntDevice:true,kind,owner:z,dir,x0,h:kind==='anchor'?118:144,
+    const d={huntDevice:true,kind,owner:z,dir,x0,h:hand.h,
       x:x0,y:e.groundY,tx:x,start:e.time,land:e.time+duration,duration,
       other,tag:a.row[1],phase:'toss',hp:0,maxHp:hp,until:e.time+duration+fuse,fuse};
     global.CombatSystem.devices.push(d);
@@ -300,5 +307,5 @@
       finishCable(e,d,true);
     }
   }
-  global.HuntDevices={prepare,update,step,damage,land,mark,disconnect};
+  global.HuntDevices={prepare,update,step,damage,land,mark,disconnect,palm};
 })(window);

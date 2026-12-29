@@ -70,16 +70,16 @@
 
   // Unwrap the existing painted cylinder into a texture, straightening the
   // hoops. The face is then viewed from the camera, including both end rings.
-  function drumTexture(img){
+  function drumTexture(img,pier=false){
     let tex=drums.get(img);
     if(tex)return tex;
     const g=layer(384,206),iw=img.width,ih=img.height;
     for(let i=0;i<192;i++){
       const angle=(i-96)/96*1.98;
       const t=Math.max(-1.28,Math.min(1.28,angle)),arc=Math.cos(t);
-      const x=iw*(.5+.461*Math.sin(t));
-      const y=ih*(.11+.095*arc);
-      g.drawImage(img,x-1,y,2,ih*.78,2*i,0,2.4,206);
+      const x=iw*(.5+.461*Math.sin(pier?1.12*t:t));
+      const y=ih*(pier?.10+.051*arc:.11+.095*arc);
+      g.drawImage(img,x-1,y,2,ih*(pier?.824:.78),2*i,0,2.4,206);
     }
     const shade=g.createLinearGradient(0,0,384,0);
     shade.addColorStop(0,'#02040bf2');shade.addColorStop(.21,'#060a1655');
@@ -90,9 +90,9 @@
   }
   function drum(ctx,bar,img){
     const e=global.GameEngine;
-    const r=30,D=1080,H=86,cx=e.cameraX+e.viewWidth*.5;
+    const r=bar.pier?32:30,D=1080,H=bar.pier?90:86,cx=e.cameraX+e.viewWidth*.5;
     const offset=bar.x-cx,a=Math.atan2(-offset,D);
-    const skin=drumTexture(img);
+    const skin=drumTexture(img,bar.pier);
     const rx=r/Math.cos(a);
     const flash=Math.max(0,bar.hitFlash||0)/.08;
     ctx.save();ctx.translate(bar.x,bar.y-6);
@@ -120,7 +120,8 @@
       x=nx;y=ny;b=bottom;prev=theta;
     }
     const slope=Math.sin(a)*.23;
-    for(const height of [0,25,57,H]){
+    // The pier sheet already includes its two curved reinforcement bands.
+    for(const height of (bar.pier?[0,H]:[0,25,57,H])){
       const ry=r*(.345-height/D);
       ctx.beginPath();ctx.ellipse(0,-height,rx,ry,slope,0,Math.PI);
       ctx.strokeStyle='#160c13';ctx.lineWidth=height===0?2:3.4;ctx.stroke();
@@ -128,7 +129,7 @@
       ctx.strokeStyle=height===H?'#fa8a55':'#993e2e';ctx.lineWidth=1.2;ctx.stroke();
     }
     ctx.save();ctx.translate(0,-H);ctx.rotate(slope);
-    ctx.drawImage(img,0,0,img.width,img.height*.216,-rx-1,-9,rx*2+2,18);
+    ctx.drawImage(img,0,0,img.width,img.height*(bar.pier?.163:.216),-rx-1,-9,rx*2+2,18);
     ctx.restore();
     if(flash>0){
       ctx.globalCompositeOperation='lighter';

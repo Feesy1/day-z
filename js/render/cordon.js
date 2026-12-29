@@ -92,8 +92,8 @@
     jeepBody=c.canvas;
     return jeepBody;
   }
-  function patrol(c,x,t,dir){
-    c.save();c.translate(x,414);c.scale(dir*.79,.79+cos(t*27)*.008);
+  function patrol(c,x,t,dir,y){
+    c.save();c.translate(x,y);c.scale(dir*.79,.79+cos(t*27)*.008);
     oval(c,0,6,136,9,'#06131e8e');
     c.drawImage(jeep(),-114,-103);
     for(const u of [-78,-38,74])line(c,u-7*cos(t*9),-21-7*sin(t*9),u+7*cos(t*9),-21+7*sin(t*9),'#757660',2.5);
@@ -113,7 +113,7 @@
     const pulse=clamp(1-(d.t-d.run.alarm)*.54);
     const period=mod(t+j*2.7,14);
     let unlocked=ease(clamp(Math.min((period-.84)/1.44,(11.5-period)/1.77)));
-    if(d.reduced)unlocked=j%3?1:.27;
+    if(d.quiet)unlocked=j%3?1:.27;
     if(emergency){
       d.run.lockAt??=d.t;
       unlocked*=1-ease(clamp((d.t-d.run.lockAt)*1.24));
@@ -122,23 +122,7 @@
     c.beginPath();c.moveTo(522,263);c.lineTo(545,233);c.lineTo(820,233);
     c.lineTo(846,263);c.lineTo(846,497);c.lineTo(521,497);c.closePath();c.clip();
     if(unlocked>.005){
-      const carTime=mod(t+j*3,8.2);
-      // The vanishing point shifts gently with the viewpoint outside the wall.
-      for(let i=0;i<5;i++){
-        const y=429+68*(i/4)**1.37;
-        line(c,523,y,847,y,'#111a2b75',.85+i*.44);
-      }
-      for(let i=-1;i<=1;i+=2){
-        line(c,682+i*114,499,682+pan+i*41,416,'#a087644a',2.5);
-        for(let k=0;k<4;k++){
-          const a=k*.25;
-          line(c,682+i*129+(pan-i*87)*a,499-80*a,682+i*129+(pan-i*87)*(a+.105),499-80*(a+.105),'#d0a97766',2.3);
-        }
-      }
-      if(!d.reduced&&carTime<4.2){
-        const dir=j%2?1:-1;
-        patrol(c,682+(carTime*142-298)*dir+pan,t,dir);
-      }
+      global.SetPiece.quarantineLane(c,d,p,unlocked,t,patrol);
       const beam=cos(t*1.35);
       shaft(c,594,273,689+beam*118,472,82,danger,.63);
       shaft(c,820,284,704+beam*114,477,85,warm,.61);
@@ -181,7 +165,7 @@
     if(p.off==null&&t-d.run.blast<.22&&Math.abs(world-d.run.blastX)<236)p.off=d.run.blast;
     const dt=t-(p.off??-71);
     const active=p.off==null;
-    const track=!d.reduced&&(t-d.run.shot<1.6||t-d.run.alarm<2.2);
+    const track=!d.quiet&&(t-d.run.shot<1.6||t-d.run.alarm<2.2);
     const sweep=sin(t*.85+p.j);
     const target=track?clamp(.5+(d.e.player.x-world)*dir/481)*2-1:sweep;
     const step=p.lastAim==null?1:1-Math.exp(-7*Math.max(0,d.t-p.lastAim));
@@ -230,7 +214,7 @@
     if(p.x+496<d.w&&p.x+884>0)passage(c,d,p,t);
     const left=mod(p.j,2)===0;
     const x=left?213:1022;
-    if(p.x+x> -116&&p.x+x<d.w+116){
+    if(mod(p.j,4)<2&&p.x+x> -116&&p.x+x<d.w+116){
       c.save();c.translate(x,361);c.rotate(-.07+mod(p.j,3)*.06);
       if(mod(p.j,3)===0){
         c.fillStyle='#1a202e99';c.fillRect(-43,-30,96,78);

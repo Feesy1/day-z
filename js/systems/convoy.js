@@ -194,6 +194,7 @@
     v.reset = Math.max(0,v.reset-dt);
     const gap = eng.player.x - v.x;
     v.needsEscort = Math.abs(gap) > escortRadius;
+    if(v.aid)global.Roadside.update(eng,v,dt);
     pursuit(eng,v);
     for(let i=v.cables.length-1;i>=0;i--){
       const rope=v.cables[i],z=rope.rider;
@@ -223,7 +224,7 @@
       const d=z.x-v.x;
       if(d>-254 && d<298 && (z.jumpZ||0)<90)blocking++;
     }
-    if (v.charge === 3 && !v.needsEscort && gap > -460) {
+    if (v.charge === 3 && !v.job && !v.needsEscort && gap > -460) {
       v.armTime -= dt;
       if (v.armTime <= 0) {
         v.charge = 0;
@@ -234,7 +235,7 @@
         global.VfxSystem.spawnDust(v.x-134,v.y,-170,6);
       }
     }
-    const driving = v.rush > 0 && !v.needsEscort;
+    const driving = v.rush > 0 && !v.needsEscort && !v.job;
     v.plough += ((driving ? 1 : 0)-v.plough) * (1-Math.exp(-dt*17));
     v.blocked = blocking >= 2 && !driving;
     const prev = v.curSpeed;
@@ -242,11 +243,11 @@
     const target=v.blocked||v.needsEscort ? 0 : driving ? (gap < -375 ? 134 : 229) : v.speed*drag;
     const thrust = driving ? 465 : 145;
     const brake = v.needsEscort || v.blocked ? 355 : 215;
-    v.curSpeed = Math.max(prev-brake*dt, Math.min(target,prev+thrust*dt));
+    v.curSpeed = v.job ? global.Roadside.speed(v,dt) : Math.max(prev-brake*dt, Math.min(target,prev+thrust*dt));
     const acceleration = (v.curSpeed - prev) / Math.max(.008,dt);
     const pitch = Math.max(-.026, Math.min(.035, -acceleration*.00011+v.impact*.26));
     v.pitch += (pitch - v.pitch) * Math.min(1,dt*10);
-    v.moving = v.curSpeed > 2;
+    v.moving = v.curSpeed > (v.job ? 0 : 2);
     if (v.moving) {
       const dx = v.curSpeed * dt;
       v.x += dx;

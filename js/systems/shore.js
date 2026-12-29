@@ -64,6 +64,14 @@
 
   const Shore = {
     path,
+    departure:735,
+    // At a saved entry the original scene no longer exists. Reconstruct
+    // the quiet end of the pier, with both lights on, behind the player.
+    past(gate){
+      return {start:gate-this.departure-(path.lamps-104),path,bands:{},
+        phase:'advance',beat:'signal',pickAt:-9,answerAt:-7,reply:true,
+        farthest:path.lamps+this.departure,shots:1,birdsAt:-25};
+    },
     init(eng) {
       const active = eng.mode === 'campaign' && eng.dayConfig?.missionId === 'd1_m0';
       eng.shore = null;

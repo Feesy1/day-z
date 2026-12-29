@@ -16,10 +16,16 @@
     g.flip=-z.facing||dir;
     // The logical hit volume stays independent of render frequency. Ease
     // out the small difference between a bobbing brim and the flight centre.
-    if(!shield){
+    if(shield&&z._paintedPose?.shield){
+      const [u,v,r]=z._paintedPose.shield;
+      const k=z.roadScale||1;
+      g.launchDX=z.x+g.flip*k*u-x;
+      g.launchDY=z.y-(z.jumpZ||0)+k*v-y;
+      g.rot=r*g.flip;
+    }else if(!shield){
       const h=z._paintedPose?.find?.(p=>p[0]==='head');
       if(h){
-        const a=h[3],k=z.railJump?.scale||1;
+        const a=h[3],k=z.railJump?.scale||z.roadScale||1;
         g.launchDX=z.x+g.flip*k*(h[1]+2.35*Math.cos(a)+17.5*Math.sin(a))-x;
         g.launchDY=z.y-(z.jumpZ || 0)+k*(h[2]+2.35*Math.sin(a)-17.5*Math.cos(a))-y;
         g.rot=a*g.flip;

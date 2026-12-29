@@ -77,7 +77,8 @@
     if(safeTop>y+18&&!show){
       const half=36;
       const dir=sx>width*.5?-1:1;
-      const ax=z.x+dir*94-half,ay=Math.max(safeTop+6,z.y-h*.78-(z.jumpZ||0));
+      const dx=Math.max(94,h*.43+half);
+      const ax=z.x+dir*dx-half,ay=Math.max(safeTop+6,z.y-h*.78-(z.jumpZ||0));
       const r=global.GameRenderer;
       if(r._labelTop(ax-1,ay-1,2*half+2,11,safeTop,true)===null)return;
       r._reserveLabel(ax-1,ay-1,2*half+2,11);
@@ -182,6 +183,10 @@
   function draw(ctx,z,h,t){
     const fx=global.CombatSignals;
     link(ctx,z,h,t);
+    if(z.ambush)global.HuntPass.held(ctx,z,t);
+    if(z.type==='executioner')global.ExecSaw.teeth(ctx,z,t,fx);
+    if(z.type==='commando_z')global.CommandoPass.sight(ctx,z,t,fx);
+    if(z.type==='plague_doc')global.SurgeonPass.sigil(ctx,z,t,fx);
     const tip=z.toolTip?.frame===t ? z.toolTip : {x:z.x+z.facing*69,y:z.y-h*.48};
     const x=tip.x,y=tip.y, state=z.eliteState;
     if (state==='aim'||state==='brew') {

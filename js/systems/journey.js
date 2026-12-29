@@ -38,7 +38,7 @@
       .filter(([id,k])=>weapon(id)&&Number.isSafeInteger(k)&&k>=0)
       .map(([id,k])=>[id,Math.min(9999,k)]));
     return {
-      people:global.LiftCrew.mask(raw.people),
+      people:global.LiftCrew.mask(raw.people),relieved:raw.relieved===true,
       support:Number.isSafeInteger(raw.support)&&raw.support>=0&&raw.support<=3?raw.support:undefined,
       rescued:raw.rescued===true,aidUsed:raw.aidUsed===true,
       tape:count(raw.tape)<=9?count(raw.tape):0,
@@ -178,6 +178,7 @@
     const t=e.journey,post=next?t.after:t.post;
     global.SaveManager.state.journey={
       support:!next&&t.crew?.saved?t.crew.boxes+Number(!!t.crew.supply):undefined,
+      relieved:!next&&!!t.relieved,
       people:t.people,rescued:t.rescued,aidUsed:!next&&!!t.pup?.issued,
       tape:t.tape?.n||0,
       beacons:!next&&!!t.ferry?.reply,
@@ -257,9 +258,11 @@
     global.FerryRun.enter(e,t,opts.resume);
     global.Crossing.protect(e,t);
     global.Waypoints.resume(e,t,opts.resume);
+    if(e.convoyVan)global.Roadside.install(e);
     if(t.push?.dark)global.Climber.install(e,t,t.push);
     global.Rescue.enter(e,t,old,opts.resume);
     global.LiftCrew.enter(e,t,opts.resume);
+    global.Relief.enter(e,t,opts.resume);
     if(e.onRoad){
       global.Wire.install(e,t);
       global.Runaway.install(e,t);
@@ -273,7 +276,7 @@
       const name=t.post.name[global.I18n.getLang()==='ru'?0:1];
       const hint=opts.hint || (name+pick(' · Двигайся или стреляй',' · Move or fire'));
       cue(e,pick('Контрольный пост','Checkpoint'),hint,opts.hint?3.4:1.55);
-      if(t.returning)t.attempt++;
+      if(t.returning&&!opts.fromExit)t.attempt++;
     }
     const next=following(t);
     if(next.ferry)global.FerryRun.preload();
@@ -299,7 +302,7 @@
     const delta=y-e.groundY;
     if(Math.abs(delta)<.01)return;
     e.groundY=e.laneTop=e.laneBottom=e.player.y=y;
-    for(const z of e.zombies)z.y=y;
+    for(const z of e.zombies)z.y=y+(z.floorOffset||0);
     e._shiftGround(delta);
   }
   function pocket(e){
@@ -343,7 +346,7 @@
     const t=e.journey,p=e.player;
     t.after=following(t);
     t.mode='out';t.wonAt=e.time;t.from=p.x;
-    if(!t.roof)t.gate=p.x+(e.shore?735:Math.round(Math.max(682,Math.min(915,e.viewWidth*.75))));
+    if(!t.roof)t.gate=p.x+(e.shore?global.Shore.departure:Math.round(Math.max(682,Math.min(915,e.viewWidth*.75))));
     // Give the shutter that released the boss a real place on this
     // side of the arch. Never put it in front of the next district.
     const door=t.approach;
@@ -397,7 +400,15 @@
     e._finish={victory:false,returning:true,seconds:1.04,time:0};
     e.hitstop=0;
     t.cue=null;
-    const hint=t.ferry&&t.locked?
+    const job=e.convoyVan?.job;
+    const hint=t.mode==='out'?
+      ['Участок пройден. Дальше — '+t.after.name[0]+'.','Area clear. Up next — '+t.after.name[1]+'.']:
+      job?.kind==='push'?
+      ['Зайди за фургон и иди вправо. Толчок сорвёт зажим.','Get behind the van and move right to free the wheel.']:
+      job?.cart?
+      ['Подойди к тележке и вернись к дверце. Рывок включит лебёдку.',
+        'Reach the cart and return to the door. Dash back to engage the winch.']:
+      t.ferry&&t.locked?
       ['Вернись к первому огню. Буксир прикроет тебя.','Relight the first lamp. The tug will cover you.']:
       e.route?.posts?.current?.kind==='laser'?
       ['Отойди за жёлтую черту. Луч ударит по стае.','Get behind the yellow line. The beam will hit the pack.']:
@@ -432,6 +443,9 @@
   function restart(e){
     const opts=options(true);
     opts.hint=e.journey.hint;
+    // The objective and its reward are already safe on an exit road.
+    // Defeat here must not use a retry at the next, untouched encounter.
+    opts.fromExit=e.journey.mode==='out';
     e.pointerShooting=false;e.keys={};
     global.resetAllInputs?.();
     e.startMission(opts);
@@ -531,6 +545,7 @@
     if(t.hurdle)global.Hurdle.tick(e,t,t.hurdle);
     if(t.pup)global.Rescue.update(e,t,dt);
     if(t.crew)global.LiftCrew.update(e,t,dt);
+    if(t.relief)global.Relief.update(e,t,dt);
     if(t.approach && t.mode==='field')global.BossEntry.before(e,t);
     if(t.push && t.mode==='field')global.Breakthrough.step(e,t,dt);
     if(t.roof && t.mode==='field' && !e._finish && p.hp>0)global.RoofRun.tick(e,t);

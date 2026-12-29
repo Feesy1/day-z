@@ -950,9 +950,11 @@
     // Only the presentation height changes. Combat ranges and enemy data
     // retain their original world units.
     visualHeight(z) {
-      if (z.type === 'hound_z') return 70;
+      if (z.type === 'hound_z') return 70*(z.roadScale||1);
+      if (z.type==='tank'&&this._isArtRemasterOn()&&global.Walker2D?.ready('tank'))
+        return 159*(z.raidDrop?.scale||z.roadScale||1);
       const h=!z.isBoss && !z.isMiniBoss && paintedHeight[z.type] ? STATURE : z.height*1.08;
-      return z.raidDrop?h*z.raidDrop.scale:h;
+      return h*(z.raidDrop?.scale||z.roadScale||1);
     },
     _templates: {},
     _pools: {},
@@ -975,7 +977,8 @@
         if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
         this._templates.leaper = { id: 'leaper', rig: rTpl.rig, parts: lParts, stumpMat: this._boneStumpMats['#a855f7'] };
       }
-      if (this._templates.butcher && !this._templates.alpha_butcher) {
+      if (this._templates.butcher && !this._templates.alpha_butcher &&
+          !(global.BossInk.has('alpha_butcher')&&this._isArtRemasterOn())) {
         const bTpl = this._templates.butcher;
         const aParts = {};
         Object.keys(bTpl.parts).forEach((p) => {
@@ -989,7 +992,8 @@
         });
         this._templates.alpha_butcher = { id: 'alpha_butcher', rig: bTpl.rig, parts: aParts, stumpMat: bTpl.stumpMat };
       }
-      if (this._templates.overlord && !this._templates.colossus) {
+      if (this._templates.overlord && !this._templates.colossus &&
+          !(global.BossInk.has('colossus')&&this._isArtRemasterOn())) {
         const oTpl = this._templates.overlord;
         const cParts = {};
         Object.keys(oTpl.parts).forEach((p) => {
@@ -1003,7 +1007,8 @@
         });
         this._templates.colossus = { id: 'colossus', rig: oTpl.rig, parts: cParts, stumpMat: oTpl.stumpMat };
       }
-      if (this._templates.firefighter && !this._templates.fire_chief) {
+      if (this._templates.firefighter && !this._templates.fire_chief &&
+          !(global.BossInk.has('fire_chief')&&this._isArtRemasterOn())) {
         const fTpl = this._templates.firefighter;
         const fcParts = {};
         Object.keys(fTpl.parts).forEach((p) => {
@@ -1034,7 +1039,8 @@
         if (!this._boneStumpMats['#a855f7']) this._boneStumpMats['#a855f7'] = makeMat(makeBoneStumpTex('#a855f7'));
         this._templates.ref_leaper = { id: 'ref_leaper', rig: rr.rig, parts: rlParts, stumpMat: this._boneStumpMats['#a855f7'] };
       }
-      if (this._templates.ref_firefighter && !this._templates.ref_fire_chief) {
+      if (this._templates.ref_firefighter && !this._templates.ref_fire_chief &&
+          !(global.BossInk.has('fire_chief')&&this._isArtRemasterOn())) {
         const rf = this._templates.ref_firefighter;
         const rfcParts = {};
         Object.keys(rf.parts).forEach((p) => {
@@ -1051,9 +1057,9 @@
       }
     },
 
-    _buildCharTemplate(cid, imgs) {
+    _buildCharTemplate(cid, imgs, costume) {
       if (!global.THREE || this._templates[cid]) return;
-      const rig = CHAR_RIGS[cid];
+      const rig = costume || CHAR_RIGS[cid];
       if (!rig) return;
       // Optional head_* facial expressions never block core template creation if a single variant misses!
       const ok = rig.partsList.every((p) => (p.indexOf('head_') === 0 && p !== 'head_bare') ? true : !!imgs[p]);
@@ -1073,11 +1079,11 @@
         const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
         const gInfo = buildPartGeo(w, h, spec);
         parts[p] = {
-          geo: gInfo.geo,
+          geo: costume ? global.BossInk.skin(spec,gInfo.geo) : gInfo.geo,
           w: gInfo.w,
           h: gInfo.h,
-          frontMat: makeMat(tex, 0xffffff, p === 'arm_full'),
-          backMat: makeMat(tex, cid === 'alex' ? 0x9aa6be : 0xb6bfd4, p === 'arm_full'),
+          frontMat: costume ? global.Walker2D.paintedMaterial(tex) : makeMat(tex, 0xffffff, p === 'arm_full'),
+          backMat: costume ? global.Walker2D.paintedMaterial(tex,0xb1b5d1) : makeMat(tex, cid === 'alex' ? 0x9aa6be : 0xb6bfd4, p === 'arm_full'),
           whiteMat: makeWhiteFlashMat(tex, p === 'arm_full')
         };
       });
@@ -1110,6 +1116,7 @@
     // fetch a second drawing only when the preferred one couldn't be built.
     // Keep a walker on hand while a new cast arrives over a slow connection.
     prepareRig(cid, tick) {
+      if(global.BossInk.has(cid)&&this._isArtRemasterOn())return this._loadCharRig(cid,tick);
       if (!IS_MOB_PUPPET || !this._isArtRemasterOn())
         return this._loadCharRig(cid, tick);
       const key = cid.startsWith('ref_') ? cid.slice(4) : cid;
@@ -1136,6 +1143,19 @@
     },
 
     _loadCharRig(cid, onPartTick) {
+      if(global.BossInk.has(cid)&&this._isArtRemasterOn()){
+        if(this._templates[cid])return Promise.resolve();
+        const jobs=this._rigLoading||(this._rigLoading={});
+        if(jobs[cid])return jobs[cid];
+        const original=CHAR_RIGS[cid] || CHAR_RIGS[{
+          fire_chief:'firefighter',alpha_butcher:'butcher',colossus:'overlord'
+        }[cid]];
+        const task=global.BossInk.prepare(cid,original).then(({rig,images})=>{
+          this._buildCharTemplate(cid,images,rig);
+          if(onPartTick)for(const _ of original.partsList)onPartTick();
+        }).finally(()=>{delete jobs[cid];});
+        return jobs[cid]=task;
+      }
       const baseCid = (cid === 'leaper') ? 'runner'
         : (cid === 'alpha_butcher' ? 'butcher'
           : (cid === 'colossus' ? 'overlord'
@@ -1180,6 +1200,10 @@
 
     preloadAll(onProgress,opening) {
       const allIds = Object.keys(CHAR_RIGS).filter((k) => !CHAR_RIGS[k].isRefRig);
+      const illustrated=this._isArtRemasterOn();
+      if(illustrated)for(const id of ['alpha_butcher','fire_chief','colossus']){
+        if(global.BossInk.has(id)&&!allIds.includes(id))allIds.push(id);
+      }
       const st = (global.SaveManager && global.SaveManager.state) ? global.SaveManager.state : null;
       const curDay = (st && st.unlockedDay) || 1;
       // Fast Critical-Path Rigs: Hero + Prologue & Day N enemies (cuts cold-start boot ~3x!)
@@ -1195,9 +1219,12 @@
           });
           if (m.bossId) {
             const bk = this._resolveZombieKey(m.bossId);
-            if (CHAR_RIGS[bk]) critSet[bk] = true;
-            if (bk === 'alpha_butcher') critSet.butcher = true;
-            if (bk === 'fire_chief') critSet.firefighter = true;
+            if(illustrated&&global.BossInk.has(bk))critSet[bk]=true;
+            else{
+              if (CHAR_RIGS[bk]) critSet[bk] = true;
+              if (bk === 'alpha_butcher') critSet.butcher = true;
+              if (bk === 'fire_chief') critSet.firefighter = true;
+            }
           }
           if (m.featuredElite) {
             const ek = this._resolveZombieKey(m.featuredElite);
@@ -1206,11 +1233,15 @@
         });
       }
       const critIds = opening ? Object.keys(critSet) : allIds.filter((cid) => !!critSet[cid]);
-      this._deferredCharIds = allIds.filter((cid) => !critSet[cid]);
+      // A late boss prepares when the route actually enters that area.
+      this._deferredCharIds = allIds.filter((cid) => !critSet[cid]&&!(illustrated&&global.BossInk.has(cid)));
 
       let total = 0;
       let done = 0;
-      critIds.forEach((cid) => { total += CHAR_RIGS[cid]?.partsList.length || 0; });
+      critIds.forEach((cid) => {
+        const base=CHAR_RIGS[cid]||CHAR_RIGS[{alpha_butcher:'butcher',colossus:'overlord',fire_chief:'firefighter'}[cid]];
+        total+=base?.partsList.length||0;
+      });
       const tick = () => {
         done++;
         if (onProgress && total > 0) onProgress(done / total);
@@ -1264,6 +1295,7 @@
       if (k.startsWith('z_')) k = k.slice(2);
       if (k.startsWith('boss_')) k = k.slice(5);
       if (k === 'toxic') k = 'spitter';
+      if (global.BossInk.has(k)&&this._isArtRemasterOn())return k;
       if (this._isArtRemasterOn() && this._templates['ref_' + k]) {
         return 'ref_' + k;
       }
@@ -2422,7 +2454,7 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
-      const stature=STATURE*(opts.actor?.raidDrop?.scale||1);
+      const stature=STATURE*(opts.actor?.raidDrop?.scale||opts.actor?.roadScale||opts.fallen?.roadScale||1);
       if (k === 'ref_hound_z' || k === 'hound_z') return global.Canine2D.queue(this,sp,opts);
       if ((k==='climber'||k.startsWith('ref_') || this._isArtRemasterOn()) &&
           global.Walker2D.queue(this, sp, opts, stature, k)) return;
@@ -2447,12 +2479,19 @@
       if (!rec) return;
       const rig = tpl.rig;
       const dir = rig.nativeDir;
+      // Scripted skills reserve attackAnim as a combat cooldown. A
+      // second melee lunge would move the pelvis twice at impact.
+      if(rig.costume && opts.attackLunge && opts.actor?.duel &&
+         (opts.actor.state!=='chase'||opts.time<opts.actor.duel.recoverUntil)){
+        opts={...opts,attackLunge:0};
+      }
       const units = paintedHeight[tpl.id];
       const drawH = units ? 100*stature/units : (opts.height || 225) * (rig.refScale || 1.0);
       const sc = drawH / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;
-      const stride = opts.stridePhase || 0;
+      const stride = rig.costume&&rig.shoe ?
+        2*Math.PI*(opts.walkDistance||0)/(global.HeavySteps.stride*sc) : opts.stridePhase || 0;
       const isAir = (opts.jumpZ || 0) > 6;
       const time = opts.time || 0;
       const flinch = Math.min(.82, opts.flinch || 0) * (opts.hitDir && opts.hitDir !== flipX ? -.78 : 1);
@@ -2484,7 +2523,7 @@
 
       // Whirlwind spin flips silhouette rapidly & rocks horizontally for Alpha Butcher's Death Whirlwind!
       const whirlSign = opts.whirlSpin ? (Math.cos(opts.whirlSpin) >= 0 ? 1 : -1) : 1;
-      const whirlScaleX = opts.whirlSpin ? (Math.max(0.32, Math.abs(Math.cos(opts.whirlSpin))) * whirlSign) : 1;
+      const whirlScaleX = opts.whirlSpin && !rig.costume?.spin ? (Math.max(0.32, Math.abs(Math.cos(opts.whirlSpin))) * whirlSign) : 1;
       rec.root.position.set(sx, sy, 0);
       rec.root.scale.set(flipX * sc * whirlScaleX, sc, 1);
       rec.root.rotation.z = -(opts.fallDir || flipX) * (opts.collapseRot || 0);
@@ -2534,7 +2573,10 @@
       }
       let zGndP = zIdleP;
       if (zMb > 0.001) {
-        const zWalkP = sampleTrack(trackFrames, stride / (Math.PI * 2), _poseScratch);
+        const cycle = isHulk && opts.actor ?
+          (opts.walkDistance || 0) / (global.HeavySteps.scale(opts.actor) * global.HeavySteps.period) :
+          stride / (Math.PI * 2);
+        const zWalkP = sampleTrack(trackFrames, cycle, _poseScratch);
         zGndP = blendPoses(zIdleP, zWalkP, zMb, _poseBlend);
       }
       let pose = zGndP;
@@ -2666,8 +2708,11 @@
 
       if(opts.actor?.castSlab||opts.actor?.slabRelease!=null)
         global.RubblePass.pose(rec,rig,opts,global.GameEngine.time);
+      if (rig.costume) rec.preBend=rec.pelvis.position.y;
+      if (isHulk) global.PoweredGait.bind(rec,makeTex,makeMat,makeWhiteFlashMat);
       if (opts.actor?.duel && rig.isBossRig) global.FoeMotion.boss(rec,rig,opts);
-      if (rig.isBossRig && (k==='general_z' || k.endsWith('fire_chief'))) {
+      else if (isHulk) global.PoweredGait.aim(rec,rig,opts);
+      if (rig.isBossRig && (k==='general_z' || !rig.costume&&k.endsWith('fire_chief'))) {
         global.BossGear.attach(rec,opts,baseOrd,makeTex,makeMat,createSkinnedArmGeo);
       }
       if (opts.actor?.isMiniBoss && rig.isBossRig) global.FoeMotion.elite(rec,rig,opts);
@@ -2677,7 +2722,9 @@
       }
       this._setFlash(rec, !!opts.useWhite);
       poseFace(rec, opts, flinch);
-      if(rig.isBossRig)global.BossGear.reactor(rec,opts,makeMat);
+      if (rig.costume) global.BossInk.pose(rec,opts,baseOrd);
+      if (isHulk && !rig.costume) global.PoweredGait.pose(rec,opts,baseOrd);
+      if(rig.isBossRig && !rig.costume)global.BossGear.reactor(rec,opts,makeMat);
     },
 
     queueSeveredHead(typeKey, x, y, height, flipX, rot, floorY, uniform) {

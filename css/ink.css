@@ -14,7 +14,7 @@ button:focus-visible {outline:3px solid white!important;outline-offset:3px}
 }
 .cover-plate,#screen-loading:before {
   content:"";position:absolute;inset:0 0 0 20%;
-  background:url("../assets/cover.jpg?v=v85") 47% center /cover no-repeat;
+  background:url("../assets/pier-cover99.webp?v=v99") 47% center /cover no-repeat;
   mask-image:linear-gradient(99deg,transparent 6%,#000 29%);
 }
 #screen-menu:before,#screen-loading:after {
@@ -27,14 +27,6 @@ button:focus-visible {outline:3px solid white!important;outline-offset:3px}
   background:radial-gradient(circle,#fff0cf26 1.15px,transparent 1.5px) 0 0/6px 6px;
   mask-image:linear-gradient(116deg,#000,transparent 31%,transparent 82%,#000);
 }
-.cover-embers {position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.cover-embers:before,.cover-embers:after {
-  content:"";position:absolute;inset:0;width:4px;height:2px;transform:rotate(-12deg);
-  background:#ffdf91;box-shadow:42vw 75vh 3px #ffd957,61vw 42vh #ffa326,47vw 85vh #ff8045,78vw 65vh 4px #ff6020,85vw 41vh #ffbd52,95vw 90vh 3px #ff8a26,34vw 50vh #ffe5a8,59vw 91vh #ff922b,69vw 78vh #ff9230;
-  animation:drift 5s linear infinite;
-}
-.cover-embers:after {animation-delay:-2.7s;animation-duration:7s}
-@keyframes drift{0%{translate:0 15vh;opacity:0}25%,66%{opacity:1}100%{translate:-8vw -23vh;opacity:0}}
 .cover-copy {
   margin-left:max(6.3vw,env(safe-area-inset-left));position:relative;z-index:2;
   width:min(38vw,72vh);display:flex;flex-direction:column;align-items:flex-start;

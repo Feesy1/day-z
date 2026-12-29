@@ -158,7 +158,7 @@
       }
       const zs = global.EnemySystem.zombies;
       for (let i = 0; i < zs.length; i++) {
-        zs[i].y = this.groundY;
+        zs[i].y = this.groundY + (zs[i].floorOffset||0);
         if (zs[i].isBoss) global.EnemySystem.fitBoss(zs[i], this);
       }
       if (this.active && oldGround !== this.groundY) this._shiftGround(this.groundY - oldGround);
@@ -785,8 +785,9 @@
         // the frame gradually on an ambush without tracking the leaping body.
         const span=this.viewWidth;
         const gap=this.player.x-van.x;
-        const rear=van.boarded===1;
-        const x=van.x+gap*.21-span*(rear?.51:.447);
+        const help=van.job;
+        const rear=help ? help.kind==='push'||help.phase==='seek'&&help.dir===-1 : van.boarded===1;
+        const x=help ? van.x+gap*.48-span*(rear?.579:.357) : van.x+gap*.21-span*(rear?.51:.447);
         const center=Math.min(this.player.x-span*.266,Math.max(this.player.x-span*.698,x));
         const rate=Math.abs(gap)>span*.38 ? 8.6:5.7;
         this.cameraX+=(center-this.cameraX)*(1-Math.exp(-step*rate));

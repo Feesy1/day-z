@@ -76,7 +76,9 @@ try {
     !($Platform -eq 'web' -and $_.FullName -eq 'store/yandex_icon_512x512.png')
   })
   if ($bad.Count -or $cnt -ne $files.Count) { throw 'Unexpected archive contents' }
-  foreach ($item in @('index.html','css/ink.css','css/mobile.css','js/main.js','js/mobile.js','assets/cover.jpg','js/vendor/vk-bridge.min.js')) {
+  foreach ($item in @('index.html','css/ink.css','css/mobile.css','js/main.js','js/mobile.js',
+      'assets/pier-cover99.webp','assets/pier-phone99.webp','css/title.css',
+      'js/render/dock_suit.js','js/render/title_screen.js','js/vendor/vk-bridge.min.js')) {
     if (!$check.GetEntry($item)) { throw "Missing $item" }
   }
   foreach ($item in @('js/offline.js','day-z-worker.js','manifest.webmanifest','offline-pack.json','store/yandex_icon_512x512.png')) {

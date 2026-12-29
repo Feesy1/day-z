@@ -81,7 +81,7 @@
         line(c,tx-3,ty+8,tx+14,ty+8,front,1);
         if(close)oval(c,tx+4,ty,1.5,1.4,'#e27158');
       }
-      if(close && height>132 && jagged){
+      if(close && height>132 && jagged && Math.sin(x*.024)>.27){
         const bx=x+z+3;
         c.fillStyle='#182234';c.fillRect(bx,y-6,9,38);
         line(c,bx+4,y-8,bx+18,y-39,lineCol,2);
@@ -227,11 +227,12 @@
       if(day===30)oval(c,sx+3,bottom-158,35,35,'#623144');
       for(let i=0;i<3;i++)mist(c,sx+sin(i*2+d.t*.072)*55,bottom-132-33*i,218,49,.55);
     }
-    repeat(c,d,far,d.cam*.136,bottom,1965,191);
+    const reach=Math.max(0,bottom-356);
+    repeat(c,d,far,d.cam*.136,bottom,1965,191+reach*1.14);
     // Warm sky beyond the factory. Smoke is behind the near bank.
     for(let x=443-mod(d.cam*.31+891,1320);x<d.w+150;x+=1320)
-      smokeColumn(c,d,x,bottom-67,d.t);
-    repeat(c,d,near,d.cam*.31,bottom,2340,225);
+      smokeColumn(c,d,x,bottom-67-reach*.85,d.t);
+    repeat(c,d,near,d.cam*.31,bottom,2340,225+reach*.78);
     if(!d.low){
       const x=553-mod(d.cam*.31+134,1390);
       for(let dx=x;dx<d.w;dx+=1390){
@@ -241,5 +242,5 @@
       }
     }
   }
-  global.DistrictSky={horizon,helicopter,smokeColumn};
+  global.DistrictSky={horizon,helicopter,smokeColumn,cloudLayer(){return sky||(sky=clouds());}};
 })(window);

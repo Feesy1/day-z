@@ -38,22 +38,28 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #hud .zd-hud-tl {display:contents}
 .touch-ui #hud .zd-hero-row {
   grid-column:1;grid-row:1;align-items:stretch;width:max-content;max-width:100%;
-  height:var(--hud-row);gap:3px;
+  height:var(--hud-row);gap:0;
 }
 .touch-ui #app #hud .zd-portrait-hex {
-  width:calc(var(--hud-row) * .9);height:100%;border:2px solid #131921;
+  width:calc(var(--hud-row) * .9);height:100%;border:1.5px solid #111928;
   filter:none;clip-path:var(--cut);
 }
 .touch-ui #hud .zd-bars-stack {
   width:clamp(108px,16vw,172px);min-width:0;justify-content:space-between;gap:1px;
 }
-.touch-ui #hud .zd-currency-row {width:100%;height:calc(100% - 17px);gap:3px;box-shadow:none}
+.touch-ui #hud .zd-currency-row {width:100%;height:calc(100% - 17px);gap:0;border-radius:0 10px 0 0;
+  background:linear-gradient(180deg,#07111cbd,#07121c88);
+  box-shadow:inset 0 1px 0 #f7e6bd25;}
 .touch-ui #hud :is(#btn-hud-pause,#btn-hud-sound) {
   height:100%;width:50%;min-width:0;align-items:center;justify-content:center;
-  border:1px solid #e6e9e639;background:#07111ccf;border-radius:4px;
+  border:0;background:transparent;border-radius:1px;color:#fff4d9;
   filter:none;transform:none;box-shadow:none;
 }
-.touch-ui #hud #btn-hud-pause {width:56%}
+.touch-ui #hud #btn-hud-pause {width:56%;position:relative}
+.touch-ui #hud #btn-hud-pause::after {
+  content:"";position:absolute;inset:23% 0 23% auto;width:1px;background:#d3d9d13b;
+}
+.touch-ui #hud :is(#btn-hud-pause,#btn-hud-sound):active {background:#f9ddad31}
 .touch-ui #hud #btn-hud-sound {width:44%}
 .touch-ui #hud #btn-hud-pause svg {width:28px;height:28px}
 .touch-ui #hud #btn-hud-sound svg {width:24px;height:24px}
@@ -79,7 +85,7 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   min-width:clamp(102px,16vw,184px);max-width:100%;min-height:calc(var(--hud-row) - 6px);
   padding:5px clamp(9px,1.7vw,22px) 8px;display:grid;place-items:center;
   clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,9px 100%);
-  border:0;background:linear-gradient(110deg,#0c131d,#14202df2 70%,#0b1521eb);
+  border:0;background:var(--goal-shade);
 }
 .touch-ui #hud .zd-obj-meta {max-width:100%;min-width:0;gap:3px}
 .touch-ui #hud .zd-day-tag {font:800 clamp(10px,2.7vh,13px)/1.1 var(--font-ui);letter-spacing:.13em}
@@ -135,7 +141,7 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #hud .zd-combo-text {
   position:relative;display:flex;flex-flow:row;align-items:center;gap:6px;
   padding:3px 12px 5px 8px;transform:skewX(-7deg);color:var(--paper);
-  background:#0c141eee;text-shadow:none;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  background:linear-gradient(90deg,#0c141ee3,#0c141e7d);text-shadow:0 1px 2px #070d18;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%);
 }
 .touch-ui #hud .zd-combo-text span {color:var(--signal);font:700 clamp(19px,5vh,28px)/1 var(--press)}
 .touch-ui #hud .zd-combo-text span::before {content:"×";font:700 .78em/1 var(--font-ui)}
@@ -169,7 +175,7 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 /* The train alert takes priority over non-interactive captions while braking. */
 .touch-ui #hud:is([data-brake=warn],[data-brake=brake]) :is(.field-captions,#hud-radio) {display:none!important}
 .touch-ui #hud:is([data-brake=warn],[data-brake=brake]) #phone-brake {
-  display:block;position:absolute;top:var(--field-start);left:50%;transform:translateX(-50%);
+  display:block;position:absolute;top:calc(var(--field-start) - var(--edge-t));left:50%;transform:translateX(-50%);
   color:var(--signal);background:var(--glass);padding:5px 14px 8px;clip-path:var(--cut);
   font:700 clamp(14px,3.8vh,19px)/1.1 var(--press);text-transform:uppercase;white-space:nowrap;z-index:3;
 }
@@ -219,40 +225,58 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 }
 .touch-ui #hud .zd-arrow-btn {
   height:var(--unit);width:calc(var(--unit) * 1.10);min-width:0;
-  opacity:1;filter:none;background:linear-gradient(180deg,#233546c4,#0a131fc4);
-  border:1.5px solid var(--hairline);box-shadow:inset 0 -4px 0 #02091455;
+  opacity:1;filter:none;background:linear-gradient(180deg,#2335468a,#0a131f99);
+  border:1.5px solid #dce5d36e;box-shadow:inset 0 1px 0 #fbe5be20,0 1px 2px #060e1a61;
   border-radius:0;transition:none;transform:none;
 }
-.touch-ui #hud #touch-left-btn {border-radius:18px 4px 4px 18px}
-.touch-ui #hud #touch-right-btn {border-radius:4px 18px 18px 4px}
-.touch-ui #hud .zd-arrow-btn::before {width:32%;height:35%;border-width:0 5px 5px 0;border-radius:1.5px}
-.touch-ui #app #hud .zd-arrow-btn.pressed {
-  background:#ffd061f2;border-color:#fff1b1;box-shadow:inset 0 -3px 0 #af6808;transform:none;
+.touch-ui #hud #touch-left-btn {border-radius:38% 5px 5px 38% / 50% 5px 5px 50%}
+.touch-ui #hud #touch-right-btn {border-radius:5px 38% 38% 5px / 5px 50% 50% 5px}
+.touch-ui #app #hud .zd-hud-bottom button .pad-mark {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  fill:currentColor;pointer-events:none;
 }
-.touch-ui #app #hud .zd-arrow-btn.pressed::before {border-color:var(--ink)}
+.touch-ui #app #hud .zd-arrow-btn .pad-mark {color:#f6ebd7}
+.touch-ui #app #hud .zd-arrow-btn .trail {opacity:.35}
+/* Round the visual corners only. The entire rectangle still takes touch. */
+.touch-ui #app #hud .zd-arrow-btn::after {content:"";position:absolute;inset:0;pointer-events:auto}
+.touch-ui #app #hud .zd-arrow-btn.pressed {
+  background:linear-gradient(180deg,#614221a8,#352615b5);border-color:#f6c16e;
+  box-shadow:inset 0 -3px 0 #ffb34e7d,inset 0 0 11px #ffae4726;transform:none;
+}
+.touch-ui #app #hud .zd-arrow-btn.pressed .pad-mark {color:#ffd988}
+.touch-ui #app #hud .zd-arrow-btn.pressed .trail {opacity:.9}
+.touch-ui #app #hud #touch-left-btn.pressed .pad-mark {transform:translateX(-4%)}
+.touch-ui #app #hud #touch-right-btn.pressed .pad-mark {transform:translateX(4%)}
 .touch-ui[data-lesson=walk] #hud #touch-right-btn,
-.touch-ui[data-lesson=advance] #hud #touch-right-btn {border-radius:16px;border:2px solid var(--sea)}
+.touch-ui[data-lesson=advance] #hud #touch-right-btn {border-radius:40%;border:2px solid var(--sea)}
 .touch-ui #hud #btn-use-dash {grid-area:dash}
 .touch-ui #hud #btn-use-reload {grid-area:reload}
 .touch-ui #hud #touch-switch-btn {grid-area:swap}
 .touch-ui #app #hud :is(#btn-use-dash,#btn-use-reload,#touch-switch-btn) {
-  width:var(--small-key);height:var(--small-key);border:1.5px solid var(--hairline);
-  filter:none;transform:none;border-radius:50%;background:#101b27ce;
+  width:var(--small-key);height:var(--small-key);border:1.5px solid #d5dbc46b;
+  filter:none;transform:none;border-radius:50%;background:#0e1b29a6;
   box-shadow:inset 0 -4px 0 #02091444;opacity:1;
 }
-.touch-ui #app #hud #btn-use-dash {border-color:#79f4d0aa;background:#0e2729db}
+.touch-ui #app #hud #btn-use-dash {border-color:#79f4d0a6;background:#0e2729ab}
 /* Keep secondary actions in place. Restore full contrast for prompts,
    cooldowns, train hazards and direct interaction. */
 .touch-ui:not([data-lesson]:not([data-lesson=""])) #app #hud:not([data-brake=warn],[data-brake=brake])
   :is(#btn-use-dash,#touch-switch-btn):not(:active,:focus-visible,.pressed,.onboard-pulse,.dash-cooling) {
   opacity:.68;
 }
-.touch-ui #hud #btn-use-dash::before {inset:9% 27% 23%}
-.touch-ui #app #hud #touch-switch-btn::before {font:600 calc(var(--small-key)*.56)/1 Arial}
-.touch-ui #app #hud #btn-use-reload::before {
-  inset:1% 0 17%;text-align:center;display:grid;place-items:center;
-  font:700 calc(var(--small-key)*.59)/1 Arial;transform:none;
-}
+/* Each button keeps its full hit area. Art is an inset, non-interactive
+   child. Avoid per-frame filters, transforms on the hit box and OS glyphs. */
+.touch-ui #app #hud :is(.zd-arrow-btn,#touch-fire-btn,#btn-use-dash,#btn-use-reload,#touch-switch-btn)::before,
+.touch-ui #app #hud #touch-fire-btn::after {display:none}
+.touch-ui #app #hud #btn-use-dash .pad-mark,
+.touch-ui #app #hud #btn-use-reload .pad-mark {transform:translateY(-5%)}
+.touch-ui #app #hud #btn-use-dash .pad-mark {color:#86e3c9}
+.touch-ui #app #hud #btn-use-dash.dash-cooling .pad-mark {opacity:.38}
+.touch-ui #app #hud #btn-use-reload .pad-mark {color:#fbd181}
+.touch-ui #app #hud #touch-switch-btn .pad-mark {color:#eae5d9}
+.touch-ui #hud #btn-use-reload:not([data-phase=success]) .reload-ok,
+.touch-ui #hud #btn-use-reload[data-phase=success] .reload-turn {display:none}
+.touch-ui #hud .reload-ok {fill:var(--sea)}
 .touch-ui #hud :is(#hud-dash-badge,#hud-ammo-badge) {
   bottom:-5px;position:absolute;left:50%;transform:translateX(-50%);
   padding:3px 5px;font:800 var(--rung)/1 var(--font-ui);color:var(--paper);
@@ -275,23 +299,24 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 }
 .touch-ui #app #hud #btn-use-reload[data-phase=perfect] {background:#6f4812;box-shadow:0 0 12px #ffc54885}
 .touch-ui #hud #btn-use-reload[data-phase=perfect] #hud-ammo-badge {background:var(--signal);color:var(--ink)}
-.touch-ui #app #hud #btn-use-reload[data-phase=success]::before {content:"✓";color:var(--sea)}
 .touch-ui #hud #btn-use-reload[data-phase=success] #hud-ammo-badge {background:var(--sea);color:var(--ink)}
 .touch-ui #hud #btn-use-reload[data-phase=success] #reload-dial {background:var(--sea)}
 .touch-ui #hud .low-mag #hud-ammo-badge {background:#a62b22;color:white}
 .touch-ui #app #hud :is(#btn-use-dash,#btn-use-reload,#touch-switch-btn):active,
-.touch-ui #app #hud #touch-switch-btn.pressed {background:#815126;transform:scale(.94)}
+.touch-ui #app #hud #touch-switch-btn.pressed {background:#794e29b7;border-color:#ffc46d;transform:none}
 .touch-ui #app #hud #touch-fire-btn {
   grid-area:shoot;position:relative;width:var(--fire-key);height:var(--fire-key);margin:0;
-  background:radial-gradient(circle,#3c291fbb 10%,#160f08ac 54%,#121a25de 55%);
-  border:2px solid #ffd470;box-shadow:inset 0 0 0 3px #16202c,0 2px 3px #0005;
-  filter:none;opacity:1;transform:none;transition:background .08s;overflow:visible;
+  background:radial-gradient(circle,#1e2630ae 25%,#131c27a1 62%,#091522b5 63%);
+  border:1.5px solid #edd2a99e;box-shadow:inset 0 0 0 1px #080f1e7a,0 2px 3px #0005;
+  color:#ffdf9a;filter:none;opacity:1;transform:none;transition:none;overflow:visible;
 }
-.touch-ui #app #hud #touch-fire-btn::before {inset:22%;border-width:3px}
-.touch-ui #app #hud #touch-fire-btn::after {inset:11%}
-.touch-ui #app #hud #touch-fire-btn.pressed {background:#fbb23ee0;border-color:var(--paper);box-shadow:inset 0 0 0 3px #f4c142,0 0 15px #f59e0b66}
-.touch-ui #app #hud #touch-fire-btn.pressed::before {border-color:var(--ink);background:radial-gradient(var(--ink) 16%,transparent 19%)}
-.touch-ui #app #hud #touch-fire-btn.pressed::after {--signal:var(--ink)}
+.touch-ui #app #hud #touch-fire-btn.pressed {
+  background:radial-gradient(circle,#4d3218bb 20%,#2c221baf 61%,#462d1fbe 64%);
+  color:#ffdc88;border-color:#ffc45b;box-shadow:inset 0 0 10px #f4ae3573,0 0 5px #fda95430;
+}
+.touch-ui #app #hud #touch-fire-btn.pressed .pad-mark {color:#ffdc88}
+.touch-ui #app #hud #touch-fire-btn.pressed circle:first-child {stroke-width:3;opacity:1}
+.touch-ui #app #hud #touch-fire-btn.pressed circle:last-child {color:#fff3ca}
 .touch-ui #fire-heading {
   position:absolute;top:calc(50% - 9px);right:-5px;width:12px;height:18px;
   background:var(--signal);clip-path:polygon(0 0,100% 50%,0 100%);opacity:0;
@@ -300,10 +325,9 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #hud[data-heading=left] #fire-heading {right:auto;left:-5px;transform:scaleX(-1)}
 
 
-/* Short and narrow screens keep the same tap targets and use a second row. */
+/* Move gear below the portrait only on tall displays. */
 @media (orientation:landscape) and (max-width:760px) {
   body.touch-ui { --edge-l:max(8px,env(safe-area-inset-left));--edge-r:max(8px,env(safe-area-inset-right)) }
-  .touch-ui #hud .zd-hero-row {gap:2px}
   .touch-ui #hud .zd-bars-stack {width:clamp(104px,16vw,120px)}
   .touch-ui #hud .zd-objective-row {padding-inline:10px}
   .touch-ui #hud .zd-obj-val {font-size:clamp(12px,2.1vw,15px)}
@@ -325,7 +349,7 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   .touch-ui #hud #hud-radio {padding:4px 8px}
   .touch-ui #hud #hud-radio-text {font-size:11.5px}
 }
-@media (orientation:portrait),(max-width:519px) {
+@media (orientation:portrait) {
   body.touch-ui {
     --edge-l:max(11px,env(safe-area-inset-left));--edge-r:max(11px,env(safe-area-inset-right));
     /* Two columns of 1.13-unit arrows, two .9-unit actions and three gaps. */
@@ -334,17 +358,23 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
     --fire-key:calc(1.32 * var(--unit));
     --key-gap:clamp(6px,2vw,14px);
     --weapon-h:clamp(48px,7.2vh,69px);
-    --field-start:calc(var(--edge-t) + var(--hud-row) + var(--weapon-h) + 16px);
+    --streak-w:clamp(109px,30vw,152px);
+    --field-start:calc(var(--edge-t) + var(--hud-row) + max(var(--weapon-h),54px) + 16px);
     --rung:clamp(11px,2.75vw,14px);
   }
-  body.touch-ui.one-slot:not(.solo-ammo) {--field-start:calc(var(--edge-t) + var(--hud-row) + 12px)}
+  body.touch-ui.one-slot:not(.solo-ammo):has(#hud-combo-wrap.hidden + #hud-boost-wrap.hidden) {
+    --field-start:calc(var(--edge-t) + var(--hud-row) + 12px)
+  }
   .touch-ui #hud .zd-hud-top {grid-template-columns:auto minmax(0,1fr);gap:8px 5px}
   .touch-ui #hud .zd-bars-stack {width:clamp(104px,30vw,144px)}
   .touch-ui #hud .zd-objective-row {justify-self:end;min-width:0;width:100%;max-width:235px;padding-inline:11px}
   .touch-ui #hud .zd-obj-val {font-size:clamp(12px,3.55vw,16px)}
   .touch-ui #hud #hud-run-loot {gap:4px;font-size:11px;flex-wrap:wrap;justify-content:center}
   .touch-ui #hud .zd-day-tag {font-size:11px}
-  .touch-ui #app #hud #hud-weapons {grid-row:2;grid-column:1/-1;justify-self:stretch;justify-content:flex-end;gap:5px}
+  .touch-ui #app #hud #hud-weapons {
+    grid-row:2;grid-column:1/-1;justify-self:stretch;justify-content:flex-end;
+    margin-left:var(--streak-w);gap:clamp(3px,1vw,6px);
+  }
   .touch-ui #app #hud #hud-weapons .zd-wslot {width:auto;flex:1;max-width:clamp(76px,25vw,124px)}
   .touch-ui #hud #phone-ammo {top:calc(100% + 6px)}
   .touch-ui #hud .zd-hud-bottom {
@@ -361,7 +391,10 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
   .touch-ui[data-fire-hand=left] #hud #btn-use-dash {justify-self:start}
   .touch-ui #app #hud #touch-fire-btn {justify-self:center}
   .touch-ui #hud .zd-arrow-btn {width:calc(1.13 * var(--unit));height:calc(1.1 * var(--unit))}
-  .touch-ui #hud .zd-combo-stack {top:auto;bottom:calc(var(--edge-b) + var(--fire-key) + var(--small-key) + 30px)}
+  /* Reserve the moving feet and the whole strip above both thumbs. */
+  .touch-ui #hud .zd-combo-stack {top:calc(var(--edge-t) + var(--hud-row) + 8px);max-width:calc(var(--streak-w) - 5px);gap:2px}
+  .touch-ui #hud .zd-combo-text {gap:4px;max-width:100%;padding-inline:6px 9px}
+  .touch-ui #hud .zd-combo-text span {font-size:clamp(20px,5.5vw,25px)}
   .touch-ui #hud .field-captions {width:90%}
   .touch-ui #hud .field-captions #hud-onboard-bar {font-size:14px}
   .touch-ui #hud .field-captions #hud-banner {font-size:18px}
@@ -375,13 +408,44 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 }
 @media (orientation:landscape) and (max-width:519px) {
   body.touch-ui {
+    --hud-row:60px;--weapon-h:47px;
+    --edge-l:max(6px,env(safe-area-inset-left));--edge-r:max(6px,env(safe-area-inset-right));
     --key-gap:5px;
     --row-limit:calc((100vw - var(--edge-l) - var(--edge-r) - 29px) / 6.2);
     --unit:min(var(--row-limit),calc(60px * var(--scale)));
     --fire-key:calc(1.24 * var(--unit));
   }
-  .touch-ui #hud .zd-hud-bottom {grid-template-areas:"move dash meter swap reload shoot";grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:5px}
-  .touch-ui[data-fire-hand=left] #hud .zd-hud-bottom {grid-template-areas:"shoot reload swap meter dash move";grid-template-columns:auto auto auto minmax(0,1fr) auto auto}
+  /* The portrait row would cover Alex and the train warning here.
+     Keep the weapon rack in line with health and the pause control. */
+  .touch-ui #app #hud .zd-portrait-hex {display:none}
+  .touch-ui #hud .zd-bars-stack {width:clamp(88px,22vw,104px)}
+  .touch-ui #hud :is(#btn-hud-pause,#btn-hud-sound) {width:50%}
+  .touch-ui #hud :is(#btn-hud-pause,#btn-hud-sound) svg {width:20px;height:20px}
+  .touch-ui #hud .zd-objective-row {padding-inline:7px;min-width:0}
+  .touch-ui #hud .zd-obj-val {font-size:clamp(11px,2.7vw,13px)}
+  .touch-ui #app #hud #hud-weapons {gap:2px}
+  .touch-ui #app #hud #hud-weapons .zd-wslot {width:clamp(34px,9.8vw,44px)}
+  .touch-ui #hud .zd-wslot-ammo svg {display:none}
+  .touch-ui #hud .zd-arrow-btn {width:calc(1.13 * var(--unit));height:calc(1.1 * var(--unit))}
+}
+@media (orientation:landscape) and (max-height:335px) {
+  body.touch-ui { --hud-row:60px }
+  .touch-ui #hud .zd-combo-stack {gap:2px}
+  /* A second line under the objective would cover Alex on the train.
+     Use its exact grid cell until the brake is released or dodged. */
+  .touch-ui #hud:is([data-brake=warn],[data-brake=brake]):not(.rail-safe) .zd-objective-row {
+    visibility:hidden;
+  }
+  .touch-ui #hud:is([data-brake=warn],[data-brake=brake]) #phone-brake {
+    position:relative;inset:auto;transform:none;
+    grid-column:2;grid-row:1;place-self:center;
+    padding:6px 9px 9px;min-width:0;max-width:100%;
+    font-size:clamp(13px,3vw,16px);text-align:center;white-space:normal;
+    text-wrap:balance;letter-spacing:.015em;
+  }
+}
+@media (orientation:landscape) and (max-height:265px) {
+  body.touch-ui { --hud-row:56px;--field-start:calc(var(--edge-t) + var(--hud-row) + 3px) }
 }
 @media (prefers-reduced-motion:reduce) {
   .touch-ui #hud * {animation:none!important;transition:none!important}

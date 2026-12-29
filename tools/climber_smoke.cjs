@@ -34,13 +34,13 @@ for(const kind of ['start','mark','blind','dive','land','kick'])EventBus.on('cli
 let runs=0,poses=0;
 function checkPose(h){
   const pose=ClimberRig.sample({time:e.time,cling:h,actor:h,flipX:-h.dir});
-  assert.equal(pose.length,15);
+  assert.equal(pose.length,16);
   for(const [,x,y,a] of pose)assert([x,y,a].every(Number.isFinite));
   // Every moving forearm has a real elbow. No change in segment length
   // is needed to move the hand to the new grip.
   const length=(a,b)=>Math.hypot(a[1]-b[1],a[2]-b[2]);
   for(let i=0;i<2;i++){
-    const [arm,fore,hand]=['sleeve1','fore1','claw1'].map(id=>pose.filter(n=>n[0]===id)[i]);
+    const [arm,fore,hand]=['sleeve','fore','claw'].map(id=>pose.find(n=>n[0]===id+i));
     assert(Math.abs(length(arm,fore)-21.8)<.001);
     assert(Math.abs(length(fore,hand)-27)<.001);
     if(h.phase==='crawl'&&h.hands[i].twist===0){

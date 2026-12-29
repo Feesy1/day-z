@@ -67,7 +67,8 @@
     const back=train?-88:-166, front=train?43:178;
     const mat=materials[key]||materials.suburbs;
     const canvas=document.createElement('canvas');
-    canvas.width=w; canvas.height=front-back+(train?0:256);
+    const cast=global.RoadCast.sites[key];
+    canvas.width=w;canvas.height=front-back+(train?0:cast?352:256);
     const c=canvas.getContext('2d',{alpha:false});
     c.translate(0,-back);
     let seed=341712;
@@ -277,12 +278,8 @@
       c.closePath();c.fillStyle=f;c.fill();
       rect(x-2,z-3,len+4,7,'#02081599');
     }
-    if(key==='suburbs')occlude(1460,back+40,168);
-    if(key==='overpass'||key==='highway'){
-      for(let x=0;x<w;x+=960)occlude(x+687,back+36,194);
-      for(let x=68;x<w;x+=480)occlude(x,back+19,24);
-    }
-    if(key==='quarantine')for(let x=140;x<w;x+=640)occlude(x,back+35,244);
+    if(cast)for(const [x,z,len] of cast)occlude(x,back+z+34,len);
+    if(key==='overpass'||key==='highway')for(let x=68;x<w;x+=480)occlude(x,back+19,24);
     if(key==='downtown')for(let x=40;x<w;x+=320)occlude(x,back+41,47);
     if(key==='docks')for(let x=89;x<w;x+=640)occlude(x,back+48,60);
     if(['industrial','reactor','factory','slaughter'].includes(key)){
@@ -316,6 +313,7 @@
     if(!train){
       c.translate(0,front);
       global.RoadSill.paint(c,key,w,mat,random);
+      if(cast)global.RoadCast.paint(c,key,random);
     }
     return {key,canvas,w,back,front,mat,bg};
   }

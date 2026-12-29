@@ -39,7 +39,7 @@
     prop_cocoon: './assets/prop_cocoon.png',
     train_car_comic: './assets/train_car_comic.png',
     fire_strip: './assets/fire_strip.png',
-    portrait_alex: './assets/art_ref/ref_alex/portrait78.webp',
+    portrait_alex: './assets/art_ref/ref_alex/portrait99.webp',
   };
 
   // A loaded HTML image may still decode during the first draw. Resolve the
@@ -244,8 +244,13 @@
         }
       }
       if(mode==='campaign'&&m.type==='blackout_hold')global.Walker2D.prefetch(['climber']);
-      if (!global.__IS_MOBILE_DEVICE__) return;
       const rigs = global.ZDPuppet;
+      if (!global.__IS_MOBILE_DEVICE__) {
+        // A cold resume can be ahead of the deferred desktop cast.
+        // Prepare the actual occupant before the glass comes into view.
+        if (m.bossId) rigs.prepareRig(rigs._resolveZombieKey(m.bossId));
+        return;
+      }
       const roster = this._routeCast(m,post);
       global.Walker2D.prefetch(mode === 'campaign' ? roster : Object.keys(global.InkFrames));
       if (save.hasCyberDog) roster.add('dog');

@@ -96,4 +96,14 @@ for(const dir of [-1,1]){
   Crowd.move(e,x,1/60);
   assert.equal(p.x,x-dir*5,'no resistance when retreating');
 }
+for(const dir of [-1,1]){
+  const p=arrange(dir);
+  const a=walker(344,dir,'exploder');
+  for(const [d,heat] of [[344,0],[205,1],[144,2],[212,1],[337,0],[82,2],[65,2]]){
+    a.x=p.x+d*dir;
+    EnemySystem._updateZombies(1/120,e);
+    assert.equal(a._heat,heat,'Visible warning follows distance in both directions');
+    assert.equal(!!a._dead,d<78,'Warning must not change the damage radius');
+  }
+}
 console.log('PASS spacing, soft contact, overtaking, interrupted attacks and one impact per dash, both directions');

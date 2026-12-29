@@ -16,6 +16,11 @@
   // Distances are world units. The periods follow the original walk cycles.
   const gait = {
     spitter: [0.59, 1.42, 7.3, .78, .022],
+    hazmat: [0.593,1.34,6.83,.98,.019],
+    screamer: [0.556,1.62,9.12,1.24,.018],
+    raider: [0.524,1.66,9.84,1.22,.025],
+    tank: [0.64,1.51,7.15,.84,.026],
+    riot: [0.603,1.1,7.65,1.03,.019],
     worker: [0.565, 1.6, 8.0, 1.23, 0.014],
     runner: [0.417, 2.723, 19.5, 1.42, 0.024],
     leaper: [0.406, 2.107, 20.5, 1.42, 0.022],
@@ -37,6 +42,11 @@
   // Bias the weight transfer above the planted foot. Keep the ankle clock
   // independent of torso inertia and of the delayed knee compression on hit.
   const carriage = {
+    hazmat:    { pitch:.016,  list: .023, recoil:.83, delay:.095, yieldY:2.27 },
+    screamer:  { pitch:-.014, list:-.035, recoil:1.04,delay:.072, yieldY:1.23 },
+    raider:    { pitch:-.053, list: .019, recoil:.96, delay:.084, yieldY:1.7 },
+    tank:      { pitch:-.015, list: .052, recoil:.46, delay:.106, yieldY:2.90 },
+    riot:      { pitch:-.045, list: .016, recoil:.62, delay:.083, yieldY:2.10 },
     worker:    { pitch: -.016, list: .046, recoil: 1,    delay: .078, yieldY: 1.65 },
     scientist: { pitch: -.045, list: -.032, recoil: 1.13, delay: .071, yieldY: 1.12 },
     runner:    { pitch: -.057, list: .013, recoil: 1.14, delay: .059, yieldY: 2.45 },
@@ -110,6 +120,61 @@
     return { x, y: -leg.footH(r), lift, r, phase: q, planted: q < stance };
   }
 
+  // A last walking heel is the pivot of the attack. Unroll the loaded
+  // sole in place while the other boot completes its airborne step.
+  function plant(rig,z,time){
+    if(!rig.elbows)return;
+    const mark=z._attackFooting;
+    if(!z._inMeleeRange||z.perch||z.railJump||z.ride||z.wire||z.jumpZ>4||z.legCrippled||z.trainLaunched){
+      if(mark&&mark.release==null)mark.release=time;
+      if(mark&&mark.release!=null&&time-mark.release>.17)z._attackFooting=null;
+      return;
+    }
+    const distance=z.stepDistance??z.walkDistance??0;
+    if(mark&&mark.release==null&&z.facing===mark.facing&&mark.distance===distance)return;
+    const last=z._paintedPose;
+    if(!last?.legs||last.legs.length!==2||!last.legs[0].ankle)return;
+    const feet=last.legs.map(({ankle:f},i)=>({
+      x:f.x,r:f.r,lift:f.lift,planted:f.planted&&f.lift<.1,to:f.x-rig.legs[i].roll(f.r)
+    }));
+    if(!feet[0].planted&&!feet[1].planted){
+      // A runner can reach the player in mid-stride. Land the lowest
+      // foot first and carry its existing vertical momentum into the dip.
+      const arriving=feet[feet[0].lift<feet[1].lift?0:1];
+      arriving.planted=true;arriving.landing=true;
+    }
+    for(let i=0;i<feet.length;i++){
+      const f=feet[i];
+      if(!f.planted)f.to=feet[1-i].to>rig.home[0]?-21:16;
+    }
+    const leading=feet[0].to<feet[1].to?0:1;
+    z._attackFooting={time,distance,feet,facing:z.facing,leading};
+  }
+  function stopBoot(part,ankle,mark,i,time,a){
+    const support=mark.feet[i],age=time-mark.time;
+    const press=mark.release!=null?1-smooth(0,.15,time-mark.release):1;
+    if(!press)return;
+    const t=smooth(0,support.landing?.059:support.planted?.124:.15,age);
+    const angle=mix(support.r,0,t);
+    const to=support.planted?support.to+part.roll(angle):mix(support.x,support.to,t);
+    let lift=(1-t)*support.lift+(support.planted?0:sin(t*PI)*4.6);
+    let stride=0;
+    if(mark.leading===i&&a>0&&support.to>-27){
+      // Strike is resolved at 58%. Load the heel before the claw lands,
+      // hold through contact and lift again before the retreat.
+      const distance=clamp(support.to+27,0,9);
+      const ready=mark.feet[1-i].planted?.11:.401;
+      const leading=smooth(ready,.559,a),back=smooth(.739,.988,a);
+      stride=distance*(leading-back);
+      lift+=min(4.5,distance*.68)*(sin(PI*leading)+sin(PI*back)*.81);
+    }
+    ankle.x=mix(ankle.x,to-stride,press);
+    ankle.r=mix(ankle.r,angle,press);
+    ankle.lift=mix(ankle.lift,lift,press);
+    ankle.y=-part.footH(ankle.r);
+    ankle.planted=ankle.lift<.03;
+  }
+
   // Solve the two rigid links from the locked ankle upwards. The femur
   // rotates inside the coat when an ankle nears the limit of its reach.
   // Never stretch the texture or rescale the model to make a foot land.
@@ -143,11 +208,13 @@
     const style = key === 'spitter' ? 0 : sin(seed * 3);
     const stride = rig.stride * (1 + style * (fast ? .032 : .048));
     const u = cycle(
-      o.walkDistance == null ? (o.stridePhase || 0) / tau : o.walkDistance / (stride * scale) + seed / tau
+      o.walkDistance == null ? (o.stridePhase || 0) / tau : (o.actor?.stepDistance ?? o.walkDistance) / (stride * (o.actor?.roadScale ? o.actor.railJump?.scale||1 : scale)) + seed / tau
     );
     const w = u * tau,
       breath = sin(time * (2.7 + .28*style) + seed),
-      a = o.attackLunge > 0 ? 1 - clamp(o.attackLunge) : 0;
+      special = rig.fork && (o.actor?.lungeRush>0||time-o.actor?._lungeAt<.4) || rig.brute && (o.actor?.rockWindup>0 || o.actor?.slamWindup>0 ||
+        o.actor?.castSlab || time-o.actor?._slamAt<.31 || time-o.actor?._rockAt<.31),
+      a = !special && o.attackLunge > 0 ? 1 - clamp(o.attackLunge) : 0;
     const leap = key === 'leaper',
       run = key === 'runner';
     const z = o.actor;
@@ -259,6 +326,32 @@
       y+=10*stoop;
       x-=5.4*stoop;
     }
+    // The runner commits shoulder first. A leaper draws the hips back
+    // and rakes downward. Both reach the same 58% damage frame.
+    if(a>0&&(run||leap)&&!air){
+      x+=(run?3.5:1.55)*wind-(run?5.1:2.55)*reach;
+      y+=(run?3.65:1.45)*wind+(run?-.86:1.91)*reach;
+      lean+=(run?.075:-.088)*wind+(run?-.087:.056)*reach;
+    }
+    if(a>0&&rig.tie){
+      // A quick two-handed grab. The wounded rush throws the collar
+      // forward but never alters the contact tick or the damage range.
+      x+=2.6*wind-(3.9+1.5*rush)*reach;
+      y+=2.1*wind-1.6*reach;
+      lean+=.092*wind-.072*reach;
+    }else if(a>0&&key==='bucket'){
+      // The heavy shoulder leads a low, planted blow. Once disarmed
+      // the same step carries the lighter chest a little further.
+      x+=1.2*wind-(o.hasArmor===false?3.7:2.6)*reach;
+      y+=3.8*wind+2.35*reach;
+      lean+=.038*wind-.063*reach;
+    }
+    const foot=z?._attackFooting;
+    if(foot&&!foot.release&&fast){
+      const dt=time-foot.time;
+      y+=2.5*pulse(.042,.11,.203,dt);
+    }
+    if(o.stance)y+=o.stance*.39;
     const loose=habit?(1-air)*(1-reach)*(1-push):0;
     if(loose){
       lean+=habit.spine*loose;
@@ -311,6 +404,16 @@
       y += (high ? 11.6 : 1.9)*fill + (high ? -4.1 : 4.8)*send + 5.2*vent + 1.7*reach;
       lean += (high ? -.245 : .188)*fill + (high ? .14 : -.248)*send - .23*vent + .055*reach;
     }
+    const gear=rig.fork||rig.gas||rig.voice?
+      global.HazardCrew.pose(rig,z,time,w,move,breath,wind,reach,hit):null;
+    if(gear){
+      x+=gear.x;y+=gear.y;lean+=gear.a;
+    }
+    const vanguard=(rig.guard||rig.brute)?
+      global.Vanguard.action(rig,z,o,time,w,move,breath,wind,reach,follow,hit):null;
+    if(vanguard){
+      x+=vanguard.x;y+=vanguard.y;lean+=vanguard.a;
+    }
     const nodes = [];
     const put = (name, x, y, a) => nodes.push([name, x, y, a]);
     function local(p, angle = lean) {
@@ -318,12 +421,14 @@
       return [x + rx, y + ry];
     }
     const swingPhase = 0.5 - 0.5 * cos(w - 0.085 - .16*style);
+    let nearForearm;
     function sleeve(i) {
       if (detachable && o.armLost && i) return;
       const front = !!i;
       const p = rig.shoulders[i];
       const sx = (front ? 1 : -1) * move * swingPhase;
-      const [ax, ay] = local([p[0] - sx * (fast ? 2.45 : 2.12), p[1] + sx * 0.9]);
+      const drive=front&&(key==='bucket'||rig.tie)?reach*4.85-wind*1.35:0;
+      const [ax, ay] = local([p[0] - sx * (fast ? 2.45 : 2.12)-drive, p[1] + sx * 0.9+(vanguard?.shrug||0)]);
       let r = front ? mix(0.42, swing * swingPhase, move) : mix(-0.58, -swing * 0.95 * swingPhase, move);
       r += idle * 0.037 * sin(time * 2.7 + seed - 0.68) + move * 0.037 * sin(2 * w - 0.61);
       r += rush * (front ? .24 : .13) * (.5 - cos(w));
@@ -331,6 +436,16 @@
         .098*sin(w+seed)*move);
       r = mix(r, (front ? -0.24 : -0.94) + (habit ? habit.wind*(front?1:-1) : 0), wind);
       r = mix(r, front ? 1.98 : 0.88, reach);
+      if(run){
+        r+=(front?-.32:.39)*wind+(front?.41:-.43)*reach;
+      }else if(leap){
+        const arc=pulse(.03,.32,.615,a);
+        r+=(front?1.13:-.27)*arc+(front?.33:.12)*reach;
+      }else if(rig.tie){
+        r+=(front?.31:-.34)*wind+(front?.247:-.58)*reach;
+      }else if(key==='bucket'){
+        r+=(front?-.31:.43)*wind+(front?.18:-.57)*reach;
+      }
       r = mix(r, front ? -0.31 : -1.14, load);
       r = mix(r, front ? 1.79 : 0.82, air);
       if (flying) {
@@ -380,9 +495,9 @@
         const [ux,uy]=rotate(31.1,36.7,lean+r);
         nodes.grip=[ax+ux,ay+uy];
       }
-      if(front && (raid?.hang>.98||wire?.hang>.02)){
+      if(!rig.elbows && front && (raid?.hang>.98||wire?.hang>.02)){
         // Position of the knuckles on each source sleeve, not the head.
-        const hand=key==='worker'?[16.7,34.2]:run?[31.1,36.7]:[20.3,36.9];
+        const hand=run?[31.1,36.7]:[20.3,36.9];
         const [ux,uy]=rotate(hand[0],hand[1],lean+r);
         nodes.hook=[ax+ux,ay+uy];
       }
@@ -391,13 +506,56 @@
         const brace=front?1.88+.34*sin(9*wake):.34-.72*sin(7*wake);
         r=mix(r,mix(hang,brace,smooth(.035,.77,wake)),immersed);
       }
-      put('sleeve' + i, ax, ay, lean + r);
+      if(o.stance)r+=(front ? -.41+.069*breath:.29+.06*sin(time*1.65));
+      if(!rig.elbows){
+        put('sleeve' + i, ax, ay, lean + r);
+        return;
+      }
+      // A loose elbow trails the advancing shoulder. It flexes before
+      // the claw, then opens as the weight reaches the leading boot.
+      const grip=front&&(raid?.hang>.98||wire?.hang>.02);
+      const swingBack=(front?1:-1)*cos(w-.54);
+      const soft=front?.364+.115*breath:.16+.12*sin(2.2*time+seed);
+      let bend=mix(soft,front?.39+.31*swingBack:.13+.29*swingBack,move);
+      bend=mix(bend,front?1.14:-.41,wind);
+      bend=mix(bend,front?-.14:.07,reach);
+      bend+=(front?.27:-.23)*(kick-.41*follow)+lag*.35*away;
+      bend+=immersed*.19*sin(4*wake+time*2.7+i);
+      if(o.stance)bend=front?.529+.146*sin(1.69*time):.11*sin(1.9*time+.82);
+      if(fast){
+        const pump=front?.55+.38*swingBack:.105+.18*swingBack;
+        bend=mix(bend,pump,move*(1-reach)*(1-wind));
+        bend=mix(bend,front?.68:-.3,load);
+        bend=mix(bend,front?.23:-.16,air);
+      }
+      if(spitter){
+        bend+=front?-.31*fill+.24*send-.42*vent:.46*fill-.32*send+.18*vent;
+      }
+      if(grip||theft&&front&&theft.since!=null)bend=0;
+      let arm=lean+r-bend*.41;
+      if(gear&&!grip&&!wire&&!raid)[arm,bend]=global.HazardCrew.joint(gear,i,arm,bend);
+      if(vanguard&&!grip&&!wire&&!raid)[arm,bend]=global.Vanguard.joint(vanguard,front,arm,bend);
+      if((vanguard?.slam||vanguard?.cast)&&!front)
+        arm=global.Vanguard.stop(rig,arm,bend,ay);
+      put('sleeve'+i,ax,ay,arm);
+      const [ex,ey]=rotate(...rig.elbows[i],arm);
+      // Keep the near claw in front when an attacker reaches
+      // past its chin. The elbow is attached to the same shoulder.
+      if(front&&rig.hand)nearForearm=['fore1',ax+ex,ay+ey,arm+bend];
+      else put('fore'+i,ax+ex,ay+ey,arm+bend);
+      if(grip){
+        const [hx,hy]=rig.hand||[16.7,34.2];
+        const [u,v]=rotate(hx-rig.elbows[i][0],hy-rig.elbows[i][1],arm+bend);
+        nodes.hook=[ax+ex+u,ay+ey+v];
+      }
     }
     const legs = [];
     function leg(i) {
       const part = rig.legs[i],
         q = cycle(u + (i ? 0 : 0.5));
       const ankle = footprint(rig, part, i, q, move, limp, air, stride);
+      if(rig.elbows&&z?._attackFooting)stopBoot(part,ankle,z._attackFooting,i,time,a);
+      if(o.stance)ankle.x+=o.stance*(i ? .21:-1);
       if (spitter && z?.brace && z.brace.distance===(o.walkDistance || 0)) {
         const f=z.brace.feet[i];
         const settle=smooth(0,f.planted?.13:.192,time-z.brace.time);
@@ -473,6 +631,7 @@
       legs.push({ ...l, ankle });
       const showShin = !detachable || !limp || !i;
       const front = key !== 'worker' && key !== 'scientist';
+      if(!showShin)ankle.hidden=true;
       if (showShin) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
       if (!front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
       put('thigh' + i, l.x, l.y, l.upper - part.upper);
@@ -482,7 +641,26 @@
     leg(0);
     put('waist', x, y, lean * 0.41);
     leg(1);
+    if(rig.reservoir){
+      const [rx,ry]=local(rig.tank);
+      const pressure=fill+send*.52;
+      // The glass is locked to the harness. Only the surface changes
+      // between stages of the windup and the wave after the discharge.
+      const level=vent>.12?1:send>.22?5:pressure>.79?4:pressure>.39?3:2;
+      put('bottle'+level,rx,ry,lean);
+    }
     put('coat', x, y, lean);
+    if(rig.tie){
+      const [tx,ty]=local(rig.tie);
+      const pendulum=.18*move*sin(w-1.11)+.038*breath-.33*wind+.51*reach+.32*rush-.17*kick;
+      put('tie',tx,ty,.31*lean-.192+pendulum);
+    }
+    if(rig.coal){
+      const heat=z?._heat||0;
+      const [bx,by]=local(rig.coal);
+      const pulseY=.59*breath+.31*move*sin(2*w+.8);
+      put('coal'+heat,bx-.55*heat-pulseY,by+.6*pulseY,lean+.031*breath);
+    }
     sleeve(1);
     if (spitter) {
       nodes.tank = local(rig.tank);
@@ -502,17 +680,41 @@
       }
     } else if (!o.headless) {
       const tilt =
-        -.4*drift+.18*shove +
+        (vanguard?.neck||0)+(gear?.neck||0)-.4*drift+.18*shove +
         (loose ? habit.neck*loose*(1+.45*move*sin(w-1.6)) : 0) +
         0.011 * move * sin(2 * w - 1.11) +
         0.011 * idle * sin(time * 2.7 + seed - 1.2) +
         kick * (.063+.13*heightBias) + .137*follow + .027*sway - .52*list -
         0.033 * wind +
+        (o.stance ? .098+.047*sin(time*.95):0) +
         0.047 * reach;
       const [cx, cy] = local([rig.eye[0] + 5, rig.eye[1] + 19]);
       const [dx, dy] = rotate(-5, -19, lean + tilt);
-      put(key === 'bucket' && o.hasArmor === false ? 'bare' : 'head', cx + dx, cy + dy, lean + tilt);
+      const angle=lean+tilt;
+      put(key === 'bucket' && o.hasArmor === false ? 'bare' : 'head',cx+dx,cy+dy,angle);
+      if(rig.ribbon){
+        const [u,v]=rotate(...rig.ribbon,angle);
+        const flick=.19*move*sin(w-.9)+.084*breath+.23*load-.44*air-.26*reach+.28*follow;
+        put('tail',cx+dx+u,cy+dy+v,.07*angle+flick);
+      }
+      if(rig.elbows&&rig.chin){
+        const [jx,jy]=rotate(...rig.chin,angle);
+        // Hinge opens on anticipation and closes sharply on contact.
+        const breathOpen=.048+.034*sin(3.43*time+seed);
+        const snarl=run?.18*pulse(.22,.41,.61,a):leap?.145*air+.112*load:0;
+        const open=rig.gas?.014+.031*(breath+1)+.035*kick:snarl+breathOpen+.05*move*(.5+.5*cos(w-.85))+.237*wind+.06*follow+.117*kick;
+        put('jaw',cx+dx+jx,cy+dy+jy,angle-open*(1-.98*reach)-(o.stance?.117+.105*sin(time*2.52):0));
+        if(rig.voice){
+          nodes[nodes.length-1][3]-=gear.gape;
+          const [sx,sy]=rotate(-7.74,18.75,angle);
+          nodes.howl=[cx+dx+sx,cy+dy+sy];
+        }
+        if(rig.guard)put('glass',cx+dx,cy+dy,angle);
+      }
     }
+    if(nearForearm)nodes.push(nearForearm);
+    if(rig.fork&&nearForearm)global.HazardCrew.tool(rig,gear,nearForearm,nodes);
+    if(vanguard)global.Vanguard.equip(rig,vanguard,z,nodes,scale);
     nodes.legs = legs;
     nodes.hip = [x, y];
     nodes.phase = u;
@@ -528,7 +730,15 @@
     if (!rig.rest) rig.rest = {};
     const key = side + head + variant;
     if (rig.rest[key]) return rig.rest[key];
-    const limit = (id, a) => global.InkBinding.support(rig.pieces[id].edge, a);
+    const limit = (id, a) => {
+      const ext=global.InkBinding.support(rig.pieces[id].edge,a);
+      if(rig.elbows&&id.startsWith('sleeve')){
+        const i=+id.at(-1);
+        return max(ext,y(rig.elbows[i],a)+global.InkBinding.support(rig.pieces['fore'+i].edge,a));
+      }
+      if((id!=='head'&&id!=='bare')||!rig.chin||!rig.elbows)return ext;
+      return max(ext,y(rig.chin,a)+global.InkBinding.support(rig.pieces.jaw.edge,a));
+    };
     const y = ([u, v], a) => u * sin(a) + v * cos(a);
     const bounds =
       side > 0
@@ -546,19 +756,24 @@
       return result;
     });
     const radius = choices.map((row) => min(...row.map((a) => a[1])));
-    let angle, height;
-    // A broad reservoir stops a backward fall before the head reaches
-    // the pavement. Forcing both to touch rolls the load over the hips.
-    const maxPitch = rig.key === 'spitter' ? (side>0 ? 201 : 225) : 510;
-    for (let i = 170; i <= maxPitch; i++) {
+    let angle,height,neckTurn=0;
+    const maxPitch = 510;
+    const start=rig.cheek!=null&&side<0?132:170;
+    for (let i=start;i<=maxPitch;i++){
       angle = side * i * 0.005;
       height = max(
         20,
         limit('coat', angle),
+        rig.reservoir&&side<0?y(rig.tank,angle)+limit('bottle2',angle):0,
         limit('waist', angle),
         ...rig.shoulders.map((p, j) => y(p, angle) + radius[j])
       );
-      if (y(rig.eye, angle) + limit(head, angle) >= height) break;
+      // A forward tumble rolls the cheek towards its resting plane.
+      // Keep the pivot at the neck. The jaw cannot carry the whole body.
+      if(side<0&&rig.cheek!=null)neckTurn=clamp(rig.cheek-angle,-.61,0);
+      if(rig.reservoir&&side>0)neckTurn=clamp(2.13-angle,0,.62);
+      const pivot=neckTurn ? y([5,19],angle)+y([-5,-19],angle+neckTurn):0;
+      if(y(rig.eye,angle)+pivot+limit(head,angle+neckTurn)>=height)break;
     }
     const arms = choices.map((row, i) => {
       const gap = height - y(rig.shoulders[i], angle);
@@ -575,7 +790,11 @@
       for (let bend=flex; bend>0; bend-=.03) {
         const u = l.a + l.b * cos(bend),
           v = l.b * sin(bend);
-        upper = side * acos(clamp(vertical / hypot(u, v), -1, 1)) + atan2(v, u);
+        const extension=hypot(u,v);
+        // Straighten the knee enough to reach the support plane before
+        // accepting a collision-free bend, notably under a broad chest.
+        if(vertical>extension&&bend>.031)continue;
+        upper = side * acos(clamp(vertical/extension,-1,1)) + atan2(v,u);
         lower = upper - bend;
         if (
           hy + limit('thigh' + i, upper - l.upper) <= height + 0.1 &&
@@ -585,7 +804,7 @@
       }
       return { upper, lower, hx, hy, shoe };
     });
-    return (rig.rest[key] = { arms, legs, angle });
+    return (rig.rest[key] = { arms, legs, angle, neckTurn });
   }
   // A death starts on the last rendered pose, including a leap or a swing.
   // Rotate each chain about its own attachment and support the falling body
@@ -666,13 +885,31 @@
         shoe: [dx, dy, mix(leg.ankle.r,goal.shoe,ln)-l.pitch+kick-squeeze*.44+side*.093*current],
       };
     });
+    let tool;
     for (const [paint, X, Y, A] of from) {
+      if(paint==='fork'){
+        tool=global.HazardCrew.drop(rig,t,X,Y,A,side);
+        continue;
+      }
       // The fatal shot can knock off a helmet or limb between two draws.
       // Keep the old transform but apply the new equipment and wound state.
+      if(rig.reservoir&&side>0&&paint.startsWith('bottle')){
+        // On a backward roll the glass hits first, breaking the strap.
+        // The bottle bounces on its side instead of balancing the corpse.
+        const u=smooth(.03,.81,t);
+        const turn=mix(A,PI*.5+.27,u)+.15*sin(PI*u);
+        const name=t>.63?'bottle6':paint;
+        const floor=-global.InkBinding.support(rig.pieces[name].edge,turn);
+        const fly=smooth(0,.84,t);
+        const height=min(floor,mix(Y,floor,fly*fly)-11*sin(PI*fly))-3.2*sin(PI*smooth(.84,1,t));
+        tool=[name,X+117*u+6*off,height,turn];
+        continue;
+      }
       const id = paint === 'head' ? headId : paint;
       if (
-        (o.headless && (id === 'head' || id === 'bare' || id === 'jaw' || id === 'drop')) ||
-        (o.armLost && id === 'sleeve1') ||
+        (o.headless && (id === 'head' || id === 'bare' || id === 'jaw' || id === 'tail' || id === 'drop' || id === 'glass')) ||
+        ((id==='shield'||id==='scored')&&(o.hasArmor===false||o.armLost)) ||
+        (o.armLost && (id==='sleeve1'||id==='fore1')) ||
         (o.legCrippled && (id === 'shin1' || id === 'shoe1'))
       )
         continue;
@@ -702,14 +939,22 @@
           // the knee folds under the pelvis and the spine comes upright.
           if (brace) a = mix(a,i ? .04 : -.98,brace*(i ? .91 : .48));
         }
+        if(rig.elbows&&id.startsWith('fore')){
+          const parent=rig.hand&&i?nodes.find(n=>n[0]==='sleeve1'):nodes[nodes.length-1];
+          const origin=from.find(n=>n[0]==='sleeve'+i);
+          const [dx,dy]=rotate(...rig.elbows[i],parent[3]);
+          x=parent[1]+dx;y=parent[2]+dy;
+          const bend=(A-origin[3])*(1-smooth(.22,.96,t));
+          a=parent[3]+bend+side*((i?.54:-.44)*drag+power*(.35*pulseB-.25*rebound));
+        }
         if (id === 'head' || id === 'bare') {
           const [dx, dy] = rotate(rig.eye[0], rig.eye[1], back);
           x = mix(x, hx + dx, off);
           y = mix(y, hy + dy, off);
           a = mix(a, back, off);
-          if (strike || drag || hit) {
+          if (strike || drag || hit || target.neckTurn) {
             // Rotate around the neck, not the eye used to register the art.
-            const neck=side*(.153*drag-.084*strike+
+            const neck=target.neckTurn*smooth(.28,.92,t)+side*(.153*drag-.084*strike+
               power*(upperHit?.38:.23)*pulseA-.17*pulseB+.15*current-
               .165*lift-.13*sink-.105*rebound);
             const [px, py] = rotate(-5, -19, a);
@@ -719,9 +964,29 @@
             a += neck;
           }
         }
+        if(rig.coal&&id.startsWith('coal')){
+          // A soft abdomen yields under the body's weight. Compress it
+          // toward the spine as the front of the jacket hits the ground.
+          const squeeze=side<0?smooth(.5,.97,t):0;
+          const [sx,sy]=rotate(rig.coal[0]+4.2*squeeze,rig.coal[1],back);
+          x=mix(x,hx+sx,off);y=mix(y,hy+sy,off);a=mix(a,back,off);
+        }
+        if(id==='glass'){
+          const head=nodes.find(p=>p[0]==='head');
+          if(!head)continue;
+          x=head[1];y=head[2];a=head[3];
+        }
+        if(id==='tail'){
+          // Fold the cloth against the ground, tracking the rotating knot.
+          const head=nodes.find(p=>p[0]==='head');
+          if(!head)continue;
+          const [dx,dy]=rotate(...rig.ribbon,head[3]);
+          x=head[1]+dx;y=head[2]+dy;
+          a=mix(A,-.38,off)+side*.37*drag-.29*hang;
+        }
         if (id === 'jaw' || id === 'drop') {
           if (id === 'drop' && t > .32) continue;
-          const head = nodes.find(p => p[0] === 'head');
+          const head = nodes.find(p => p[0] === 'head'||p[0] === 'bare');
           if (!head) continue;
           const [dx,dy] = rotate(...(id === 'jaw' ? rig.chin : rig.lips), head[3]);
           const attach = id === 'drop' ? smooth(0, .12, t) : 1;
@@ -736,9 +1001,11 @@
     }
     const raise = low > 0 ? low : low * smooth(0, 0.33, t);
     for (const p of nodes) p[2] -= raise;
+    if(tool)nodes.push(tool);
     return nodes;
   }
   function sample(rig, o, scale = 1) {
+    if (rig.key === 'climber') return global.ClimberRig.sample(o,rig);
     if (rig.key === 'firefighter') return global.Firefighter2D.sample(rig, o, scale);
     if (o.waking != null && o.waking < 1) {
       const base = standing(rig,o,scale);
@@ -758,5 +1025,5 @@
     const restore = from?.wounded && !o.armLost && !o.legCrippled;
     return collapse(rig, o, from && !restore ? from : standing(rig, o, scale));
   }
-  global.InkMotion = { sample };
+  global.InkMotion = { sample, plant };
 })(window);

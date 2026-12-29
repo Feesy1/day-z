@@ -10,7 +10,8 @@
 
   function point(z, pose, name) {
     const p = pose?.[name] || (name==='tank' ? [29,-110] : [-40,-100]);
-    return [z.x-z.facing*p[0],z.y-(z.jumpZ || 0)+p[1]];
+    const k=z.roadScale||1;
+    return [z.x-z.facing*p[0]*k,z.y-(z.jumpZ || 0)+p[1]*k];
   }
 
   function launch(z,a,eng) {

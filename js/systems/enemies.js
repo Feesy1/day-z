@@ -76,6 +76,7 @@
       if (eng.trainBrakeState==='brake') this._resolveTrainCollisions(eng);
       if (eng.shore) global.Shore.separate(eng);
       else if(eng.mode!=='prologue')global.Crowd.after(eng,dt);
+      global.Crowd.stage(eng,dt);
     },
 
     // A clean dodge turns an incoming body into a projectile. Resolve the
@@ -964,6 +965,12 @@
         const dy = targetObj.y - z.y;
         const panel=targetingVan?207:targetingGen?45:0;
         const absDx=Math.max(0,Math.abs(dx)-panel);
+        if(z.explodes){
+          // Show the real margin before contact, including the near face
+          // of the van or generator. A retreat can cool the core again.
+          const left=absDx-(z.attackRange-4);
+          z._heat=left<95?2:left<225?1:0;
+        }
         const dir = dx >= 0 ? 1 : -1;
         const langU = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
         if (z._bioBuffTimer > 0) z._bioBuffTimer = Math.max(0, z._bioBuffTimer - dt);
@@ -1028,6 +1035,7 @@
             global.VfxSystem.attackText(p.x, p.y - 235, 'sonic', langU);
             global.EventBus.emit('enemy:attack', { type: 'screamer' });
           }
+          z._voice=p?.screamerPullSource===z?p.screamerPullTimer:0;
         }
         // Walker Pack Surge: 3+ Walkers clustered together get +15% pack surge speed!
         if (z.type === 'walker') {
@@ -1084,9 +1092,13 @@
         }
 
         if (z.isBoss) {
+          const from=z.x;
           global.Duel.step(eng,z,dt,dir,absDx,slowFactor);
+          global.HeavySteps.advance(z,eng,from);
         } else if (z.isMiniBoss) {
+          const from=z.x;
           this._updateEliteAI(z, dt, dir, absDx, slowFactor, eng);
+          global.HeavySteps.advance(z,eng,from);
         } else {
           if (z.guardStrikePending) {
             z._moveBlend = (z._moveBlend || 0) * Math.exp(-16*dt);
@@ -1123,6 +1135,7 @@
               z.animTime += dt * 2.6;
               z._isMoving = true;
               if (!z._bashHit && p && Math.abs(p.x - z.x) <= z.attackRange + 8) {
+                z._bashAt=eng.time;
                 if (p.dashTimer > 0 || p.invuln > 0) {
                   z._bashHit = true;
                   z.exposedTimer = 1.65;
@@ -1157,6 +1170,7 @@
               z._isMoving = false;
               if (z.lungeWindup <= 0) {
                 z.lungeRush = 0.28;
+                z._lungeAt=eng.time;
                 z._lungeDir = z.facing;
                 z._lungeHit = false;
                 z.attackDur = 0.34;
@@ -1285,6 +1299,7 @@
               z.attackDur = 0.56;
               z.attackAnim = Math.max(0.28, z.rockWindup);
               if (z.rockWindup <= 0 && p) {
+                z._rockAt=eng.time;
                 const sx = z.x + z.facing * 42;
                 const sy = z.y - z.height * 0.62;
                 const tFl = 0.74;
@@ -1308,6 +1323,7 @@
               z.attackDur = 0.54;
               z.attackAnim = Math.max(0.26, z.slamWindup);
               if (z.slamWindup <= 0) {
+                z._slamAt=eng.time;
                 vfxZ.spawnRing(z.x + z.facing * 52, z.y - 6, 155, '#ef4444');
                 vfxZ.spawnDust(z.x + z.facing * 52, z.y + 4, 0, 18);
                 eng.addShake(9.5, 0.22);
@@ -1453,9 +1469,9 @@
         if (z.sawStuckTimer > 0) {
           z.sawStuckTimer = Math.max(0, z.sawStuckTimer - dt);
           z._isMoving = false;
-          if (Math.random() < 0.45) {
+          if (z.sawStuckTimer<1.62 && z.sawStuckTimer>.24 && Math.random()<.45) {
             vfx.particles.push({
-              x: z.x + z.facing * 54, y: z.y - 10,
+              x:z.x+z.facing*global.HeavySteps.sawOffset(z),y:z.y-2,
               vx: -z.facing * (70 + Math.random() * 90), vy: -80 - Math.random() * 90,
               gravity: 340, size: 3.4, color: '#fde047', life: 0.22, maxLife: 0.22
             });
@@ -1512,7 +1528,7 @@
               // Missed player (dodged via [SHIFT]!) -> Saw jams into asphalt for 1.8s (x2 damage window!)
               z.sawStuckTimer = 1.8;
               z.exposedTimer = 1.8;
-              vfx.spawnDust(z.x + (z.rushDir || 1) * 52, z.y + 4, 0, 14);
+              vfx.spawnDust(z.x+(z.rushDir||1)*global.HeavySteps.sawOffset(z),z.y+2,0,14);
             }
             z.eliteState = null;
             z.eliteCd = z.sawOverheat ? 4.0 : 4.6;
@@ -1638,10 +1654,11 @@
           // Summon 2 fast reinforcements + instant 2-mortar volley!
           this.spawnZombie('runner', hpSc, eng, 1, 120);
           this.spawnZombie('hound_z', hpSc, eng, -1, 130);
+          z.rackFired=eng.time;
+          const pack=combat.mortarBore(z,true);
           for (let m = 0; m < 2; m++) {
-            const tx = p.x + (m === 0 ? -55 : 85) * dir;
-            const sx = z.x + z.facing * 52, sy = z.y - 122, tF = 0.72 + m * 0.14;
-            combat.launchMortar(sx,sy,tx,p.y,tF,Math.round(z.damage*1.05),12);
+            const tx=p.x+(m===0?-55:85)*dir;
+            combat.launchMortar(pack.x,pack.y,tx,p.y,.72+m*.14,Math.round(z.damage*1.05),12);
           }
         }
         if (z.eliteState === 'backflip') {
@@ -1661,9 +1678,9 @@
           z.attackDur = 0.72;
           z.attackAnim = 0.56;
           if (z.eliteTimer <= 0) {
-            const startX = z.x + z.facing * 79;
+            const {x:startX,y:startY}=combat.mortarBore(z);
             z.firedAt=eng.time;
-            const startY = z.y - 149;
+            z.cartridge=(z.cartridge||0)+1;
             const tx = z.mortarTargetX !== undefined ? z.mortarTargetX : p.x;
             combat.launchMortar(startX,startY,tx,p.y,.68,Math.round(z.damage*1.15),12,true);
             vfx.spawnBurst(startX, startY, '#fb923c', 10, true);

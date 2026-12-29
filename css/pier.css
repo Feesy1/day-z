@@ -62,19 +62,6 @@ body[data-lesson]:not([data-lesson=""]) #hud:is([data-shells="0"],[data-shells="
 body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) {
   background:#0614229e;border-color:#fff1d131;color:#fff0d6;box-shadow:none;
 }
-body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#touch-right-btn,#touch-left-btn,#touch-fire-btn) {
-  --signal:#fff2cf;background:#07172785;border:1.5px solid #faedd394;
-  box-shadow:inset 0 0 13px #050d19a3;color:#ffecc9;
-}
-body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud :is(#touch-left-btn,#touch-right-btn,#touch-fire-btn).pressed {
-  --signal:#ffdb90;background:#633710c4;border-color:#ffd781;box-shadow:inset 0 0 14px #f8762569;
-}
-body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud .zd-arrow-btn.pressed::before {
-  border-color:#ffda8b;
-}
-body.touch-ui[data-lesson]:not([data-lesson=""]) #app #hud #touch-fire-btn::before {
-  border-color:var(--signal);background:radial-gradient(var(--signal) 12%,transparent 16%);
-}
 body.touch-ui[data-lesson=fight] #app #hud[data-cue=aim] #touch-fire-btn,
 body.touch-ui[data-lesson=fight] #app #hud[data-cue=turn] #touch-left-btn,
 body.touch-ui[data-lesson=fight] #app #hud[data-cue=right] #touch-right-btn,

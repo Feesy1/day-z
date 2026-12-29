@@ -3,6 +3,10 @@
 // in the painting. None of the passes advances the game or consumes RNG.
 (function(global){
   'use strict';
+  // The gore and camera shake switch is independent of ordinary scene
+  // motion. Keep flashes on the restricted path and honour the OS motion
+  // preference even when full effects are explicitly enabled.
+  const motion=global.matchMedia?.('(prefers-reduced-motion: reduce)');
   const rooms={};
   const scenes=new WeakMap();
   const clamp=k=>Math.min(1,Math.max(0,k));
@@ -58,7 +62,7 @@
     c.globalAlpha=clamp(a*alpha);c.drawImage(bank,x-w*.5,y-h*.5,w,h);c.globalAlpha=a;
   }
   function drift(c,d,y,speed,spacing,w,h,alpha,depth=.91){
-    const shift=d.cam*depth-d.t*speed*(d.reduced?.26:1);
+    const shift=d.cam*depth-d.t*speed*(d.quiet?.26:1);
     const start=Math.floor((shift-w*.5)/spacing);
     for(let i=start;spacing*i-shift<d.w+w*.5;i++){
       haze(c,spacing*i-shift,y+.14*h*Math.sin(i*7+d.t*.59),
@@ -173,6 +177,22 @@
   for(const id of ['generator:pulse','hive:pulse','bio:pulse','hive:turn','shield:absorb'])watch(id,'power');
   for(const id of ['post:enter','enemy:boss_spawned','boss:phase','survival:start','hunt:arrival'])watch(id,'alarm');
 
+  // The neighbouring street occupies just one side of the projected
+  // gate. Keep the centre of projection fixed while skipping artwork
+  // that cannot enter the clip, including a reverse walk through a post.
+  function bounds(d){
+    const e=d.e;
+    d.left=0;d.right=d.w;
+    if(!e.preview||!Number.isFinite(e.gate))return;
+    const w=d.w*d.s,delta=e.gate-e.cameraX-w*.5;
+    const a=delta*(1-44/372.6);
+    const b=delta*(1+(e.viewHeight-e.groundY+22)/372.6);
+    if(e.ahead)d.left=Math.max(0,(w*.5+Math.min(a,b)-12)/d.s);
+    else d.right=Math.min(d.w,(w*.5+Math.max(a,b)+12)/d.s);
+  }
+  function visible(d,p,x0,x1){
+    return p.x+x0<d.right+2 && p.x+x1>d.left-2;
+  }
   function tiles(c,d,paint,margin=0){
     const left=Math.floor((d.offset-margin)/d.span),last=Math.floor((d.offset+d.w+margin)/d.span);
     for(let i=left;i<=last;i++){
@@ -197,15 +217,17 @@
     const d={e,bg,scroll,plate,s,w:w/s,top:-plate.drawY/s,h:h/s,
       span:plate.tileW/s,offset:scroll/s,cam:e.cameraX/s,m:e.dayConfig,
       t:clock(e),run:state(e),low:global.ArtQuality?.level==='low'||global.__IS_MOBILE_DEVICE__,
-      reduced:!!global.VfxSystem.reduced};
+      quiet:!!motion?.matches,reduced:!!global.VfxSystem.reduced||!!motion?.matches};
     c.save();
+    bounds(d);
     c.translate(0,plate.drawY);c.scale(s,s);
     c.lineJoin='round';c.lineCap='round';
     room(c,d);
+    global.SetPiece.paint(c,d);
     c.restore();
   }
   function illumination(e){
     return !e.shore ? scenes.get(e.player)?.lighting : null;
   }
-  global.District={clock,follow,illumination,paint,tiles,clamp,mod,seed,layer,line,path,oval,glow,mist,fire,haze,drift,shaft,rooms};
+  global.District={visible,clock,follow,illumination,paint,tiles,clamp,mod,seed,layer,line,path,oval,glow,mist,fire,haze,drift,shaft,rooms};
 })(window);

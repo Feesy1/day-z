@@ -153,16 +153,8 @@
         const dossiers = (global.GameData && global.GameData.THREAT_DOSSIERS) || {};
         const tInfo = m.threatId ? dossiers[m.threatId] : null;
         if (tInfo) {
-          const hasPortrait = /^(scientist|raider|firefighter|screamer|hazmat|bucket|exploder|riot|tank)$/.test(m.threatId);
-          const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.webp?v=v98' : tInfo.img;
           const image = document.getElementById('brief-threat-img');
-          const spitter = m.threatId === 'spitter';
-          const hound = m.threatId === 'hound_z';
-          // Use the muzzle and collar rather than shrinking a full gallop
-          // into a 39-pixel mobile portrait.
-          image.style.objectFit = spitter || hound ? 'cover' : '';
-          image.style.objectPosition = spitter ? 'center top' : hound ? 'left center' : '';
-          this._setImgNoFlash(image, portrait + (hound ? '?v=v89' : spitter ? '?v=v80' : '?v=v66'));
+          this._setImgNoFlash(image, tInfo.img + '?v=v99');
           const tBdg = document.getElementById('brief-threat-badge');
           const tNm = document.getElementById('brief-threat-name');
           const tDs = document.getElementById('brief-threat-desc');

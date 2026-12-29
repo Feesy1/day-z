@@ -4,7 +4,29 @@
   'use strict';
   const {min,max,abs,round,exp,sign}=Math;
   const posts=['d3_m2','d6_m0','d8_m0','d10_m1','d13_m1','d16_m1','d20_m1','d24_m0','d26_m0','d30_m0'];
+  // The bits in existing saves belong to the rescue locations above.
+  // Keep the reunion and the survivor's promise together in that order.
+  const log=[
+    ['Макар','Makar','d4_m0','Прикрою сверху. Встретимся за тюрьмой.','I’ll cover you. See you past the prison.'],
+    ['Майя','Maya','d7_m1','У цистерн найду ещё одну аптечку.','I’ll find another kit by the tanks.'],
+    ['Ян','Yan','d9_m0','Сверху видно коллектор. Прикрою и там.','I can see the conduit. I’ll cover you there too.'],
+    ['Вера','Vera','d12_m0','Аптечки у меня. Выйду встречать фургон.','I’ve got the kits. I’ll meet the van.'],
+    ['Зоя','Zoya','d15_m1','Мост ещё цел. Доберусь с аптечкой.','The bridge still stands. I’ll bring a kit.'],
+    ['Глеб','Gleb','d18_m0','Доберись до поезда. Сверху я тебя увижу.','Reach the freight train. I’ll spot you from above.'],
+    ['Рита','Rita','d21_m1','Поймала сигнал с трапа. Встретимся там.','Caught a signal at the gangway. I’ll meet you there.'],
+    ['Лев','Lev','d24_m1','Над залом колб есть лаз. Прикрою оттуда.','There’s a crawlspace over the vats. I’ll cover you.'],
+    ['Ника','Nika','d27_m0','За машиной не угнаться. Срежу к шахте.','Can’t outrun that van. I’ll head for the shaft.'],
+    ['Сева','Seva','d30_m1','Вижу оба огня. Под ядро пойдём вместе.','I see both lights. We’ll take the core together.']
+  ];
   const medics=new Set([1,3,4,6,8]);
+  const nameOf=(i,r)=>log[i][r?0:1];
+  function badge(i,r){
+    const who=medics.has(i)?(r?'медик':'medic'):(r?'стрелок':'shooter');
+    return nameOf(i,r)+' · '+who;
+  }
+  function reunion(id,bits){
+    return log.findIndex((a,i)=>a[2]===id&&(bits&(1<<i)));
+  }
   const ru=()=>global.I18n.getLang()==='ru';
   const clamp=x=>max(0,min(1,x));
   const mask=x=>Number.isSafeInteger(x)&&x>0&&x<(1<<posts.length)?x:0;
@@ -50,10 +72,8 @@
       save.state.journey.people=t.people;
       save.save();
     }
-    const label=ru()?'Подъёмник':'Lift';
-    global.Journey.cue(e,label,u.medic?
-      (ru()?'«Я наверху. Брошу аптечку, если заденут».':'“I’m up. I’ll drop a kit if you get hurt.”'):
-      (ru()?'«Займу позицию наверху. Прикрою тебя».':'“I’ll get above them. I’ve got your back.”'),2.81);
+    const r=ru(),name=nameOf(u.i,r);
+    global.Journey.cue(e,name,(r?'«':'“')+log[u.i][r?3:4]+(r?'»  — ':'”  — ')+name,3.28);
     global.EventBus.emit('crew:lift',u);
   }
   const alive=z=>z&&!z._dead&&z.hp>0&&!z.ride&&!z.trainLaunched&&
@@ -201,9 +221,9 @@
     if(!u.able)return '';
     const n=max(1,Math.ceil(global.Itinerary.meters(u.x-u.dock)));
     if(u.paused)return r?'Очисти путь к лифту':'Clear a path to the lift';
-    if(u.phase==='call')return u.medic?(r?'← Проводи врача':'← Escort medic'):
-      (r?'← Проводи стрелка':'← Escort shooter');
+    if(u.phase==='call')return r?'← Проводи к лифту':'← Escort to lift';
+    if(e.player.x<u.dock+68&&u.x>u.dock+60)return r?'Жди у лифта':'Wait at lift';
     return (r?'← К лифту · ':'← To lift · ')+n+(r?' м':'m');
   }
-  global.LiftCrew={enter,update,hint,mask,count,posts,scale,socket};
+  global.LiftCrew={enter,update,hint,mask,count,posts,scale,socket,nameOf,badge,reunion,medic:i=>medics.has(i)};
 })(window);

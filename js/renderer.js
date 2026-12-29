@@ -221,6 +221,7 @@
           if(c.waterFlight){global.PierStage.overboard(eng,c);continue;}
           const prog = Math.min(1, (c.age || 0) / (c.fallTime || .47));
           global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, c);
+          if(c.loose)global.BossInk.shadow(ctx,c);
         }
       }
 
@@ -289,10 +290,12 @@
           z.type === 'hound_z' ? 128 : z.type === 'firefighter' ? 260 : 200;
         if (z.x + reach >= left && z.x - reach <= right) pushR('zombie', z.y+(z.raidCase?4:0), z);
       }
+      if(eng.convoyVan?.job?.cart)pushR('roadCart',eng.groundY+12,eng.convoyVan);
       if (eng.companion) pushR('companion', eng.companion.y + 5, eng.companion);
       if (eng.nests?.length) global.HivePass.draw(ctx,eng,camL,camR,this.images.prop_cocoon);
       if (eng.route) global.RoutePass.draw(ctx,eng,camL,camR);
       if(eng.journey?.pup)global.RescuePass.draw(ctx,eng);
+      if(eng.journey?.relief)global.ReliefPass.draw(ctx,eng,eng.journey.relief);
       if(eng.journey?.crew)global.LiftPass.draw(ctx,eng,eng.journey.crew);
       global.Transmissions.draw(ctx,eng);
       if (eng.player) pushR('player', eng.player.y + 24, eng.player);
@@ -311,6 +314,7 @@
         else if (r.kind === 'bioCase') this._drawBioCase(ctx, r.ref, eng.time);
         else if (r.kind === 'generator') this._drawGenerator(ctx, r.ref, eng.time);
         else if (r.kind === 'convoyVan') this._drawConvoyVan(ctx, r.ref, eng.time);
+        else if (r.kind === 'roadCart') global.RoadsidePass.cart(ctx,eng,r.ref);
         else if (r.kind === 'pickup') this._drawPickup(ctx, r.ref, eng.time);
         else if (r.kind === 'buff') this._drawBuffDrop(ctx, r.ref, eng.time);
         else if (r.kind === 'turret') this._drawTurret(ctx, r.ref, eng.time);
@@ -396,6 +400,7 @@
       if(eng.journey?.wreck)global.RunawayPass.front(oc,eng,eng.journey.wreck);
       if(eng.journey?.cable)global.WirePass.front(oc,eng,eng.journey.cable);
       if(ferry)global.FerryPass.front(oc,eng);
+      if(eng.journey?.relief)global.ReliefPass.front(oc,eng,eng.journey.relief);
       if(eng.journey?.crew)global.LiftPass.front(oc,eng,eng.journey.crew);
       if(eng.player?.frontKick||eng.player?.stepOut?.ready)global.CombatSignals.footwork(oc,eng);
       if (eng.generator?.short||eng.generator?.dynamo) global.DefensePass.front(oc,eng);

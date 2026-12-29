@@ -64,7 +64,7 @@
     const trip=clamp(1-age*1.12);
     const warm=clamp(1-(t-d.run.charge)*1.13);
     const pulse=on?clamp(.24+.094*cos(phase*3.86)+.21*warm+.46*d.boost-.48*trip):0;
-    const move=d.reduced?.32:1;
+    const move=d.quiet?.32:1;
     const width=on?54+18*sin(phase*1.92*move)+trip*31-pulse*29:89;
     const centre=228+14*sin(.88*phase)*move;
     const cycle=clamp((d.purge-.07*i)*1.5);
@@ -143,8 +143,9 @@
     if(p.x>d.w+46||p.x+d.span< -50)return;
     const t=d.t;
     for(let i=0;i<3;i++)column(c,d,p,i);
-    if(d.m?.day===30)bus(c,d);
+    // The breaker panel belongs in front of the inspection hatch.
     for(const x of [133,816,655,35]){
+      if(x===816&&mod(p.j,4)!==3)continue;
       const y=x===35||x===655?420:228;
       const col=d.neutral>.92||d.purge>.38?cold:red;
       const k=.48+.29*sin(t*3+p.i+x*.3)+.17*clamp(1-(t-d.run.charge));
@@ -161,6 +162,7 @@
       D.haze(c,661+sin(age*3)*12,418-age*58,89+age*38,178,k*.48);
     }
   }
+  global.SetPiece.cutFeedPanel=bus;
   function output(tile,light){
     if(this.purge>.04)return .084+.77*this.purge;
     return this.loss>mod(tile*3+light,4)?.085:this.power;

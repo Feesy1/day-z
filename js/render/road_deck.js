@@ -31,7 +31,11 @@
       const right=Math.max(...points.map(p=>p[0]));
       const rect=points.length===4&&xy[1]===xy[4]&&xy[7]===xy[10]&&xy[0]===xy[9]&&xy[3]===xy[6]&&xy[2]===xy[8];
       let slice;
-      if(m>=5){
+      if(m===8){
+        const {baseline,scale}=global.RoadCast;
+        const top=Math.max(points[2][1],points[3][1]),bottom=points[0][1];
+        slice={from:surface.front-surface.back+baseline-top*scale,height:(top-bottom)*scale};
+      }else if(m>=5){
         const top=points[2][1],bottom=points[0][1];
         const from=m===5?0:m===6?167:232-top*1.35;
         const to=m===5?160:m===6?204:232-bottom*1.35;
@@ -81,6 +85,16 @@
         if(cyl && (dx+cyl.x)*cyl.normal>cyl.limit)continue;
         const v=q.xy,x=v[0]+v[2]*dx,y=v[1];
         if(q.slice){
+          if(q.m===8&&!q.rect){
+            // Preserve a chipped top and the taper in depth at both ends.
+            const x1=v[3]+v[5]*dx,u=v[6]+v[8]*dx,a=v[9]+v[11]*dx;
+            const y0=Math.min(v[7],v[10]),left=Math.min(x,a),right=Math.max(x1,u);
+            ctx.save();ctx.beginPath();ctx.moveTo(x,y+.41);ctx.lineTo(x1,y+.41);
+            ctx.lineTo(u,v[7]-.39);ctx.lineTo(a,v[10]-.39);ctx.closePath();ctx.clip();
+            ctx.drawImage(surface.canvas,q.left,q.slice.from,q.right-q.left,q.slice.height,
+              left-.3,y0-.4,right-left+.6,y-y0+.83);
+            ctx.restore();continue;
+          }
           const fromTop=q.m===6;
           const x1=fromTop?Math.min(x,v[9]+v[11]*dx):x;
           const x2=fromTop?Math.max(v[3]+v[5]*dx,v[6]+v[8]*dx):v[3]+v[5]*dx;
@@ -125,6 +139,32 @@
     ctx.restore();
   }
 
+  // Stretch the narrow strip in world space before mirroring it. A sole
+  // at road offset d must reappear at d, even though the actor is drawn
+  // at -d in the upward-facing source camera. All actors share the strip.
+  function mirror(lo,hi,k){
+    return {lo,hi,k,shift:1+1/k,top:hi/k,bottom:lo/k,span:(hi-lo)/k};
+  }
+  const street=mirror(-35,47,.235),rail=mirror(-19,15,.109);
+  function probe(train){return train?rail:street;}
+  function reflectCamera(camera,ground,height,train){
+    const p=probe(train);
+    camera.top=ground+p.top;
+    camera.stretch=height/p.span;
+    camera.shift=p.shift;
+  }
+  function ripples(band,p,front,steps,time,alpha,motion){
+    const h=(front-p.lo)/steps;
+    for(let i=0;i<steps;i++){
+      const end=p.lo+(i+1)*h, gap=i%3===2;
+      const x=Math.sin(i*3.23+time)*(.34+Math.abs(end)*motion);
+      const start=end-h*(gap?.77:1);
+      const fade=Math.max(0,end/front);
+      band(x,x,start,end,(start-p.lo)/(p.hi-p.lo),(end-p.lo)/(p.hi-p.lo),
+        alpha*(1-fade*.88)*(gap?.58:1),0);
+    }
+  }
+
   function reflect(ctx,e,train,actorsEnd){
     const sp=global.SpineWebGL,roots=global.ZDPuppet?._activeRoots;
     if(!sp?.ready || !roots?.length || !actorsEnd)return;
@@ -150,7 +190,7 @@
     group.start=Math.max(0,group.end-cap);
     if(canvas.width!==rw)canvas.width=rw;
     g.clearRect(0,0,rw,66);stage.setPixelRatio(rw/w);
-    camera.top=sp.viewH-y+66*w/rw;
+    reflectCamera(camera,sp.viewH-y,66,train);
     stage.render(group,camera,g);
     ctx.save();ctx.translate(e.cameraX,y+1);ctx.scale(1,-1);
     project(e,train,full,canvasBands(ctx,g,buffer.fade,w));
@@ -178,12 +218,8 @@
     const budget=full?1:.76;
     const opacity=(train ? .1:mat.wet)*budget;
     const t=global.VfxSystem?.reduced ? 0 : e.time*2;
-    const step=train?1.4:(47-mat.height*.8)/9;
-    for(let i=0;i<9;i++){
-      const gap=i%3===2,x=Math.sin(i*4+t)*i*.25;
-      const end=(i+1)*step;
-      band(x,x,end-(gap?step*.77:step),end,i/11,(i+1)/11,opacity*(1-i/10)*(gap?.58:1),0);
-    }
+    const strip=probe(train);
+    ripples(band,strip,train?14:47-mat.height*.8,train?13:17,t,opacity,.049);
     let dir=.08, intensity=0;
     const x=e.player?.x??e.cameraX+w/2;
     const art=global.ArtRemaster;
@@ -195,8 +231,8 @@
     }
     const shot=art._muzzleFloor*(global.VfxSystem?.reduced ? .12 : .46);
     dir+=shot*Math.max(-1,Math.min(1,(x-art._muzzleX)/100));
-    const depth=train?14:46, skew=(train ? .54:1.04)*dir/(.45+intensity);
-    band(0,skew*depth,0,depth,0,1,Math.min(.57,.37+intensity*.15+shot*.24)*budget,1);
+    const skew=(train ? .54:1.04)*dir/(.45+intensity);
+    band(strip.lo*skew,strip.hi*skew,strip.lo,strip.hi,0,1,Math.min(.59,.43+intensity*.15+shot*.24)*budget,1);
   }
-  global.RoadDeck={draw,reflect,project,canvasBands};
+  global.RoadDeck={draw,reflect,project,canvasBands,reflectCamera,ripples,probe};
 })(window);

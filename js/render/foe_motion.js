@@ -125,7 +125,8 @@
     const age=t-d.since, release=t-d.releaseAt;
     const cutting=move==='slash'||move==='cross';
     const salvo=move==='cross'?.245:.166;
-    const follow=cutting ? salvo*2 : move==='reactor'?.44:0;
+    const fracture=rig.costume && (move==='rift'||move==='flame');
+    const follow=cutting ? salvo*2 : move==='reactor'?.44:fracture?(d.active||0):0;
     const recovering=z.state==='chase' && release>=0 && release<.34+follow;
     const wind=z.state==='windup';
     const u=d.duration ? Math.min(1,Math.max(0,age/d.duration)) : 0;
@@ -177,12 +178,13 @@
     } else if (z.state==='breaker' || (w && (move==='rift'||move==='flame'||move==='freight'))){
       // A low centre of mass at contact, with the hammer trailing the hips.
       const fall=wind ? smooth((u-.7)/.3) : 1;
-      const hold=z.state==='breaker' ? smooth(z.stateTimer/.22) : w;
+      const hold=z.state==='breaker' ? (fracture?1:smooth(z.stateTimer/.22)) : w;
       bend(rec,rig,(.3+fall*.52)*hold);
       const pull=wind ? smooth((u-.22)*2.1) : 1;
       const back=hammer ? 3.08+pull*.57 : .05+pull*.27;
-      brace(rec,hold,-.08-.12*pull+fall*.89,back*(1-fall)-fall*.58,.07+.03*pull+fall*.16,.26-.46*fall);
-      base.x+=hold*(3-10*fall);
+      const armed=hammer&&rig.costume;
+      brace(rec,hold,-.08-.12*pull+fall*(armed?.68:.89),back*(1-fall)-fall*.58,.07+.03*pull+fall*.16,.26-.46*fall);
+      base.x+=hold*(3-(armed?6.6:10)*fall);
     } else if (w) {
       const cast=wind ? smooth((u-.72)/.28) : 1;
       const hook=move==='hook'||move==='axe'||move==='cleaver';
@@ -204,10 +206,11 @@
     } else if (!z.attackAnim && z.bloodlust) {
       front.z+=.17+.06*breath;
     }
-    if (wind && (move==='rift'||move==='freight') && hammer && u<.64) {
+    if (wind && (move==='rift'||move==='freight') && hammer && !rig.costume && u<.64) {
       // The hammer is on the far side of the helmet until it swings past.
       rec.armFM.renderOrder=rec.headM.renderOrder-1;
     }
+    if(rec.greaves)global.PoweredGait.aim(rec,rig,opts);
     const tip=tools[z.type];
     if (tip) z.toolTip=anchor(rec,opts,z.toolTip||{},true,tip[0],tip[1]);
     z.socket=anchor(rec,opts,z.socket||{},false,rig.torso.shF[0],rig.torso.shF[1]);
@@ -231,7 +234,7 @@
     const f=smooth((t-.05)/.32),hit=t<.36?Math.sin(t*Math.PI/.36):0;
     const weight=b.type==='overlord'||b.type==='colossus';
     const p=b.rigPose;
-    if (b.spinning && t<.24) {
+    if (b.spinning && !rig.costume?.spin && t<.24) {
       const turn=b.spinning+Math.PI*2*smooth(t/.24);
       const width=Math.cos(turn);
       rec.root.scale.x*=mix(width<0 ? Math.min(-.3,width) : Math.max(.3,width),1,smooth((t-.13)/.11));

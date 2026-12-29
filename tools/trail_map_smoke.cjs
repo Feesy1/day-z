@@ -66,6 +66,17 @@ module.exports=async function testMap(browser,url){
             const rect=n=>n.getBoundingClientRect();
             const r=rect(card),art=rect(paper),title=rect(paper.querySelector('span'));
             const pin=rect(paper.querySelector('svg text'));
+            const ally=paper.querySelector('[data-ally]');
+            const index=patrol?-1:LiftCrew.reunion(to.id,1023);
+            if(index>=0&&ally?.dataset.ally!==LiftCrew.nameOf(index,lang==='ru'))
+              throw Error('Missing returning ally on '+to.id);
+            if(ally){
+              const icon=rect(ally);
+              if(patrol||icon.left<art.left-1||icon.right>art.right+1||icon.bottom>art.bottom+1||
+                icon.top<art.top-1||icon.top<title.bottom&&icon.bottom>title.top&&icon.left<title.right||
+                !paper.getAttribute('aria-label').includes(ally.dataset.ally))
+                throw Error('Invalid ally mark on '+to.id+' at '+innerWidth+'x'+innerHeight+' '+lang);
+            }
             const activeCut=pin.top<title.bottom+1&&pin.bottom>title.top-1&&pin.left<title.right;
             if(activeCut)pins++;
             const gap=card.scrollHeight-card.clientHeight;

@@ -175,6 +175,57 @@
     if(hit)global.EventBus.emit('boss:sweep',{x:x/hit,hit,down});
   }
 
+  // Match the street mesh's camera. The horizontal coordinate already is
+  // the projected point of contact. The approaching bodies fan out across
+  // the deck, then close on the same line as the person they can strike.
+  function entry(eng,z){
+    let d=318,near;
+    for(const a of eng.zombies){
+      if(a===z||a._dead||a.approachZ==null)continue;
+      const gap=Math.abs(a.x-z.x);
+      if(gap<d){d=gap;near=a;}
+    }
+    const phase=z.phaseOffset||0;
+    const back=near ? near.approachZ>0 : Math.cos(phase*3.1)<.25;
+    const width=.82+.17*Math.sin(phase*5.7);
+    return (eng.dayConfig?.type==='subway_train'?(back?-51:27):(back?-104:63))*width;
+  }
+
+  function stage(eng,dt){
+    if(eng.mode==='prologue')return;
+    const px=eng.player.x,ground=eng.groundY||eng.laneBottom;
+    const v=eng.convoyVan,g=eng.generator;
+    for(const z of eng.zombies){
+      if(z._dead||z.isBoss||z.isMiniBoss||z.duel)continue;
+      // Boarding, wall and cable poses have their own camera and pivot.
+      // Let the first step off the structure carry them into the street.
+      const pinned=z.ride||z.raidDrop||z.railJump||z.perch||z.raidCase||z.wire||
+        z.hopGate||z.riseTimer>0||eng.time-z.climbAt<.56||eng.time-z._wokeAt<.62;
+      const fresh=z.approachZ==null;
+      if(fresh)z.approachZ=entry(eng,z);
+      let gap=Math.abs(z.x-px);
+      if(v)gap=Math.min(gap,Math.abs(z.x-v.x)-191);
+      if(g)gap=Math.min(gap,Math.abs(z.x-g.x)-40);
+      const u=Math.min(1,Math.max(0,(gap-64)/174));
+      const target=z.approachZ*u*u*(3-2*u);
+      const old=z.roadZ||0,distance=z.walkDistance||0;
+      const stride=Math.max(0,distance-(z._lastStride??distance));
+      z._lastStride=distance;
+      // Never recompute gait from the lifetime distance times the new
+      // projection. It would spin the legs when the camera depth changes.
+      z.stepDistance=fresh?distance:(z.stepDistance||0)+stride/(z.roadScale||1);
+      const locked=z.freezeTimer>0||z.stagger>0||z.trainLaunched||z.guardStrikePending;
+      const speed=(z.backLeapAir||z.shieldBashRush||z._feralDash)?380:
+        gap<107?268:Math.min(226,62+(z._isMoving?z.speed||0:0));
+      const travel=locked?0:Math.min(dt*speed,Math.max(stride*1.1,dt*(gap<107?268:0)));
+      const depth=pinned?0:fresh?target:old+Math.max(-travel,Math.min(travel,target-old));
+      z.roadZ=depth;
+      z.roadScale=1080/(1080-depth);
+      z.floorOffset=.345*depth*z.roadScale;
+      z.y=ground+z.floorOffset;
+    }
+  }
+
   function after(eng,dt){
     flush(eng);
     left.length=right.length=0;
@@ -335,5 +386,5 @@
     // permanently pins someone with a dry magazine or a dash on cooldown.
     p.pressure=(p.pressure||0)+(resistance*dir*p.facing-(p.pressure||0))*Math.min(1,dt*19);
   }
-  global.Crowd={move,after,cross,sweep,footwork,canRush:strikeable};
+  global.Crowd={move,after,stage,cross,sweep,footwork,canRush:strikeable};
 })(window);

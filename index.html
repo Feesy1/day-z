@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest?v=v87" />
   <!-- End standalone web app -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f18'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='%23f97316'%3EZ%3C/text%3E%3C/svg%3E" />
-  <title>День Z · v98</title>
+  <title>День Z · v99</title>
   <!-- Platform SDK Bootstrap (VK Games auto-detect via vk_app_id; Yandex Games SDK v2 inside Yandex iframe; standalone on GitHub Pages / localhost) -->
   <script>
     (function () {
@@ -33,15 +33,17 @@
   </script>
   <link rel="stylesheet" href="./css/style.css?v=v66" />
   <link rel="stylesheet" href="./css/v28_polish.css?v=v66" />
-  <link rel="stylesheet" href="./css/ink.css?v=v97" />
+  <link rel="stylesheet" href="./css/ink.css?v=v99" />
   <link rel="stylesheet" href="./css/district.css?v=v85" />
   <link rel="stylesheet" href="./css/journal.css?v=v84" />
-  <link rel="stylesheet" href="./css/mobile.css?v=v95" />
-  <link rel='stylesheet' href="./css/campaign_hud.css?v=v97" />
-  <link rel="stylesheet" href="./css/pier.css?v=v97" />
+  <link rel="stylesheet" href="./css/mobile.css?v=v99" />
+  <link rel='stylesheet' href="./css/campaign_hud.css?v=v99" />
+  <link rel="stylesheet" href="./css/pier.css?v=v99" />
   <link rel="stylesheet" href="./css/field_journal.css?v=v97" />
   <link rel="stylesheet" href="./css/weapon_test.css?v=v93" />
-  <link rel="preload" as="image" href="./assets/cover.jpg?v=v85"/>
+  <link rel="stylesheet" href="./css/title.css?v=v99" />
+  <link rel="preload" as="image" media="(orientation:landscape)" href="./assets/pier-cover99.webp?v=v99"/>
+  <link rel="preload" as="image" media="(orientation:portrait)" href="./assets/pier-phone99.webp?v=v99"/>
 </head>
 <body>
   <div id="app" class="app-root">
@@ -142,9 +144,9 @@
     <!-- Main Menu Screen (Clean Day Z Branding + Static Comic Splash Art) -->
     <section id="screen-menu" class="overlay screen-menu hidden">
       <div class="cover-plate" aria-hidden="true"></div>
-      <div class="cover-embers" aria-hidden="true"></div>
+      <canvas id="pier-cover" aria-hidden="true" hidden></canvas>
       <main class="cover-copy">
-        <div class="issue"><i></i><span id="issue-label"></span><span id="build-version">v98</span></div>
+        <div class="issue"><i></i><span id="issue-label"></span><span id="build-version">v99</span></div>
         <h1 class="ink-logo" aria-label="День Z">
           <svg viewBox="0 0 441 158" aria-hidden="true" focusable="false">
             <defs>
@@ -351,7 +353,7 @@
         <div class="zd-hud-tl">
           <div class="zd-hero-row">
             <div class="zd-portrait-hex">
-              <img id="hud-avatar" src="./assets/art_ref/ref_alex/portrait78.webp" alt="Hero" />
+              <img id="hud-avatar" src="./assets/art_ref/ref_alex/portrait99.webp" alt="Hero" />
               <span class="zd-rivet"></span>
               <span class="zd-blue-tab"></span>
             </div>
@@ -409,10 +411,10 @@
         </div>
 
         <div id="hud-weapons" class="zd-hud-weapons"></div>
+        <div id="phone-brake" class="phone-only" role="status"><span id="phone-brake-text"></span><i id="brake-progress"></i></div>
         <button id="phone-ammo" class="phone-only hidden" type="button"></button>
       </div>
 
-      <div id="phone-brake" class="phone-only" role="status"><span id="phone-brake-text"></span><i id="brake-progress"></i></div>
       <div id="hud-boss-bar" class="hud-boss-bar hidden">
         <div id="hud-boss-name" class="boss-name">БОСС</div>
         <div class="boss-hp-track">
@@ -453,31 +455,13 @@
           </div>
           <div class="zd-move-arrows">
             <button id="touch-left-btn" class="zd-arrow-btn zd-arrow-left" aria-label="Left" title="Влево (A)" data-i18n-title="tipLeft">
-              <svg viewBox="0 0 84 84" width="100%" height="100%">
-                <defs>
-                  <linearGradient id="padPlateL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
-                  <linearGradient id="chevGlowL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#c2410c"/></linearGradient>
-                </defs>
-                <polygon points="20,7 69,7 78,16 78,68 69,77 20,77 6,42" fill="url(#padPlateL)" stroke="#05070c" stroke-width="4.5" stroke-linejoin="round"/>
-                <polygon points="22,12 66,12 73,19 73,65 66,72 22,72 11,42" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2"/>
-                <circle cx="66" cy="18" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
-                <circle cx="66" cy="66" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
-                <path d="M51 21 L25 42 L51 63 L51 50 L39 42 L51 34 Z" fill="url(#chevGlowL)" stroke="#05070c" stroke-width="3.6" stroke-linejoin="round"/>
-                <path d="M64 26 L46 42 L64 58" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+              <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M56 26 33 50 56 74 61 74 61 66 46 50 61 34 61 26Z"/><path class="trail" d="M67 34 52 50 67 66 71 66 71 60 62 50 71 40 71 34Z"/>
               </svg>
             </button>
             <button id="touch-right-btn" class="zd-arrow-btn zd-arrow-right" aria-label="Right" title="Вправо (D)" data-i18n-title="tipRight">
-              <svg viewBox="0 0 84 84" width="100%" height="100%">
-                <defs>
-                  <linearGradient id="padPlateR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#151c2c"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
-                  <linearGradient id="chevGlowR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#c2410c"/></linearGradient>
-                </defs>
-                <polygon points="64,7 15,7 6,16 6,68 15,77 64,77 78,42" fill="url(#padPlateR)" stroke="#05070c" stroke-width="4.5" stroke-linejoin="round"/>
-                <polygon points="62,12 18,12 11,19 11,65 18,72 62,72 73,42" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2"/>
-                <circle cx="18" cy="18" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
-                <circle cx="18" cy="66" r="2.6" fill="#94a3b8" stroke="#05070c" stroke-width="1.2"/>
-                <path d="M33 21 L59 42 L33 63 L33 50 L45 42 L33 34 Z" fill="url(#chevGlowR)" stroke="#05070c" stroke-width="3.6" stroke-linejoin="round"/>
-                <path d="M20 26 L38 42 L20 58" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+              <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M44 26 67 50 44 74 39 74 39 66 54 50 39 34 39 26Z"/><path class="trail" d="M33 34 48 50 33 66 29 66 29 60 38 50 29 40 29 34Z"/>
               </svg>
             </button>
           </div>
@@ -486,87 +470,34 @@
         <div class="zd-bottom-right">
           <div class="zd-action-sub">
             <button id="btn-use-dash" class="zd-round-btn zd-dash-btn" aria-label="Dash" title="Тактический рывок (Shift / F)" data-i18n-title="tipDash">
-              <svg viewBox="0 0 72 72" width="100%" height="100%">
-                <defs>
-                  <linearGradient id="dashRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0369a1"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
-                  <linearGradient id="dashBolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#ea580c"/></linearGradient>
-                </defs>
-                <circle cx="36" cy="36" r="32" fill="#0f172a" stroke="#05070c" stroke-width="4.5"/>
-                <circle cx="36" cy="36" r="27" fill="url(#dashRim)" stroke="#7dd3fc" stroke-width="2.4"/>
-                <path d="M16 30 H26 M13 38 H23 M17 46 H26" stroke="#bae6fd" stroke-width="3.2" stroke-linecap="round"/>
-                <polygon points="40,14 23,38 35,38 30,58 51,33 38,33" fill="url(#dashBolt)" stroke="#05070c" stroke-width="2.8" stroke-linejoin="round"/>
+              <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M49 15H74L53 42H70L32 83 42 53H27Z"/><path d="M29 32H38L33 39H22ZM14 43H30L26 49H8Z" opacity=".72"/>
               </svg>
               <i class="phone-only action-dial" id="dash-dial" aria-hidden="true"></i>
               <span id="hud-dash-badge" class="zd-reload-badge zd-dash-badge">SHIFT</span>
             </button>
             <button id="btn-use-reload" class="zd-round-btn zd-reload-btn" title="Reload (R)">
-              <svg viewBox="0 0 72 72" width="100%" height="100%">
-                <defs>
-                  <linearGradient id="rldRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
-                  <linearGradient id="rldBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
-                </defs>
-                <circle cx="36" cy="36" r="32" fill="url(#rldRim)" stroke="#05070c" stroke-width="4.5"/>
-                <circle cx="36" cy="36" r="27.5" fill="none" stroke="#f59e0b" stroke-width="2.4" opacity="0.85"/>
-                <!-- Stylized 6-Chamber Revolver Cylinder -->
-                <circle cx="36" cy="36" r="12.5" fill="url(#rldBrass)" stroke="#05070c" stroke-width="2.6"/>
-                <circle cx="36" cy="28.5" r="2.5" fill="#090d16"/>
-                <circle cx="42.5" cy="32.2" r="2.5" fill="#090d16"/>
-                <circle cx="42.5" cy="39.8" r="2.5" fill="#090d16"/>
-                <circle cx="36" cy="43.5" r="2.5" fill="#090d16"/>
-                <circle cx="29.5" cy="39.8" r="2.5" fill="#090d16"/>
-                <circle cx="29.5" cy="32.2" r="2.5" fill="#090d16"/>
-                <circle cx="36" cy="36" r="2.2" fill="#78350f"/>
-                <!-- Bold Twin Comic Cycling Arrows -->
-                <path d="M17 29 A20 20 0 0 1 52 22" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
-                <polygon points="56,26 47,26 53,16" fill="#fef08a" stroke="#05070c" stroke-width="1.5" stroke-linejoin="round"/>
-                <path d="M55 43 A20 20 0 0 1 20 50" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
-                <polygon points="16,46 25,46 19,56" fill="#fef08a" stroke="#05070c" stroke-width="1.5" stroke-linejoin="round"/>
+              <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+                <path class="reload-turn" d="M76 37 75 13 68 21A30 30 0 1 0 79 46H70A21 21 0 1 1 61 28L53 37Z"/><path class="reload-ok" d="M19 48 38 67 79 21 85 30 39 81 13 56Z"/>
               </svg>
               <i class="phone-only action-dial" id="reload-dial" aria-hidden="true"></i>
               <span id="hud-ammo-badge" class="zd-reload-badge">∞</span>
             </button>
             <button id="touch-switch-btn" class="zd-round-btn zd-switch-btn hidden" aria-label="Switch Weapon" title="Смена оружия (Q / E)" data-i18n-title="tipSwitchWeapon">
-              <svg viewBox="0 0 72 72" width="100%" height="100%">
-                <defs>
-                  <linearGradient id="swCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
-                </defs>
-                <circle cx="36" cy="36" r="32" fill="#151c2c" stroke="#05070c" stroke-width="4.5"/>
-                <circle cx="36" cy="36" r="26" fill="url(#swCore)" stroke="#bae6fd" stroke-width="2.4"/>
-                <path d="M20 30 H46 L40 22 M52 42 H26 L32 50" fill="none" stroke="#05070c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M20 30 H46 L40 22 M52 42 H26 L32 50" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M53 19 75 41H25L32 33H55L47 25ZM47 81 25 59H75L68 67H45L53 75Z"/>
               </svg>
             </button>
           </div>
           <button id="touch-fire-btn" class="zd-fire-orb" aria-label="Fire" title="Fire (Space / LMB)">
             <i class="phone-only" id="fire-heading" aria-hidden="true"></i>
-            <svg viewBox="0 0 110 110" width="100%" height="100%">
-              <defs>
-                <radialGradient id="fireCoreG" cx="38%" cy="30%" r="68%">
-                  <stop offset="0%" stop-color="#fda4af"/>
-                  <stop offset="32%" stop-color="#ef4444"/>
-                  <stop offset="75%" stop-color="#991b1b"/>
-                  <stop offset="100%" stop-color="#450a0a"/>
-                </radialGradient>
-                <linearGradient id="fireBezelG" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#475569"/>
-                  <stop offset="55%" stop-color="#1e293b"/>
-                  <stop offset="100%" stop-color="#090d16"/>
-                </linearGradient>
-              </defs>
-              <circle cx="55" cy="55" r="50" fill="url(#fireBezelG)" stroke="#05070c" stroke-width="5"/>
-              <circle cx="55" cy="55" r="41" fill="url(#fireCoreG)" stroke="#05070c" stroke-width="4"/>
-              <path d="M26 36 A34 34 0 0 1 84 36" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="5" stroke-linecap="round"/>
-              <!-- 4 Armored Rim Rivets -->
-              <circle cx="55" cy="9.5" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
-              <circle cx="55" cy="100.5" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
-              <circle cx="9.5" cy="55" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
-              <circle cx="100.5" cy="55" r="3" fill="#facc15" stroke="#05070c" stroke-width="1.4"/>
-              <!-- Bold Comic Tactical Reticle + Center Muzzle Star -->
-              <circle cx="55" cy="55" r="20" fill="none" stroke="#05070c" stroke-width="6.5"/>
-              <circle cx="55" cy="55" r="20" fill="none" stroke="#fef08a" stroke-width="3.4"/>
-              <path d="M55 24v13M55 73v13M24 55h13M73 55h13" stroke="#05070c" stroke-width="7" stroke-linecap="round"/>
-              <path d="M55 24v13M55 73v13M24 55h13M73 55h13" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
-              <polygon points="55,46 58,52 64,55 58,58 55,64 52,58 46,55 52,52" fill="#fef08a" stroke="#05070c" stroke-width="1.8"/>
+            <svg class="pad-mark" viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="none" stroke="currentColor">
+                <circle cx="50" cy="50" r="44" stroke-width="1.2" stroke-dasharray="31 38.12" transform="rotate(25 50 50)" opacity=".74"/>
+                <circle cx="50" cy="50" r="22.5" stroke-width="3" stroke-dasharray="27.35 8" transform="rotate(10 50 50)"/>
+                <path d="M50 17V34M50 66V83M17 50H34M66 50H83" stroke-width="4"/>
+              </g>
+              <circle cx="50" cy="50" r="4.3"/>
             </svg>
           </button>
         </div>
@@ -892,7 +823,7 @@
             </div>
             <div id="comic-threat-overlay" class="comic-threat-book-card hidden">
               <div class="comic-threat-fs-portrait">
-                <img id="comic-threat-fs-img" loading="lazy" src="./assets/threats/threat_walker.webp" alt="" draggable="false" />
+                <img id="comic-threat-fs-img" loading="lazy" src="./assets/threats/cast_walker.webp?v=v99" alt="" draggable="false" />
               </div>
               <div class="comic-threat-fs-body">
                 <span id="comic-threat-fs-badge" class="zd-threat-badge">☣ НОВАЯ УГРОЗА</span>
@@ -912,7 +843,11 @@
     </div>
 
     <div id="mobile-rotate-hint" class="mobile-rotate-hint hidden">
-      <span data-i18n="rotateHintText">📱 Поверни телефон горизонтально — так играть удобнее!</span>
+      <svg class="turn-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M5 5a8 8 0 0 1 14 2m-4-1 4 2 1-4"/>
+        <rect x="3" y="11" width="18" height="10" rx="2"/><path d="M17 14v4"/>
+      </svg>
+      <span data-i18n="rotateHintText">Удобнее играть горизонтально</span>
       <button id="btn-rotate-fs" type="button" class="rotate-fs-btn" data-i18n="rotateFsBtn">⛶ Весь экран</button>
       <button id="btn-close-rotate-hint" type="button" class="rotate-close-btn" aria-label="Close">×</button>
     </div>
@@ -920,28 +855,29 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="./js/i18n.js?v=v98"></script>
+  <script src="./js/i18n.js?v=v99"></script>
   <script src="./js/core/events.js?v=v66"></script>
   <script src="./js/vendor/vk-bridge.min.js?v=v66"></script>
   <script src="./js/yandex.js?v=v97"></script>
-  <script src="./js/data.js?v=v98"></script>
+  <script src="./js/data.js?v=v99"></script>
   <script src="./js/save.js?v=v97"></script>
-  <script src="./js/audio.js?v=v98"></script>
+  <script src="./js/audio.js?v=v99"></script>
   <script src="./js/systems/vfx.js?v=v98"></script>
   <script src="./js/systems/record.js?v=v97"></script>
   <script src="./js/systems/field_ammo.js?v=v96"></script>
-  <script src="./js/systems/crowd.js?v=v98"></script>
+  <script src="./js/systems/crowd.js?v=v99"></script>
   <script src="./js/systems/run_up.js?v=v98"></script>
   <script src="./js/systems/hurdle.js?v=v98"></script>
   <script src="./js/systems/rail.js?v=v97"></script>
   <script src="./js/systems/roof_run.js?v=v97"></script>
-  <script src="./js/systems/duel.js?v=v97"></script>
-  <script src="./js/systems/boss_attacks.js?v=v96"></script>
+  <script src="./js/systems/heavy_steps.js?v=v99"></script>
+  <script src="./js/systems/duel.js?v=v99"></script>
+  <script src="./js/systems/boss_attacks.js?v=v99"></script>
   <script src="./js/systems/blitz.js?v=v97"></script>
-  <script src="./js/systems/hunt_devices.js?v=v97"></script>
+  <script src="./js/systems/hunt_devices.js?v=v99"></script>
   <script src="./js/systems/intercept.js?v=v98"></script>
   <script src="./js/systems/hunt.js?v=v98"></script>
-  <script src="./js/systems/climber.js?v=v98"></script>
+  <script src="./js/systems/climber.js?v=v99"></script>
   <script src="./js/systems/night.js?v=v98"></script>
   <script src="./js/systems/survival.js?v=v96"></script>
   <script src="./js/systems/dynamo.js?v=v98"></script>
@@ -952,98 +888,139 @@
   <script src="./js/systems/route.js?v=v96"></script>
   <script src="./js/systems/extraction.js?v=v97"></script>
   <script src="./js/systems/case_effect.js?v=v97"></script>
-  <script src="./js/systems/convoy.js?v=v96"></script>
+  <script src="./js/systems/roadside.js?v=v99"></script>
+  <script src="./js/systems/convoy.js?v=v99"></script>
   <script src="./js/systems/props.js?v=v98"></script>
-  <script src="./js/systems/loose_armor.js?v=v96"></script>
+  <script src="./js/systems/loose_armor.js?v=v99"></script>
   <script src="./js/systems/rubble.js?v=v97"></script>
-  <script src="./js/systems/combat.js?v=v98"></script>
-  <script src="./js/systems/weapons.js?v=v98"></script>
-  <script src="./js/systems/spitter.js?v=v96"></script>
-  <script src="./js/systems/enemies.js?v=v98"></script>
-  <script src="./js/systems/player.js?v=v98"></script>
+  <script src="./js/systems/combat.js?v=v99"></script>
+  <script src="./js/systems/weapons.js?v=v99"></script>
+  <script src="./js/systems/spitter.js?v=v99"></script>
+  <script src="./js/systems/enemies.js?v=v99"></script>
+  <script src="./js/systems/player.js?v=v99"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v94"></script>
   <script src="./js/art/art_biome_presets.js?v=v66"></script>
   <script src="./js/art/cast_art.js?v=v66"></script>
-  <script src="./js/art/art_char_materials.js?v=v98"></script>
+  <script src="./js/art/art_char_materials.js?v=v99"></script>
   <script src="./js/art/art_lighting_shader.js?v=v96"></script>
   <script src="./js/art/art_remaster.js?v=v98"></script>
   <script src="./js/art/art_test_location.js?v=v73"></script>
-  <script src="./js/render/canvas_stage.js?v=v96"></script>
+  <script src="./js/render/canvas_stage.js?v=v99"></script>
   <script src="./js/render/spine_webgl.js?v=v98"></script>
-  <script src="./js/render/ink_frames.js?v=v98"></script>
-  <script src="./js/render/firefighter_2d.js?v=v97"></script>
+  <script src="./js/render/firefighter_2d.js?v=v99"></script>
   <script src="./js/render/helmet_bash.js?v=v82"></script>
-  <script src="./js/render/ink_skeleton.js?v=v80"></script>
-  <script src="./js/render/ink_binding.js?v=v97"></script>
-  <script src="./js/render/ink_motion.js?v=v97"></script>
-  <script src="./js/render/worker_variants.js?v=v96"></script>
-  <script src="./js/render/climber_rig.js?v=v98"></script>
-  <script src="./js/render/walker_2d.js?v=v98"></script>
-  <script src="./js/render/alex_motion.js?v=v98"></script>
-  <script src="./js/render/alex_2d.js?v=v97"></script>
-  <script src="./js/render/canine_motion.js?v=v95"></script>
-  <script src="./js/render/canine_2d.js?v=v96"></script>
-  <script src="./js/render/boss_gear.js?v=v96"></script>
-  <script src="./js/render/foe_motion.js?v=v97"></script>
+  <script src="./js/render/ink_binding.js?v=v99"></script>
+  <script src="./js/render/ink_motion.js?v=v99"></script>
+  <script src="./js/render/dock_faces.js?v=v99"></script>
+  <script src="./js/render/dock_suit.js?v=v99"></script>
+  <script src="./js/render/street_heads.js?v=v99"></script>
+  <script src="./js/render/street_suits.js?v=v99"></script>
+  <script src="./js/render/patrol_gear.js?v=v99"></script>
+  <script src="./js/render/vanguard.js?v=v99"></script>
+  <script src="./js/render/hazard_crew.js?v=v99"></script>
+  <script src="./js/render/spitter_suit.js?v=v99"></script>
+  <script src="./js/render/firefighter_suit.js?v=v99"></script>
+  <script src="./js/render/worker_variants.js?v=v99"></script>
+  <script src="./js/render/climber_suit.js?v=v99"></script>
+  <script src="./js/render/climber_rig.js?v=v99"></script>
+  <script src="./js/render/walker_2d.js?v=v99"></script>
+  <script src="./js/render/alex_motion.js?v=v99"></script>
+  <script src="./js/render/alex_sculpt.js?v=v99"></script>
+  <script src="./js/render/alex_gear.js?v=v99"></script>
+  <script src="./js/render/alex_2d.js?v=v99"></script>
+  <script src="./js/render/canine_motion.js?v=v99"></script>
+  <script src="./js/render/canine_2d.js?v=v99"></script>
+  <script src="./js/render/boss_ink.js?v=v99"></script>
+  <script src="./js/render/boss_hammer.js?v=v99"></script>
+  <script src="./js/render/boss_cleaver.js?v=v99"></script>
+  <script src="./js/render/boss_nozzle.js?v=v99"></script>
+  <script src="./js/render/boss_brood.js?v=v99"></script>
+  <script src="./js/render/boss_warden.js?v=v99"></script>
+  <script src="./js/render/boss_general.js?v=v99"></script>
+  <script src="./js/render/boss_saw.js?v=v99"></script>
+  <script src="./js/render/boss_commando.js?v=v99"></script>
+  <script src="./js/render/boss_surgeon.js?v=v99"></script>
+  <script src="./js/render/boss_titan.js?v=v99"></script>
+  <script src="./js/render/boss_gear.js?v=v99"></script>
+  <script src="./js/render/powered_gait.js?v=v99"></script>
+  <script src="./js/render/foe_motion.js?v=v99"></script>
   <script src="./js/render/rail_pass.js?v=v97"></script>
-  <script src="./js/render/duel_pass.js?v=v97"></script>
-  <script src="./js/render/elite_pass.js?v=v98"></script>
-  <script src="./js/render/zd_puppet.js?v=v98"></script>
-  <script src="./js/render/weapon_gallery.js?v=v98"></script>
+  <script src="./js/render/duel_pass.js?v=v99"></script>
+  <script src="./js/render/elite_pass.js?v=v99"></script>
+  <script src="./js/render/zd_puppet.js?v=v99"></script>
+  <script src="./js/render/weapon_gallery.js?v=v99"></script>
   <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v87"></script>
   <script src="./js/render/panorama.js?v=v96"></script>
-  <script src="./js/render/assets_loader.js?v=v98"></script>
-  <script src="./js/render/district.js?v=v97"></script>
-  <script src="./js/render/skyline.js?v=v96"></script>
-  <script src="./js/render/bridge.js?v=v96"></script>
-  <script src="./js/render/inhabitants.js?v=v96"></script>
-  <script src="./js/render/old_blocks.js?v=v96"></script>
+  <script src="./js/render/assets_loader.js?v=v99"></script>
+  <script src="./js/render/district.js?v=v99"></script>
+  <script src="./js/render/set_piece.js?v=v99"></script>
+  <script src="./js/render/hardware.js?v=v99"></script>
+  <script src="./js/render/road_fixtures.js?v=v99"></script>
+  <script src="./js/render/service_hall.js?v=v99"></script>
+  <script src="./js/render/churchyard.js?v=v99"></script>
+  <script src="./js/render/town_street.js?v=v99"></script>
+  <script src="./js/render/skyline.js?v=v99"></script>
+  <script src="./js/render/steel_span.js?v=v99"></script>
+  <script src="./js/render/bridge.js?v=v99"></script>
+  <script src="./js/render/inhabitants.js?v=v99"></script>
+  <script src="./js/render/old_blocks.js?v=v99"></script>
   <script src="./js/render/containment.js?v=v96"></script>
-  <script src="./js/render/powerhouse.js?v=v96"></script>
-  <script src="./js/render/port.js?v=v96"></script>
-  <script src="./js/render/cordon.js?v=v96"></script>
-  <script src="./js/render/lockup.js?v=v96"></script>
+  <script src="./js/render/powerhouse.js?v=v99"></script>
+  <script src="./js/render/quay.js?v=v99"></script>
+  <script src="./js/render/port.js?v=v99"></script>
+  <script src="./js/render/inspection_lane.js?v=v99"></script>
+  <script src="./js/render/cordon.js?v=v99"></script>
+  <script src="./js/render/warden_walk.js?v=v99"></script>
+  <script src="./js/render/lockup.js?v=v99"></script>
   <script src="./js/render/machinery.js?v=v96"></script>
-  <script src="./js/render/cold_store.js?v=v96"></script>
-  <script src="./js/render/foundry.js?v=v96"></script>
-  <script src="./js/render/underground.js?v=v96"></script>
+  <script src="./js/render/rotor.js?v=v99"></script>
+  <script src="./js/render/icehouse.js?v=v99"></script>
+  <script src="./js/render/cold_store.js?v=v99"></script>
+  <script src="./js/render/mill.js?v=v99"></script>
+  <script src="./js/render/foundry.js?v=v99"></script>
+  <script src="./js/render/metro_hall.js?v=v99"></script>
+  <script src="./js/render/underground.js?v=v99"></script>
   <script src="./js/render/road_sill.js?v=v96"></script>
-  <script src="./js/render/road_cone.js?v=v96"></script>
-  <script src="./js/render/road_scatter.js?v=v97"></script>
-  <script src="./js/render/ground_contact.js?v=v96"></script>
+  <script src="./js/render/road_cone.js?v=v99"></script>
+  <script src="./js/render/road_scatter.js?v=v99"></script>
+  <script src="./js/render/ground_contact.js?v=v99"></script>
   <script src="./js/render/van_frame.js?v=v97"></script>
   <script src="./js/render/cruiser.js?v=v96"></script>
   <script src="./js/render/pressure_vessel.js?v=v96"></script>
   <script src="./js/render/cargo.js?v=v96"></script>
   <script src="./js/render/road_wreck.js?v=v97"></script>
   <script src="./js/render/incubator.js?v=v97"></script>
-  <script src="./js/render/hunt_pass.js?v=v97"></script>
+  <script src="./js/render/hunt_pass.js?v=v99"></script>
   <script src="./js/render/wire_pass.js?v=v97"></script>
   <script src="./js/render/runaway_pass.js?v=v97"></script>
-  <script src="./js/render/rubble_pass.js?v=v97"></script>
+  <script src="./js/render/rubble_pass.js?v=v99"></script>
   <script src="./js/render/roof_pass.js?v=v97"></script>
   <script src="./js/render/intercept_pass.js?v=v98"></script>
   <script src="./js/render/hurdle_pass.js?v=v98"></script>
-  <script src="./js/render/climber_pass.js?v=v98"></script>
-  <script src="./js/render/stage_bg.js?v=v98"></script>
-  <script src="./js/render/combat_signals.js?v=v97"></script>
+  <script src="./js/render/climber_pass.js?v=v99"></script>
+  <script src="./js/render/roadside_pass.js?v=v99"></script>
+  <script src="./js/render/stage_bg.js?v=v99"></script>
+  <script src="./js/render/combat_signals.js?v=v99"></script>
   <script src="./js/render/detonation.js?v=v96"></script>
   <script src="./js/render/landing.js?v=v98"></script>
-  <script src="./js/render/ordnance.js?v=v96"></script>
+  <script src="./js/render/ordnance.js?v=v99"></script>
   <script src="./js/render/spit_fx.js?v=v95"></script>
-  <script src="./js/render/prop_light.js?v=v96"></script>
-  <script src="./js/render/entities_pass.js?v=v98"></script>
+  <script src="./js/render/prop_light.js?v=v99"></script>
+  <script src="./js/render/entities_pass.js?v=v99"></script>
   <script src="./js/render/energy_pass.js?v=v96"></script>
-  <script src="./js/render/combat_vfx_pass.js?v=v97"></script>
-  <script src="./js/render/harbor.js?v=v97"></script>
-  <script src="./js/render/pier_stage.js?v=v98"></script>
-  <script src="./js/render/prop_depth.js?v=v97"></script>
-  <script src="./js/render/night_pass.js?v=v98"></script>
-  <script src="./js/render/rescue_pass.js?v=v97"></script>
-  <script src="./js/render/lift_pass.js?v=v97"></script>
+  <script src="./js/render/combat_vfx_pass.js?v=v99"></script>
+  <script src="./js/render/harbor.js?v=v99"></script>
+  <script src="./js/render/mooring_gear.js?v=v99"></script>
+  <script src="./js/render/estuary.js?v=v99"></script>
+  <script src="./js/render/pier_stage.js?v=v99"></script>
+  <script src="./js/render/prop_depth.js?v=v99"></script>
+  <script src="./js/render/night_pass.js?v=v99"></script>
+  <script src="./js/render/rescue_pass.js?v=v99"></script>
+  <script src="./js/render/lift_pass.js?v=v99"></script>
+  <script src="./js/render/relief_pass.js?v=v99"></script>
   <script src="./js/render/dynamo_pass.js?v=v98"></script>
   <script src="./js/render/defense_pass.js?v=v98"></script>
   <script src="./js/render/roots_pass.js?v=v96"></script>
@@ -1054,49 +1031,55 @@
   <script src="./js/render/post_vehicles.js?v=v96"></script>
   <script src="./js/render/checkpoint_pass.js?v=v97"></script>
   <script src="./js/render/route_pass.js?v=v96"></script>
-  <script src="./js/render/road_deck.js?v=v97"></script>
-  <script src="./js/render/wet_stage.js?v=v98"></script>
-  <script src="./js/render/road_surface.js?v=v96"></script>
-  <script src="./js/render/road_mesh.js?v=v96"></script>
-  <script src="./js/render/road_world.js?v=v97"></script>
+  <script src="./js/render/road_deck.js?v=v99"></script>
+  <script src="./js/render/wet_stage.js?v=v99"></script>
+  <script src="./js/render/road_cast.js?v=v99"></script>
+  <script src="./js/render/road_surface.js?v=v99"></script>
+  <script src="./js/render/road_mesh.js?v=v99"></script>
+  <script src="./js/render/road_world.js?v=v99"></script>
   <script src="./js/render/battle_print.js?v=v96"></script>
   <script src="./js/render/ferry_pass.js?v=v97"></script>
-  <script src="./js/render/boss_entry_pass.js?v=v97"></script>
+  <script src="./js/render/reactor_vault.js?v=v99"></script>
+  <script src="./js/render/boss_entry_pass.js?v=v99"></script>
   <script src="./js/render/breakthrough_pass.js?v=v97"></script>
-  <script src="./js/render/passage.js?v=v97"></script>
-  <script src="./js/renderer.js?v=v98"></script>
+  <script src="./js/render/district_gate.js?v=v99"></script>
+  <script src="./js/render/passage.js?v=v99"></script>
+  <script src="./js/renderer.js?v=v99"></script>
   <script src="./js/systems/transmissions.js?v=v98"></script>
   <script src="./js/systems/mooring.js?v=v98"></script>
-  <script src="./js/systems/shore.js?v=v98"></script>
-  <script src="./js/systems/itinerary.js?v=v97"></script>
+  <script src="./js/systems/shore.js?v=v99"></script>
+  <script src="./js/systems/itinerary.js?v=v99"></script>
   <script src="./js/systems/trail_kit.js?v=v97"></script>
   <script src="./js/systems/wire.js?v=v97"></script>
   <script src="./js/systems/runaway.js?v=v97"></script>
-  <script src="./js/systems/march.js?v=v97"></script>
+  <script src="./js/systems/march.js?v=v99"></script>
   <script src="./js/systems/breakthrough.js?v=v98"></script>
   <script src="./js/systems/boss_entry.js?v=v97"></script>
-  <script src="./js/systems/reactor_grid.js?v=v97"></script>
+  <script src="./js/systems/reactor_grid.js?v=v99"></script>
   <script src="./js/systems/ferry_run.js?v=v97"></script>
   <script src="./js/systems/rescue.js?v=v97"></script>
-  <script src="./js/systems/lift_crew.js?v=v97"></script>
+  <script src="./js/systems/lift_crew.js?v=v99"></script>
+  <script src="./js/systems/relief.js?v=v99"></script>
   <script src="./js/systems/patrol.js?v=v97"></script>
   <script src="./js/systems/waypoints.js?v=v98"></script>
   <script src="./js/systems/crossing.js?v=v98"></script>
-  <script src="./js/systems/journey.js?v=v98"></script>
-  <script src="./js/engine.js?v=v98"></script>
-  <script src="./js/ui.js?v=v97"></script>
-  <script src="./js/ui/ui_hud.js?v=v98"></script>
-  <script src="./js/ui/trail_map.js?v=v97"></script>
+  <script src="./js/systems/journey.js?v=v99"></script>
+  <script src="./js/engine.js?v=v99"></script>
+  <script src="./js/render/pier_cover.js?v=v99"></script>
+  <script src="./js/render/title_screen.js?v=v99"></script>
+  <script src="./js/ui.js?v=v99"></script>
+  <script src="./js/ui/ui_hud.js?v=v99"></script>
+  <script src="./js/ui/trail_map.js?v=v99"></script>
   <script src="./js/ui/field_journal.js?v=v97"></script>
-  <script src="./js/ui/ui_map.js?v=v98"></script>
+  <script src="./js/ui/ui_map.js?v=v99"></script>
   <script src="./js/ui/ui_armory.js?v=v96"></script>
-  <script src="./js/ui/ui_modals.js?v=v97"></script>
+  <script src="./js/ui/ui_modals.js?v=v99"></script>
   <script src="./js/mobile.js?v=v97"></script>
   <script src="./js/offline.js?v=v96"></script>
   <script src="./js/render/weapon_fx.js?v=v93"></script>
   <script src="./js/render/weapon_skins.js?v=v97"></script>
   <script src="./js/ui/weapon_previews.js?v=v93"></script>
   <script src="./js/ui/weapon_test.js?v=v95"></script>
-  <script src="./js/main.js?v=v97"></script>
+  <script src="./js/main.js?v=v99"></script>
 </body>
 </html>

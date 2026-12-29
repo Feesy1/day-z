@@ -228,6 +228,14 @@
       }
     },
 
+    // The projected pose and the mortar solver use the same local muzzle.
+    // Firing remains deterministic when the owner is off screen.
+    mortarBore(z,rack=false){
+      const k=(z.height||278)*.0108;
+      const reach=rack?-16.6:43.1,rise=rack?52.4:46.8;
+      return {x:z.x+z.facing*k*reach,y:z.y-(z.jumpZ||0)-rise*k,reach,rise};
+    },
+
     launchMortar(x, y, targetX, groundY, flightTime, damage, radius, aimed = false) {
       this.enemyProjectiles.push({
         isIncendiaryMortar:true, noGravity:true, aimed, targetX, groundY,
@@ -296,6 +304,10 @@
             vfx.spawnRing(ep.x, ep.y, 44, '#ef4444');
           }
           if (ep.returning && ep.owner && !ep.owner._dead && Math.abs(ep.x - ep.owner.x) < 62) {
+            if(ep.owner.duel){
+              ep.owner.duel.caughtAt=eng.time;
+              ep.owner.duel.caughtX=ep.x-ep.owner.x;
+            }
             this.enemyProjectiles.splice(i, 1);
             continue;
           }
@@ -826,7 +838,8 @@
       if (z.voltShieldTimer > 0 && hittingFront && !counterHit && !isSecondary) {
         dmg = Math.max(2, Math.round(dmg * 0.15));
         hitArmor = true;
-        vfx.spawnBurst(z.x + z.facing * 42, feet - hh * 0.52, '#38bdf8', 10, true);
+        const contact=z.coilHub&&eng.time-z.coilHub.frame<.09?z.coilHub:null;
+        vfx.spawnBurst(contact?.x??z.x+z.facing*42,contact?.y??feet-hh*.52,'#38bdf8',10,true);
       }
       // Boss Colossus Reactor Armor Shield (-50% regular damage; Crits or Heavy guns shatter it!)
       if (z.reactorShieldTimer > 0) {
@@ -853,11 +866,13 @@
         const tankBonus = Math.round(z.maxHp * 0.11);
         dmg += tankBonus;
         z.exposedTimer = Math.max(z.exposedTimer || 0, 1.75);
-        vfx.spawnRing(z.x - z.facing * 45, feet - hh * 0.55, 160, '#f97316');
-        vfx.spawnBurst(z.x - z.facing * 45, feet - hh * 0.55, '#fef08a', 18, true);
+        const valve=z.valve&&eng.time-z.valve.frame<.09?z.valve:
+          {x:z.x-z.facing*45,y:feet-hh*.55};
+        vfx.spawnRing(valve.x,valve.y,160,'#f97316');
+        vfx.spawnBurst(valve.x,valve.y,'#fef08a',18,true);
         if (z.duel) global.Duel.vulnerable(eng,z,'tank');
         eng.addShake(11, 0.26);
-        global.EventBus.emit('combat:explosion', { x: z.x, y: feet - hh * 0.5 });
+        global.EventBus.emit('combat:explosion', {x:valve.x,y:valve.y});
       }
       // Regular Firefighter Explosive Air-Tank Breach (on Crit OR rear hit -> hisses 1.5s then EXPLODES!)
       if (z.type === 'firefighter' && !z.tankBreached && !isSecondary && z.hp > 0 && (isCrit || !hittingFront)) {
@@ -904,6 +919,7 @@
         dmg = Math.max(2, Math.round(dmg * 0.10));
         if (z.armor <= 0 && !z.shieldLost) {
           z.shieldLost = true;
+          z._shieldAt=eng.time;
           z.hasShield = false;
           z.shieldBashWindup = z.shieldBashRush = 0;
           if(!isSecondary&&!eng.shore&&!z.isBoss&&!z.isMiniBoss)
@@ -1046,6 +1062,7 @@
       const repeat = pellet && z._pelletTime===eng.time && z._pelletArmor===hitArmor;
       if (!isSecondary) {
         const wid = source ? (source.id || source.weaponId) : null;
+        if(eng.journey?.relief?.ready)global.Relief.tag(eng,z,dir);
         global.EventBus.emit('combat:hit', { zombie: z, damage: dmg, isCrit: isCrit, hitArmor: hitArmor, isPot: hitPot, broken, weaponId: wid });
         // One readable contact per target and surface in a volley. All
         // pellets still apply independent damage, armour loss and knockback.
@@ -1195,6 +1212,14 @@
         vfx.spawnFlyingPot(z.x, feet - hh * 0.85, eng.groundY || eng.laneBottom, dir || 1);
       }
 
+      // A shield which survived the shot still leaves the hand. It has
+      // no second hit window. The gameplay projectile belongs to a break.
+      if(z.type==='riot'&&z.hasShield&&!z.shieldLost){
+        z.shieldLost=true;
+        const a=z._paintedPose?.shield,k=z.roadScale||1;
+        vfx.spawnFlyingShield(z.x+z.facing*(a?-a[0]*k:24),a?z.y-(z.jumpZ||0)+a[1]*k:feet-hh*.56,
+          eng.groundY||eng.laneBottom,dir||1);
+      }
       const rigKey = z.type;
       const isBladeSplit = !z.isBoss && source && (source.meleeStyle === 'katana' || source.meleeStyle === 'lightsaber');
       const isChainsaw = !z.isBoss && source && source.meleeStyle === 'chainsaw';
@@ -1214,7 +1239,7 @@
         const heavyBlast = !!(shotgunOrBlast || wid === 'deagle' || wid === 'ak47' || wid === 'scar');
         const decap = !vfx.reduced && !z.isBoss && z.type !== 'hound_z' && !isZapKill &&
           (wasCrit || isChainsaw || (source && source.isSniper) || (heavyBlast ? Math.random() < 0.62 : Math.random() < 0.36));
-        const floorG = (eng.groundY || eng.laneBottom) + 8;
+        const floorG = z.y + 8;
 
         // Huge Zombie Diary crimson arterial burst right on neck/torso!
         vfx.addBloodBurst(source?._hitX??z.x, contactY ?? feet - hh * (decap ? 0.68 : 0.52), dir || 1, z.isBoss ? 92 : (heavyBlast ? 72 : 58), z.blood);
@@ -1276,10 +1301,10 @@
           decapitated: decap,
           splitHalf: !vfx.reduced && armLost,
           legCrippled: !vfx.reduced && legLost,
-          hasArmor: z.armor > 0 && !z.potLost,
+          hasArmor: z.armor > 0 && !z.potLost && !z.shieldLost,
           phaseSeed: z.phaseOffset || 0,
           walkDistance: z.walkDistance ?? 0, stridePhase: z._visualStride || 0,
-          lastPaintedPose: z._paintedPose,
+          lastPaintedPose: z._paintedPose, roadScale:z.roadScale, floorOffset:z.floorOffset,
           moveBlend: z._moveBlend || 0,
           fallDir: dir || -z.facing || 1,
           fallTime: z.isBoss ? (z.type==='overlord' ? .92 : .86) : .54 - .095*punch,

@@ -13,7 +13,7 @@ const w={
 };
 const sandbox=vm.createContext({window:w,console});
 vm.runInContext("Math.random=()=>{throw Error('Rendering changed gameplay RNG')}",sandbox);
-for(const name of ['district','road_cone','road_scatter','ground_contact','road_mesh','alex_motion']){
+for(const name of ['district','road_cone','road_scatter','ground_contact','road_cast','road_mesh','alex_motion']){
   const file=path.resolve(__dirname,'../js/render',name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),sandbox,{filename:file});
 }
@@ -66,6 +66,18 @@ for(const key of ['suburbs','downtown','industrial','slaughter','factory','react
   const {points,indices}=w.RoadMesh.build(options);
   assert.equal(points.length%7,0);
   assert.ok(points.every(Number.isFinite));
+  assert.ok(points.length/7<65536,'strip exceeded index buffer');
+  const sites=w.RoadCast.sites[key];
+  const hits=new Set();
+  for(let i=0;i<points.length;i+=7){
+    if(points[i+6]!==8)continue;
+    const slot=sites?.find(([x,,len])=>points[i]>=x&&points[i]<=x+len);
+    assert.ok(slot,'geometry outside painted area');
+    const y=w.RoadCast.baseline-points[i+1]*w.RoadCast.scale;
+    assert.ok(y>=256&&y<352,'casting overlaps the kerb');
+    hits.add(slot);
+  }
+  assert.equal(hits.size,sites?.length||0,key);
   assert.ok(indices.length%3===0 && indices.every(id=>id<points.length/7));
   e.player={x:368,vx:0};e.biomeKey=key;
   for(let i=-6;i<=20;i++){

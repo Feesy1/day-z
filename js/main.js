@@ -389,6 +389,10 @@
           if (global.GameUI.armoryTab === 'weapons') global.WeaponPreview.paint(now);
           return;
         }
+        if(curScr==='menu'){
+          global.TitleScreen.frame(now,viewW,viewH,isMob);
+          return;
+        }
         if (isMob && isBlockingModalOpen() && staticMenuPainted) return;
 
         const dpr = canvasDpr;
@@ -402,7 +406,7 @@
           global.WorldMapRenderer.render(ctx, viewW, viewH, menuAnimTime, selDay ? selDay.biome : 'suburbs');
           staticMenuPainted = true;
         } else {
-          // Static Menu Key-Art needs ONLY 1 paint until resize or screen change (0 FPS idle drain!)
+          // A single backing frame is enough behind the loading screen.
           if (staticMenuPainted) return;
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           global.GameRenderer.renderMenuBackground(ctx, viewW, viewH, menuAnimTime);

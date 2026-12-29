@@ -24,7 +24,7 @@
   function face(index,col,k){
     const shades=[];
     for(let i=0;i<16;i++)shades.push(color(col,k*(.61+.064*i)));
-    sides.push({p:index.map(i=>vertices[i]),shades});
+    sides.push({col,k,p:index.map(i=>vertices[i]),shades});
   }
   function join(r1,r2,col,k=1){
     const l=r1.length;
@@ -40,9 +40,12 @@
   join(rim,lip,0x69402d,1.15);
   face(lip,base,1);
   let lower=ring(7,17.4);
+  // The collar catches a narrow rim of light above the rubber foot.
   for(const [h,r,col] of [
-    [10,16,0x99331b],[23,12.6,orange],[32,10.4,paint],[42,7.9,orange],
-    [48,6.45,paint],[55,4.7,orange],[56,4.1,0xe68c47]
+    [9,16.9,0x732723],[11,16,0xde713a],[12,15.7,0x9b361c],[23,12.6,orange],
+    [24,12.52,0xc0ad8e],[31,10.64,paint],[32,10.4,0xffeed9],[33,10.15,0xaa3e1b],
+    [42,7.9,orange],[47,6.65,paint],[48,6.45,0xe8c08f],[53,5,orange],
+    [54,5.4,0xdc5923],[56,4.1,0xe68c47]
   ]){
     const upper=ring(h,r);
     join(lower,upper,col);lower=upper;
@@ -95,5 +98,46 @@
     }
     ctx.restore();
   }
-  global.RoadCone={rest,draw:paintCone};
+  // This buffer uses the deck's VAO layout. One static upload includes
+  // both the contact plane and the solid. Only rigid transforms change.
+  function create(gl){
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const data=[],indices=[];
+    for(const x of [-55,55])for(const z of [-35,62])data.push(x,.27,z,0,0,0,10);
+    indices.push(0,1,2,2,1,3);
+    for(const side of sides){
+      const offset=data.length/7;
+      const {col,k}=side,s=k/255,r=(col>>16)*s,g=(col>>8&255)*s,b=(col&255)*s;
+      for(const p of side.p)data.push(p.x,p.y,p.z,r,g,b,9);
+      for(let j=2;j<side.p.length;j++)indices.push(offset,offset+j-1,offset+j);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    for(let i=0;i<3;i++){
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    return {vao,count:indices.length};
+  }
+  function submit(gpu,objects){
+    if(!objects?.length)return;
+    const {gl,loc}=gpu;
+    const batch=gpu.cone||=create(gl);
+    gl.bindVertexArray(batch.vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    for(const item of objects){
+      const {angle,x,z,height,lux}=item;
+      const yaw=item.yaw*min(1,abs(angle));
+      gl.uniform4f(loc.loose,x,height,z,lux);
+      gl.uniform4f(loc.turn,sin(angle),cos(angle),cos(yaw),sin(yaw));
+      gl.drawElements(gl.TRIANGLES,batch.count,gl.UNSIGNED_SHORT,0);
+    }
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(gpu.deck);
+  }
+  global.RoadCone={rest,draw:paintCone,submit};
 })(window);

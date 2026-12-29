@@ -162,7 +162,7 @@
     const gap=mod(t+mod(p.j,8),10.7);
     line(c,369,98,915,98,ink,10);line(c,369,96,915,96,'#75503e',2.7);
     for(const a of [369,915])M.bolt(c,a,98,10,1);
-    if(gap>7.72||d.reduced)return;
+    if(gap>7.72||d.quiet)return;
     const k=sin(gap/7.72*PI)**2;
     const aIn=.5-.5*cos(PI*clamp(gap/2.63));
     const aOut=.5-.5*cos(PI*clamp((gap-5.09)/2.63));
@@ -209,10 +209,12 @@
   function hall(c,d,p){
     if(p.x>d.w+45||p.x+d.span< -15)return;
     const t=d.t+.58*mod(p.j,18);
-    exhaust(c,d,p,d.reduced?t*.33:t);
+    exhaust(c,d,p,d.quiet?t*.33:t);
     if(p.x+948>0&&p.x+332<d.w){
-      furnace(c,d,p,t);
-      if(mod(p.j,4)!==2)ladle(c,d,p,t);
+      const n=mod(p.j,4);
+      if(n===0||n===2)furnace(c,d,p,t);
+      global.SetPiece.forging(c,d,p,t,sparks);
+      if(n===0||n===3)ladle(c,d,p,t);
     }
   }
   D.rooms.factory=(c,d)=>{

@@ -401,6 +401,8 @@
       if (p.shove) global.Duel.slide(eng,dt);
       if(eng.journey?.roof&&!eng.travelling)global.RoofRun.move(eng);
       if(!riding&&eng.journey)global.Crowd.footwork(eng,previousX,mx,hookPulled||sonicPulled);
+      if(eng.convoyVan?.job&&!eng.travelling)
+        global.Roadside.move(eng,eng.convoyVan,eng.convoyVan.job,previousX,dt,mx,hookPulled||sonicPulled);
       const stepDistance = Math.abs(p.x - previousX);
       if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;

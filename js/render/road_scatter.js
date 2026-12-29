@@ -143,7 +143,8 @@
     }else paper(c,o,t,h,light);
     c.restore();
   }
-  function draw(c,e,surface){
+  const loose={small:[],cones:[],top:0};
+  function prepare(e,surface){
     if(!e.player || e.shore)return;
     const {w,key}=surface;
     const a=state(e),first=Math.floor((e.cameraX-504)/w),last=Math.floor((e.cameraX+e.viewWidth+504)/w);
@@ -153,7 +154,8 @@
     const van=e.convoyVan;
     const seam=e.preview?e.gate:e.atExit?e.journey.gate:e.journey?.post?.length?e.journey.entry:null;
     const leftOf=e.preview?!e.ahead:e.atExit;
-    c.save();c.translate(camera,e.groundY);
+    loose.small.length=loose.cones.length=0;
+    loose.camera=camera;loose.time=age;loose.top=0;
     for(let n=first;n<=last;n++){
       let row=a.tiles.get(n);
       if(!row){
@@ -174,14 +176,25 @@
         sample(o,t);
         if(abs(o.x-camera)>e.viewWidth*.59+66)continue;
         if(seam!=null&&(leftOf?o.x>seam+51:o.x<seam-51))continue;
-        if(o.kind==='cone')global.RoadCone.draw(c,o,camera,lightAt(o.x,e));
-        else small(c,o,camera,age,e);
+        if(o.kind==='cone'){
+          o.lux=lightAt(o.x,e);loose.cones.push(o);
+          if(o.height>0)loose.top=max(loose.top,Math.ceil(o.height+113));
+        }else loose.small.push(o);
       }
     }
     if(van)a.lastVan=van.x+265;
     let kept=0;
     for(const q of a.events)if(q.t>t)a.events[kept++]=q;
-    a.events.length=kept;c.restore();
+    a.events.length=kept;
+    return loose;
   }
-  global.RoadScatter={draw,follow};
+  function draw(c,e,surface,items=prepare(e,surface),hardware=false){
+    if(!items)return;
+    const {camera,time}=items;
+    c.save();c.translate(camera,e.groundY);
+    if(!hardware)for(const o of items.cones)global.RoadCone.draw(c,o,camera,o.lux);
+    for(const o of items.small)small(c,o,camera,time,e);
+    c.restore();
+  }
+  global.RoadScatter={draw,prepare,follow};
 })(window);

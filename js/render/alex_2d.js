@@ -11,8 +11,8 @@
   // stay in the local coordinates of the original drawing.
   // prettier-ignore
   const origin={
-   255:[5,0],1194:[306,0],280:[10,287],480:[210,280],
-   95:[3,6],674:[516,7],1101:[827,10],266:[6,586],1040:[530,589],590:[555,383],
+   280:[10,287],480:[210,280],
+   95:[3,6],1101:[827,10],266:[6,586],1040:[530,589],590:[555,383],
    29:[9,9],608:[498,8],1118:[834,7],69:[11,550],1010:[362,551]
   }
   const paths = new Map();
@@ -131,7 +131,6 @@
     cubic(c, F(vl - 28, 19), F(50, 32), I);
     cubic(c, U(48, 38), U(67, 35), U(apex, 28));
     c.closePath();
-    const cast = near ? '#401c1f' : '#301921';
     g.save();
     g.clip(c);
     const pal = near
@@ -525,26 +524,16 @@
       0.586,
       'M95 70 L246 73 L272 73 L394 80 L516 81 L581 118 L579 561 L94 561 Z'
     );
+    global.AlexGear.bib(g,M,p);
     neck(g, M);
   }
-  function arm(g, a) {
+  function arm(g, a, M) {
     const { near, elbow, shoulder } = a;
     const e = pr(elbow),
       s = pr(shoulder),
       phi = down(s, e);
     armSkin(g, a);
-    if (near)
-      shape(
-        g,
-        'top',
-        [674, 40, 287, 528],
-        [818, 192],
-        s,
-        phi - 0.079,
-        0.471,
-        0.389,
-        'M665 29 L967 30 L967 360 L889 352 C853 288 760 278 701 320 L673 344 Z'
-      );
+    if (near) global.AlexGear.shoulder(g,M,a,s,phi);
     else
       shape(
         g,
@@ -557,7 +546,7 @@
         0.273,
         'M1102 28 L1408 35 L1404 348 L1357 324 C1304 275 1204 288 1176 344 L1100 360 Z'
       );
-    glove(g, a);
+    if (!global.AlexGear.hand(g,M,a)) glove(g, a);
   }
   function tails(g, M) {
     const p = pr(M.head);
@@ -623,15 +612,8 @@
     }
     g.restore();
   }
-  const clipHead =
-    'M314 138 L300 136 L258 113 L258 0 L535 0 L526 250 L430 241 L415 233 L393 223 L381 214 L375 196 L361 195 L355 212 L344 219 L315 219 L306 181 L315 161 Z';
-  const clipSprint =
-    'M1236 147 L1204 140 L1193 0 L1450 0 L1450 194 L1411 221 L1408 246 L1387 268 L1359 258 L1331 245 L1311 232 L1294 212 L1276 209 L1264 226 L1238 226 L1219 210 L1237 179 Z';
-  function head(g, M) {
-    let p = pr(M.head);
-    if (M.run) shape(g, 'face', [1194, 0, 262, 272], [1317, 214], p, M.tilt, 0.947 * headSize, 0.947 * headSize, clipSprint);
-    else shape(g, 'face', [255, 0, 285, 247], [384, 204], p, M.tilt, headSize, headSize, clipHead);
-    if (M.blink) eyelids(g, p, M);
+  function head(g,M) {
+    global.AlexSculpt.draw(g,M,pr(M.head),headSize);
   }
 
   // The closed glove and cuff are part of the same drawing as the Uzi.
@@ -670,26 +652,6 @@
     if (!global.WeaponFX?.draw(g, item, img, skin, secondary)) g.drawImage(img, 0, 0, item.w, item.h);
     g.restore();
   }
-  function eyelids(g, p, M) {
-    g.save();
-    g.translate(p[0], p[1]);
-    g.rotate(M.tilt);
-    g.scale(headSize, headSize);
-    if (M.run) {
-      g.scale(0.947, 0.947);
-      g.translate(-140, -195);
-    } else g.translate(-134, -204);
-    const lid = grad(g, 0, 154, 0, 181, [
-      [0, '#a1532a'],
-      [0.46, '#eb9054'],
-      [1, '#ffb978'],
-    ]);
-    path(g, 'M158 156 Q161 149 181 163 Q195 170 204 165 C200 186 166 188 158 156Z', lid);
-    path(g, 'M159 157 Q178 179 201 167 Q179 189 159 157Z', '#271016');
-    path(g, 'M213 171 L225 160 Q225 178 219 182 Q214 181 213 171Z', '#d87537');
-    path(g, 'M213 171 Q221 177 225 160 Q225 179 217 178Z', '#271016');
-    g.restore();
-  }
   // The support wrist carries the new rounds from the belt to the gun.
   // Positions here are in the same drawing units as the hand's pivot.
   function supply(g,load) {
@@ -717,11 +679,12 @@
   }
 
   function draw(g, M, img) {
+    M.cast = global.AlexSculpt.lighting(M);
     const [far, near] = M.arms;
     global.WeaponFX?.trail(g, M);
     tails(g, M);
     weapon(g, M.second, img, M.skin, true);
-    arm(g, far);
+    arm(g, far, M);
     leg(g, M.legs[0]);
     body(g, M);
     waist(g, M, true);
@@ -733,10 +696,18 @@
     if (far.wrap && near.hand !== 'uzi') {
       shape(g, 'top', [590, 530, 265, 176], [639, 647], pr(far.wrist), far.pitch, 0.4, 0.418, fingers);
     }
-    arm(g, near);
+    arm(g, near, M);
     if (far.wrap && near.hand === 'uzi') {
       shape(g, 'top', [590, 530, 265, 176], [639, 647], pr(far.wrist), far.pitch, 0.4, 0.418, fingers);
     }
+  }
+  // Covers use the same pose and materials as a live shot, with their own
+  // camera. No player, shop or game clock is changed by a preview.
+  function illustration(g,options) {
+    if (!paint.face || !paint.legs || !paint.top) return null;
+    const {M,img}=resolve(options,global.SpineWebGL);
+    draw(g,M,img);
+    return M;
   }
   function portrait(g, weapon, age = 1.35) {
     if (!paint.face || !paint.legs || !paint.top) return false;
@@ -815,7 +786,7 @@
   let lastWeapon, lastLevel, currentStats;
   function resolve(o, sp) {
     const id = o.player?.activeWeaponId;
-    const level = Math.max(global.SaveManager?.state?.ownedWeapons?.[id]||1,o.previewLevel||global.GameEngine?.journey?.levels?.[id]||1);
+    const level = o.coverArt?.level || Math.max(global.SaveManager?.state?.ownedWeapons?.[id]||1,o.previewLevel||global.GameEngine?.journey?.levels?.[id]||1);
     if (lastWeapon !== id || level !== lastLevel || !currentStats) {
       lastWeapon = id;
       lastLevel = level;
@@ -823,9 +794,10 @@
     }
     const stats = currentStats;
     const lv = stats.level || 1;
-    const version = global.WeaponGallery.preload(id, lv);
+    const version = o.coverArt || global.WeaponGallery.preload(id, lv);
     const img = version?.aspect ? version.image : fallbackModel(id, sp);
     const M = global.AlexMotion.posture(o);
+    M.actorPose = o;
     global.AlexMotion.equip(M, o, id, img?.width / img?.height || 2.1, stats, global.WeaponGallery.mount(id, lv));
     if (version?.aspect) {
       M.skin = { id, level: lv, time: o.time || 0, player: o.player, small: true, dual: M.dual, capacity: stats.magSize, breech: M.breech };
@@ -939,5 +911,5 @@
     return M;
   }
   const beltPin=actor=>lastPaint?.player===actor?lastPaint.pin:null;
-  global.Alex2D = { rig, load, queue, portrait, shotSocket, imprint, beltPin };
+  global.Alex2D = { rig, load, queue, portrait, illustration, shotSocket, imprint, beltPin };
 })(window);

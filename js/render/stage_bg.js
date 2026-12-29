@@ -145,11 +145,20 @@
         ctx.fillStyle = '#091221';
         ctx.fillRect(-10,-10,w+20,h+20);
       }
+      const isRemBg = !!global.ArtRemaster?.isActive();
+      // Fully staged exteriors need only the wall under the quay or a
+      // street strip under the mobile road. Keep old non-game previews.
+      const outside = isRemBg && (eng?.biomeKey==='downtown'||eng?.biomeKey==='docks') &&
+        eng.player && !eng.shore;
+      const streetY = Math.max(0,Math.floor((eng?.biomeKey==='docks'?385:floor) / 720 * ih)-2);
       for (let t = firstTile; t < firstTile + count; t++) {
         const dx = Math.floor(t * tileW - scrollX);
         if (dx > w+16 || dx + tileW < -16) continue;
-        ctx.drawImage(img, dx, drawY, tileW + 1, tileH);
-        if (drawY > 0) {
+        if (outside) {
+          const y = streetY * tileH / ih;
+          ctx.drawImage(img,0,streetY,iw,ih - streetY,dx,drawY+y,tileW+1,tileH-y);
+        } else ctx.drawImage(img, dx, drawY, tileW + 1, tileH);
+        if (!outside && drawY > 0) {
           ctx.save();
           ctx.translate(0,drawY);
           ctx.scale(1,-1);
@@ -193,7 +202,6 @@
         }
       }
 
-      const isRemBg = !!global.ArtRemaster?.isActive();
       if (tint && !isRemBg) {
         ctx.fillStyle = tint;
         ctx.fillRect(0, 0, w, h);
@@ -1031,6 +1039,7 @@
       let rightCount = 0;
       for (let i = 0; i < eng.zombies.length; i++) {
         const z = eng.zombies[i];
+        if (z._dead || z.hp<=0) continue;
         if (z.x < eng.cameraX + 10) leftCount++;
         else if (z.x > eng.cameraX + w - 10) rightCount++;
       }
@@ -1040,8 +1049,14 @@
       ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       if (eng.touchLayout) {
-        const {left,right,scale} = eng.touchLayout;
-        const top = eng.groundY - 112;
+        const {left,right,scale,textTop,bottom} = eng.touchLayout;
+        // The streak and temporary powers stack below health. Keep the
+        // arrows in the clear strip above the thumb row. On the train this
+        // is closer to the roof than to the top of a zombie's head.
+        const margin = eng.viewHeight/scale <= 265 ? 37 : 62;
+        const freeTop = (textTop || 0) + margin*scale;
+        const freeEnd = eng.viewHeight - (bottom || 0) - 13*scale;
+        const top = Math.min(freeEnd, Math.max(freeTop, eng.groundY - 112));
         this._drawTouchThreat(ctx,left,top,1,leftCount,scale);
         this._drawTouchThreat(ctx,w-right,top,-1,rightCount,scale);
       } else if (leftCount > 0) {

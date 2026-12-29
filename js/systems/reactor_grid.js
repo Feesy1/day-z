@@ -41,6 +41,8 @@
   }
   function discharge(e,g,z,n){
     const fx=global.VfxSystem, y=e.groundY,side=Math.sign(z.x-n.x)||1;
+    // A held charge survives an airborne boss, never a completed pulse.
+    n.pending=null;
     n.spent=e.time;
     g.last=n;
     g.active=null;

@@ -49,14 +49,14 @@
   }
 
   // Blend the influence of nearby lanterns so crossing a midpoint never flips a shadow.
-  function ground(ctx, x, y, img, height, radius, flash) {
+  function ground(ctx, x, y, img, height, radius, flash, worldX=x) {
     const eng = global.GameEngine;
     const lamps = eng.biomeKey === 'art_test' ? global.ArtTestLocation?._lampsCache
       : global.ArtRemaster?.isActive(eng) ? global.ArtRemaster._lampsCache : null;
     let cast = 0, light = 0;
     if (lamps) for (const lamp of lamps) {
       if (!lamp?.intensity) continue;
-      const dx = (x - lamp.x) / (lamp.radius || 520);
+      const dx = (worldX - lamp.x) / (lamp.radius || 520);
       if (Math.abs(dx) >= 1) continue;
       const strength = lamp.intensity * (1 - dx * dx) ** 2;
       cast += dx * strength;
@@ -66,7 +66,7 @@
     // silhouettes away from the shooter without adding a second flash.
     const art = global.ArtRemaster;
     if (img && lamps && art?._muzzleFloor > .04 && !global.VfxSystem?.reduced) {
-      const dx = (x - art._muzzleX) / 270;
+      const dx = (worldX - art._muzzleX) / 270;
       if (Math.abs(dx) < 1) cast += dx * (1 - dx * dx) ** 2 * art._muzzleFloor * .32;
     }
     const offset = (cast * 1.65 + .16) / (1 + light);
