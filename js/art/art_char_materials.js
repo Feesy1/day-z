@@ -321,7 +321,7 @@
               resolve();
             };
             img.onerror = () => resolve();
-            img.src = './assets/parts_hd/' + cid + '/' + pname + '.png?v=v53';
+            img.src = './assets/parts_hd/' + cid + '/' + pname + '.webp?v=v98';
           }));
         });
       });
@@ -337,8 +337,8 @@
           };
           img.onerror = () => resolve();
           img.src = global.WeaponGallery?.selectedArt(wid,1) || (ART_REF_WEAPONS[wid]
-            ? ('./assets/art_ref/weapons/' + wid + '.png?v=v60')
-            : ('./assets/weapons_hd/' + wid + '.png?v=v53'));
+            ? ('./assets/art_ref/weapons/' + wid + '.webp?v=v98')
+            : ('./assets/weapons_hd/' + wid + '.webp?v=v98'));
         }));
       });
       if (!_hdBarrelImg) {
@@ -346,7 +346,7 @@
           const img = new Image();
           img.onload = () => { _hdBarrelImg = img; this._hdReadyCount++; resolve(); };
           img.onerror = () => resolve();
-          img.src = './assets/parts_hd/prop_barrel.png?v=v53';
+          img.src = './assets/parts_hd/prop_barrel.webp?v=v98';
         }));
       }
       this[key] = Promise.all(tasks).then(() => {

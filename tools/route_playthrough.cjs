@@ -130,6 +130,26 @@ function play(){
     dir=g?.live||e.trainBrakeState==='warn'&&e.trainBrakeTimer<.39?-1:1;
     if(keyboard&&fire&&p.facing!==aim&&distance<253&&!g?.live)dir=aim;
   }
+  if(t.mode==='field'&&t.raid){
+    const r=t.raid,walk=has('walk');
+    const near=z&&distance<168;
+    const going=r.phase==='drive'||r.phase==='latch';
+    const goal=walk&&going?r.to-r.dir*275:Intercept.goal(e,r);
+    const advance=Math.sign(goal-p.x);
+    if(p.hitch)dir=r.dir;
+    else if(r.target){
+      if(m.day<20||!boss){
+        const gap=r.target.x-p.x;
+        dir=Math.abs(gap)>380?Math.sign(gap):near?-Math.sign(gap):0;
+        if(fire&&keyboard&&p.facing!==aim&&distance<337)dir=aim;
+      }
+    }else if(walk&&r.phase==='latch')dir=Math.abs(p.x-r.x)<474?0:Math.sign(r.x-p.x);
+    else if(walk&&Intercept.possible(e,r))dir=0;
+    else if(walk&&r.phase==='drive'&&Math.abs(goal-p.x)<30)dir=0;
+    else if((r.phase==='arrive'||r.phase==='brake'||r.phase==='open')&&Math.abs(goal-p.x)<319)dir=0;
+    else dir=advance||r.dir;
+    if(!z)aim=dir||r.dir;
+  }
   if(t.wait)dir=1;
   if(mobile)Object.assign(e.touchState,{right:dir>0,left:dir<0,aim,fire});
   else{
@@ -173,5 +193,5 @@ assert.equal(save.state.unlockedDay,30);
 assert.equal(save.state.signals,9);
 assert(save.state.journey.rescued);
 assert.equal(LiftCrew.count(save.state.journey.people),10);
-if(reload)assert.equal(restarts,92);
+if(reload)assert.equal(restarts,99);
 console.log({mobile,hz,cleared,crossed,restarts,deaths,seconds:Math.round(steps*dt),kills:save.state.totalKills});

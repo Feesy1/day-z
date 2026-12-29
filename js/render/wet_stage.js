@@ -47,6 +47,114 @@
       }
       gl_FragColor=c*style.x;
     }`;
+  // Paint limbs in their original order. Eight texture units cover a rig
+  // without resampling a texture atlas. The GPU still samples the exact
+  // same live textures, including a white impact frame or a changing pose.
+  function makeStripBatches(scene){
+    const limit=8,capacity=192;
+    const queue=[],batches=[];
+    const layout=`
+      attribute vec2 tag;
+      varying vec2 coord;
+      flat out vec2 data;
+      void main(){
+        data=tag;
+        coord=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`;
+    // WebGL requires a constant sampler index. Derivatives outside the
+    // branch keep mip levels correct where neighbouring triangles differ.
+    let sample='';
+    for(let i=0;i<limit;i++){
+      if(i)sample+='else ';
+      if(i+1<limit)sample+='if(k=='+i+')';
+      sample+='c=textureGrad(sheets['+i+'],coord,dx,dy);\n';
+    }
+    const paint=`
+      uniform sampler2D sheets[${limit}];
+      varying vec2 coord;
+      flat in vec2 data;
+      void main(){
+        vec2 dx=dFdx(coord),dy=dFdy(coord);
+        int k=int(abs(data.x))-1;
+        vec4 c;
+        ${sample}
+        if(data.x<0.)c=LinearTosRGB(c);
+        gl_FragColor=vec4(c.rgb,c.a*data.y);
+      }`;
+    const indices=[];
+    for(let i=0;i<capacity*4;i+=4)indices.push(i,i+2,i+1,i+2,i+3,i+1);
+    function allocate(){
+      const sheets=new Array(limit).fill(null);
+      const geometry=new T.BufferGeometry();
+      const buf=new T.InterleavedBuffer(new Float32Array(capacity*28),7);
+      buf.setUsage(T.DynamicDrawUsage);
+      geometry.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0));
+      geometry.setAttribute('uv',new T.InterleavedBufferAttribute(buf,2,3));
+      geometry.setAttribute('tag',new T.InterleavedBufferAttribute(buf,2,5));
+      geometry.setIndex(indices);
+      const material=new T.ShaderMaterial({
+        uniforms:{sheets:{value:sheets}},vertexShader:layout,fragmentShader:paint,
+        transparent:true,side:T.FrontSide,depthTest:false,depthWrite:false
+      });
+      const mesh=new T.Mesh(geometry,material);
+      mesh.frustumCulled=mesh.matrixAutoUpdate=false;
+      mesh.renderOrder=batches.length;
+      scene.add(mesh);
+      const batch={sheets,mesh,buf};
+      batches.push(batch);
+      return batch;
+    }
+    function finish(b,n){
+      b.buf.updateRange.count=n*28;
+      b.buf.needsUpdate=true;
+      b.mesh.geometry.setDrawRange(0,n*6);
+      b.mesh.visible=true;
+    }
+    const order=(a,b)=>a.renderOrder-b.renderOrder;
+    function flush(){
+      queue.sort(order);
+      let used=0,n=0,maps=0,b;
+      for(const item of queue){
+        const g=item.geometry;
+        const quads=Math.min(g.attributes.position.count/4,g.drawRange.count/6);
+        if(!quads)continue;
+        const mat=item.material,map=mat.map,m=item.matrixWorld.elements;
+        const pos=g.attributes.position.array,uv=g.attributes.uv.array;
+        const mirror=m[0]*m[5]-m[1]*m[4]<0;
+        let index=b?b.sheets.indexOf(map):-1;
+        if(!b||n+quads>capacity||(index<0&&maps===limit)){
+          if(b)finish(b,n);
+          b=batches[used]||allocate();used++;
+          b.sheets.fill(null);n=maps=0;index=-1;
+        }
+        if(index<0){index=maps++;b.sheets[index]=map;}
+        const tag=(index+1)*(map.encoding===T.sRGBEncoding?-1:1);
+        const dst=b.buf.array;
+        let j=n*28;
+        for(let i=0;i<quads*4;i++){
+          // Swapping the two shared indices reverses the winding without
+          // choosing a different diagonal on a bent sleeve.
+          const k=mirror&&((i&3)===1||(i&3)===2)?i^3:i;
+          const x=pos[k*3],y=pos[k*3+1];
+          dst[j++]=x*m[0]+y*m[4]+m[12];
+          dst[j++]=x*m[1]+y*m[5]+m[13];
+          dst[j++]=m[14];
+          dst[j++]=uv[k*2];dst[j++]=uv[k*2+1];
+          dst[j++]=tag;dst[j++]=mat.opacity;
+        }
+        n+=quads;
+      }
+      if(b)finish(b,n);
+      for(let i=used;i<batches.length;i++){
+        batches[i].mesh.visible=false;
+        batches[i].sheets.fill(null);
+      }
+      stats.batches=used;
+      queue.length=0;
+    }
+    return {queue,flush};
+  }
   function make(sp){
     const target=new T.WebGLRenderTarget(1024,80,{
       depthBuffer:false,stencilBuffer:false,generateMipmaps:false,
@@ -57,6 +165,8 @@
     const camera=new T.OrthographicCamera(0,1280,720,0,-1000,1000);
     camera.position.z=500;
     const pool=[];
+    const caps=sp.renderer.capabilities;
+    const batches=caps?.isWebGL2&&caps.maxTextures>=8?makeStripBatches(scene):null;
     // The pier uses ten moving bands, the pavement uses nine. Their
     // penumbra is the last quad, projected away from the active lamp.
     const geom=new T.BufferGeometry(),indices=[];
@@ -98,6 +208,11 @@
       const m=item.material,g=item.geometry;
       if(!item.isMesh||!m?.visible||!m.map?.image||!g?.attributes?.uv)return;
       if(!g.userData.paint&&g.attributes.position.count!==4)return;
+      if(batches){
+        batches.queue.push(item);
+        used++;
+        return;
+      }
       let part=pool[used++];
       if(!part){
         const material=new T.ShaderMaterial({
@@ -131,7 +246,8 @@
       const old=used;
       used=0;
       for(let i=first;i<last;i++)roots[i].traverseVisible(collect);
-      for(let j=used;j<old;j++){
+      if(batches)batches.flush();
+      else for(let j=used;j<old;j++){
         pool[j].visible=false;
         pool[j].material.uniforms.sheet.value=null;
       }

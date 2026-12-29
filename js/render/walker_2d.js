@@ -1,12 +1,8 @@
 (function (global) {
   'use strict';
   const T = global.THREE;
-  // Source rectangles of the two original worker poses used by the cycle.
-  // Entries include ground-relative world bounds at the original 146 height.
-  const cells = {
-    walk0: [1477, 441, 288, 423, -55, -147, 100.75, 148],
-    walk2: [1786, 6, 254, 423, -53.25, -146.75, 88.75, 147.75],
-  };
+  // The field sheet keeps the two original worker cells at full density.
+  const cells=global.WorkerFrames;
   function paintedMaterial(map, color = 0xffffff) {
     const m = new T.MeshBasicMaterial({
       map,
@@ -235,7 +231,7 @@
   }
   function queueLimb(item,part) {
     const key = item.rigKey || item.type;
-    if (key !== 'walker' && !global.InkFrames[key]) return false;
+    if (key !== 'walker' && key!=='climber' && !global.InkFrames[key]) return false;
     if (key !== 'spitter' && !global.ZDPuppet._isArtRemasterOn()) return false;
     const art=key==='walker'?workerOutfit(item.uniform):atlases[key];
     return queueFragment(global.ZDPuppet, global.SpineWebGL, 'ink_' + part + '_' + key,
@@ -283,21 +279,22 @@
   function page(key) {
     if (pending[key]) return pending[key];
     const main = key === 'worker';
-    const layout = main ? cells : global.InkFrames[key];
+    const climber=key==='climber';
+    const layout = main ? cells : climber ? global.ClimberRig.layout : global.InkFrames[key];
     if (!layout) return null;
-    const src = main
-      ? './assets/art_ref/ref_walker/worker.webp?v=v75'
-      : './assets/art_ref/ink/' + key + (key === 'firefighter' ? '.webp?v=v82' : key === 'spitter' ? '.webp?v=v80' : '.webp?v=v75');
+    const src = key==='firefighter'||key==='spitter'
+      ? './assets/art_ref/ink/'+key+'.webp?v='+(key==='firefighter'?'v82':'v80')
+      : './assets/art_ref/field/'+key+'.webp?v=v98';
     const playing=!main&&global.__IS_MOBILE_DEVICE__&&
       (global.GameEngine?.active||global.GameUI?.currentScreen==='game');
     function* assemble(img){
-      const rig = yield* global.InkBinding.steps(key, img, layout, registration);
+      const rig = climber ? global.ClimberRig.bind(img) : yield* global.InkBinding.steps(key, img, layout, registration);
       yield;
-      const tex = textureFactory(rig.page, key==='firefighter' ? 1400 : 1024);
+      const tex = textureFactory(rig.page, climber ? 1254 : key==='firefighter' ? 1400 : 1024);
       const flash = impactFactory(tex);
       flash.side = T.FrontSide;
       yield;
-      const atlas = { rig, mat: paintedMaterial(tex), flash, head: makeHead(key, img, layout, rig) };
+      const atlas = { rig, mat: paintedMaterial(tex), flash, head: climber ? cutFragment(rig,'head') : makeHead(key, img, layout, rig) };
       // Contours and material cutouts are fixed. Prepare them with the
       // actor rather than forcing a pixel read on the first fatal hit.
       for (const part of ['arm', 'leg']) {
@@ -359,7 +356,7 @@
     const pages = [];
     for (let key of types) {
       if (key === 'walker') key = 'worker';
-      if (key === 'worker' || global.InkFrames[key]) pages.push(page(key));
+      if (key === 'worker' || key==='climber' || global.InkFrames[key]) pages.push(page(key));
     }
     return Promise.all(pages);
   }
@@ -451,7 +448,7 @@
   function queue(puppet, sp, o, height, rig = 'walker') {
     const key = rig.startsWith('ref_') ? rig.slice(4) : rig;
     const worker = key === 'walker';
-    if (!worker && !global.InkFrames[key]) return false;
+    if (!worker && key!=='climber' && !global.InkFrames[key]) return false;
     const art = worker ? workerOutfit(o.actor?.uniform??o.fallen?.uniform) : atlases[key];
     if (!art) return false;
     const rec = puppet._acquire(worker ? 'worker' : 'ink_' + key, () => {
@@ -465,7 +462,7 @@
     // A settled body can still slide. Reuse its exact local pose until the
     // pool slot changes owner, and keep applying the world transform below.
     if (!o.settledBody || rec.body !== o.settledBody) {
-      const pose = global.InkMotion.sample(art.rig, o, scale);
+      const pose = key==='climber'?global.ClimberRig.sample(o):global.InkMotion.sample(art.rig, o, scale);
       if (o.actor) o.actor._paintedPose = pose;
       update(root.geometry, art.rig, pose);
       rec.body = o.settledBody || null;

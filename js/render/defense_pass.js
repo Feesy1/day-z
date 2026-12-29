@@ -29,7 +29,7 @@
     m.box(c,-32,-90,26,-83,2,depth-6,'#847f68','#3e4240');
     const x=side<0?l:r;
     if((m.cx-x)*side>0){
-      const on=gen.charge/5;
+      const on=gen.charge/(gen.dynamo?.order[gen.dynamo.n]||5);
       for(let j=0;j<4;j++){
         const y=-62+j*7.5;
         m.stroke(c,x,y,x,y,12,56,ink,5.6);
@@ -81,15 +81,16 @@
     dial(g,gen,time);
     // Put the five cells into the housing. The analogue gauge and red lens
     // are visible on the machine, health is already in the objective row.
-    const ready=gen.charge===5;
+    const n=gen.dynamo?.order[gen.dynamo.n]||5;
+    const ready=gen.charge===n,step=52/n;
     g.save();
     g.fillStyle='#0d1620';g.fillRect(-28,-49,55,14);
     g.strokeStyle='#767d77';g.lineWidth=1;g.strokeRect(-27.5,-48.5,54,13);
-    for(let i=0;i<5;i++){
-      const x=-25+10.4*i;
+    for(let i=0;i<n;i++){
+      const x=-25+step*i;
       g.fillStyle=i<gen.charge?(ready?'#defdff':'#33dfec'):'#324755';
-      g.fillRect(x,-46,8,7);
-      if(i<gen.charge){g.fillStyle='#c2fbff';g.fillRect(x,-46,8,1.3);}
+      g.fillRect(x,-46,step-2.4,7);
+      if(i<gen.charge){g.fillStyle='#c2fbff';g.fillRect(x,-46,step-2.4,1.3);}
     }
     const warn=gen.hp/gen.maxHp<.38 || !!gen.short || time-gen.tripAt<1;
     g.beginPath();g.arc(15,-69,5.3,0,Math.PI*2);g.fillStyle='#151b23';g.fill();
@@ -120,7 +121,7 @@
     g.lineJoin='round';
     g.strokeStyle='#050e18';g.lineWidth=7;g.stroke();
     g.strokeStyle='#324253';g.lineWidth=4;g.stroke();
-    const full=gen.charge>=5;
+    const full=gen.charge>=(gen.dynamo?.order[gen.dynamo.n]||5);
     const age=t-gen.pulseAt;
     g.strokeStyle=full?'#64eafa':age<.34?'#d3fbff':'#698797';
     g.lineWidth=full||age<.34?2.4:1;g.stroke();
@@ -128,7 +129,7 @@
       g.fillStyle='#152636';g.fillRect(i,curve(i)-5,8,10);
       g.fillStyle='#7ea4b7';g.fillRect(i+2,curve(i)-4,2,7);
     }
-    if(gen.short?.h===h){
+    if(gen.short&&(gen.short.h===h||h.live)){
       const u=(t-gen.short.start)/(gen.short.deadline-gen.short.start);
       const x=length-(length-47)*u;
       g.beginPath();g.moveTo(x,curve(x));
@@ -160,9 +161,10 @@
   }
 
   function hatch(g,gen,h,y,t){
-    const warn=!!h.queued, dt=t-h.openedAt;
+    const warn=!!h.queued, elapsed=t-h.openedAt;
+    const dt=h.pending?0:h.due?elapsed*1.12/h.due:elapsed;
     const close=t-h.shutAt;
-    const lift=Math.max(0,Math.min(1,(dt-.68)/.44,(2.27-dt)/.43,close<1?1-close/.12:1));
+    const lift=Math.max(0,Math.min(1,(dt-.68)/.44,(2.27-dt)/.43,h.shutAt>=h.openedAt?1-close/.12:1));
     const u=lift*lift*(3-2*lift);
     const live=h.live||warn;
     const flash=live ? .59+.35*Math.sin(t*14):0;
@@ -289,10 +291,79 @@
 
   // This small rim and its descending double chevron stay visible through
   // a crowd. The cable, cover, shadows and steam sit behind the actors.
+  function hint(g,e,h){
+    const t=e.time;
+    const D=global.District;
+    g.save();g.translate(h.x,e.groundY);
+    const pulse=global.VfxSystem.reduced?.5:.5+.5*Math.cos(t*10);
+    D.glow(g,0,1,152,47,'#27ddfc',.38+.25*pulse);
+    D.oval(g,0,0,55,7,'#32bcc6');
+    // Two pairs of blue running lights announce the destination while
+    // the last charge is being earned. Amber always means go now.
+    for(const dir of [-1,1]){
+      g.save();g.scale(dir,1);
+      const x=89+11*pulse;
+      D.path(g,[x,-22,x+16,-22,x+6,-13,x+16,-5,x,-5,x-8,-13],
+        '#c5ffff','#0d363f',2.4);
+      g.restore();
+    }
+    g.restore();
+  }
+
+  function traveller(g,e,gen){
+    const a=gen.dynamo,c=a.car;
+    const t=e.time,D=global.District;
+    if(!c){
+      if(a.phase==='charge'){
+        for(const h of gen.hatches)if(h.warm)hint(g,e,h);
+      }
+      return;
+    }
+    const age=t-c.at,u=c.travel||0;
+    const x=c.x,y=c.y;
+    const glow=c.dash?'#ebfeff':c.early?'#73ffed':'#ffb946';
+    const hot=c.early?'#27e4ec':'#ff7925';
+    g.save();g.translate(x,y);
+    g.drawImage(global.GameRenderer._getSoftShadowSprite(),-41,gen.y-y-7,82,16);
+    D.glow(g,0,5,129,71,hot,.76);
+    if(u>0){
+      const len=Math.min(151,Math.abs(c.from-c.x));
+      for(let i=0;i<5;i++){
+        const dy=Math.sin(i*17+t*21)*4-13+i*5;
+        const w=len*(.7+Math.sin(i*55)*.24);
+        const dir=c.dir;
+        D.path(g,[0,dy-4,-w*dir,dy,0,dy+4],i%2?glow:hot);
+      }
+    }
+    g.rotate((c.x-c.from)/22);
+    const grow=Math.min(1,.54+age*5.4);
+    g.scale(grow,grow);
+    D.oval(g,0,0,24,24,'#0e111e');
+    D.oval(g,0,0,21,21,'#869ba4');
+    D.oval(g,0,0,18,18,'#402423');
+    for(let i=0;i<6;i++){
+      g.rotate(Math.PI/3);
+      D.path(g,[-7,-18,-3,-23,6,-23,9,-15,2,-10],i%2?'#86432a':'#d2844a','#211829',1.8);
+      D.line(g,-5,-19,4,-21,'#ffe7a2',2);
+      D.oval(g,0,-13,2.4,2.4,'#161622');
+    }
+    D.oval(g,0,0,11,11,'#09313f');
+    D.oval(g,0,0,7.7,7.7,hot);
+    D.oval(g,0,0,5.2,5.2,'#fffad3');
+    g.restore();
+    if(u>.07&&u<.94)spark(g,x-16*c.dir,gen.y,t,.71);
+  }
+
   function front(g,e){
     const gen=e.generator,short=gen.short;
+    if(gen.dynamo)traveller(g,e,gen);
     if(!short)return;
-    const {h,start,deadline}=short,t=e.time,D=global.District;
+    if(gen.dynamo?.choice){
+      for(const h of gen.hatches)if(h.live)guide(g,e,short,h);
+    }else guide(g,e,short,short.h);
+  }
+  function guide(g,e,short,h){
+    const {start,deadline}=short,t=e.time,D=global.District;
     const u=(t-start)/(deadline-start),blink=global.VfxSystem.reduced?.6:.5+.5*Math.sin(13*t);
     g.save();g.translate(h.x,e.groundY);
     D.glow(g,0,1,206,74,'#ff6a30',.39+.22*blink);

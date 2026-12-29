@@ -6,7 +6,7 @@
   const ascending=(a,b)=>a.x-b.x;
   const descending=(a,b)=>b.x-a.x;
   const live=z=>z && !z._dead && z.hp>0 && !z.isBoss && !z.trainLaunched &&
-    !z.wire && !z.railJump && !z.ride && !z.raidCase && !(z.riseTimer>0) && !z.backLeapAir && (z.jumpZ||0)<31;
+    !z.hopGate && !z.raidDrop && !z.wire && !z.railJump && !z.ride && !z.raidCase && !(z.riseTimer>0) && !z.backLeapAir && (z.jumpZ||0)<31;
   const heavy=z=>z.type==='tank'||z.hasShield&&z.armor>0;
   const planted=z=>!(z.stagger>0 || z.freezeTimer>0 || z.shieldBashRush>0 || z._feralDash);
 
@@ -94,22 +94,30 @@
     }
   }
 
-  function impact(eng,z){
+  function impact(eng,z,dt){
     const b=z._bowling;
     if(eng.time>=b.until||!z.stagger||z.vx*b.dir<60){z._bowling=null;return;}
     let next=null,gap=Infinity;
     for(const other of eng.zombies){
       if(other===z||!live(other)||other.isMiniBoss)continue;
       const d=(other.x-b.x)*b.dir;
-      if(d<3||d>gap||d>(z.x-b.x)*b.dir+45)continue;
+      // A runner can arrive in the same footprint during the AI step.
+      // Sweep its inbound travel too on the first frame of a shoulder hit.
+      const behind=b.shoulder&&b.first?Math.min(22,(other.speed||0)*dt+3):-3;
+      if(d< -behind||d>gap||d>(z.x-b.x)*b.dir+45)continue;
       next=other;gap=d;
     }
-    b.x=z.x;
+    b.x=z.x;b.first=false;
     if(!next)return;
     z._bowling=null;
     z.vx*=.48;
     if(z._bootAt!=null&&eng.time-z._bootAt<.37){
       next._bootAt=eng.time;next._bootDir=b.dir;next._bootForce=.72;
+    }
+    if(b.shoulder){
+      next.strikePending=next.guardStrikePending=false;
+      next.attackAnim=0;
+      next.attackTimer=Math.max(next.attackTimer||0,.48);
     }
     next._crossed=eng.player._dashNo;
     next.jumpVz=Math.max(138,next.jumpVz||0);
@@ -117,7 +125,8 @@
     global.VfxSystem.spawnBurst(next.x,next.y-64,'#f9d79c',7,true);
     global.EventBus.emit('dash:crash',next);
     const damage=Math.round(87*(eng.dayConfig?.hpScale||eng.survival?.hpScale||1));
-    global.CombatSystem.damageZombie(next,damage,402,b.dir,true,{isDomino:true},eng);
+    global.CombatSystem.damageZombie(next,damage,b.shoulder?568:402,b.dir,true,
+      {isDomino:true,shoulder:b.shoulder},eng);
   }
 
   // A full-size boss cannot sprint through a packed line. Sweep the
@@ -170,10 +179,10 @@
     flush(eng);
     left.length=right.length=0;
     for(const z of eng.zombies) {
-      if(z._bowling && !z._dead)impact(eng,z);
+      if(z._bowling && !z._dead)impact(eng,z,dt);
     }
     const p=eng.player;
-    const free=p.dashTimer>0 || p.evadeUntil>eng.time || p.meleeLungeVx || p.inMech;
+    const free=p.vault || p.dashTimer>0 || p.evadeUntil>eng.time || p.meleeLungeVx || p.inMech;
     for(const z of eng.zombies){
       if(!live(z)||z.isMiniBoss||(z.climbAt!=null && eng.time-z.climbAt<.56)||z.x<eng.cameraX-210||z.x>eng.cameraX+eng.viewWidth+210)continue;
       // Resolve an overlap at the end of a roll or knockback. Walking into
@@ -255,7 +264,7 @@
         p.frontKick=null;
         return;
       }
-      if(!s.wheel&&!s.hit&&age>.04&&age<.204){
+      if(!s.wheel&&!s.airCatch&&!s.hit&&age>.04&&age<.204){
         const k=Math.min(1,(age-.04)/.078);
         const reach=43+46*k*k*(3-2*k);
         const z=front(eng,p.x,s.dir,reach);
@@ -326,5 +335,5 @@
     // permanently pins someone with a dry magazine or a dash on cooldown.
     p.pressure=(p.pressure||0)+(resistance*dir*p.facing-(p.pressure||0))*Math.min(1,dt*19);
   }
-  global.Crowd={move,after,cross,sweep,footwork};
+  global.Crowd={move,after,cross,sweep,footwork,canRush:strikeable};
 })(window);

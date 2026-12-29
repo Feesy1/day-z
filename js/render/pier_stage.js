@@ -95,8 +95,11 @@
     }
     const bx=s.start+s.path.drum, cx=s.start+s.path.crate;
     if(s.blast && t-s.blast.t<1.6){
-      spot.x=bx;spot.y=eng.groundY-61;
+      spot.x=s.blast.x;spot.y=eng.groundY-61;
       spot.radius=590;spot.intensity=2.1*(1-(t-s.blast.t)/1.6);
+    }else if(s.haul&&s.drum&&!s.blast){
+      spot.x=s.drum.x;spot.y=eng.groundY-61;
+      spot.radius=271;spot.intensity=.93+.15*Math.sin(t*35);
     }else{
       spot.x=s.pickAt==null?cx:bx;
       spot.y=eng.groundY-63;spot.intensity=s.pickAt==null?.76:0;spot.radius=320;
@@ -152,6 +155,104 @@
       ctx.fillRect(x+Math.sin(7*i+t)*width*.165-len,y+h*(i/10),len*2,1.4);
     }
     ctx.globalAlpha=a;
+  }
+
+  // The rear water plane and the articulated figure use the deck's lens.
+  // Project once more as the camera moves during the flight and the rings.
+  const seaLine=(y,horizon,z)=>{
+    const lane=Math.max(16,Math.min(67,y-46-horizon));
+    return y-47-lane*clamp((z-207)/472);
+  };
+  function overboard(eng,c) {
+    const a=c.waterFlight, u=clamp(c.age/a.span), k=1080/(1080+a.depth*u);
+    const mid=eng.cameraX+eng.viewWidth*.5;
+    const x=mid+(c.x-mid)*k, floor=eng.groundY;
+    const atSea=seaLine(floor,eng.shore.waterHorizon,a.depth);
+    const y=floor+(atSea-floor)*u-625*a.span*a.span*u*(1-u)*k+u**5*13;
+    global.ZDPuppet.queueCorpse(c.type||'walker', x,y, c.height*1.08*k,-c.facing,
+      c.age/c.fallTime, !!c.decapitated,!!c.splitHalf,c.blood||'#dc2626',c.deathStyle,c);
+  }
+
+  function wash(ctx,eng,w,horizon){
+    const s=eng.shore, mid=w*.5, t=eng.time, cam=eng.cameraX;
+    // A neighbouring district keeps the old seascape, but the live
+    // bodies belong to the previous combat scene. Its spray has expired.
+    if(eng.preview||!s.thrown)return;
+    for(const c of eng.corpses){
+      const a=c.waterFlight;
+      if(!a)continue;
+      const u=clamp(c.age/a.span);
+      if(u<.48)continue;
+      const k=1080/(1080+a.depth*u);
+      const x=mid+(c.x+u*a.offset-cam-mid)*k;
+      const y=seaLine(eng.groundY,horizon,a.depth*u);
+      glow(ctx,x,y,66,'#041323',clamp(2*u-1)*.92,9);
+    }
+    if(!s.splashes)return;
+    for(const p of s.splashes){
+      const age=t-p.t;
+      if(age>=1.38||age<0)continue;
+      const k=1080/(1080+p.depth),x=mid+(p.x-cam-mid)*k;
+      if(x<-150||x>w+150)continue;
+      const y=seaLine(eng.groundY,horizon,p.depth);
+      ctx.save();ctx.translate(x,y);ctx.scale(k*p.dir,k);
+      ctx.lineCap='round';
+      for(let j=0;j<3;j++){
+        const v=clamp((age-j*.105)/(1.17-j*.035));
+        if(v===0||v===1)continue;
+        const r=(.85-j*.13)*(23+144*Math.sqrt(v));
+        ctx.globalAlpha=(1-v)*.94;
+        ctx.beginPath();ctx.ellipse(0,0,r,r*.122,0,.24+j*1.7,5.75+j*1.7);
+        ctx.strokeStyle='#10516a';ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle='#cfefed';ctx.lineWidth=2.5;ctx.stroke();
+      }
+      const spread=clamp(age/.49), spray=4*spread*(1-spread);
+      if(spread<1){
+        // A broad white collar at entry separates into individual jets.
+        ctx.globalAlpha=clamp((1-spread)*3);
+        const n=spread;
+        // Two irregular layers of foam. A dark inner fold shades the
+        // down-current side of every jet, the lit rim catches the sunset.
+        for(let row=0;row<2;row++){
+          for(let i=0;i<9;i++){
+            const side=(i-4)/4,j=Math.sin(11*i+7+row);
+            const base=side*(44+n*23),dx=side*(33+23*n)+12*n+12*j;
+            const h=(46+32*(1-Math.abs(side))+25*j)*(.31+.69*spray)*(1-n**5)*(row?.65:1);
+            const u=base+dx, b=base+dx*.53;
+            ctx.beginPath();ctx.moveTo(base-16,3-row*4);
+            ctx.quadraticCurveTo(b-6,-h*.35,u-2,-h);
+            ctx.quadraticCurveTo(u+7,-h*.89,u+8,-h*.63);
+            ctx.lineTo(u+15,-h*.72);
+            ctx.quadraticCurveTo(b+6,-h*.28,base+21,3);
+            ctx.closePath();
+            ctx.fillStyle=row?(i%2?'#8fdbda':'#7dc4d3'):(i%2?'#508597':'#4a9fb1');
+            ctx.fill();
+            ctx.beginPath();ctx.moveTo(b-7,-h*.26);ctx.lineTo(u-5,-h*.79);
+            ctx.lineTo(u-.5,-h-1);ctx.lineTo(u+6,-h*.83);ctx.lineTo(u+3,-h*.61);
+            ctx.lineTo(u+11,-h*.52);ctx.lineTo(u+5,-h*.41);
+            ctx.fillStyle=i%3?'#ffe9c9':'#edfafa';ctx.fill();
+          }
+        }
+        ctx.lineWidth=3.1;
+        for(let i=0;i<12;i++){
+          const a=(i-5.5)*12,b=6*Math.sin(i*17+n*5);
+          ctx.beginPath();ctx.moveTo(a-9,b-1);ctx.quadraticCurveTo(a,b+3,a+14,b+1);
+          ctx.strokeStyle=i%3?'#ffd3a0':'#eeffff';ctx.stroke();
+        }
+      }
+      if(motion()&&age<.85){
+        for(let i=0;i<31;i++){
+          const n=Math.sin(79*i),j=Math.cos(47*i);
+          const u=age/(.56+j*.23);
+          if(u>=1)continue;
+          const dx=n*(31+125*u)+21*u,dy=(84+51*j)*4*u*(u-1);
+          ctx.globalAlpha=clamp(3-3*u);
+          ctx.strokeStyle=i%3?'#fff8df':'#8de6ed';ctx.lineWidth=3+j;
+          ctx.beginPath();ctx.moveTo(dx,dy);ctx.lineTo(dx-n*3,dy+6-12*u);ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
   }
 
   function background(ctx,eng,w,h) {
@@ -255,7 +356,9 @@
       global.Transmissions.paperBoat(ctx,rx,top-24,sailTime,true);
     }
 
+    s.waterHorizon=horizon;
     if(s.returnTrip)global.FerryPass.water(ctx,eng,s,horizon,top);
+    else wash(ctx,eng,w,horizon);
     lighting(eng,w,sun,horizon);
     ctx.fillStyle='#061220';ctx.fillRect(-12,top,w+24,h-top+14);
     ctx.save();ctx.translate(-cam,0);
@@ -294,10 +397,66 @@
     ctx.restore();
   }
 
+  function trolley(ctx,eng,s,bx,y,t){
+    const pull=s.haul, base=s.drum?.x??bx, dx=pull?.dx||0;
+    const age=pull?t-pull.at:-1, burst=s.blast?t-s.blast.t:-1;
+    const winch=bx+435;
+    ctx.save();ctx.lineJoin='round';
+    // Cast-iron rail, wedge stops and capstan. Keep the two wheel centres
+    // level with the actor's boots. The cable runs to the far rear bollard.
+    ctx.fillStyle='rgba(0,7,15,.71)';ctx.fillRect(bx-63,y-4,486,12);
+    ctx.fillStyle='#151727';ctx.fillRect(bx-58,y-12,475,7);
+    ctx.fillStyle='#938176';ctx.fillRect(bx-58,y-12,475,1.8);
+    ctx.fillStyle='#8c5a37';ctx.fillRect(bx-58,y,475,2);
+    for(let i=0;i<10;i++)ctx.fillRect(bx-53+i*50,y+2,4,2);
+    const stop=winch-19, back=y-31;
+    const tail=burst>=0?stop-142:base+38;
+    const slack=burst>=0?6:9*(1-clamp(age*5));
+    const rise=burst>=0?6:-14;
+    cable(ctx,tail,y+rise,winch-tail,back-y-17-rise,slack,5,'#121722');
+    cable(ctx,tail,y+rise,winch-tail,back-y-17-rise,slack,1.3,'#c58758');
+    glow(ctx,winch,back,58,'#080e19',.95,9);
+    ctx.save();ctx.translate(winch,back);
+    ctx.fillStyle='#151624';ctx.fillRect(-28,-7,57,9);ctx.fillRect(-16,-28,36,26);
+    ctx.fillStyle='#904128';ctx.fillRect(-17,-26,17,20);ctx.fillRect(-21,-5,45,2);
+    ctx.translate(0,-21);ctx.rotate(dx/18);
+    ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fillStyle='#303945';ctx.fill();
+    ctx.strokeStyle='#0c1521';ctx.lineWidth=4;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,15,0,-1.7);ctx.lineWidth=2.4;ctx.strokeStyle='#cc8647';ctx.stroke();
+    ctx.fillStyle='#0a111d';ctx.fillRect(-13,-3,26,6);ctx.fillRect(-3,-13,6,26);
+    ctx.fillStyle='#ffce79';ctx.fillRect(-4,-4,8,8);ctx.restore();
+    if(burst<0){
+      const jig=age>0&&motion()?Math.sin(dx*.24)*.88:0;
+      const by=y-13+jig;
+      glow(ctx,base,y-5,90,'#020a11',.97,16);
+      anchored(ctx,'drum',base,by,105);
+      ctx.fillStyle='#191623';ctx.fillRect(base-46,by-5,92,12);
+      ctx.fillStyle='#cc5d26';ctx.fillRect(base-43,by-3,86,5);
+      for(let j=-1;j<2;j+=2){
+        ctx.save();ctx.translate(base+j*29,y-5);ctx.rotate(dx/9.3);
+        ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fillStyle='#0a0c17';ctx.fill();
+        ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle='#9f8c7c';ctx.stroke();
+        ctx.fillStyle='#dd9249';ctx.fillRect(-4,-2,7,4);ctx.restore();
+      }
+      if(age>=0){
+        glow(ctx,base-22,by-52,55,'#ff630d',.54+.26*Math.cos(t*44));
+        lit(ctx,base-20,by-52,6,'#ffd551',t);
+      }else if(s.ready)lit(ctx,base+17,by-96,7,'#ffaa30',t);
+    }
+    if(burst<0||pull&&age<.62){
+      const u=clamp(age/.55);
+      ctx.translate(bx-43-u*101,y-14-u*(1-u)*243);ctx.rotate(-.27-u*8);
+      ctx.fillStyle='#161725';ctx.fillRect(-6,-19,13,28);
+      ctx.fillStyle='#feb739';ctx.fillRect(-4,-17,9,23);
+      ctx.fillStyle='#853724';ctx.fillRect(-4,-14,9,4);ctx.fillRect(-4,-6,9,4);
+    }
+    ctx.restore();
+  }
+
   function features(ctx,eng,top,cam,w) {
     const s=eng.shore, t=eng.time, y=eng.groundY;
     const bx=s.start+s.path.drum, cx=s.start+s.path.crate, lx=s.start+s.path.lamps;
-    if (bx>cam-340 && bx<cam+w+320) {
+    if (bx>cam-550 && bx<cam+w+320) {
       // The drum and its breakaway rail are visible before the mob arrives.
       // Only a player shot can rupture it, leaving the uprights and the scorch.
       const railY=top+7;
@@ -324,7 +483,8 @@
         ctx.drawImage(img,748,224,127,257,bx-149,railY-99,49,99);
         ctx.drawImage(img,1393,224,127,257,bx+100,railY-99,49,99);
       }
-      if (!s.blast) {
+      if (eng.journey)trolley(ctx,eng,s,bx,y,t);
+      else if (!s.blast) {
         glow(ctx,bx,y-8,90,'#020a11',.97,16);
         anchored(ctx,'drum',bx,y-3,105);
         const ready=s.ready;
@@ -597,6 +757,6 @@
       eng.shore.bands={};
       this.preload();
     },
-    background,drawAction,foreground,reflect,project,sight
+    background,drawAction,foreground,reflect,project,sight,overboard
   };
 })(window);

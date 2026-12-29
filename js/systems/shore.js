@@ -107,7 +107,7 @@
       // Preserve silhouettes at contact. Enemies can bunch up for a blast
       // but never occupy the exact same spot or pass through Alex.
       const mob = eng.zombies, s=eng.shore, b=s.drum;
-      if (s.beat==='drum' && !b.exploded && mob.length && mob[0].x<=b.x+46) {
+      if (s.beat==='drum' && !b.exploded && !s.haul && mob.length && mob[0].x<=b.x+46) {
         // The front zombie catches on the drum. Give the player time to
         // recognise the group before it squeezes past the obstruction.
         s.caughtAt ??= eng.time;
@@ -159,14 +159,15 @@
           if (empty) stage(eng,'fuse','advance');
           break;
         case 'fuse':
-          if (reach(eng,path.drum-Math.min(472,eng.viewWidth*.55))) {
+          if (reach(eng,path.drum-Math.min(472,eng.viewWidth*(eng.journey ? .47 : .55)))) {
             stage(eng,'drum','fight');
             const b = s.drum = { uid:'pier_drum', pier:true, x:s.start+path.drum, y:eng.groundY, hp:1, maxHp:1, hitFlash:0, exploded:false };
             global.PropsSystem.barrels.push(b);
-            pack(eng,enemies,'wwwr',[117,124,145,174],770,85);
+            pack(eng,enemies,'wwwr',[117,124,145,174],eng.journey?Math.min(770,eng.viewWidth*.793):770,85);
           }
           break;
         case 'drum':
+          if (s.haul && !s.blast) global.Mooring.advance(eng);
           if (empty && s.drum.exploded) stage(eng,'wreck','advance');
           break;
         case 'wreck':
@@ -222,7 +223,7 @@
           }
           break;
       }
-      s.ready = s.beat==='drum' && !s.drum.exploded &&
+      s.ready = s.beat==='drum' && !s.drum.exploded && !s.haul &&
         (!eng.zombies.length || eng.zombies.every(z=>z.x>=s.drum.x-4 && z.x<=s.drum.x+244));
       const z=ahead(eng);
       const ready = p.activeWeaponId==='doublebarrel' ? p.mags.doublebarrel>0 && p.fireCooldown<=0 : t-s.lastShot>.57;
@@ -236,6 +237,7 @@
       let fraction=s.answerAt!=null ? .40 : eng.zombies.length ? .345 : .305;
       if (s.focus) fraction=.365;
       if (s.beat==='crossfire' && eng.zombies.some(z=>z.rear)) fraction=p.facing===-1 ? .58 : .48;
+      if (eng.journey && s.drum && (s.beat==='drum' || s.blast && eng.time-s.blast.t<1.38)) fraction=global.Mooring.camera(eng,fraction);
       const target = p.x - eng.viewWidth*fraction;
       // Limit follow lag so the next threat stays visible while sprinting.
       eng.cameraX += (target-eng.cameraX)*(1-Math.exp(-dt*7.6));
@@ -282,11 +284,16 @@
       }
     },
 
-    blast(eng,b) {
+    blast(eng,b,radius=245) {
       const s=eng.shore, n=eng.kills;
-      global.CombatSystem.triggerExplosion(b.x,b.y-46,245,395,false,'#ffb731',{isExplosive:true,isBarrel:true},eng);
+      if (s.blast) return;
+      global.CombatSystem.triggerExplosion(b.x,b.y-46,radius,395,false,'#ffb731',{isExplosive:true,isBarrel:true},eng);
       s.blast={t:eng.time,x:b.x};
       s.barrelKills=eng.kills-n;
+      if(s.haul){
+        s.impact={t:eng.time,count:s.barrelKills,dir:1,x:b.x,barrel:true};
+        eng.hitstop=Math.max(.052,eng.hitstop);
+      }
       eng.shakeTime=0;
       s.cameraV+=375;
       s.slowUntil=eng.time+.215;
@@ -321,6 +328,7 @@
         case 'push': return move;
         case 'fuse': return s.waiting>.6 ? move : '';
         case 'drum':
+          if (s.haul && !s.blast) return pick(ru,'За бочкой  →','Move up  →');
           if (s.drum.exploded || (eng.zombies.length && eng.zombies[0].x<s.drum.x-4)) return fire+'!';
           return s.ready
             ? pick(ru,'Стреляй в бочку!','Shoot the barrel!')

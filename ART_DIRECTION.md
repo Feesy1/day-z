@@ -1,5 +1,7 @@
 # ART_DIRECTION.md — «День Z» (Non-Destructive 2.5D Visual Upgrade)
 
+В v98 оригиналы шести листов поз и 357 текстур сохранены в `source/poses` и `source/sprites`. По прежним путям из аудита ниже ищите исходники в этих папках. Для игры используются упакованные копии в `assets`. Исходник верхолаза — `source/characters/climber.png`.
+
 ## 1. Аудит исходного проекта (Зафиксировано в ветке `backup-pre-art-v50`, коммит `75f8918`)
 
 - **Точка входа:** `index.html` → `js/main.js` (`boot()` + единый `requestAnimationFrame(frame)` цикл с адаптивным DPR-губернатором).

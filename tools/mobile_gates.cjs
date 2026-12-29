@@ -36,6 +36,9 @@ module.exports=async function gates(page, backend){
         e.update=()=>{};
         await new Promise(resolve=>setTimeout(resolve,560));
         if(e.shore){
+          // Retain a completed splash, as after a real barrel kill. The
+          // outgoing district preview has no combat corpse collection.
+          e.shore.thrown=2;
           e.player.x=4650;
           e.cameraX=e.player.x-e.viewWidth*.36;
         }

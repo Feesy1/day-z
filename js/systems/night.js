@@ -31,7 +31,8 @@
       n.hits=Math.min(n.goal/2,n.hits+1);
       return;
     }
-    if (++n.hits<n.goal) return;
+    n.hits+=z.fromWire?2:1;
+    if(n.hits<n.goal)return;
     const p=eng.player, side=-(p.facing||1);
     n.hits=0;
     n.lit++;
@@ -86,6 +87,7 @@
     if (!n || !(eng.blackoutTimer>0)) return;
     if (n.flare) flight(eng,n,dt);
     raid(eng,n);
+    if(eng.journey?.push?.dark)global.Climber.update(eng,n,dt);
     const f=n.flare;
     for(const z of global.EnemySystem.zombies){
       const inLight=f && f.glow>.29 && Math.abs(z.x-f.x)<214;

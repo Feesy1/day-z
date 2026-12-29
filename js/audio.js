@@ -115,6 +115,24 @@
       const seam=Math.min(1,i/64,(d.length-1-i)/64);
       d[i]=seam*((swell-bass)*(.32+.45*wave)+(wash-swell)*foam);
     }
+    // A low displaced-water impact, followed by two short fans of spray.
+    audio.buffers.pier_splash=audio.ctx.createBuffer(1,Math.floor(sr*.79),sr);
+    const spray=audio.buffers.pier_splash.getChannelData(0);
+    let wavePhase=0,lo=0,med=0,hi=0;
+    for(let i=0;i<spray.length;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const n=seed/2147483648-1;
+      lo+=.045*(n-lo);med+=.24*(n-med);hi+=.69*(n-hi);
+      wavePhase+=(71+126*Math.exp(-t*32))*Math.PI*2/sr;
+      const rush=Math.min(1,t*110)*Math.exp(-t*12);
+      const air=Math.max(0,t-.039);
+      const drop=Math.max(0,t-.222);
+      const foam=(air*Math.exp(-air*9)*7+drop*Math.exp(-drop*9)*4);
+      const tail=Math.min(1,(spray.length-i-1)/530);
+      spray[i]=tail*(rush*(.36*Math.sin(wavePhase)+.97*lo+.37*med)+
+        foam*((med-lo)*1.13+(hi-med)*.46));
+    }
     // Distant ferry whistle. Two slightly detuned reeds, a breathy attack
     // and a short tail across the water. Keep upper partials for phones.
     audio.buffers.pier_horn=audio.ctx.createBuffer(1,sr,sr);
@@ -340,9 +358,28 @@
     return buf;
   }
 
-  // The truck downshifts, the cylinders pick up speed, then the driver
-  // lets off the throttle. Generate only a one-shot so retry has no loop
-  // to release and the effect also runs in a silent offline context.
+  // Two air valves close in succession. Pitch and rasp fall as the
+  // wheel locks, then the short body resonance is all that remains.
+  function bakeAirBrake(ctx){
+    const sr=22050,n=Math.round(sr*.67);
+    const b=ctx.createBuffer(1,n,sr),out=b.getChannelData(0);
+    let s=29,low=0,mid=0,p=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      s=(Math.imul(s,1664525)+1013904223)>>>0;
+      const white=s/2147483648-1;
+      low+=.032*(white-low);
+      mid+=.52*(white-mid);
+      const hiss=Math.exp(-t*8)+(t>.073 ? .42*Math.exp((.073-t)*13):0);
+      p+=Math.PI*2*(419+653*Math.exp(-t*12)+43*low)/sr;
+      const chirp=Math.sin(p+.71*Math.sin(1.066*p))*(1+.44*white);
+      const clunk=t>.118?Math.sin((t-.118)*402)*Math.exp((.118-t)*21):0;
+      const end=Math.min(1,i/76,(n-i)/733);
+      out[i]=end*(.35*clunk+hiss*(.43*(white-mid)+.23*(mid-low)+.112*chirp)+low*.32);
+    }
+    return b;
+  }
+
   // The posts sink in three beats. A hydraulic hiss runs between the
   // latch and the soft, lower clunk as the plate seats in its socket.
   function bakeGate(ctx,alarm){
@@ -373,6 +410,9 @@
     return buffer;
   }
 
+  // The truck downshifts, the cylinders pick up speed, then the driver
+  // lets off the throttle. Generate only a one-shot so retry has no loop
+  // to release and the effect also runs in a silent offline context.
   function bakeTruck(ctx) {
     const sr=22050, buf=ctx.createBuffer(1,Math.floor(sr*1.67),sr), out=buf.getChannelData(0);
     let crank=0, seed=9137, low=0, exhaust=0;
@@ -512,6 +552,19 @@
       if(!audio._canPlay()||!audio.getLevel('effects'))return;
       audio._playBuf('dash_air',.28,1.63,null,0,panFor(p));
     });
+    bus.on('pier:latch',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const side=panFor(b),t=audio.ctx.currentTime;
+      audio._playBuf('armor_hit',.53,.81,null,t,side,true);
+      audio._playBuf('case_mag',.27,.64,null,t+.056,side);
+      audio._playBuf('case_mag',.18,.78,null,t+.23,side);
+      audio._playBuf('case_mag',.16,.93,null,t+.357,side);
+    });
+    bus.on('pier:splash',s=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      if(!audio.buffers.pier_splash)bakePier(audio);
+      audio._playBuf('pier_splash',.86,s.dir>0?1.12:.9,null,0,panFor(s),true);
+    });
     bus.on('rubble:split',b=>{
       if(!audio._canPlay()||!audio.getLevel('effects'))return;
       const side=panFor(b);
@@ -521,6 +574,41 @@
     bus.on('rubble:land',b=>{
       if(!audio._canPlay()||!audio.getLevel('effects'))return;
       audio._playBuf('body_land',.66,.68,null,0,panFor(b),true);
+    });
+    bus.on('hurdle:up',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('dash_air',.31,1.31,null,0,panFor(b));
+    });
+    bus.on('hurdle:plant',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('case_mag',.27,.77,null,0,panFor(b));
+    });
+    bus.on('hurdle:hit',h=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const side=panFor(h);
+      audio._playBuf('hit_flesh_2',.63-.1*h.rank,.71+.08*h.rank,null,0,side,true);
+      if(!h.rank)audio._playBuf('body_land',.58,.81,null,audio.ctx.currentTime+.019,side,true);
+    });
+    bus.on('hurdle:tip',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('armor_break',.66,.78,null,0,panFor(b),true);
+      audio._playBuf('case_mag',.36,.71,null,audio.ctx.currentTime+.078,panFor(b));
+    });
+    bus.on('hurdle:drop',b=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('armor_hit',.64,.52,null,0,panFor(b),true);
+      audio._playBuf('case_mag',.33,.79,null,audio.ctx.currentTime+.127,panFor(b));
+    });
+    bus.on('hurdle:land',p=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('body_land',.43,1.23,null,0,panFor(p));
+    });
+    bus.on('journey:shoulder',h=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const side=panFor(h);
+      audio._playBuf('body_land',.71,.75,null,0,side,true);
+      audio._playBuf('hit_flesh_1',.58,.84,null,audio.ctx.currentTime+.019,side,true);
+      audio._playBuf('case_mag',.27,.68,null,audio.ctx.currentTime+.075,side);
     });
     bus.on('journey:kick',h=>{
       if(!audio._canPlay()||!audio.getLevel('effects'))return;
@@ -563,6 +651,22 @@
       if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
       audio._playBuf('coil',.62,pos.parried?1.13:.76,null,0,panFor(pos),true);
       audio._playBuf('gun_tesla',.34,.83,null,audio.ctx.currentTime+.035,panFor(pos));
+    });
+    bus.on('defense:warning',pos=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('case_mag',.27,1.35,null,0,panFor(pos));
+    });
+    bus.on('defense:transfer',pos=>{
+      if(!audio._canPlay()||!audio.getLevel('effects'))return;
+      const pan=panFor({x:pos.to});
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      audio._playBuf('coil',.36,1.35,null,0,panFor(pos),true);
+      audio._playBuf('case_mag',.39,.68,null,audio.ctx.currentTime+.09,pan);
+    });
+    bus.on('defense:stamp',car=>{
+      if(car.early||!audio._canPlay()||!audio.getLevel('effects'))return;
+      audio._playBuf('body_land',.29,.91,null,0,panFor(car));
+      audio._playBuf('case_mag',.22,.81,null,0,panFor(car));
     });
     bus.on('defense:knock',pos=>{
       if(!audio._canPlay() || !audio.getLevel('effects'))return;
@@ -647,6 +751,30 @@
     });
     // The arch and road switch are parts of the scene. The warnings
     // follow their position, even while the player is moving backwards.
+    cueSfx('climber:start',(_,play)=>{
+      play('armor_hit',.28,1.48);
+      play('case_mag',.27,1.11,.14);
+      play('zombie_snarl_0',.29,1.23,.29);
+    });
+    cueSfx('climber:mark',(_,play)=>{
+      play('pot_clang',.44,.76,0,true);
+      play('case_mag',.4,.84,.12);
+    });
+    cueSfx('climber:blind',(_,play)=>{
+      if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
+      play('coil',.33,1.59,0,true);
+      play('zombie_snarl_0',.36,1.36,.063);
+    });
+    cueSfx('climber:dive',(_,play)=>play('dash_air',.53,.81,.032,true));
+    cueSfx('climber:land',(_,play)=>{
+      play('body_land',.49,.79);
+      play('armor_hit',.23,.72,.034);
+    });
+    cueSfx('climber:kick',(_,play)=>{
+      play('body_land',.65,.73,0,true);
+      play('hit_flesh_1',.67,.87,.018,true);
+      play('case_mag',.29,1.26,.092);
+    });
     cueSfx('journey:lamp',(_,play)=>{
       if(!audio.buffers.coil)audio.buffers.coil=bakeCoil(audio.ctx);
       play('gun_lock',.24,.78);play('coil',.25,1.14,.067);
@@ -707,6 +835,40 @@
       else play('armor_break',.42,.78,.26,true);
     });
     cueSfx('journey:land',(_,play)=>play('armor_hit',.48,.53,0,true));
+    const throttle=(rate,vol,play)=>{
+      if(!audio.buffers.truck)audio.buffers.truck=bakeTruck(audio.ctx);
+      play('truck',vol,rate);
+    };
+    cueSfx('raid:engine',(_,play)=>throttle(1.33,.24,play));
+    cueSfx('raid:drive',(r,play)=>throttle(Math.max(.68,1.66/r.span),.42,play));
+    cueSfx('raid:brake',(_,play)=>{
+      if(!audio.buffers.airBrake)audio.buffers.airBrake=bakeAirBrake(audio.ctx);
+      play('airBrake',.66,1);
+      play('case_mag',.27,.55,.124);
+    });
+    cueSfx('raid:hatch',(_,play)=>{
+      if(!audio.buffers.gate)audio.buffers.gate=bakeGate(audio.ctx,false);
+      play('gate',.42,1.68);
+    });
+    cueSfx('raid:drop',(r,play)=>{
+      play('body_land',.37,.81,.39);
+      if(r.ride)play('dash_air',.57,1.39,.13);
+    });
+    cueSfx('raid:latch',(_,play)=>play('gun_lock',.32,1.16,.22));
+    cueSfx('raid:grab',(_,play)=>{
+      play('case_mag',.34,.66);
+      play('armor_hit',.43,.57,.122);
+    });
+    cueSfx('raid:leave',(_,play)=>play('body_land',.32,1.07,.23));
+    cueSfx('raid:boot',(_,play)=>{
+      play('armor_break',.66,.68,0,true);
+      play('hit_flesh_2',.55,.8,.026,true);
+      play('case_mag',.41,.63,.156);
+    });
+    cueSfx('raid:stop',(_,play)=>{
+      if(!audio.buffers.airBrake)audio.buffers.airBrake=bakeAirBrake(audio.ctx);
+      play('airBrake',.39,.61);
+    });
     cueSfx('van:start',(_,play)=>{
       if(!audio.buffers.patrol)audio.buffers.patrol=bakeGate(audio.ctx,true);
       play('patrol',.27,.72);

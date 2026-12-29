@@ -74,7 +74,8 @@
     if(!q)return;
     const us=global.I18n.getLang()!=='ru';
     const msg=q.dark?
-      (us?'Four kills in the beam. Carry the flare to the lamp.':'Убей четверых в луче. Донеси заряд до фонаря.'):
+      (q.day===4?(us?'Four kills in the beam. Light knocks climbers off the wire.':'Убей четверых в луче. Свет сбрасывает Верхолаза с проводов.'):
+        us?'Four kills in the beam. Carry the flare to the lamp.':'Убей четверых в луче. Донеси заряд до фонаря.'):
       (us?'Run to the exit. Push a cart into the pack.':'Прорвись к выходу. Толкни тележку в стаю.');
     if(q.dark||q.day===9)global.Journey.cue(e,t.post.name[us?1:0],msg,3.8);
     if(!q.dark)e._radioEvents=e._radioEvents.filter(ev=>ev.t!==2.35);
@@ -270,6 +271,12 @@
     const pct=Math.min(100,Math.round((q.furthest/q.span)*100));
     const go=distance+(ru?' м →':'m →');
     if(q.dark){
+      const high=e.night?.high;
+      if(high&&high.phase==='mark'&&!high.lit){
+        const left=high.x<e.player.x;
+        const goal=left?(ru?'← Свети влево':'← Aim left'):(ru?'Свети вправо →':'Aim right →');
+        return {lead:ru?'Верхолаз':'Climber',goal,pct,alert:true};
+      }
       const lit=charged(e,q);
       const hit=e.night.hits,goal=e.night.goal;
       const bank=Math.min(q.nodes.length,e.night.lit)-q.lastLit;

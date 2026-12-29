@@ -90,7 +90,7 @@
     if(!e.corpses?.length)return;
     ctx.save();
     for(const c of e.corpses){
-      if(c.x<left-80 || c.x>right+80)continue;
+      if(c.waterFlight||c.x<left-80 || c.x>right+80)continue;
       shadow(ctx,e,c,min(1,c.age/(c.fallTime||.47)));
       if(c.landed)strike(ctx,e,c);
     }

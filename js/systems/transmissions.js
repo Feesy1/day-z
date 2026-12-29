@@ -104,7 +104,13 @@
     if(!call){t.tape=null;return;}
     // A receiver can be crossed under fire. Save its message and use the
     // normal single-line story slot after the firefight, even across a gate.
+    const raid=t.raid;
+    const ahead=t.push?.cables?.find(b=>!b.passed);
+    const onWire=e.night?.high||ahead&&ahead.x-e.player.x<728;
+    const busy=!e.onRoad&&(onWire||raid?.at!=null&&raid.phase!=='clear'||
+      e.generator?.dynamo&&e.generator.dynamo.phase!=='charge');
     if(t.cue?.station===r.n){
+      if(busy){t.cue=null;r.quiet=0;return;}
       if(!visible('hud-banner')&&!visible('hud-radio')&&!t.locked)r.seen+=dt;
       if(r.seen>=Math.min(2.42,r.duration*.74)){
         t.tape=null;
@@ -112,7 +118,7 @@
       }
       return;
     }
-    const blocked=e.atExit||e._finish||e.getActiveBoss()||t.locked||t.cue||e.trainBrakeState==='warn'||
+    const blocked=e.atExit||busy||e._finish||e.getActiveBoss()||t.locked||t.cue||e.trainBrakeState==='warn'||
       t.approach?.trigger!=null||underPressure(e)||e.blackoutFlickerTimer>0||
       visible('hud-banner')||visible('hud-radio')||
       e.onRoad && (!t.line||t.site-e.player.x<735)||
@@ -257,7 +263,7 @@
 
   function hint(e) {
     const r = e.relay;
-    if (!r || r.received || !r.near || r.dangerHold > 0) return '';
+    if (e.journey?.raid || !r || r.received || !r.near || r.dangerHold > 0) return '';
     const delta = r.x - e.player.x;
     if (Math.abs(delta) > range) {
       if (r.tuned || !r.arrowLeft) return '';

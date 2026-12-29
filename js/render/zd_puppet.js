@@ -920,7 +920,7 @@
     ref_walker:88.1, ref_runner:85.3, ref_leaper:85.3, ref_scientist:89.0,
     ref_bucket:92.5, ref_exploder:87.9, ref_spitter:89.4, ref_riot:90.6,
     ref_tank:95.2, ref_hazmat:89.3, ref_screamer:90.1, ref_firefighter:92.0, ref_raider:91.1,
-    walker:91.0, runner:87.9, leaper:87.9, scientist:92.4, bucket:93.6, exploder:89.2,
+    climber:88.2, walker:91.0, runner:87.9, leaper:87.9, scientist:92.4, bucket:93.6, exploder:89.2,
     spitter:89.5, riot:90.5, tank:90.2, hazmat:89.5, screamer:83.7, firefighter:87.3, raider:88.6
   };
 
@@ -951,8 +951,8 @@
     // retain their original world units.
     visualHeight(z) {
       if (z.type === 'hound_z') return 70;
-      if (!z.isBoss && !z.isMiniBoss && paintedHeight[z.type]) return STATURE;
-      return z.height * 1.08;
+      const h=!z.isBoss && !z.isMiniBoss && paintedHeight[z.type] ? STATURE : z.height*1.08;
+      return z.raidDrop?h*z.raidDrop.scale:h;
     },
     _templates: {},
     _pools: {},
@@ -1161,7 +1161,6 @@
       }
       const plist = rigDef.partsList;
       const basePath = rigDef.assetDir || ('./assets/parts/' + baseCid + '/');
-      const vTag = rigDef.isRefRig ? '?v=v61' : '?v=v51';
       const p = Promise.all(plist.map((pname) => new Promise((resolve) => {
         const done = () => { if (onPartTick) onPartTick(); resolve(); };
         if (rigDef.role === 'zombie' && /^head_(attack|pain|dead)$/.test(pname)) {
@@ -1170,7 +1169,7 @@
         const img = new Image();
         img.onload = () => { imgs[pname] = img; done(); };
         img.onerror = done;
-        img.src = basePath + pname + '.png' + vTag;
+        img.src = basePath + pname + '.webp?v=v98';
       }))).then(() => {
         delete this._rigLoading[baseCid];
         this._buildCharTemplate(baseCid, imgs);
@@ -2423,9 +2422,10 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
+      const stature=STATURE*(opts.actor?.raidDrop?.scale||1);
       if (k === 'ref_hound_z' || k === 'hound_z') return global.Canine2D.queue(this,sp,opts);
-      if ((k.startsWith('ref_') || this._isArtRemasterOn()) &&
-          global.Walker2D.queue(this, sp, opts, STATURE, k)) return;
+      if ((k==='climber'||k.startsWith('ref_') || this._isArtRemasterOn()) &&
+          global.Walker2D.queue(this, sp, opts, stature, k)) return;
       let tpl = this._templates[k];
       if (!tpl) {
         // An offline or slow request must not enqueue another attempt
@@ -2438,7 +2438,7 @@
         }
         tpl = this._templates.walker || this._templates.ref_walker;
         if(!tpl && k!=='walker' && k!=='ref_walker'){
-          global.Walker2D.queue(this,sp,opts,STATURE,'walker');
+          global.Walker2D.queue(this,sp,opts,stature,'walker');
           return;
         }
       }
@@ -2448,7 +2448,7 @@
       const rig = tpl.rig;
       const dir = rig.nativeDir;
       const units = paintedHeight[tpl.id];
-      const drawH = units ? 100*STATURE/units : (opts.height || 225) * (rig.refScale || 1.0);
+      const drawH = units ? 100*stature/units : (opts.height || 225) * (rig.refScale || 1.0);
       const sc = drawH / 100.0;
       const flipX = opts.flipX || 1;
       const moving = !!opts.moving;

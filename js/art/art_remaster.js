@@ -234,12 +234,12 @@
 
     getWeaponIconUrl(wid) {
       if (this._classic || !wid) return null;
-      if (wid === 'ak47') return './assets/weapons_hd/ak47.png?v=v53';
+      if (wid === 'ak47') return './assets/weapons_hd/ak47.webp?v=v98';
       const REM_WEAPS = {
         spas12: 1, deagle: 1, katana: 1,
         pistol: 1, uzi: 1, doublebarrel: 1, mp5: 1, m4laser: 1
       };
-      return REM_WEAPS[wid] ? ('./assets/art_ref/weapons/' + wid + '.png' + VERSION_TAG) : null;
+      return REM_WEAPS[wid] ? ('./assets/art_ref/weapons/' + wid + '.webp?v=v98') : null;
     },
 
     initBoot() {
@@ -527,6 +527,9 @@
         if (cooling > 0) {
           U.uWarmColor?.value.set(1-.66*cooling,.38+.55*cooling,.14+.72*cooling);
           U.uRedFanColor?.value.set(1-.64*cooling,.22+.73*cooling,.14+.86*cooling);
+        }
+        if(eng.journey?.raid){
+          bestAccent=global.InterceptPass.lamps(eng,eng.journey.raid,lamps,bestAccent)||bestAccent;
         }
         global.ArtLighting.updateFrame(eng, dt, this._lampsCache, bestAccent);
       }

@@ -154,7 +154,7 @@
         const tInfo = m.threatId ? dossiers[m.threatId] : null;
         if (tInfo) {
           const hasPortrait = /^(scientist|raider|firefighter|screamer|hazmat|bucket|exploder|riot|tank)$/.test(m.threatId);
-          const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.png' : tInfo.img;
+          const portrait = hasPortrait ? './assets/art_ref/ref_' + m.threatId + '/head.webp?v=v98' : tInfo.img;
           const image = document.getElementById('brief-threat-img');
           const spitter = m.threatId === 'spitter';
           const hound = m.threatId === 'hound_z';

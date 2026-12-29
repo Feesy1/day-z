@@ -376,7 +376,7 @@
             } else {
               global.PlayerSystem.damagePlayer(ep.damage, eng,p.x-ep.vx);
               if (ep.isConcreteRock && !p.inMech) {
-                p.x += (ep.vx >= 0 ? 1 : -1) * 32;
+                if(!p.hitch)p.x += (ep.vx >= 0 ? 1 : -1) * 32;
                 eng.addShake(7.5, 0.18);
               }
               vfx.spawnBurst(ep.x, ep.y, ep.isConcreteRock ? '#94a3b8' : (ep.isSpinningCleaver ? '#fb923c' : '#84ff2e'), 10, true);
@@ -1422,6 +1422,7 @@
           corpse.pierThrow={start:z.x,contactX:z.x,travel:corpse.fallDir*(213+32*k)};
         }
         vfx.launchBody(corpse,z,source,eng);
+        if(eng.shore&&eng.journey&&source?.isBarrel)global.Mooring.throwBody(eng,corpse,source);
         if (eng.blitz) global.Blitz.launch(eng,z,corpse,source);
         // Domino hits and their secondary explosions append bodies while
         // VFX compacts this list. Trim once at the end of that update.

@@ -284,7 +284,9 @@
             const midTrigger = ((cfg.type === 'kills' || cfg.type === 'blitz') && eng.kills >= Math.floor(cfg.target * (cfg.type === 'blitz' ? 0.35 : 0.52)))
               || ((cfg.type === 'reach' || cfg.type === 'convoy') && eng.player.x >= eng.worldWidth * 0.45)
               || (cfg.type === 'bio_retrieval' && (eng.bioCasesCollected || 0) >= Math.ceil(cfg.target * 0.65))
-              || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.50)
+              || (cfg.type==='defend'&&(eng.generator?.dynamo?
+              eng.generator.dynamo.n>=Math.ceil(eng.generator.dynamo.total*.33):eng.elapsed>=cfg.target*.38))
+            || ((cfg.type === 'survive' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.50)
               || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= Math.ceil(cfg.target * 0.5));
             if (midTrigger) {
               this.miniBossSpawned = true;
@@ -304,8 +306,11 @@
         );
         const effMaxAlive = isMobSpawn ? Math.min(cfg.maxAlive, 16) : cfg.maxAlive;
 
-        const quota = eng.journey?.push ? Infinity : cfg.type === 'kills' || cfg.type === 'blitz' ? cfg.target - eng.kills : Infinity;
-        const surgeCap = Math.min(effMaxAlive + 5, quota);
+        // Each squad has its own reserve. Taking time to clear a lane
+        // or reloading on a reverse leg cannot call endless reinforcements.
+        const raid=eng.journey?.raid, before=this.zombies.length;
+        const quota = raid ? before+raid.left : eng.journey?.push ? Infinity : cfg.type === 'kills' || cfg.type === 'blitz' ? cfg.target - eng.kills : Infinity;
+        const surgeCap = Math.min(raid ? 12 : effMaxAlive + 5, quota);
 
         // 3b. Mid-Mission Tactical Surge + Spec-Ops Overdrive Weapon Crate!
         if (cfg.allowSurge && !this.surgeTriggered) {
@@ -314,10 +319,11 @@
             || (cfg.type === 'bio_retrieval' && (eng.bioCasesCollected || 0) >= 1)
             || ((cfg.type === 'survive' || cfg.type === 'defend' || cfg.type === 'blackout_hold' || cfg.type === 'subway_train') && eng.elapsed >= cfg.target * 0.38)
             || (cfg.type === 'purge_nests' && (eng.nestsDestroyed || 0) >= 1)
-            || (cfg.type === 'hunt_elites' && eng.elapsed >= 13.0);
+            || (cfg.type === 'hunt_elites' && (raid?
+              cfg.target>2&&this.huntSpawnedCount===2&&!!raid.target:eng.elapsed>=13.0));
           if (surgeReady) {
             this.surgeTriggered = true;
-            this.surgeActiveTimer = 8.5;
+            this.surgeActiveTimer = raid?5.3:8.5;
             this.surgeSpawnCd = 0.15;
             if (global.PropsSystem && global.PropsSystem.dropOverdriveCrate) {
               global.PropsSystem.dropOverdriveCrate(eng);
@@ -341,7 +347,7 @@
           }
         }
 
-        let rem = 999;
+        let rem = raid?Math.min(quota,12)-this.zombies.length:999;
         if (cfg.type === 'kills' || cfg.type === 'blitz') {
           rem = quota - this.zombies.length;
         } else if (cfg.type === 'boss') {
@@ -369,6 +375,7 @@
             this._campaignWave(eng, cfg, Math.min(rem, effMaxAlive - this.zombies.length));
           }
         }
+        if(raid)raid.left-=this.zombies.length-before;
       } else if (eng.mode === 'prologue') {
         // EPIC 3-ACT ZERO-HOUR BRIDGE SIEGE ("ПАДЕНИЕ БЛОКПОСТА"):
         const isMobProl = !!(
@@ -670,6 +677,7 @@
       z.guardStrikePending = false;
       z._swingTarget = null;
       if (!t || t.dead || t.delivered || t.hp <= 0 || eng.ended) return;
+      if(t===p&&p.vault&&p.jumpZ>31)return;
       // Resolve the same near edge used for the approach. A swing into a
       // passing bumper can miss, but never needs to reach the middle seat.
       const panel=t===props.convoyVan?207:t===props.generator?45:0;
@@ -829,7 +837,9 @@
 
         if (z.climbAt!=null && eng.time-z.climbAt<.56)continue;
 
+        if (eng.journey?.hurdle&&global.Hurdle.climb(eng,eng.journey.hurdle,z))continue;
         if (z.raidCase && global.Extraction.raider(eng,z,dt))continue;
+        if (z.raidDrop && global.Intercept.jump(eng,z,dt))continue;
         if (z.wire && global.Wire.slide(eng,z,dt))continue;
         if (z.ride && global.Convoy.rider(eng,z,dt))continue;
         if (z.perch && global.Checkpoint.perch(eng,z,dt))continue;
@@ -1120,7 +1130,7 @@
                 } else {
                   z._bashHit = true;
                   global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.15), eng,z.x);
-                  if (!p.inMech) p.x += (z._bashDir || dir) * 44;
+                  if (!p.inMech&&!p.hitch) p.x += (z._bashDir || dir) * 44;
                   eng.addShake(6.5, 0.16);
                   vfxZ.spawnBurst(p.x, p.y - 95, '#38bdf8', 10, true);
                 }
@@ -1304,7 +1314,7 @@
                 global.EventBus.emit('enemy:attack', { type: 'tank' });
                 if (p && !(p.dashTimer > 0) && Math.abs(p.x - (z.x + z.facing * 45)) <= 150) {
                   global.PlayerSystem.damagePlayer(Math.round(z.damage * 1.1), eng,z.x);
-                  if (!p.inMech) p.x += z.facing * 52;
+                  if (!p.inMech&&!p.hitch) p.x += z.facing * 52;
                 } else {
                   z.exposedTimer = 1.45;
                 }

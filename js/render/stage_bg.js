@@ -947,6 +947,7 @@
         ctx.fill();
       }
       ctx.restore();
+      if(eng.night?.high)global.ClimberPass.eyes(ctx,eng,eng.night.high,beamX,beamY,fade);
       if (eng.night?.flare) global.NightPass.flare(ctx,eng);
     },
 
@@ -1033,6 +1034,7 @@
         if (z.x < eng.cameraX + 10) leftCount++;
         else if (z.x > eng.cameraX + w - 10) rightCount++;
       }
+      if(!leftCount&&!rightCount)return;
       const y = (eng.laneTop + eng.laneBottom) * 0.5 - 30;
       ctx.save();
       ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';

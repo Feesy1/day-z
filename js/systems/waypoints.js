@@ -92,6 +92,8 @@
       const first=e.nests.find(a=>!a.destroyed);
       const cleared=done.filter(a=>a.id<first.id);
       p.x=cleared.length?cleared[cleared.length-1].x+52:t.site;
+    }else if(m.type==='defend'){
+      if(!global.Dynamo.resume(e,w))return;
     }else if(m.type==='convoy'&&n===1){
       const v=e.convoyVan;
       v.x=Math.round(380+(v.targetX-380)*.52);
@@ -153,6 +155,11 @@
         if(a.ruptured)weak|=1<<a.id;
       }
       x=p.x;
+    }else if(type==='defend'&&e.generator?.dynamo){
+      const g=e.generator;
+      n=global.Dynamo.checkpoint(g);
+      if(!n||n<=prev)return;
+      x=g.x;hull=Math.ceil(g.hp);bits=g.dynamo.shut;
     }else if(type==='convoy'){
       const v=e.convoyVan;
       if(prev||v.gripped||v.boarded||v.x<380+(v.targetX-380)*.52||Math.abs(p.x-v.x)>372)return;

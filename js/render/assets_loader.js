@@ -243,6 +243,7 @@
           global.WeaponGallery.preload(id,level,true);
         }
       }
+      if(mode==='campaign'&&m.type==='blackout_hold')global.Walker2D.prefetch(['climber']);
       if (!global.__IS_MOBILE_DEVICE__) return;
       const rigs = global.ZDPuppet;
       const roster = this._routeCast(m,post);

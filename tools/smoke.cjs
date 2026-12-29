@@ -702,7 +702,7 @@ async function verifyWeaponUpgrades() {
       }
       if (!changed) throw Error('No visible movement for '+w.id+' level '+lv);
     }
-    if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.png')) throw Error('Truncated AK');
+    if (w.id==='ak47' && !row[0].includes('/weapons_hd/ak47.webp')) throw Error('Truncated AK');
     if (row.some(src=>src.startsWith('data:'))) throw Error('Composited icon for '+w.id);
   }
   test.remove();

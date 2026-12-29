@@ -464,6 +464,12 @@
       width: 120, height: 220, reward: 25, blood: '#dc2626',
       spawnWeight: 3.6, maxSimultaneous: 4, minGap: 2.6
     },
+    climber: {
+      id:'climber',sprite:'z_runner',labelKey:'zClimber',
+      hp:129,speed:217,damage:18,attackRange:86,attackCd:.91,
+      width:112,height:201,reward:47,blood:'#a51c36',
+      spawnWeight:0,maxSimultaneous:2,minGap:4
+    },
     leaper: {
       id: 'leaper', sprite: 'z_runner', labelKey: 'zLeaper',
       hp: 114, speed: 236, damage: 21, attackRange: 80, attackCd: 0.66,

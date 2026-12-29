@@ -77,6 +77,9 @@
       for(const grip of [rig.turn,rig.stop])
         if(grip?.feet)for(const foot of grip.feet)offset(foot,'x',dx);
     }
+    if(prev.runUp){
+      p.runUp={...prev.runUp,x:p.x,hp:p.hp,hit:prev.runUp.hit-base,until:prev.runUp.until-base};
+    }
     p.bodyClock=(prev.bodyClock||0)+base;
     if(prev.struck&&base-prev.struck.t<.42)p.struck={...prev.struck,t:prev.struck.t-base};
     if(prev.overdriveTimer>0){

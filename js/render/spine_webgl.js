@@ -272,7 +272,7 @@
         delete this._weaponLoading[wid];
         if (onDone) onDone();
       };
-      img.src = global.WeaponGallery?.selectedArt(wid,1) || './assets/weapons/' + wid + '.png?v=v51';
+      img.src = global.WeaponGallery?.selectedArt(wid,1) || './assets/weapons/' + wid + '.webp?v=v98';
     },
 
     preloadWeapons(onProgress,opening) {

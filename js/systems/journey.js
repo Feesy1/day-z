@@ -135,6 +135,10 @@
           hint=say('Гнездо № '+n+' уничтожено. Найди следующее и бей в сердцевину.',
             'Nest '+n+' is down. Find the next one and hit its core.');
           break;
+        case 'defend':
+          hint=say('Отбито волн — '+n+'. Убивай заражённых для заряда. Беги к подсвеченному люку.',
+            n+' waves cleared. Kill infected for power, then run to the lit hatch.');
+          break;
         case 'convoy':
           hint=say('Половина пути позади. Держись рядом с фургоном и защищай двери.',
             'Halfway there. Stay with the van and defend its doors.');
@@ -199,6 +203,8 @@
     t.site=p.x;
     if(e.rail)global.RoofRun.install(e,t);
     global.Breakthrough.install(e,t);
+    global.Intercept.install(e,t);
+    global.Dynamo.install(e);
     global.BossEntry.install(e,t,opts.resume);
     global.ReactorGrid.install(e);
     t.entry=t.site-t.post.length;
@@ -251,11 +257,13 @@
     global.FerryRun.enter(e,t,opts.resume);
     global.Crossing.protect(e,t);
     global.Waypoints.resume(e,t,opts.resume);
+    if(t.push?.dark)global.Climber.install(e,t,t.push);
     global.Rescue.enter(e,t,old,opts.resume);
     global.LiftCrew.enter(e,t,opts.resume);
     if(e.onRoad){
       global.Wire.install(e,t);
       global.Runaway.install(e,t);
+      global.Hurdle.install(e,t);
     }
     if(!e.onRoad&&!t.way)global.Breakthrough.start(e,t);
     if(t.returning || t.way || (opts.resume?.atSite||opts.resume?.beacons)&&t.post.index>0){
@@ -395,6 +403,12 @@
       ['Отойди за жёлтую черту. Луч ударит по стае.','Get behind the yellow line. The beam will hit the pack.']:
       e.getActiveBoss()?.type==='general_z'?
       ['При выпаде отходи, не отпуская огонь. Так ты собьёшь его клинок.','Back up and keep firing during his lunge to knock the blade aside.']:
+      e.generator?.dynamo && t.mode==='field'?
+      ['Убивай у генератора. Наступи на подсвеченный люк, чтобы запереть стаю.',
+        'Fight near the generator. Step on the lit hatch to seal it.']:
+      t.raid && t.mode==='field'?
+      ['Догони броневик. С подножки можно сбить защиту офицера.',
+        'Catch the step on the truck to break the next officer’s shield.']:
       t.roof && t.mode==='field'?
       ['Дойди до катушки и отступи с тросом до стрелки. Можно стрелять на ходу.','Reach the reel and pull the cable back to the arrow. Keep firing as you move.']:
       t.push && t.mode==='field'?(t.push.dark?
@@ -514,6 +528,7 @@
     const t=e.journey,p=e.player;
     global.Crossing.update(e,t);
     if(t.ferry)global.FerryRun.follow(e,t,dt);
+    if(t.hurdle)global.Hurdle.tick(e,t,t.hurdle);
     if(t.pup)global.Rescue.update(e,t,dt);
     if(t.crew)global.LiftCrew.update(e,t,dt);
     if(t.approach && t.mode==='field')global.BossEntry.before(e,t);

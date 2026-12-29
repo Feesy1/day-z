@@ -217,7 +217,13 @@
       if (this.touchVisible) this.updateTouchMeters(eng, p);
       if (eng.shore && !eng.atExit) this._updatePierHud(eng, p);
       const hudStride = global.__IS_MOBILE_DEVICE__ ? 4 : 3;
-      if (!forceRebuild && !eng._finish && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
+      // A paired hatch can open one second after the last kill. Never
+      // postpone a direction change until the next routine ammo update.
+      const grid=eng.generator?.dynamo?.phase;
+      const hatch=grid==='live'?eng.generator.short?.h:null;
+      const changed=this._gridPhase!==grid||this._hatch!==hatch;
+      this._gridPhase=grid;this._hatch=hatch;
+      if (!changed && !forceRebuild && !eng._finish && this._hudTick % hudStride !== 0 && document.body.dataset.lesson === (eng.shore?.phase || '')) return;
       if (forceRebuild) {
         this.closeAmmoOffer();
         document.body.classList.toggle('day-one', eng.dayConfig?.day === 1);
@@ -435,6 +441,10 @@
           }
           oTxt = vPct + '% · ' + remMeters + (ru ? ' м' : 'm');
           pPct = Math.round(frac * 100);
+        } else if (cfg.type==='defend'&&eng.generator?.dynamo){
+          const power=global.Dynamo.hud(eng,eng.generator,ru);
+          dTxt=power.action;oTxt=power.line;
+          pPct=power.pct;objectiveAlert=power.alert;
         } else if (cfg.type === 'defend') {
           const left = Math.max(0, Math.ceil(cfg.target - eng.elapsed));
           const g = global.PropsSystem && global.PropsSystem.generator;
@@ -533,6 +543,8 @@
           if(target){
             duelCue=global.ElitePass.hud(eng,target,ru);
             dTxt=duelCue.who;oTxt=duelCue.action;
+          } else if (eng.journey?.raid && doneElites<totalElites){
+            dTxt=global.Intercept.hint(eng,eng.journey.raid,ru);
           } else if (doneElites < totalElites && global.EnemySystem.huntSpawnedCount < totalElites) {
             const wait = Math.ceil(global.EnemySystem.huntNextTimer);
             if (wait > 0) dTxt = (ru ? 'До цели ' : 'Next in ') + wait + (ru ? ' с' : 's');
@@ -876,7 +888,7 @@
           }
         }
         const t=eng.journey;
-        const roadText=t?.cue&&eng.time<t.cue.end&&!objectiveAlert&&!eng._finish&&
+        const roadText=t?.cue&&eng.time<t.cue.end&&!eng.night?.high&&!objectiveAlert&&!eng._finish&&
           !this._radioVisibleUntil&&!this._bannerVisibleUntil&&!this._hudCache.brake;
         if(roadText)msg=t.cue.line;
         if(t?.gain && eng.time<t.gain.at+1.35&&!msg&&canTeach&&!objectiveAlert&&!boss)msg=t.gain.text;

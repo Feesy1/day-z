@@ -1058,6 +1058,13 @@
       for (let i = 0; i < zombies.length; i++) {
         const z = zombies[i];
         if (!z || z._dead || z.hp <= 0) continue;
+        // The hatch clips each climber below the deck until its shoulder
+        // clears the firing line, especially under an airborne muzzle.
+        if(z.fromGate&&eng.time-z.climbAt<.56){
+          const u=Math.max(0,(eng.time-z.climbAt)/.56);
+          const crown=z.y-z.height+128*(1-u*u*(3-2*u));
+          if(crown>startY+6)continue;
+        }
         if (eng.shore) {
           if (z.x > eng.cameraX + eng.viewWidth - 32) continue;
           if (source?.id === 'doublebarrel' && Math.abs(z.x-bodyX)>367) continue;

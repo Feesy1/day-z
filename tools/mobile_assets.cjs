@@ -131,7 +131,7 @@ module.exports=async function mobileAssets(browser,url){
       }else if(mode==='canvas'||mode==='webgl'){
         assert.equal(first.canvas,mode==='canvas');
         assert.deepEqual(first.ink,[true,true]);
-        assert(!network.some(f=>/\/(ref_runner|ref_bucket|ref_exploder|ref_scientist)\/.+\.png$/.test(f)));
+        assert(!network.some(f=>/\/(ref_runner|ref_bucket|ref_exploder|ref_scientist)\/.+\.(?:png|webp)$/.test(f)));
       }
       if(mode==='webgl'){
         const loss=await page.evaluate(()=>{

@@ -317,6 +317,7 @@
 
       let travel=null;
       p.dashFrom=null;
+      if(hookPulled||sonicPulled)p.runUp=null;
       if (sonicPulled && p.screamerPullSource) {
         const pullDir = p.screamerPullSource.x >= p.x ? 1 : -1;
         p.facing = pullDir;
@@ -349,7 +350,8 @@
         const weightMult = (wid === 'minigun' || wid === 'm249' || wid === 'rpg' || wid === 'railgun') ? 0.84 : ((wid === 'pistol' || wid === 'deagle' || wid === 'uzi' || wid === 'katana' || wid === 'lightsaber') ? 1.04 : 0.96);
         const baseSpd = (p.moveSpeed * weightMult * carryWeight * (eng.furyTimer > 0 ? 1.15 : 1)) * speedBuff;
         const mobileFire = wantShoot && (wid === 'uzi' || wid === 'mp5');
-        const spd = backpedaling ? baseSpd * (mobileFire ? .93 : .74) : baseSpd;
+        const pace = backpedaling ? baseSpd * (mobileFire ? .93 : .74) : baseSpd;
+        const spd=eng.journey?global.RunUp.speed(eng,p,dt,mx,pace):pace;
 
         if (p.dashTimer > 0) {
           const sprint=Math.min(dt,p.dashTimer);
@@ -389,12 +391,16 @@
 
       if(!eng.travelling&&eng.nests?.length)global.Roots.move(eng,previousX);
       if(!eng.travelling&&eng.route?.posts)global.Checkpoint.move(eng);
-      if(!eng.shore && eng.mode!=='prologue')global.Crowd.move(eng,previousX,dt);
+      const vaulting=eng.journey?.hurdle&&global.Hurdle.move(eng,eng.journey.hurdle,previousX,dt,hookPulled||sonicPulled);
+      const riding=vaulting||eng.journey?.raid&&!eng.travelling&&
+        global.Intercept.move(eng,eng.journey.raid,dt,previousX,mx,hookPulled||sonicPulled);
+      if(!riding&&eng.travelling&&p.runUp&&!hookPulled&&!sonicPulled)global.RunUp.check(eng,previousX);
+      if(!riding&&!eng.shore && eng.mode!=='prologue')global.Crowd.move(eng,previousX,dt);
       if (!eng.travelling && eng.route) global.Route.move(eng,previousX,dt);
       if (eng.shore && !eng.atExit) global.Shore.move(eng,dt);
       if (p.shove) global.Duel.slide(eng,dt);
       if(eng.journey?.roof&&!eng.travelling)global.RoofRun.move(eng);
-      if(eng.journey)global.Crowd.footwork(eng,previousX,mx,hookPulled||sonicPulled);
+      if(!riding&&eng.journey)global.Crowd.footwork(eng,previousX,mx,hookPulled||sonicPulled);
       const stepDistance = Math.abs(p.x - previousX);
       if (stepDistance < .01 || (p.x-previousX)*p.vx < 0) p.vx = 0;
       const isRunningNow = Math.abs(p.vx) > 15 && p.jumpZ === 0;
@@ -513,7 +519,11 @@
       const manual=eng.pointerShooting ? (eng.pointerScreenX+eng.cameraX>=p.x?1:-1)
         : eng.touchState.fire && eng.touchState.aim;
       p.facing=manual||dir;
-      p.dashTimer=.21;
+      // A forward dash during the flying kick commits to the blow. The
+      // reverse dash is always an escape, including on the last frame.
+      const drive=p.hitch?.leap!=null&&!p.hitch.struck&&dir===p.hitch.dir;
+      if(drive)p.hitch.burst=eng.time;
+      p.dashTimer=drive?0:.21;
       p.evadeUntil=eng.time+.31;
       if (eng.dayConfig?.type==='subway_train') {
         // A dash during the last chevron of the warning can clear the first
@@ -558,8 +568,8 @@
         vfx.spawnRing(p.x, p.y - 95, 115, '#38bdf8');
         if(!bSrc?.duel) vfx.addText(p.x, p.y - hOffDash - 6, langD === 'ru' ? '💥 ЦЕПЬ ПОРВАНА!' : '💥 CHAIN SNAPPED!', '#38bdf8', true);
       }
-      vfx.spawnDust(p.x, p.y + 4, -dir * 260, 8);
-      vfx.addDashGhost(p.x, p.y);
+      vfx.spawnDust(p.x,p.y+4-(p.jumpZ||0),-dir*260,8);
+      vfx.addDashGhost(p.x,p.y-(p.jumpZ||0));
       global.EventBus.emit('player:dash', { dir: dir });
 
       // Mark interactive Dash tutorial complete on first ever Dash + reward $100!

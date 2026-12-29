@@ -525,6 +525,39 @@
           c.restDir=-dir;
         }
       }
+      if(source?.airCatch){
+        c.restDir=dir;
+        c.heavy=true;
+        c.impact.mode='throw';c.impact.power=1;
+        c.lift=42+mix*23;
+        c.tumble=dir*(.82+.27*mix);
+        c.fallTime=.62+.07*mix;
+        c.vx=dir*602;
+        c.pierThrow={start:z.x,contactX:z.x,travel:dir*(195+mix*67)};
+      }
+      if(source?.gateStrike){
+        const rank=source.rank||0;
+        c.restDir=dir;
+        c.heavy=true;
+        c.impact.mode='throw';
+        c.impact.power=.94-.11*rank;
+        c.lift=(source.crush?64-rank*12:29)+mix*8;
+        c.fallTime=(source.crush?.61-.051*rank:.51)+.035*mix;
+        c.pierThrow={start:z.x,contactX:z.x,travel:dir*((source.crush?236-39*rank:153)+22*mix)};
+      }
+      if(source?.shoulder){
+        // A body struck at chest height rotates away over the hips.
+        // Leave the actual chain hit test on its original trajectory.
+        const secondary=source.isDomino;
+        c.shoulder=true;
+        c.restDir=dir;
+        c.heavy=true;
+        c.impact.mode='throw';
+        c.impact.power=secondary?.76:.93;
+        c.lift=(secondary?30:19)+mix*14;
+        c.fallTime=(secondary?.51:.44)+.05*mix;
+        c.pierThrow={start:z.x,contactX:z.x,travel:dir*((secondary?148:119)+24*mix)};
+      }
       if(z.trainLaunched && z.jumpZ>6){
         const ahead=(z.launchVx||0)*.20;
         if(arc)arc.travel+=Math.max(-154,Math.min(154,ahead));
@@ -871,6 +904,10 @@
         const c = this.corpses[i];
         c.age = (c.age || 0) + dt;
         c.life -= dt;
+        if(c.waterFlight){
+          if(global.Mooring.tickBody(global.GameEngine,c,dt))this.corpses[cw++]=c;
+          continue;
+        }
         if (c.life > 0) {
           const arc = c.pierThrow;
           const contactX = (arc ? arc.contactX : c.x) + c.vx * dt;
@@ -900,7 +937,7 @@
                 this.addHitStar(oz.x-c.dominoDir*19,oz.y-oz.height*.46,36,'#ffb35b');
                 if(!c.ram && c.dominoHits===1)global.EventBus?.emit('combat:domino',oz);
                 if (global.CombatSystem && global.GameEngine) {
-                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true, fromRam: c.ram, pierVolley: c.pierVolley }, global.GameEngine);
+                  global.CombatSystem.damageZombie(oz, c.dominoDmg || 34, 180, c.dominoDir || 1, true, { isDomino: true, shoulder:c.shoulder, fromRam: c.ram, pierVolley: c.pierVolley }, global.GameEngine);
                 }
                 if (c.dominoHits >= 3) break;
               }

@@ -130,6 +130,9 @@
       if(eng.journey?.roof)global.RoofPass.deck(ctx,eng,eng.journey.roof);
       const seam=eng.journey&&global.Passage.draw(ctx,eng);
       this._drawDecalsPass(ctx, eng, camL, camR);
+      if(eng.journey?.push?.cables)global.ClimberPass.cables(ctx,eng,eng.journey.push);
+      if(eng.journey?.hurdle)global.HurdlePass.paint(ctx,eng,eng.journey.hurdle,false);
+      if(eng.journey?.raid)global.InterceptPass.paint(ctx,eng,eng.journey.raid);
       global.Landing.draw(ctx,eng,camL,camR);
       for(const gb of eng.gibs){
         if(gb.bounced&&(gb.kind==='shield'||gb.kind==='pot')&&gb.x>=camL-48&&gb.x<=camR+48)
@@ -215,10 +218,14 @@
           const c = eng.corpses[i];
           const reach = Math.max(230, (c.height || 218) * 1.45);
           if (c.x + reach < left || c.x - reach > right) continue;
+          if(c.waterFlight){global.PierStage.overboard(eng,c);continue;}
           const prog = Math.min(1, (c.age || 0) / (c.fallTime || .47));
           global.ZDPuppet.queueCorpse(c.bossId || c.type || 'walker', c.x, c.y, c.height * 1.08, -c.facing, prog, !!c.decapitated, !!c.splitHalf, c.blood || '#dc2626', c.deathStyle, c);
         }
       }
+
+      if(eng.journey?.push?.cables)global.ClimberPass.resting(ctx,eng,eng.journey.push);
+      if(eng.night?.high)global.ClimberPass.actor(ctx,eng,eng.night.high);
 
       // 6. Depth-sorted baseline entities (zero per-frame object allocation via pooled slots + frustum culling!)
       let rCount = 0;
@@ -384,12 +391,14 @@
         global.CasePass.front(oc,eng,global.PropsSystem.drone);
       }
       if(eng.journey?.approach)global.BossEntryPass.front(oc,eng);
+      if(eng.journey?.hurdle)global.HurdlePass.paint(oc,eng,eng.journey.hurdle,true);
+      if(eng.journey?.raid)global.InterceptPass.front(oc,eng,eng.journey.raid);
       if(eng.journey?.wreck)global.RunawayPass.front(oc,eng,eng.journey.wreck);
       if(eng.journey?.cable)global.WirePass.front(oc,eng,eng.journey.cable);
       if(ferry)global.FerryPass.front(oc,eng);
       if(eng.journey?.crew)global.LiftPass.front(oc,eng,eng.journey.crew);
       if(eng.player?.frontKick||eng.player?.stepOut?.ready)global.CombatSignals.footwork(oc,eng);
-      if (eng.generator?.short) global.DefensePass.front(oc,eng);
+      if (eng.generator?.short||eng.generator?.dynamo) global.DefensePass.front(oc,eng);
       if (eng.blitz) global.CombatSignals.blitz(oc,eng);
       if(global.CombatSystem.devices.length)global.HuntPass.front(oc,eng,global.CombatSystem.devices);
       this._drawEntityOverlays(oc, eng, camL, camR);

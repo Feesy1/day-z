@@ -96,7 +96,7 @@
     h.live=false;
     gen.short=null;
     h.closedAt=t;
-    gen.hp=Math.min(gen.maxHp,gen.hp+Math.ceil(gen.maxHp*.028));
+    gen.hp=Math.min(gen.maxHp,gen.hp+Math.ceil(gen.maxHp*(gen.dynamo ? .008 : .028)));
     gen.returning={start:t,h,kind:gen.circuit.kind,hit:new Set(),step:0};
     global.VfxSystem.spawnBurst(h.x,gen.y-10,'#7df8ff',10,true);
     global.EventBus.emit('defense:ground',{x:h.x,kind:gen.circuit.kind});
@@ -160,8 +160,8 @@
       global.EventBus.emit('defense:bolt',{x:source});
     }
     const scale=eng.dayConfig.hpScale;
-    const force=rotor?950:core?670:398;
-    const damage=Math.round(scale*(steam?61:rotor?119:core?153:radar?138:116));
+    const force=wave.linked?1140:rotor?950:core?670:398;
+    const damage=Math.round(scale*(wave.linked?1.42:1)*(steam?61:rotor?119:core?153:radar?138:116));
     const extra=steam?{isFlame:true,burnDps:Math.round(21*scale)}:
       rotor?{isDomino:true}:{isTesla:true,shockSlow:1.55};
     const shot={...extra,fixedDamage:true};
@@ -183,6 +183,7 @@
   }
 
   function onKill(eng,gen,z) {
+    if(gen?.dynamo)return global.Dynamo.charge(eng,gen,z);
     if(!gen || gen.hp<=0 || gen.pulseAt===eng.time || gen.charge>=5)return;
     const covering=Math.abs(eng.player.x-gen.x)<246;
     if(Math.abs(z.x-gen.x)>(covering?675:375))return;
@@ -192,6 +193,7 @@
   }
   function update(eng,gen) {
     if(!gen || gen.hp<=0)return;
+    if(gen.dynamo)return global.Dynamo.update(eng,gen,ground,groundedAttack);
     vent(eng,gen);
     liveCable(eng,gen);
     if(eng.ended || eng._finish || gen.hp<=0)return;

@@ -17,18 +17,22 @@
   };
 
   function update(ai,eng,dt){
-    const cfg=eng.dayConfig;
+    const cfg=eng.dayConfig,truck=eng.journey?.raid;
     global.HuntDevices.update(eng);
     let active=0;
     for(const z of ai.zombies){
       if (!z.isHuntTarget) continue;
       active++;
-      if (z.cell) sync(eng,z);
+      if (z.cell&&!z.raidDrop) sync(eng,z);
     }
     const count=ai.huntSpawnedCount;
     if (count>=cfg.target) return;
-    ai.huntNextTimer-=dt;
-    if (ai.huntNextTimer>0 || active>=2) return;
+    if(truck){
+      if(active||!global.Intercept.ready(truck))return;
+    }else{
+      ai.huntNextTimer-=dt;
+      if (ai.huntNextTimer>0 || active>=2) return;
+    }
     const step=squads[cfg.day]?.[count]||[cfg.featuredElite,count%2 ? -1 : 1,'walker'];
     const [type,side,carrier,flank,order=1]=step;
     ai.huntSpawnedCount++;
@@ -41,6 +45,7 @@
     const id=ai._pickWeightedZombie([carrier],eng.time,cfg)||'walker';
     attach(ai,eng,z,order*side,id,cfg.hpScale);
     global.HuntDevices.prepare(eng,z,count);
+    if(truck)global.Intercept.unload(eng,truck,z,order);
     if (flank && ai.zombies.length<Math.min(cfg.maxAlive,16) && ai._pickWeightedZombie([flank],eng.time,cfg))
       ai.spawnZombie(flank,cfg.hpScale,eng,-side,168);
     ai.spawnTimer=Math.max(ai.spawnTimer,1.05);
@@ -115,6 +120,7 @@
     if (!z.isHuntTarget) return;
     disconnect(eng,z,'dead');
     if (eng.survival) return;
+    if(eng.journey?.raid)global.Intercept.killed(eng,eng.journey.raid,z);
     ai.huntNextTimer=Math.min(ai.huntNextTimer,eng.dayConfig.day<10 ? 4.2 : 3.65);
     eng.elitesKilled=(eng.elitesKilled||0)+1;
   }

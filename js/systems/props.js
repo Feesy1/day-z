@@ -279,6 +279,7 @@
 
     damageBarrel(barrel, dmg, eng, ram = false) {
       if (barrel.exploded || (!ram && this._trapOffscreen(barrel.x, 35, eng))) return;
+      if (barrel.pier && eng.journey && dmg>0 && global.Mooring.release(eng,barrel)) return;
       barrel.hp -= dmg;
       barrel.hitFlash = 0.08;
       global.VfxSystem.spawnBurst(barrel.x, barrel.y - 42, '#fbbf24', 6, true);

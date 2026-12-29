@@ -408,7 +408,7 @@
         // The briefing carries the location name. In combat only introduce a
         // new mechanic, a loaned weapon or a specific enemy response.
         const mType = this.dayConfig.type;
-        if (mType === 'defend' && this.dayConfig.day === 4) {
+        if (!this.journey && mType === 'defend' && this.dayConfig.day === 4) {
           this._radioEvents.push({
             t: 3, s: lang === 'ru' ? 'РАЦИЯ • ШТАБ' : 'RADIO • HQ',
             m: lang === 'ru' ? 'Пять убийств у генератора зарядят катушку.' : 'Five kills near the generator charge its coil.',
@@ -435,7 +435,7 @@
               : 'Three kills near the van trigger a ram.',
             p: './assets/radio.svg'
           });
-        } else if (mType==='hunt_elites' && this.dayConfig.day===4) {
+        } else if (!this.journey && mType==='hunt_elites' && this.dayConfig.day===4) {
           this._radioEvents.push({
             t:1.45, s:lang==='ru'?'ОХОТА':'HUNT',
             m:lang==='ru' ? 'Убей носителя батареи или порви провод рывком.'
@@ -797,9 +797,12 @@
         // space inside the viewport even before the officer starts a rush.
         const unit=this.zombies.find(z=>z.isHuntTarget&&!z._dead);
         const w=this.viewWidth,x=this.player.x;
-        const ahead=unit?Math.max(-.155*w,Math.min(.155*w,(unit.x-x)*.35)):0;
+        const truck=this.journey?.raid;
+        const focus=unit?.x??(truck?global.Intercept.goal(this,truck):x);
+        const limit=w*(truck ? .196 : .155);
+        const ahead=Math.max(-limit,Math.min(limit,(focus-x)*.35));
         const shift=x-w*.5+ahead-this.cameraX;
-        const speed=desiredCam===this.cameraX?(unit?3.9:2.5):8.3;
+        const speed=this.player.hitch?11:desiredCam===this.cameraX?(unit?3.9:truck?5.4:2.5):8.3;
         this.cameraX+=shift*(1-Math.exp(-step*speed));
       }else if (duel?.duel) {
         // Keep both fighters clear of the touch controls. Allow either
@@ -1063,7 +1066,9 @@
         this._finishOnContact(true);
       }
       else if (cfg.type === 'survive' && this.elapsed >= cfg.target) this._finishOnContact(true);
-      else if (cfg.type === 'defend' && this.elapsed >= cfg.target && (!global.PropsSystem.generator || global.PropsSystem.generator.hp > 0)) this._finishOnContact(true);
+      else if (cfg.type==='defend' && (this.generator?.dynamo?
+        this.generator.dynamo.done&&this.generator.hp>0:
+        this.elapsed>=cfg.target&&(!this.generator||this.generator.hp>0))) this._finishOnContact(true);
       else if (cfg.type === 'reach' && this.player.x >= this.evacX - 35) this._finishOnContact(true);
       else if (cfg.type === 'purge_nests' && (this.nestsDestroyed || 0) >= cfg.target) this._finishOnContact(true);
       else if (cfg.type === 'hunt_elites' && (this.elitesKilled || 0) >= cfg.target) this._finishOnContact(true);

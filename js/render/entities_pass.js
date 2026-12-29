@@ -760,7 +760,7 @@
 
     _drawZombie(ctx, z, time) {
       if (z.climbAt!=null && time-z.climbAt<.56 && global.Walker2D.climb(ctx,z,time)) return;
-      const isFast = z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
+      const isFast = z.type==='climber' || z.type === 'runner' || z.type === 'leaper' || z.type === 'screamer';
       const gaitFreq = z.type === 'hound_z' ? 11.2 : (isFast ? 9.2 : 7.4);
       const stridePhase = z.animTime * (z.gaitSpeed || 1) * gaitFreq + (z.phaseOffset || 0);
       z._visualStride = stridePhase;
@@ -768,7 +768,7 @@
 
       // Painted humans share the same baseline. Keep occlusion tight under
       // their soles and let the penumbra soften as the leaper leaves the road.
-      const painted = z.type === 'walker' || global.InkFrames?.[z.type];
+      const painted = z.type==='climber' || z.type === 'walker' || global.InkFrames?.[z.type];
       const shRx = z.type === 'hound_z' ? 42 : painted ? 45 : z.width * .52;
       const roof=z.railJump ? z.railJump.car.lift*(1-z.railJump.progress) :
         z.perch ? 155 : z.vaultAt!=null ? z.jumpZ*Math.max(0,1-(time-z.vaultAt)*4.3) : 0;
@@ -789,7 +789,7 @@
       }
 
       const flipX = -z.facing;
-      const drawH = (z.height || 218) * 1.08;
+      const drawH = (z.height || 218) * 1.08 * (z.raidDrop?.scale||1);
       const useWhite = z.hitFlash > 0;
       const typeKey = z.bossId || z.type || 'walker';
       const wake = z.riseTimer>0 ? 1-z.riseTimer/.55 :
@@ -1023,6 +1023,7 @@
       const flash = gen.hitFlash > 0;
       const rumble = Math.sin(time * 36) * 0.9;
 
+      if(gen.dynamo)global.DynamoPass.draw(ctx,global.GameEngine,gen,time);
       // Exhaust smoke puffs from right exhaust pipe!
       for (let sm = 0; sm < 3; sm++) {
         const ph = (time * 1.1 + sm * 0.33) % 1;

@@ -48,7 +48,8 @@
     }else if(z.cell){
       key='cable';aim=z.cell.x;q=z.charge/z.capacity;
     }else if(z.armor>0)q=z.armor/z.maxArmor;
-    const label=(labels[key]||labels.attack)[lang];
+    const label=key==='cable'&&e.journey?.raid&&e.dayConfig.day===4
+      ? (ru?'Бей батарею':'Hit cell') : (labels[key]||labels.attack)[lang];
     const action=aim<e.player.x?'‹ '+label:label+' ›';
     return {action,tone,who,pct:hp,progress:Math.round(Math.max(0,Math.min(1,q||0))*100)};
   }

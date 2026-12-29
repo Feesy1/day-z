@@ -183,16 +183,18 @@
     const {turn,stop,reel,dashBack,coil,landing}=state;
     const brake=stop*(1-dash);
     const shove=state.shove||0,pat=state.pat||0;
-    const boot=state.boot,tow=state.tow||0;
+    const boot=state.boot,tow=state.tow||0,board=state.board||0;
     const heel=boot?.rise||0,extend=boot?.extend||0;
-    const driveX=43*extend+14*heel+15*shove+14*pat-7*compression*sin(2*t-1.45)-push*16-close*13+loadGun*5
+    const {race,shoulder,sweep,braceRail,clearRail,touchDown}=state;
+    const driveX=22*braceRail-9*clearRail+12*race+36*shoulder+43*extend+14*heel+15*shove+14*pat-7*compression*sin(2*t-1.45)-push*16-close*13+loadGun*5
       -17*turn+13*brake-14*reel+dash*(11-27*dashBack-9*state.land);
     const strideH = mix(348 + 2 * breath, k(347, 331) - k(11.6, 17) * fast, move);
     let hipH = mix(strideH, 278 + 31 * state.flight - 8 * state.land+15*dashBack, dash)
       -29*shove-75*pat-16*heel+15*extend-146*down-15*attack-10*air-9*compression-22*abs(push)-13*close-19*loadGun
       -30*turn-22*brake-20*abs(reel)-27*coil-21*landing;
     const hipRot=move*k(12,15)*cos(t+.15);
-    hipH-=27*abs(tow);
+    hipH-=27*abs(tow)+39*board+48*state.stomp+race*(7+5*fast)+shoulder*(sweep?84:34);
+    hipH-=98*braceRail+21*clearRail+61*touchDown;
     const cx=-34*down+19*attack+driveX+13*tow;
     const feetNow=[feet(frac(p+.5),-1),feet(p,1)];
     // Plant the soles first. As the body pivots, let a reaching leg lower
@@ -213,7 +215,7 @@
         k(0.049, 0.207) + k(0.026, 0.038) * sin(2 * t - 1.42) + k(0.009, 0.018) * sin(t + 0.17),
         move
       ) +
-      0.29 * down - .191*tow +
+      .67*braceRail-.21*clearRail+.23*touchDown+.11*race+(sweep ? .42 : .275)*shoulder+0.29*down-.191*tow+.192*board-(state.fly||0)*.35 +
       0.14 * attack + .147*push + .087*loadGun - .037*close +
       (.258-.153*state.land-.47*dashBack)*dash -
       .105 * reverse - .19*turn + .126*brake + .058*coil +
@@ -221,7 +223,7 @@
       .014*hit+.031*compression-.042*state.brace+.21*shove+.47*pat-.25*heel-.18*extend;
     const bank = move * k(0.032, 0.048) * sin(t - 0.46);
     const waist = add(center, rot(0, -29, lean, 0));
-    const yaw=move*k(10,13)*cos(t-.38)+21*turn;
+    const yaw=move*(k(10,13)+7*race)*cos(t-.38)+21*turn-42*shoulder;
     const sway = move * k(-10, -6) * sin(t - 0.17);
     const back = (x, y, z = 0) => add(waist, rot(x, y, lean, z + sway));
     const neck = back(-13, -268);
@@ -229,7 +231,7 @@
       +move*k(1.15,1.8)*sin(t*2-.5)+13*coil+8*landing+6*brake,-2]);
     const tilt =
       mix(-0.037 - 0.01 * breath, k(-0.029, 0.01) + k(0.021, 0.033) * sin(t * 2 - 0.36) + 0.012 * sin(t + 0.6), move) +
-      0.46 * down +
+      0.46 * down - .44*braceRail + .16*clearRail +
       0.019 * attack + .135*loadGun - .043*close -
       .028*hit-.022*state.brace-.185*state.snap+.115*coil+.087*landing+.1*turn-.033*dash+.49*pat+.13*heel;
 
@@ -383,11 +385,13 @@
     state.dash=clip(state.dash+(dash?dt/.093:-dt/.143));
     if(state.dash)state.lunge=min(1,(state.lunge||0)+dt/.21);
     state.speed = clip(state.speed + (moving ? dt * 6 : -dt * 8));
+    const run=direction>0&&moving&&!dash?p.runUp?.power||0:0;
+    state.race=(state.race||0)+clip(run-(state.race||0),-dt*5.8,dt*4.4);
     if (!moving) return 0;
     // Walk when retreating or slowed. Accelerate over the first stride.
     const pace = direction < 0 ? 0 : smooth((abs(p.vx) - 125) / 60) * smooth(state.speed);
     state.pace += clip(pace - state.pace, -dt * 7.5, dt * 7.5);
-    const distance = mix(gait.walk.dist, gait.run.dist, state.pace) * scale;
+    const distance = (mix(gait.walk.dist,gait.run.dist,state.pace)+stretch(state.race)) * scale;
     state.cycle += (direction * (dash ? min(abs(dx), dt * 305) : min(70, abs(dx)))) / distance;
     const mark = direction > 0 ? 0 : mix(gait.walk.release, gait.run.release, state.pace);
     const next = Math.floor((state.cycle - mark) * 2);
@@ -395,7 +399,7 @@
     // A backwards stride crosses the toe-off key in reverse. Use the
     // actual heel or toe under load for footprints in either direction.
     const side=(next+(direction<0?1:0))%2===0 ? 1 : -1;
-    const planted=stride(frac(state.cycle+(side===1?0:.5)),side,state.pace);
+    const planted=stride(frac(state.cycle+(side===1?0:.5)),side,state.pace,state.race);
     const move=clip(p._moveBlend??1);
     const poseX=mix(side<0?97:-106,planted.point[0],move);
     const tip=move>.995?planted.tx:contact(planted.a*move)[1];
@@ -403,7 +407,23 @@
     return side;
   }
 
-  function stride(p, side, q) {
+  const stretch=r=>gait.run.dist*.24*r;
+  function stride(p,side,q,race=0){
+    const pose=paceFoot(p,side,q);
+    if(!race)return pose;
+    // A faster cycle gets a longer stride, not just faster-moving legs.
+    // The ankle travels exactly one extra interval per cycle. Both ends
+    // of the airborne return retain the planted velocity.
+    const release=mix(gait.walk.release,gait.run.release,q);
+    const u=clip((p-release)/(1-release));
+    pose.point[0]+=stretch(race)*(release*.5-p+smooth(u));
+    if(!pose.ground){
+      const lift=32*race*sin(PI*u)**2;
+      pose.point[1]-=lift;pose.h+=lift;
+    }
+    return pose;
+  }
+  function paceFoot(p, side, q) {
     const W = gait.walk,
       R = gait.run;
     if (q === 0 || q === 1) return foot(q === 0 ? W : R, p, side);
@@ -468,6 +488,26 @@
     const close=/^(chainsaw|katana|lightsaber)$/.test(p.activeWeaponId) ? 0 : (state?.close||0);
     const hit = o.hurt ? 1 : 0;
     const back = clip(-(o.leanBlend ?? o.animDir ?? 1)) * move;
+    const hurdle=p.vault;
+    const arc=hurdle?.u||0;
+    const aligned=hurdle&&hurdle.dir===p.facing;
+    const lift=smooth(arc/.224)*(1-smooth((arc-.713)/.287))*(1-down);
+    const braceRail=smooth(arc/.212)*(1-smooth((arc-.345)/.207))*(1-down);
+    const palm=aligned?smooth((arc-.055)/.188)*(1-smooth((arc-.334)/.146))*(1-down):0;
+    const clearRail=smooth((arc-.37)/.201)*(1-smooth((arc-.715)/.24))*(1-down);
+    const after=p.vaultLand==null?1:time-p.vaultLand;
+    const touchDown=(1-smooth((after-.047)/.159))*(1-down)*(1-dash);
+    const hitch=p.hitch;
+    const board=(hitch?.plant||0)*(1-down)*(1-dash);
+    const run=p.runUp;
+    const race=move*(1-dash)*(state?.race||0);
+    const rushAge=run?time-run.hit:1;
+    const follow=rushAge>=0&&rushAge<.38?1-smooth((rushAge-.074)/.306):0;
+    const shoulder=p.facing===1&&run?max(run.wind,follow)*(1-dash)*(1-air)*(1-down):0;
+    const fly=hitch?.stage==='strike'?sin(PI*clip((time-hitch.leap)/.53)):0;
+    const stompAge=p.stamp?time-p.stamp.at:1;
+    const stamp=stompAge<.39&&!dash&&!down&&!board;
+    const stomp=stamp?smooth((stompAge-.051)/.103)*(1-smooth((stompAge-.153)/.229)):0;
     const s=p.frontKick;
     const age=s?time-s.at:1;
     let boot;
@@ -476,9 +516,16 @@
       const extend=smooth((age-.042)/.084)*(1-smooth((age-.162)/.11));
       boot={rise,extend,low:s.low,plant:clip(93+(s.x0-p.x)*s.dir/scale,-155,132)};
     }
+    if(aligned&&arc>.36&&arc<.972){
+      // A scissor kick clears the top bar. Draw and test the heel in
+      // the same part of the jump, even on a long update.
+      const rise=smooth((arc-.36)/.172)*(1-smooth((arc-.741)/.231));
+      const extend=smooth((arc-.391)/.19)*(1-smooth((arc-.689)/.16));
+      boot={rise,extend,low:false,air:true};
+    }
     const feet = (phase, side) => {
-      const raw = stride(phase, side, pace);
-      if (move === 1 && !air && !down && !dash && !pivot && !skid && !boot) return raw;
+      const raw = stride(phase, side, pace, state?.race);
+      if (move === 1 && !air && !down && !dash && !pivot && !skid && !boot && !lift) return raw;
       const forward = side < 0;
       const plant = forward ? 97 : -106;
       let x = mix(plant, raw.point[0], move);
@@ -530,10 +577,36 @@
         a = mix(a, forward ? 0 : 1.3, down);
         h *= 1 - down;
       }
-      if(boot&&forward){
+      if(stamp&&!boot){
+        const lift=smooth(stompAge/.075)*(1-smooth((stompAge-.075)/.057));
+        const w=smooth(stompAge/.06)*(1-smooth((stompAge-.204)/.154));
+        const kick=forward===p.stamp.leg;
+        const reach=clip((p.stamp.x-p.x)*p.facing/scale,-127,157);
+        x=mix(x,kick?reach:-reach*.39,w);
+        a=mix(a,kick?-.32*lift:.15*stomp,w);
+        h=mix(h,kick?123*lift:0,w);
+      }
+      if(board>0){
+        // Brace both soles on the step. The far knee loads first as
+        // the suspension takes the weight of the rider.
+        x=mix(x,forward?109:-107,board);
+        h=mix(h,0,board);a=mix(a,0,board);
+      }
+      if(lift>0){
+        const trailing=forward?clearRail:1-clearRail;
+        x=mix(x,forward?125-247*clearRail:-176+181*clearRail,lift);
+        a=mix(a,forward?-.33+.87*clearRail:.9-.44*clearRail,lift);
+        h=mix(h,155+23*trailing+31*braceRail,lift);
+      }
+      if(boot&&forward&&!boot.air){
         x=mix(x,boot.plant,boot.rise);
         a=mix(a,.056,boot.rise);
         h*=1-boot.rise;
+      }
+      if(fly&&forward){
+        x=mix(x,-129,fly);
+        h=mix(h,133,fly);
+        a=mix(a,1.04,fly);
       }
       const [rise, tx] = contact(a);
       return {
@@ -596,12 +669,14 @@
     // raised weapon. The body springs free as the release pin comes out.
     const recoilTow=p.towRelease==null?0:1-smooth((time-p.towRelease)/.23);
     const tow=(p.tow||recoilTow)*(o.flipX||1)*(1-dash)*(1-down);
-    const M = solve(cycle, { q, boot, shove, pat, tow, move, breath, down, attack, air, dash, flight, land, back, hit, feet, brace, pressure:p.pressure, close, loadGun,
+    const M = solve(cycle, { q, braceRail, clearRail, touchDown, race, shoulder, sweep:run?.low, boot, board, fly, stomp, shove, pat, tow, move, breath, down, attack, air, dash, flight, land, back, hit, feet, brace, pressure:p.pressure, close, loadGun,
       turn,stop,reel,snap,dashBack,coil,landing });
-    M.brace=brace;M.touching=touching*(1-down)*(1-dash);M.shove=shove;M.pat=pat;M.boot=boot?.rise||0;
+    M.palm=palm;M.braceRail=braceRail;M.brace=brace;M.touching=touching*(1-down)*(1-dash);M.shove=shove;M.pat=pat;M.boot=boot?.rise||0;
     M.turn=turn;M.stop=stop;
+    M.rail=board*(p._prevWantShoot||p.meleeSwing?0:1)*(1-loadGun);
+    M.flying=fly;M.race=race;M.shoulder=shoulder;
     M.dash=dash;M.dashBack=dashBack;
-    M.flap=turn+.43*stop+.66*abs(snap);
+    M.flap=turn+.43*stop+.66*abs(snap)+.28*shoulder;
     M.close=close;
     M.armKick = arm;
     M.oppositeKick = opposite;
@@ -678,6 +753,16 @@
     a.wrist = depthPoint(w, a.wrist[2]);
     a.pitch = angle;
     a.hand = 'support';
+  }
+  // Grip the top edge with the free hand. When carrying two weapons
+  // Alex rests the heel of the far hand here and fires with the near one.
+  function plantPalm(a,o,M,prior,pitch){
+    const p=o.player;
+    const unit=scale*(o.height||212)/212;
+    const anchor=[(p.vault.x-p.x)*p.facing/unit,(-79+p.jumpZ)/unit];
+    const s=pr(a.shoulder);
+    const angle=Math.atan2(anchor[1]-s[1],anchor[0]-s[0]);
+    support(a,at(prior,anchor,M.palm),mix(pitch,angle-.22,M.palm));
   }
   function muzzle(a) {
     const w = pr(a.wrist);
@@ -783,10 +868,12 @@
         }
         // With two guns, brace the handle with the heel of the far hand.
         // Keep both guns visible and leave the firing arm free throughout.
-        const press=M.touching*(1-down)*(1-reload)*(1-kick);
+        const press=max(M.rail,M.touching)*(1-down)*(1-reload)*(1-kick);
         if(press>.001&&!n){
           const unit=scale*(o.height||212)/212;
-          const anchor=[(p.cartGrip.x-p.x)/unit,(p.cartGrip.y+(p.jumpZ||0))/unit];
+          const anchor=M.rail
+            ? [(p.hitch.grip-p.x)*p.facing/unit,(-134+p.jumpZ)/unit]
+            : [(p.cartGrip.x-p.x)/unit,(p.cartGrip.y+(p.jumpZ||0))/unit];
           const target=place(pr(a.wrist),65,-9,a.pitch);
           const align=mix(a.pitch,-.94,press);
           support(a,at(target,anchor,press),align);
@@ -824,8 +911,8 @@
         // new magazine and drive the stock back up to the shoulder.
         // Pull the stock up out of the way, but preserve the barrel axis
         // and the muzzle calculation when firing a round during the shove.
-        const tuckGun=M.shove*(1-reload)*(1-aim)*(1-kick);
-        u+=.26*tuckGun+M.boot*.32*(1-aim);
+        const tuckGun=(M.shove+M.shoulder+.48*M.race)*(1-reload)*(1-aim)*(1-kick);
+        u+=.26*tuckGun+M.boot*.32*(1-aim)+M.braceRail*.47*(1-aim);
         b-=.61*tuckGun+M.boot*.47*(1-aim);
         u+=.49*pickup;
         b+=.58*pickup;
@@ -877,13 +964,19 @@
       const port=id==='pistol'?pos(.44,.12):id==='deagle'?pos(.355,.135):null;
       return { start, angle, w, h, tip, grip, port, support: pos(sx - 0.114 * pump, sy) };
     }
+    if((dual||blade)&&M.palm>.001){
+      const grip=far.hand;
+      plantPalm(far,o,M,place(pr(far.wrist),65,-22,far.pitch),far.pitch);
+      if(dual)far.hand=grip;
+    }
     if (id !== 'uzi' || pose) {
       M.gun = gun = mounted(near);
       if (dual) M.second = mounted(far);
     }
     const front = gun ? gun.tip : muzzle(near);
-    M.muzzle = dual && side === 0 ? (M.second ? M.second.tip : muzzle(far)) : front;
-    M.muzzlePitch = dual && side === 0 ? far.pitch : near.pitch;
+    const offHand=dual&&side===0&&M.palm<.075;
+    M.muzzle = offHand ? (M.second ? M.second.tip : muzzle(far)) : front;
+    M.muzzlePitch = offHand ? far.pitch : near.pitch;
     if (dual || blade) return;
 
     const base = pr(near.wrist);
@@ -919,10 +1012,12 @@
       palm = at(palm, at(l, r, smooth((reload - t0) / (t1 - t0))), reach);
     }
     if(pickup>0)palm=at(palm,place(handle,43,9,angle),pickup);
-    const grip=M.touching*(1-reload);
+    const grip=max(M.rail,M.touching)*(1-reload);
     if(grip>.001){
       const unit=scale*(o.height||212)/212;
-      const anchor=[(p.cartGrip.x-p.x)/unit,(p.cartGrip.y+(p.jumpZ||0))/unit];
+      const anchor=M.rail
+            ? [(p.hitch.grip-p.x)*p.facing/unit,(-134+p.jumpZ)/unit]
+            : [(p.cartGrip.x-p.x)/unit,(p.cartGrip.y+(p.jumpZ||0))/unit];
       palm=at(palm,anchor,grip);
     }
     if(M.pat>.001){
@@ -930,7 +1025,9 @@
       const anchor=[(p.pat.x-p.x)*p.facing/unit,p.pat.y/unit];
       palm=at(palm,anchor,M.pat);
     }
-    support(far,palm,M.pat>.001?mix(angle,.09,M.pat):grip>.001?mix(angle,-.16,grip):angle);
+    const palmAngle=M.pat>.001?mix(angle,.09,M.pat):grip>.001?mix(angle,-.16,grip):angle;
+    if(M.palm>.001)plantPalm(far,o,M,palm,palmAngle);
+    else support(far,palm,palmAngle);
     if(reload>0 && reach>0 && id!=='pistol' && id!=='chainsaw' && id!=='minigun' && id!=='rpg') {
       const visible=smooth((reload-.265)/.075)*(1-smooth((reload-.523)/.083))*reach;
       if(visible>.001) {

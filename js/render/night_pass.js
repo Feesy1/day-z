@@ -61,6 +61,12 @@
     const recoil=Math.min(1,(p.muzzleFlash||0)*13);
     glow(dc,px,py-(p.inMech?145:93),p.inMech?176:123,p.inMech?262:155,'#000000',.68);
     if (recoil>.02) glow(dc,x,y,239,195,'#000000',recoil*.57);
+    const high=eng.night?.high;
+    if(high){
+      global.ClimberPass.shine(dc,eng,high,x,y,true);
+      glow(dc,high.x-eng.cameraX,high.y-91,147,157,'#000000',.67+.27*high.light);
+      if(high.aim!=null&&!high.blind)glow(dc,high.aim-eng.cameraX,eng.groundY,141,81,'#000000',.78);
+    }
     const run=eng.journey?.push;
     if(run?.dark)for(const h of run.hatches)if(h.queued||h.openedAt>eng.time-2.5)
       glow(dc,h.x-eng.cameraX,eng.groundY-37,167,154,'#000000',.91);
