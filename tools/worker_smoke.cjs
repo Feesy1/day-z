@@ -54,6 +54,30 @@ module.exports=async function(browser,url){
         }
       }
       require(walker.outfits.length===5,'Missing work clothes');
+      // Measure the actual outline, not the ankle. A long boot can
+      // scrape the ground in the middle of an otherwise valid swing.
+      const chase=painted.find(a=>a.rig.key==='runner').rig;
+      let flight=0;
+      for(const rig of [chase,walker.rig]){
+        const actor={x:200,y:224,uniform:0};
+        const samples=240;
+        for(let i=0;i<samples;i++){
+          const pose=InkMotion.sample(rig,{actor,moveBlend:1,walkDistance:i*rig.stride/samples,phaseSeed:0,time:i/60});
+          let airborne=true;
+          for(const [k,{ankle}] of pose.legs.entries()){
+            const [id,,y,r]=pose.find(p=>p[0]==='shoe'+k);
+            const clearance=-y-InkBinding.support(rig.pieces[id].edge,r);
+            require(abs(clearance-ankle.lift)<.01,'Shadow detached from '+rig.key+' foot');
+            if(ankle.planted)require(abs(clearance)<.01,'Unloaded stance');
+            if(rig===chase&&ankle.phase>.5&&ankle.phase<.9)
+              require(clearance>.25,'Runner drags foot during swing');
+            if(clearance<=.2)airborne=false;
+          }
+          if(airborne&&rig===chase)flight++;
+          if(airborne&&rig!==chase)throw Error('Walker lost both contacts');
+        }
+      }
+      require(flight>0,'Missing sprint flight');
       const rigs=[...walker.outfits,...painted];
       for(const [uniform,{rig}] of rigs.entries()){
         require(rig.elbows&&rig.chin,'No articulated arms or jaw '+rig.key);
@@ -288,8 +312,41 @@ module.exports=async function(browser,url){
       ellipses.length=0;
       planted(stance,z,7);
       require(ellipses.length===2,'Contact under a raised boot');
+      // Hidden limbs must not pull either the outline or its opacity
+      // towards an invisible boot. Exercise the low pier light too.
+      const savedShore=GameEngine.shore;
+      const silhouette=District.layer(450,265);
+      const lost=stance.legs[1].ankle;
+      const capture=()=>{
+        silhouette.clearRect(0,0,450,265);
+        GroundContact.undead(silhouette,z,7,1);
+        return silhouette.getImageData(0,0,450,265).data;
+      };
+      try{
+        GameEngine.shore={};
+        const body={...z,type:'walker',facing:-1,life:5,lastPaintedPose:stance};
+        let peak=256;
+        for(const t of [0,.16,.44,.7,.95,1]){
+          silhouette.clearRect(0,0,450,265);
+          GroundContact.falling(silhouette,GameEngine,body,t,24*t*(1-t));
+          const rgba=silhouette.getImageData(0,0,450,265).data;
+          let next=0;
+          for(let i=3;i<rgba.length;i+=4)next=Math.max(next,rgba[i]);
+          require(next<=peak&&(t===1?next===0:next>0),'Broken shadow along fall '+t);
+          peak=next;
+        }
+        lost.hidden=true;
+        const one=capture();
+        require(one.some(v=>v>0),'Missing shadow on a hop');
+        lost.x+=66;lost.lift+=38;
+        const shifted=capture();
+        require(one.every((v,i)=>v===shifted[i]),'Hidden boot still casts a shadow');
+        stance.legs[0].ankle.lift=0;
+        const landing=capture();
+        require(one.some((v,i)=>v!==landing[i]),'Landing did not change the shadow');
+      }finally{GameEngine.shore=savedShore;}
       require(slip<.002&&drift<.002,'Detached joint or moving support');
-      return {rigs:rigs.length,steps,claws,launches,paths,forks,fastest:+fastest.toFixed(2),total,falls,contacts,impacts,elbows,slip:+slip.toFixed(5),drift:+drift.toFixed(5)};
+      return {rigs:rigs.length,flight,steps,claws,launches,paths,forks,fastest:+fastest.toFixed(2),total,falls,contacts,impacts,elbows,slip:+slip.toFixed(5),drift:+drift.toFixed(5)};
     });
     console.log(info);
     assert.deepEqual(faults,[]);

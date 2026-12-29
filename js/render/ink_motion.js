@@ -63,8 +63,10 @@
   // A soft leather cuff follows the calf but cannot turn sideways
   // on the boot. Use the same hinge during a stride and a fall.
   function cuffAngle(i,calf,foot){
-    const deflection=(calf-foot+(i?0:.8))*.57;
-    return foot+deflection/(1+2*abs(deflection));
+    const deflection=calf-foot+(i?0:.8);
+    // Let the fabric turn with a bent knee while keeping the leather
+    // anchored to the boot as the leg tucks under the body.
+    return foot+.78*deflection/Math.sqrt(1+.82*deflection*deflection);
   }
   // Cubic positions with velocities expressed per swing, not per frame.
   function curve(t, start, end, x0, x1, v0, v1) {
@@ -105,13 +107,20 @@
             : curve(t, before, 1, front, b, 0, delta);
       const pitch = toe - (fast ? 0.51 : 0.32);
       r = t < 0.31 ? mix(toe, pitch, smooth(0, 0.31, t)) : mix(pitch, heel, smooth(0.31, runner ? .75 : .948, t));
-      const height = leg.footH(toe) + clearance * (fast ? 0.575 : 0.84);
-      const crest = runner ? .21 : fast ? 0.265 : 0.314;
-      const up =
-        t < crest
+      if(runner){
+        // The tall toe sweeps a larger radius than the heel. Interpolating
+        // ankle heights made the toe scrape the ground in mid-swing and
+        // slide forward before contact. Lift the actual sole in one arc.
+        const crest=.25;
+        lift=clearance*.46*(t<crest?smooth(0,crest,t):1-smooth(crest,1,t));
+      }else{
+        const height = leg.footH(toe) + clearance * (fast ? .575 : .84);
+        const crest = fast ? .265 : .314;
+        const up = t < crest
           ? mix(leg.footH(toe), height, smooth(0, crest, t))
-          : mix(height, leg.footH(heel), smooth(crest, runner ? .828 : 1, t));
-      lift = max(0, up - leg.footH(r));
+          : mix(height, leg.footH(heel), smooth(crest, 1, t));
+        lift = max(0, up - leg.footH(r));
+      }
       // Keep the remaining boot close to the road during a hobble.
       if (limp) lift *= rig.key === 'spitter' ? .38 : fast ? .13 : .2;
     }
@@ -646,10 +655,13 @@
       const room = max(0, ankle.y - hip[1] - space);
       const rise = ankle.lift;
       const feather = min(5, room, rise);
-      ankle.y -= max(
+      // A folded knee can limit the requested height. The contact shadow
+      // follows the solved gap beneath the tread, including short strides.
+      ankle.lift = max(
         0,
         min(room, rise) - feather * 0.25 * clamp(1 - Math.abs(room - rise) / (feather + 0.001)) ** 2
       );
+      ankle.y -= ankle.lift;
       const l = solveLeg(part, hip, ankle);
       if(ankle.lift<12 && o.actor)ankle.tx=part.footX(ankle.r);
       legs.push({ ...l, ankle });

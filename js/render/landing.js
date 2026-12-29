@@ -24,6 +24,7 @@
     const v=min(1,t/.82);
     const air=max(0,(b.jumpZ||0)*(1-v*v)+4*(b.lift||0)*v*(1-v));
     const fall=sin(v*v*(2-v)*PI*.5);
+    if(v<1&&(e.shore||e.journey?.ferry))global.GroundContact.falling(ctx,e,b,fall,air);
     const x=b.x+(dog?4:dir*h*.23*fall), y=b.y+3+fall*(b.impact?.lead||0)*2;
     const w=dog?68:h*(.31+.416*fall)+min(22,air*.31);
     const height=10+min(8,air*.085)+fall*3;

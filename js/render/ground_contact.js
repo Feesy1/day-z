@@ -13,10 +13,12 @@
     if(soleX!=null){
       // A wide penumbra lies below the whole boot. The darkest spot
       // follows the point currently taking the weight, heel through toe.
-      c.globalAlpha=.34*k*k;
-      oval(c,soleX,y-.18,width*1.08,1.83,'#0a0c1e');
-      c.globalAlpha=.49*k*k*k;
-      oval(c,x,y-.21,width*.63,1.48,'#01040b');
+      // Separation widens the penumbra while the hard contact patch
+      // contracts. Project the soft part away from the setting sun.
+      c.globalAlpha=.42*k*k;
+      oval(c,soleX+h*.36,y+.21,width*(1.21-.19*k),1.82+h*.17,'#0a0c1e');
+      c.globalAlpha=.63*k*k*k;
+      oval(c,x,y-.12,width*(.38+.28*k),1.28+.32*k,'#01040b');
       return;
     }
     c.globalAlpha=.22*k;
@@ -28,38 +30,53 @@
   // walking plane, measuring the free space in front of this particular row.
   // Project each foot separately. Their shadows meet at the hips and
   // form one tapering silhouette. The back row gets the same low sun.
-  function dockCast(c,x,w,height,x0,x1,y0,y1,air,compact){
+  function dockCast(c,x,w,height,x0,x1,y0,y1,air,compact,lean,opacity){
     const y=(y0+y1)*.5;
-    const k=height/144;
-    const reach=height*(compact?.085:.133),far=x+height*(compact?.68:.631);
+    const reach=height*(compact?.086:.133);
     const left=x+min(x0,x1),right=x+max(x0,x1);
     const rear=x0<x1?y0:y1,front=x0<x1?y1:y0;
-    const joint=x+w*1.67;
-    // The wedge between the two soles closes as they pass one another.
-    // In a wide stance the forward shin connects to the far heel.
+    // The projected shoulder and head travel with the torso. Flatten
+    // the silhouette in depth, keeping its lit-side contour angular.
+    const sway=min(w*.38,max(-w*.38,lean));
+    const joint=x+w*1.67+sway*.6;
+    const far=x+height*(compact?.724:.631)+sway;
     const gap=clamp((right-left)/w-.52);
-    const fork=right+gap*min(w*.14,(joint-right)*.08);
-    c.globalAlpha=.918-.43*min(1,air/12);
+    c.globalAlpha=opacity*(.918-.43*min(1,air/12));
     c.fillStyle='#0c142e';
     c.beginPath();
     c.moveTo(left-w*.59,rear-.16);
-    c.quadraticCurveTo(left-w*.54,rear-2.6,left+w*.53,rear-1.6);
-    c.quadraticCurveTo(left+w*.79,rear-.53,fork,y+reach*(.197+.18*(1-gap)));
-    c.quadraticCurveTo(right-w*.27,front+1.4,right-w*.66,front-.61);
-    c.quadraticCurveTo(right-w*.26,front-2.44,right+w*.57,front-.46);
-    c.quadraticCurveTo(right+w*.83,front+1.57,joint+w*.31,y+reach*.36);
-    c.quadraticCurveTo(joint+w*.42,y+reach*.51,joint+w*.65,y+reach*.58);
-    c.quadraticCurveTo(far-12*k,y+reach*.64,far-2.8*k,y+reach*.84);
-    c.bezierCurveTo(far+3.1*k,y+reach*.99,far-4*k,y+reach*1.08,far-w*.54,y+reach*.975);
-    c.lineTo(joint+w*.04,y+reach*.84);
-    c.quadraticCurveTo(joint-w*.68,y+reach*1.01,joint-w,y+reach*.97);
-    c.quadraticCurveTo(joint-w*1.52,y+reach*.99,left-w*.59,rear-.16);
+    if(gap>0){
+      const fork=right+gap*min(w*.12,(joint-right)*.08);
+      c.quadraticCurveTo(left-w*.48,rear-2.6,left+w*.42,rear-1.6);
+      c.lineTo(fork,y+reach*(.275-.056*gap));
+      c.lineTo(right-w*.59,front-.65);
+    }
+    c.quadraticCurveTo(right-w*.06,front-2.5,right+w*.58,front-.76);
+    if(compact){
+      c.lineTo(joint+w*.62,y+reach*.12);
+      c.lineTo(joint+w*1.08,y+reach*.34);
+      c.lineTo(far,y+reach*.91);
+      c.lineTo(far-w*.12,y+reach);
+      c.lineTo(joint+w*.6,y+reach*.94);
+      c.lineTo(joint+w*.16,y+reach*.62);
+      c.lineTo(joint-w*.35,y+reach*.62);
+      c.lineTo(joint-w*.87,y+reach*.97);
+      c.lineTo(joint-w*1.36,y+reach*.93);
+    }else{
+      c.lineTo(joint-w*.07,y+reach*.13);
+      c.lineTo(joint+w*.06,y+reach*.31);
+      c.lineTo(far,y+reach*.93);
+      c.lineTo(far-w*.11,y+reach*1.02);
+      c.lineTo(joint+w*.04,y+reach*.82);
+      c.lineTo(joint-w*.85,y+reach*.98);
+      c.lineTo(joint-w*1.33,y+reach*.87);
+    }
     c.closePath();c.fill();
     c.globalAlpha=1;
   }
-  function cast(c,e,x,y,w,height,x0,x1,y0=y,y1=y,air=0,compact=false){
+  function cast(c,e,x,y,w,height,x0,x1,y0=y,y1=y,air=0,compact=false,lean=0,opacity=1){
     if(e.shore||e.journey?.ferry){
-      dockCast(c,x,w,height,x0,x1,y0,y1,air,compact);
+      dockCast(c,x,w,height,x0,x1,y0,y1,air,compact,lean,opacity);
       return;
     }
     let left=min(x0,x1),right=max(x0,x1);
@@ -99,7 +116,11 @@
     const x0=k*dir*(a.x+a.center*.57+a.tx*.43);
     const x1=k*dir*(b.x+b.center*.57+b.tx*.43);
     const rise=(p.jumpZ||0)+k*min(l0.sole.h,l1.sole.h);
-    cast(c,global.GameEngine,p.x,p.y+k*a.floor,31,144,x0,x1,p.y+k*a.floor,p.y+k*b.floor,rise);
+    const skew=global.GameEngine.shore||global.GameEngine.journey?.ferry;
+    const lift0=skew?k*l0.sole.h:0,lift1=skew?k*l1.sole.h:0;
+    const sway=pose.head&&pose.waist?(pose.head[0]-pose.waist[0])*dir*k*.52:0;
+    cast(c,global.GameEngine,p.x,p.y+k*a.floor,31,144,x0+lift0*.63,x1+lift1*.63,
+      p.y+k*a.floor+lift0*.13,p.y+k*b.floor+lift1*.13,rise,false,sway);
     for(const l of pose.legs){
       const o=l.sole,shoe=l.tread;
       const x=p.x+(shoe.x+shoe.tx)*k*dir;
@@ -133,6 +154,37 @@
     }
     c.lineWidth=gain*1.8;c.globalAlpha=a*.72;c.stroke();
   }
+  function footprint(c,e,z,pose,flipX,opacity=1){
+    const q0=pose.legs[0]?.ankle,q1=pose.legs[1]?.ankle;
+    if(q0&&q1&&!(q0.hidden&&q1.hidden)){
+      const s=z.raidDrop?.scale||z.roadScale||1;
+      const quay=e.shore||e.journey?.ferry,base=quay?.56:1;
+      const x0=(flipX*(q0.x+(q0.tx||0)*base-(quay?1:0))+(quay?q0.lift*.68:0))*s;
+      const x1=(flipX*(q1.x+(q1.tx||0)*base-(quay?5:0))+(quay?q1.lift*.68:0))*s;
+      const y0=z.y+((quay?q0.lift*.085:0)-.47)*s,y1=z.y+((quay?q1.lift*.085:0)+.61)*s;
+      const rise=q0.hidden?q1.lift:q1.hidden?q0.lift:min(q0.lift,q1.lift);
+      // A lost limb has no second projection and cannot pin the shadow
+      // to the ground during the hop on the surviving leg.
+      cast(c,e,z.x,z.y,31*s,146*s,q0.hidden?x1:x0,q1.hidden?x0:x1,
+        q0.hidden?y1:y0,q1.hidden?y0:y1,(z.jumpZ||0)+rise*s,true,flipX*(pose.hip?.[0]||0)*s*.36,opacity);
+    }
+  }
+  // At the instant of impact the silhouette still belongs to the last
+  // stride. Follow the throw, flatten it as the torso rolls over, then
+  // leave the diffuse contact shadow to Landing on touchdown.
+  function falling(c,e,b,fall,air){
+    const pose=b.lastPaintedPose;
+    if(fall>=1||!pose?.legs||b.bossId||b.type==='hound_z'||b.startFlip||b.startRoll)return;
+    const weight=(1-fall*fall)*max(.15,1-air/116)*min(1,b.life*5);
+    const dir=b.restDir||b.fallDir||1;
+    const skew=dir*fall*2.3;
+    c.save();
+    c.translate(b.x+air*.68-dir*fall*7,b.y+air*.085);
+    c.transform(1-.12*fall,0,skew,1-.75*fall,0,0);
+    c.translate(-b.x,-b.y);
+    footprint(c,e,b,pose,-b.facing||1,weight);
+    c.restore();
+  }
   function undead(c,z,t,flipX){
     const pose=z._paintedPose;
     if(!pose?.legs||z.railJump||z.perch||z.jumpZ>10||z.trainLaunched||z.backflipRot)return;
@@ -141,14 +193,7 @@
     let prev=steps.get(z);
     if(water&&!prev){prev={cycle:pose.phase,at:-1,stamp:t};steps.set(z,prev);}
     c.save();
-    const q0=pose.legs[0]?.ankle,q1=pose.legs[1]?.ankle;
-    if(q0&&q1){
-      const s=z.raidDrop?.scale||z.roadScale||1;
-      const base=e.shore?.56:1;
-      const x0=flipX*(q0.x+(q0.tx||0)*base-(e.shore?1:0))*s;
-      const x1=flipX*(q1.x+(q1.tx||0)*base-(e.shore?5:0))*s;
-      cast(c,e,z.x,z.y,31*s,146*s,x0,x1,z.y-.47*s,z.y+.61*s,(z.jumpZ||0)+min(q0.lift,q1.lift)*s,true);
-    }
+    footprint(c,e,z,pose,flipX);
     for(let i=0;i<pose.legs.length;i++){
       // Poses are ordered draw lists. Use the actual ankle and support
       // coordinates instead of looking for named properties on an array.
@@ -156,10 +201,10 @@
       if(!a||a.hidden||a.lift>12)continue;
       const scale=z.raidDrop?.scale||z.roadScale||1;
       const x=z.x+flipX*(a.x+(a.tx||0))*scale;
-      const y=z.y+(i?.5:-.6);
+      const y=e.shore?z.y:z.y+(i?.5:-.6);
       const h=max(0,a.lift*scale+(z.jumpZ||0));
       if(e.shore){
-        const center=z.x+flipX*(a.x-(i?7:2)+(a.tx||0)*.24)*scale;
+        const center=z.x+flipX*(a.x-(i?6:1)+(a.tx||0)*.28)*scale;
         shadow(c,x,y,(19-min(1,abs(a.r)*1.6)*6)*scale,h,center);
       }else shadow(c,x,y,(13-min(1,abs(a.r)*2.1)*6)*scale,h);
       if(water&&a.planted&&a.phase<.18&&t-prev.stamp<.14&&z._moveBlend>.29){
@@ -256,5 +301,5 @@
     }
     c.restore();
   }
-  global.GroundContact={draw,alex,undead};
+  global.GroundContact={draw,alex,undead,falling};
 })(window);
