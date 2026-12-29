@@ -15,10 +15,10 @@
     let state=n>>>0;
     return ()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
   }
-  function layer(w,h){
+  function layer(w,h,options){
     const sheet=document.createElement('canvas');
     sheet.width=w;sheet.height=h;
-    return sheet.getContext('2d');
+    return sheet.getContext('2d',options);
   }
   function line(c,x,y,u,v,col,width=1){
     c.strokeStyle=col;c.lineWidth=width;

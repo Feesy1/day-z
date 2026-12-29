@@ -217,7 +217,7 @@
         delete this._loadingKeys[key];
       };
       const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
-      img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v100':'?v=v51'));
+      img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v101':'?v=v51'));
     },
 
     // Called at briefing time and again for direct starts, retries and endless runs.
@@ -503,7 +503,7 @@
             if (done >= keys.length) resolve();
           };
           const remUrl = (global.ArtRemaster && global.ArtRemaster.getBgUrl) ? global.ArtRemaster.getBgUrl(key) : null;
-          img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v100':'?v=v51'));
+          img.src = remUrl || (ASSET_MANIFEST[key] + (key==='portrait_alex'?'?v=v101':'?v=v51'));
         });
       });
 

@@ -98,6 +98,10 @@ module.exports=async function checkLayout(browser,url){
           try{
             r._drawTouchThreat=(ctx,x,y,side,n,scale)=>{
               check('arrow '+side,new DOMRect(x/scale+(side===1?0:-35),y/scale-11,35,22));
+              // The old baseline crossed a runner's face at the edge
+              // of a portrait phone. Allow either side of the head band.
+              if(portrait&&y+11*scale>e.groundY-176&&y-11*scale<e.groundY-82)
+                bad.push('Threat counter covers the face line');
             };
             const sample=Object.create(e);
             Object.defineProperty(sample,'zombies',{value:[{x:e.cameraX-5,hp:1},{x:e.cameraX+e.viewWidth,hp:1}]});

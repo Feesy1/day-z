@@ -118,7 +118,8 @@
       for(const item of queue){
         const g=item.geometry;
         const curved=g.userData.convex;
-        const quads=curved?g.attributes.position.count/2-1:Math.min(g.attributes.position.count/4,g.drawRange.count/6);
+        const corners=g.userData.flatCorners;
+        const quads=corners?1:curved?g.attributes.position.count/2-1:Math.min(g.attributes.position.count/4,g.drawRange.count/6);
         if(!quads)continue;
         const mat=item.material,map=mat.map,m=item.matrixWorld.elements;
         const pos=g.attributes.position.array,uv=g.attributes.uv.array;
@@ -152,7 +153,8 @@
         for(let i=0;i<quads*4;i++){
           // Swapping the two shared indices reverses the winding without
           // choosing a different diagonal on a bent sleeve.
-          const k=mirror&&((i&3)===1||(i&3)===2)?i^3:i;
+          const vertex=mirror&&((i&3)===1||(i&3)===2)?i^3:i;
+          const k=corners?corners[vertex]:vertex;
           const x=pos[k*3],y=pos[k*3+1];
           dst[j++]=x*m[0]+y*m[4]+m[12];
           dst[j++]=x*m[1]+y*m[5]+origin;
@@ -227,7 +229,7 @@
       if(!item.isMesh||!m?.visible||!m.map?.image||!g?.attributes?.uv)return;
       if(g.userData.costume){
         if(global.BossInk.aboveMirror(g.userData.costume,item.matrixWorld.elements,mirrorTop))return;
-      }else if(!g.userData.paint&&g.attributes.position.count!==4)return;
+      }else if(!g.userData.paint&&!g.userData.flatCorners&&g.attributes.position.count!==4)return;
       if(batches){
         batches.queue.push(item);
         used++;

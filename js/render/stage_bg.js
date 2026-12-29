@@ -1056,9 +1056,9 @@
       ctx.textAlign = 'center';
       if (eng.touchLayout) {
         const {left,right,scale,textTop,bottom} = eng.touchLayout;
-        // The streak and temporary powers stack below health. Keep the
-        // arrows in the clear strip above the thumb row. On the train this
-        // is closer to the roof than to the top of a zombie's head.
+        // Keep both arrows outside the HUD and above the thumb row. On
+        // narrow screens an incoming runner can fill the whole edge, so
+        // reserve the same headroom for its face as for the near walker.
         const layered=eng.fieldKit&&global.PropsSystem;
         const effects=layered&&(layered.shieldTimer>0||layered.dmgBoostTimer>0||
           layered.speedTimer>0||eng.player.overdriveTimer>0);
@@ -1066,7 +1066,11 @@
         const margin=short?37:effects?90:62;
         const freeTop = (textTop || 0) + margin*scale;
         const freeEnd = eng.viewHeight - (bottom || 0) - 13*scale;
-        const top = Math.min(freeEnd, Math.max(freeTop, eng.groundY - 112));
+        const aboveHeads=eng.groundY-189-13*scale;
+        // If the badges and the skyline won't fit together on a short
+        // display, align the cue with the legs, below the weapon line.
+        const lane=aboveHeads>=freeTop ? aboveHeads : eng.groundY-37;
+        const top=Math.min(freeEnd,Math.max(freeTop,lane));
         this._drawTouchThreat(ctx,left,top,1,leftCount,scale);
         this._drawTouchThreat(ctx,w-right,top,-1,rightCount,scale);
       } else if (leftCount > 0) {

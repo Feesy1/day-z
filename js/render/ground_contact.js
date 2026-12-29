@@ -31,25 +31,28 @@
   function dockCast(c,x,w,height,x0,x1,y0,y1,air,compact){
     const y=(y0+y1)*.5;
     const k=height/144;
-    const reach=height*(compact?.083:.126),far=x+height*.631;
+    const reach=height*(compact?.085:.133),far=x+height*(compact?.68:.631);
     const left=x+min(x0,x1),right=x+max(x0,x1);
     const rear=x0<x1?y0:y1,front=x0<x1?y1:y0;
     const joint=x+w*1.67;
-    c.globalAlpha=.91-.43*min(1,air/12);
+    // The wedge between the two soles closes as they pass one another.
+    // In a wide stance the forward shin connects to the far heel.
+    const gap=clamp((right-left)/w-.52);
+    const fork=right+gap*min(w*.14,(joint-right)*.08);
+    c.globalAlpha=.918-.43*min(1,air/12);
     c.fillStyle='#0c142e';
     c.beginPath();
     c.moveTo(left-w*.59,rear-.16);
     c.quadraticCurveTo(left-w*.54,rear-2.6,left+w*.53,rear-1.6);
-    c.quadraticCurveTo(left+w*.88,rear+.08,joint-w*.48,y+reach*.45);
-    c.lineTo(right-w*.62,front+.28);
+    c.quadraticCurveTo(left+w*.79,rear-.53,fork,y+reach*(.197+.18*(1-gap)));
+    c.quadraticCurveTo(right-w*.27,front+1.4,right-w*.66,front-.61);
     c.quadraticCurveTo(right-w*.26,front-2.44,right+w*.57,front-.46);
     c.quadraticCurveTo(right+w*.83,front+1.57,joint+w*.31,y+reach*.36);
-    c.quadraticCurveTo(joint+w*.92,y+reach*.54,joint+w*.69,y+reach*.59);
-    c.quadraticCurveTo(far-8*k,y+reach*.78,far-2.6*k,y+reach*.9);
-    c.quadraticCurveTo(far+4*k,y+reach*1.02,far-7*k,y+reach);
-    c.lineTo(far-w*.54,y+reach*.96);
+    c.quadraticCurveTo(joint+w*.42,y+reach*.51,joint+w*.65,y+reach*.58);
+    c.quadraticCurveTo(far-12*k,y+reach*.64,far-2.8*k,y+reach*.84);
+    c.bezierCurveTo(far+3.1*k,y+reach*.99,far-4*k,y+reach*1.08,far-w*.54,y+reach*.975);
     c.lineTo(joint+w*.04,y+reach*.84);
-    c.lineTo(joint-w,y+reach);
+    c.quadraticCurveTo(joint-w*.68,y+reach*1.01,joint-w,y+reach*.97);
     c.quadraticCurveTo(joint-w*1.52,y+reach*.99,left-w*.59,rear-.16);
     c.closePath();c.fill();
     c.globalAlpha=1;

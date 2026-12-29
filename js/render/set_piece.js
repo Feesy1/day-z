@@ -8,13 +8,13 @@
 
   // Artwork is kept in the same 1280 by 720 drawing space as the room.
   // Cache a surface once. No atlas, WebGL context or canvas per instance.
-  function layer(key,w,h,draw){
+  function layer(key,w,h,draw,options){
     let sheet=cache.get(key);
     if(sheet){
       cache.delete(key);cache.set(key,sheet);
       return sheet;
     }
-    const c=D.layer(w,h);
+    const c=D.layer(w,h,options);
     c.lineJoin='round';c.lineCap='round';
     draw(c,w,h);
     sheet=c.canvas;cache.set(key,sheet);

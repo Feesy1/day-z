@@ -60,6 +60,12 @@
     return carriage[key === 'bucket' && armored === false ? 'worker' : key];
   }
 
+  // A soft leather cuff follows the calf but cannot turn sideways
+  // on the boot. Use the same hinge during a stride and a fall.
+  function cuffAngle(i,calf,foot){
+    const deflection=(calf-foot+(i?0:.8))*.57;
+    return foot+deflection/(1+2*abs(deflection));
+  }
   // Cubic positions with velocities expressed per swing, not per frame.
   function curve(t, start, end, x0, x1, v0, v1) {
     const u = clamp((t - start) / (end - start));
@@ -439,6 +445,12 @@
       let r = front ? mix(0.42, swing * swingPhase, move) : mix(-0.58, -swing * 0.95 * swingPhase, move);
       r += idle * 0.037 * sin(time * 2.7 + seed - 0.68) + move * 0.037 * sin(2 * w - 0.61);
       r += rush * (front ? .24 : .13) * (.5 - cos(w));
+      if(run&&!front){
+        // Ease the trailing elbow to a stop before the far hand swings
+        // inside the vest. The grip still follows through on the attack.
+        const excess=max(0,-r-.6);
+        r+=move*excess*excess/(excess+.265);
+      }
       if(loose)r+=loose*((front?habit.front:habit.rear)*(.92-.38*move*cos(w-.4))+
         .098*sin(w+seed)*move);
       r = mix(r, (front ? -0.24 : -0.94) + (habit ? habit.wind*(front?1:-1) : 0), wind);
@@ -644,12 +656,13 @@
       const showShin = !detachable || !limp || !i;
       const front = key !== 'worker' && key !== 'scientist';
       if(!showShin)ankle.hidden=true;
-      const foldedBoot = key === 'worker' || run;
+      const foldedBoot = key === 'worker';
       if (showShin && !foldedBoot) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
       if (!front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
       put('thigh' + i, l.x, l.y, l.upper - part.upper);
       if (front && showShin) put('shin' + i, l.kx, l.ky, l.lower - part.lower);
       if (showShin && foldedBoot) put('shoe' + i, ankle.x, ankle.y, ankle.r - part.pitch);
+      if(run&&showShin)put('cuff'+i,ankle.x,ankle.y,cuffAngle(i,l.lower,ankle.r));
     }
     sleeve(0);
     leg(0);
@@ -924,13 +937,16 @@
         (o.headless && (id === 'head' || id === 'bare' || id === 'jaw' || id === 'tail' || id === 'drop' || id === 'glass')) ||
         ((id==='shield'||id==='scored')&&(o.hasArmor===false||o.armLost)) ||
         (o.armLost && (id==='sleeve1'||id==='fore1')) ||
-        (o.legCrippled && (id === 'shin1' || id === 'shoe1'))
+        (o.legCrippled && (id === 'shin1' || id === 'shoe1' || id === 'cuff1'))
       )
         continue;
       let x, y, a;
       const i = id.endsWith('1') ? 1 : 0;
       if (id.startsWith('thigh') || id.startsWith('shin') || id.startsWith('shoe')) {
         [x, y, a] = chains[i][id.slice(0, -1)];
+      } else if(id.startsWith('cuff')){
+        [x,y,a]=chains[i].shoe;
+        a=cuffAngle(i,chains[i].shin[2],a);
       } else {
         const pos = rotate(X - spine[1], Y - spine[2], back - spine[3]);
         x = hx + pos[0];

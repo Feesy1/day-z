@@ -23,30 +23,27 @@
         const c = document.createElement('canvas');
         c.width = 128; c.height = 72;
         const g = c.getContext('2d');
-        g.strokeStyle = acid ? '#1d3016' : '#35151b';
-        g.lineWidth = 4;
-        g.lineJoin = 'round';
-        g.fillStyle = acid ? '#95c343' : '#c53a30';
-        g.beginPath();
-        g.moveTo(8,40);
-        g.quadraticCurveTo(3,30,19,29);
-        g.quadraticCurveTo(40,27,99,21+i*14);
-        g.quadraticCurveTo(49,33+i*7,29,39);
-        g.quadraticCurveTo(13,46,8,40);
-        g.stroke(); g.fill();
-        g.beginPath();
-        g.ellipse(69,49,10,5,.42,0,Math.PI*2);
-        g.stroke(); g.fill();
-        g.beginPath();
-        g.ellipse(114,17+i*17,8,4,-.23,0,Math.PI*2);
-        g.stroke(); g.fill();
-        g.fillStyle = acid ? '#dbf585' : '#ffb578';
-        g.beginPath();
-        g.moveTo(24,22);
-        g.quadraticCurveTo(39,10,78-i*24,5);
-        g.lineTo(39,22);
-        g.lineTo(24,22);
-        g.stroke(); g.fill();
+        // Leave clean gaps between the rounded drops. An uninterrupted
+        // line across a moving arm reads as a seam on the jacket.
+        const {p,e}=global.FieldArt.pen(g);
+        const edge=acid?'#1d3016':'#3e1120';
+        const tint=acid?'#98c93f':'#bd302c';
+        const deep=acid?'#608323':'#81202d';
+        const hot=acid?'#dcf58a':'#ff9845';
+        g.save();
+        if(i){g.translate(0,68);g.scale(1,-1);}
+        p('M8 36Q10 30 20 30L15 34Q30 28 41 32Q48 37 39 40Q35 42 21 38L27 43Q14 39 8 36Z',tint,2.85,edge);
+        p('M18 36Q37 41 43 35Q43 40 31 39Z',deep);
+        p('M20 33Q31 30 36 33L29 34L22 34Z',hot);
+        p('M36 22Q46 12 60 11C67 11 67 18 60 20L47 20Z',tint,2.45,edge);
+        p('M44 19L53 14L60 14L56 16Z',hot);
+        p('M52 35Q68 29 78 32Q86 37 79 40Q72 44 66 40Z',deep,2.5,edge);
+        p('M60 35Q72 30 78 35L73 38L66 37Z',tint);
+        p('M35 46Q45 44 53 51C59 59 51 64 44 58Z',tint,2.45,edge);
+        e(92,22,6.1,4.35,edge);e(92,22,4.55,2.94,tint);
+        e(73,55,4,3.8,edge);e(73,55,2.76,2.5,deep);
+        e(109,39,4.3,3.45,edge);e(109,39,3,2,tint);
+        g.restore();
         list.push(c);
       }
       return this[cache] = list;
@@ -56,7 +53,7 @@
       if (reduced) return this._getInkImpacts(acid);
       const cache = acid ? '_acidSplashes' : '_artBloodSplashes';
       if (this[cache]) return this[cache];
-      // 4 pre-baked organic hand-inked crimson blood splatter clouds (1 drawImage per bullet instead of 88 Canvas2D calls + RadialGradient GC!)
+      // Pre-bake four variations shared by entry wounds and exit sprays.
       const list = [];
       for (let v = 0; v < 4; v++) {
         const c = document.createElement('canvas');
@@ -69,31 +66,44 @@
         mg.addColorStop(1, 'rgba(42, 2, 6, 0)');
         g.fillStyle = mg;
         g.beginPath(); g.arc(cx + 8, cy - 4, 52, 0, Math.PI * 2); g.fill();
-        for (let k = 0; k < 20; k++) {
-          const r1 = Math.sin((v * 37 + k * 19.3) * 127.1) * 43758.5453;
-          const rnd = r1 - Math.floor(r1);
-          const r2 = Math.sin((v * 53 + k * 41.7) * 269.5) * 43758.5453;
-          const rnd2 = r2 - Math.floor(r2);
-          const ang = (k/19-.5)*2.22+(rnd-.5)*.51-.25;
-          const len = 20+rnd*53;
-          const mx = cx + Math.cos(ang) * len * 0.52;
-          const my = cy + Math.sin(ang) * len * 0.52 - 4 + (rnd2 - 0.3) * 10;
-          const ex = cx + Math.cos(ang) * len;
-          const ey = cy + Math.sin(ang) * len - 3 + rnd2 * 8;
-          g.strokeStyle = acid ? (k%3 ? '#84cc16' : '#3f6212') : k % 3 === 0 ? '#420309' : (k % 3 === 1 ? '#990b16' : '#c81222');
-          g.lineWidth = 1.2 + rnd2 * 2.2;
-          g.lineCap = 'round';
-          g.beginPath(); g.moveTo(cx, cy - 3); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
-          for (let b = 0; b < 3; b++) {
-            const bAng = ang + (b - 1) * 0.16 + (rnd2 - 0.5) * 0.22;
-            const bDist = len * (0.50 + b * 0.34) + 4 + rnd * 18;
-            const bRad = 1.0 + ((k + b) % 3) * 1.0 + rnd2 * 1.1;
-            g.fillStyle = acid ? (k%2 ? '#a3e635' : '#4d7c0f') : (k + b) % 3 === 0 ? '#4c030a' : ((k + b) % 2 === 0 ? '#8c0814' : '#d61424');
-            g.beginPath();
-            g.ellipse(cx + Math.cos(bAng) * bDist, cy + Math.sin(bAng) * bDist - 3 + b * 3, bRad * 1.45, bRad * 0.85, bAng, 0, Math.PI * 2);
-            g.fill();
+        // Short curved strokes break into free drops as the ink expands.
+        // Leave an inset all around the atlas cell, including its outline.
+        const {p,e}=global.FieldArt.pen(g);
+        const dark=acid?'#25390e':'#350d20';
+        const low=acid?'#548617':'#700d22';
+        const bright=acid?'#96c924':'#c31a2b';
+        const fleck=acid?'#c9ee64':'#f73c34';
+        const turns=[-.19,.045,.145,-.097];
+        for(let k=0;k<8;k++){
+          const a=k*2.39+v*1.72;
+          const ang=(k-3.85)*.275+.085*Math.cos(a)-.17+turns[v];
+          const len=26+(1+Math.sin(k*7.9+v*4.77))*12+(k===4?8:0);
+          const base=k%2?low:bright;
+          g.save();g.translate(cx,cy-3);g.rotate(ang);
+          const h=2.2+1.27*Math.cos(a+.4);
+          const j=Math.sin(a*1.34)*3.25;
+          g.fillStyle=base;
+          g.beginPath();
+          g.moveTo(2,-1);g.quadraticCurveTo(len*.38,j-h,len-7,j-h*.87);
+          g.quadraticCurveTo(len+2,j+h,len-9,j+h*1.1);
+          g.quadraticCurveTo(len*.54,j+h,4,3);
+          g.closePath();g.strokeStyle=dark;g.lineWidth=1.2;g.stroke();g.fill();
+          if((k+v)%2===0)p('M10 1Q15 -1 21 0L17 2Z',fleck);
+          for(let d=0;d<3;d++){
+            const size=d===0?2.36+1.31*Math.cos(a):d===1?1.83:1.04;
+            const x=d===0?len+4:d===1?len+12+(1+Math.sin(a)) *5:79+3.1*Math.cos(a);
+            const y=j+(d===0?0:Math.cos(a+d*3)*6);
+            const w=size*(d===0?1.84:1.36);
+            if(!d)e(x,y,w+.86,size+.81,dark);
+            e(x,y,w,size,d===1?low:bright);
+            if(!d&&size>2)e(x+.38*size,y-.37*size,size*.58,size*.26,fleck);
           }
+          g.restore();
         }
+        g.save();g.translate(cx,cy);
+        p('M-3 -3Q4 -2 17 -8L14 -4L30 -6L25 1L12 2Q25 4 25 8L10 6Z',low);
+        p('M0 0L12 -3L19 -1L15 0L17 3Z',bright);
+        g.restore();
         list.push(c);
       }
       this[cache] = list;
@@ -775,22 +785,22 @@
         // A kill pushes through the target. Glancing hits stay compact.
         const reach = 1-a*a;
         const span = (imp.finisher ? 122 : big ? 102 : 80)*(1-.24*overlap);
-        const width = span*(reduced ? .34+.31*reach : .73+.91*reach);
-        const height = width*((reduced ? .48+.14*reach : .55+.33*reach)-.13*overlap);
+        const width = span*(reduced ? .248+.185*reach : .73+.848*reach);
+        const height = width*((reduced ? .77+.128*reach : .55+.33*reach)-.13*overlap);
         const offset = (imp.finisher ? 30 : big ? 21 : 13)*reach*(1-.36*overlap);
         const sprays = this._getArtBloodSplashSprites(acid, reduced);
         const sprite = sprays[Math.abs(Math.floor(imp.x*13+imp.y*7))%sprays.length];
         ctx.scale(imp.dir,1);
         ctx.globalAlpha = Math.min(1,a*1.35)*(1-overlap*(imp.finisher ? .13 : .34));
         // The compact strokes start at the left edge, the spray in the centre.
-        const x = reduced ? offset*.6-width*.05 : offset-width*.5;
+        const x = reduced ? offset*.79-width*.09 : offset-width*.5;
         ctx.drawImage(sprite,x,-height*.5-13*t+17*t*t,width,height);
       }
       if (!imp.isArmor && (imp.precise || imp.through || imp.scatter || imp.punch || imp.finisher)) {
         // The streaks follow the actual shot, even when Alex turns during a hit.
         // Narrow entries, broad pellet fans and a single long exit read at a glance.
         const fan=imp.scatter, heavy=imp.precise||imp.punch||fan;
-        const extent=(imp.through?110:heavy?79:49)*(reduced ? .77:1)*(1-.19*overlap);
+        const extent=(imp.through?110:heavy?79:49)*(reduced ? .61:1)*(1-.19*overlap);
         const count=fan?7:heavy?5:3;
         const spread=fan ? .31:imp.through ? .084:.19;
         const head=extent*(1-a*a*a);
@@ -817,7 +827,7 @@
         if (imp.isArmor) ctx.scale(imp.dir,1);
         ctx.globalAlpha = (a-.54)*2*(1-overlap*.25);
         ctx.fillStyle = imp.isArmor ? '#fffbe3' : '#ffdbc0';
-        const k = (imp.finisher || imp.isCrit ? 1.42 : 1)*a;
+        const k = (imp.finisher || imp.isCrit ? 1.42 : 1)*a*(reduced?.72:1);
         ctx.scale(k,k);
         ctx.beginPath();
         ctx.moveTo(-14,-.7); ctx.lineTo(-2,-2); ctx.lineTo(1,-6);

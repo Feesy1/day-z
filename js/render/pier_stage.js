@@ -294,7 +294,7 @@
         prop(ctx,'pilings',x,yy,50);
         glints(ctx,x,yy-3,60,8,'#92c4c6',sailTime,.52);
       } else if (i===0 || i===3) {
-        prop(ctx,'launch',x-24,yy-23+2.1*Math.sin(sailTime*1.35+i),i===0?45:32);
+        prop(ctx,'launch',x-21,yy-23.7+2.1*Math.sin(sailTime*1.35+i),i===0?45:32);
       }
     }
     ctx.restore();
@@ -446,11 +446,23 @@
         const a=clamp(age/.23);
         const img=global.PierKit.get('case');
         if (img) {
-          ctx.drawImage(img,0,58,244,88,cx-61,cy-44,122,44);
+          // Both halves use the same axle in case space (6,29). Before
+          // this the transparent edge of the lid lifted off the latch.
+          ctx.save();ctx.translate(cx-55,cy-44);
+          if(a>.08) {
+            const peek=Math.min(1,(a-.08)*2.7);
+            ctx.drawImage(global.PierKit.get('magazine'),-4,-8*peek,118,20*peek);
+          }
+          ctx.drawImage(img,0,58,244,88,-6,0,122,44);
           ctx.save();
-          ctx.translate(cx-60,cy-43);
           ctx.rotate(-a*2.15);
-          ctx.drawImage(img,0,0,244,58,0,-29,122,29);
+          ctx.drawImage(img,0,0,244,58,-6,-29,122,29);
+          ctx.restore();
+          if(a>.01){
+            ctx.fillStyle='#160b1c';ctx.beginPath();ctx.arc(0,0,5.1,0,2*Math.PI);ctx.fill();
+            ctx.fillStyle='#815568';ctx.beginPath();ctx.arc(0,-.3,3.15,0,2*Math.PI);ctx.fill();
+            ctx.fillStyle='#ffbf57';ctx.fillRect(-2,-2.1,2.55,1.36);
+          }
           ctx.restore();
         }
         glow(ctx,cx,cy-46,74,'#ffbc52',clamp(1-age*1.6),60);
@@ -641,9 +653,9 @@
         const x=i*966-px+21;
         if (x<-420 || x>w+65) continue;
         const span=331+((i%3+3)%3)*23, drop=i%2?7:-5;
-        cable(ctx,x+17,floor+4,span-34,drop,44,10,'#040f19');
-        cable(ctx,x+17,floor+2,span-34,drop,44,5,'#47392f');
-        cable(ctx,x+17,floor,span-34,drop,44,1.5,'#856348');
+        cable(ctx,x+17,floor+4,span-34,drop,44,10,'#0e0716');
+        cable(ctx,x+17,floor+2,span-34,drop,44,6,'#542b3d');
+        cable(ctx,x+17,floor,span-34,drop,44,1.25,'#98504b');
         timber(ctx,post,x,floor,h,t);
         ctx.save();
         ctx.translate(x+span,0);
@@ -670,11 +682,11 @@
       ctx.strokeText(text,0,0);ctx.fillStyle='#ffcb66';ctx.fillText(text,0,0);
       ctx.restore();
     }
-    // Rain flecks and wind-driven sparks are deterministic and never advance
-    // the combat random stream. Pause/reduced motion stops the decoration.
-    if (!motion()) return;
+    // The undisturbed harbour stays clear. Let the first shots kick up
+    // drifting flecks without advancing the combat random stream.
+    if (!motion()||(!s.shots&&!(s.farthest>2880))) return;
     ctx.save();
-    ctx.strokeStyle='#ffcb8275';ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.strokeStyle='#ffcb8254';ctx.lineWidth=1.2;ctx.beginPath();
     for(let i=0;i<11;i++){
       const x=((i*161.71-t*22-px*.42)%(w+170)+w+170)%(w+170)-70;
       const yy=(i*93.23+t*17)%(h+55)-45;

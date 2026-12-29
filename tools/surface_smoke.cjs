@@ -13,7 +13,7 @@ const w={
 };
 const sandbox=vm.createContext({window:w,console});
 vm.runInContext("Math.random=()=>{throw Error('Rendering changed gameplay RNG')}",sandbox);
-for(const name of ['district','set_piece','field_art','road_cone','road_scatter','road_world','ground_contact','road_cast','road_mesh','alex_motion']){
+for(const name of ['district','set_piece','field_art','road_cone','road_scatter','road_world','ground_contact','road_cast','road_mesh','alex_motion','alex_sculpt','alex_gear']){
   const file=path.resolve(__dirname,'../js/render',name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),sandbox,{filename:file});
 }
@@ -22,7 +22,7 @@ const ctx={
   save(){saved++;},restore(){assert.ok(--saved>=0);},
   stroke(){painted++;},fill(){painted++;},beginPath(){},closePath(){}
 };
-for(const name of ['translate','rotate','scale','moveTo','lineTo','fillRect','ellipse','quadraticCurveTo'])
+for(const name of ['translate','rotate','scale','moveTo','lineTo','fillRect','strokeRect','ellipse','quadraticCurveTo'])
   ctx[name]=(...args)=>{if(!args.every(Number.isFinite))throw Error(name+args);};
 sandbox.document={createElement(){
   return {getContext(){const g=Object.create(ctx);g.canvas=this;g.globalAlpha=1;return g;}};

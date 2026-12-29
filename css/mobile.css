@@ -32,6 +32,8 @@ body.touch-ui[data-pad-size=large] { --scale:1.16 }
 .touch-ui #hud button > * {pointer-events:none}
 .touch-ui #hud button:active {filter:brightness(1.18)}
 .touch-ui #hud .zd-hud-top {
+  /* Keep the changing objective and ammo in one stacking context above the moving canvas. */
+  isolation:isolate;
   position:relative;display:grid;align-items:start;
   grid-template-columns:1fr minmax(0,auto) 1fr;gap:6px;max-width:100%;
 }

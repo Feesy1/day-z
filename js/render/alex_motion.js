@@ -123,10 +123,14 @@
     ];
   }
   function foot(g, p, sign) {
-    const a = spline(p, g.pitch),
-      ground = p <= g.release;
-    const x = (ground ? g.flat - g.dist * p + roll(a) : spline(p, g.swing)) - sign * (g === gait.walk ? 14 : 3);
-    const h = ground ? 0 : spline(p, g.flight) - contact(a)[0];
+    const ground=p<=g.release;
+    // Flex the instep on the way past the loaded leg. The toe clears
+    // the opposite ankle before it extends into the next heel strike.
+    const tuck=!ground&&g===gait.run&&p>.55&&p<.94 ?
+      smooth((p-.55)/.17)*(1-smooth((p-.773)/.167)):0;
+    const a=spline(p,g.pitch)-tuck*(sign>0?.238:.16);
+    const x=(ground?g.flat-g.dist*p+roll(a):spline(p,g.swing))-sign*(g===gait.walk?14:3)+tuck*(sign>0?14:3);
+    const h=ground?0:spline(p,g.flight)+tuck*(sign>0?21:8)-contact(a)[0];
     const z = sign * (47 + (ground ? 0 : 9 * sin((Math.PI * (p - g.release)) / (1 - g.release)) ** 2));
     const [rise, tx] = contact(a);
     return { a, point: [x, -rise - h, z], h, ground, tx, roll: roll(a), p };

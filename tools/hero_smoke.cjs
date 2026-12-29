@@ -20,6 +20,37 @@ module.exports=async function checkHero(browser,url){
       const lengths=new Set(['ak47','m4laser','sniper','m249','scar','spas12','rpg','railgun','crossbow','grenadelauncher','doublebarrel']);
       const dist=(a,b)=>{const u=A.pr(a),v=A.pr(b);return Math.hypot(u[0]-v[0],u[1]-v[1]);};
       const surfaces=new Set(),edge=new Map();
+      const planeChecks=new Map();
+      // The lighting grid must still be a single, full-size rectangle in
+      // Canvas and in the mirror, including when Alex is alone on screen.
+      function checkPlane(root,facing,which){
+        const geo=root.geometry,sign=1<<(facing>0?1:0);
+        const seen=planeChecks.get(geo)||0;
+        if(seen&sign)return;
+        const {position:p,uv}=geo.attributes;
+        const corners=geo.userData.flatCorners;
+        if(!corners||corners.length!==4||!corners.every((k,i)=>uv.getX(k)===(i&1)&&uv.getY(k)===1-(i>>1)))
+          throw Error('Mirror coordinates '+which);
+        const x=p.getX(corners[0]),y=-p.getY(corners[0]);
+        const w=p.getX(corners[1])-x,h=-p.getY(corners[2])-y;
+        root.updateMatrixWorld(true);
+        for(const reflection of [false,true]){
+          const stage=createCanvasStage(reflection);
+          let draws=0;
+          stage.render(root,{top:500,left:0},{
+            save(){},restore(){},
+            setTransform(a,b,c,d,tx,ty){
+              if(![a,b,c,d,tx,ty].every(Number.isFinite)||Math.sign(a)!==facing||d<=0)throw Error('Canvas transform '+which);
+            },
+            drawImage(img,u,v,r,s){
+              if(img!==root.material.map.image||u!==x||v!==y||r!==w||s!==h||w<=0||h<=0)throw Error('Canvas extent '+which);
+              draws++;
+            }
+          });
+          if(draws!==1)throw Error('Canvas hero draws '+draws+' '+which);
+        }
+        planeChecks.set(geo,seen|sign);
+      }
       let actor,poses=0,painted=0;
       const rig={_acquire(id,init){return actor||(actor=init());}};
       const samples=[0,0,0,0];
@@ -47,6 +78,7 @@ module.exports=async function checkHero(browser,url){
             player,x:402,y:391,flipX:facing,height:212};
           const m=Alex2D.queue(rig,SpineWebGL,o);
           const which=id+':'+level+':'+kind;
+          checkPlane(actor.root,facing,which);
           if(m.skin?.level!==level||!m.gun||!Number.isFinite(m.muzzle[0]+m.muzzle[1]+m.muzzlePitch))
             throw Error('Bad socket or art for '+which);
           if(lengths.has(id)){
@@ -70,6 +102,7 @@ module.exports=async function checkHero(browser,url){
         }
       }
       if(old!==JSON.stringify(SaveManager.state.ownedWeapons))throw Error('Preview changed inventory');
+      if([...planeChecks.values()].some(mask=>mask!==3))throw Error('Missing hero turn');
       return {poses,painted,models:ids.length,levels:5,surfaces:surfaces.size,edge:[...edge.values()],samples};
     });
     console.log(JSON.stringify(info));

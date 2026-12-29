@@ -280,7 +280,8 @@
       SHARED_UNIFORMS.uGroundY.value = eng.groundY || eng.laneBottom || 600;
       SHARED_UNIFORMS.uArtTime.value = eng.time || 0;
 
-      // Sync live muzzle-flash energy (wider 460px reach so gunfire lights both Hero AND front Zombies!)
+      // Keep muzzle light local to the firing arm and the nearest target.
+      // Detonations supply their own, wider radius below.
       const p = eng.player;
       if (q.dynamicMuzzleLight && p && p.muzzleFlash > 0) {
         const sock = global.WeaponsArt ? global.WeaponsArt.getSocket(p.activeWeaponId) : { muzzleX: 84, muzzleY: -102 };
@@ -300,7 +301,8 @@
         pulse.set(blast.x,blast.y,blast.radius,blast.power);
       }else{
         tint.set(1,.8,.36);
-        pulse.set(this._muzzleX,this._muzzleY,460,q.dynamicMuzzleLight ? this._muzzleEnergy : 0);
+        const longGun=p?.activeWeaponId==='doublebarrel'||p?.activeWeaponId==='shotgun';
+        pulse.set(this._muzzleX,this._muzzleY,longGun?249:191,q.dynamicMuzzleLight ? this._muzzleEnergy : 0);
       }
 
       // Feed nearest live rotating red exhaust fan spill into shader!

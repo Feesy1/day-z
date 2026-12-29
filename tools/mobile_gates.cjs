@@ -5,7 +5,7 @@
 const assert=require('node:assert/strict');
 
 module.exports=async function gates(page, backend){
-  for(const id of ['d1_m0','d3_m1','d12_m0']){
+  for(const id of ['d1_m0','d3_m1','d12_m0','d30_m1']){
     const result=await page.evaluate(async id=>{
       const e=GameEngine,r=GameRenderer;
       const mission=Itinerary.mission(id),save=SaveManager.state;
@@ -20,6 +20,7 @@ module.exports=async function gates(page, backend){
       const wet=window.WetStage?.stats.frames||0;
       const frames=[],work=[],poses=new Set();
       let active=false,begin,last,start,dtTotal=0,timer;
+      let recycled=0,maxRecycle=0,peakPixels=0;
       // Track assignments even if the device dimensions did not change.
       // Assigning the same size again can still discard a WebGL framebuffer.
       function countResizes(c){
@@ -75,7 +76,13 @@ module.exports=async function gates(page, backend){
                (fx&&Math.abs(fx.getTransform().a-window.__WORLD_DPR__)>.0001)){
               return reject(Error('Mismatched render layers '+id));
             }
+            const bakes=SetPiece.meters.bakes;
             draw.apply(this,arguments);
+            // New props may enter once. Repainting both backgrounds on
+            // consecutive frames means the two districts evict each other.
+            recycled=SetPiece.meters.bakes-bakes>=6?recycled+1:0;
+            maxRecycle=Math.max(maxRecycle,recycled);
+            peakPixels=Math.max(peakPixels,SetPiece.meters.pixels);
             const now=performance.now();
             const wrong=c=>c.width!==2532||c.height!==1170;
             if(wrong(canvas)||SpineWebGL.inDom&&wrong(actor)||ArtQuality.level!=='high'||window.__DYN_RES_SCALE__!==1){
@@ -89,7 +96,7 @@ module.exports=async function gates(page, backend){
             resolve({id,crossed:destination===e.journey.post.id&&e.onRoad,frames:frames.length,
               fps:+(frames.length*1000/(now-begin)).toFixed(1),p95FrameMs:p95(frames),p95WorkMs:p95(work),
               gapsOver25ms:frames.filter(t=>t>25).length,zooms:poses.size,
-              resized:resize(),reflected:(window.WetStage?.stats.frames||0)-wet});
+              resized:resize(),reflected:(window.WetStage?.stats.frames||0)-wet,maxRecycle,peakPixels});
           };
         });
       } finally {
@@ -100,6 +107,7 @@ module.exports=async function gates(page, backend){
     },id);
     console.log(JSON.stringify(result));
     assert(result.frames>0&&result.crossed);
+    assert(result.peakPixels<=4750000&&result.maxRecycle<3);
     if(id==='d1_m0')assert(result.zooms>12);
     if(backend==='WebGL'){
       assert(result.reflected>result.frames*.85);

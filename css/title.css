@@ -15,7 +15,7 @@
 @media (orientation:portrait){
   #app #screen-menu .cover-plate,#app #screen-loading:before{
     height:min(66vh,110vw);
-    background-image:url("../assets/pier-phone99.webp?v=v100");background-size:cover;background-position:center;
+    background-image:url("../assets/pier-phone99.webp?v=v101");background-size:cover;background-position:center;
   }
   #app #screen-menu .cover-plate,#app #screen-loading:before,#screen-menu #pier-cover{
     mask-image:linear-gradient(#000 76%,transparent);

@@ -56,14 +56,14 @@ body[data-lesson]:not([data-lesson=""]) #hud:is([data-shells="0"],[data-shells="
 @media (min-width:1200px) and (min-height:720px) {
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud {
     --quay:min(1vh,.6vw,13px);
-    padding:calc(1.38 * var(--quay)) calc(1.88 * var(--quay));
+    padding:calc(1.38 * var(--quay)) calc(1.88 * var(--quay)) calc(1.38 * var(--quay)) calc(1.82 * var(--quay));
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud .zd-currency-row {
     gap:calc(.56 * var(--quay));
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) {
     height:calc(6.14 * var(--quay));border-radius:calc(.52 * var(--quay));background:#0b0f18fa;
-    border:1px solid #736882;
+    border:1px solid #665c75;
     box-shadow:0 2px 2px #080718ac;
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud :is(#btn-hud-pause,#btn-hud-sound) svg {
@@ -71,12 +71,12 @@ body[data-lesson]:not([data-lesson=""]) #hud:is([data-shells="0"],[data-shells="
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud .zd-hp-shell {
     height:calc(3.43 * var(--quay));width:calc(25.78 * var(--quay));padding:calc(.42 * var(--quay));
-    background:#080912;margin-top:calc(.46 * var(--quay));
+    background:#080912;margin-top:calc(.37 * var(--quay));
     clip-path:polygon(0 0,100% 0,100% 54%,94% 100%,0 100%);
     border-radius:calc(.24 * var(--quay));
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud .zd-hp-fill {
-    background:linear-gradient(#ffb662 0,#ff8049 6%,#f34430 14%,#e22b23 65%,#bd2329 100%);
+    background:linear-gradient(#ffbb63 0,#ff8647 6%,#f34430 14%,#e32c23 65%,#c02227 100%);
   }
   body:not(.touch-ui)[data-lesson]:not([data-lesson=""]) #app #hud .zd-hp-text {
     font:725 calc(1.78 * var(--quay))/1.37 var(--font-ui);

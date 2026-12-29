@@ -14,8 +14,8 @@
     ready=true;
     return {id:'ref_alex',rig};
   }
-  function draw(g,m,img){
-    global.AlexGear.draw(g,m,img,weapon,supply);
+  function draw(g,m,img,isolated=false){
+    global.AlexGear.draw(g,m,img,weapon,supply,isolated);
   }
   const grad = (g, x1, y1, x2, y2, stops) => {
     let f = g.createLinearGradient(x1, y1, x2, y2);
@@ -128,7 +128,14 @@
     texture.minFilter = T.LinearFilter;
     texture.generateMipmaps = false;
     const mat = global.Walker2D.paintedMaterial(texture);
-    const geo = new T.PlaneGeometry(left + right, top + bottom);
+    // Sample the stage lamps across the painted body. With only four
+    // corner vertices a muzzle flash washed over the entire silhouette.
+    const cols = kind==='short' ? 5 : 7, rows = 6;
+    const geo = new T.PlaneGeometry(left + right, top + bottom, cols, rows);
+    // Lighting needs the internal samples. The artwork itself is a flat
+    // rectangle, so the mirror and Canvas passes only need its corners.
+    const bottomRow = (cols + 1) * rows;
+    geo.userData.flatCorners = [0, cols, bottomRow, bottomRow + cols];
     geo.translate((right - left) / 2, (top - bottom) / 2, 0);
     return { ctx, texture, mat, geo, left, top, d };
   }
@@ -243,7 +250,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, g.canvas.width, g.canvas.height);
     g.setTransform(d, 0, 0, d, left * d, top * d);
-    draw(g, M, img);
+    draw(g, M, img, true);
     if (o.hurt) {
       // The canvas fallback caches highlights for static art. Here the current
       // pose itself must receive the flash on every frame, even when moving.

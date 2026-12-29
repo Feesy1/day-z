@@ -13,7 +13,7 @@
     });
     const frame = global.ArtLighting?.uniforms;
     if (!frame) return m;
-    m.customProgramCacheKey = () => 'ink_cels_v100';
+    m.customProgramCacheKey = () => 'ink_cels_v101';
     m.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, frame);
       // The paint carries the form and ink. Interpolate only the light
@@ -35,8 +35,11 @@
         vec2 screen=(modelMatrix*vec4(transformed,1.)).xy;
         vec2 pt=vec2(screen.x+uCameraX,uViewH-screen.y);
         float key=falloff(uLamp0,pt)+falloff(uLamp1,pt)+falloff(uLamp2,pt);
+        // A short, local flash can strike the leading hand or cheek
+        // without lifting all of the dark folds to the same value.
+        float shot=falloff(uMuzzleLight,pt);
         vec3 rim=uRedFanColor*falloff(uFanLight,pt)*.22
-                 +uFlashColor*falloff(uMuzzleLight,pt)*1.12;
+                 +uFlashColor*min(.76,shot*.58);
         vStageLight=mix(vec3(1.),vec3(.862,.855,.888)+uCoolAmbient*.17+
                      uWarmColor*min(.21,key*.16)+rim,uArtEnabled);
         `);

@@ -12,7 +12,7 @@
         const g=obj.geometry;
         if(g.userData.costume){
           if(global.BossInk.aboveMirror(g.userData.costume,obj.matrixWorld.elements,mirrorTop))return;
-        }else if(!g.userData.paint&&g.attributes.position?.count!==4)return;
+        }else if(!g.userData.paint&&!g.userData.flatCorners&&g.attributes.position?.count!==4)return;
       }
       parts.push(obj);
     };
@@ -81,11 +81,13 @@
         }
         return;
       }
-      if (pos.count === 4) {
+      const corners = mesh.geometry.userData.flatCorners;
+      if (pos.count === 4 || corners) {
         ctx.setTransform(a,b,c,d,x0,y0);
         const src = mesh.geometry.userData.sourceRect;
         const x = pos.getX(0), y = -pos.getY(0);
-        const w = pos.getX(1)-x, h = pos.getY(0)-pos.getY(2);
+        const w = pos.getX(corners ? corners[1] : 1)-x;
+        const h = pos.getY(0)-pos.getY(corners ? corners[2] : 2);
         if (src) ctx.drawImage(img,src[0],src[1],src[2],src[3],x,y,w,h);
         else ctx.drawImage(img,x,y,w,h);
         return;

@@ -42,17 +42,21 @@
     p('M-36 -10L33 -12Q45 13 25 27L-11 30L-30 22Z','#281c3b',2.9);
     p('M-11 8L34 2L30 20L19 25L14 17L11 25L-12 22Z','#1a132f');
   }
-  function thigh({p,l,g},near){
+  // A folded leg faces away from the sky. Pre-bake four strengths so
+  // the gold edging can fall into shade without a runtime image filter.
+  const piping=[gold,'#dc8141','#a65848','#633349'];
+  const sheen=['#ffd05a','#ed9c52','#ae6448','#844146'];
+  function thigh({p,l,g},near,shadow=0){
     if(near){
       p('M-28 -10Q-21 -23 -5 -20L19 -15Q27 -2 14 23L-6 55Q-14 66 -32 63L-49 47L-43 35L-40 22Z',g(-26,12,10,26,'#714556','#402d4b','#302340','#1b132e'),3.5);
       p('M-32 4L-6 -4L13 2L5 20L-1 16L-6 36L-16 34L-21 42L-36 32Z','#392a48');
       p('M-1 -5L18 -5L14 17L9 16L3 36L-5 46L-2 28L-7 32Z','#211733');
       p('M-33 10L-6 16L-9 24L-35 20Z','#21162c',1.8);
       p('M-32 11L-6 16L-10 21L-34 18Z','#473047');
-      p('M-41 37Q-40 18 -33 3L-29 2L-32 13L-28 15L-35 18L-37 33Z',gold);
+      p('M-41 37Q-40 18 -33 3L-29 2L-32 13L-28 15L-35 18L-37 33Z',piping[shadow]);
       l('M-29 21L-32 29','#9b644b',2.4);
       p('M-45 40L-36 35L-23 32L-34 41L-32 45Z','#80504a');
-      p('M-47 45L-42 33L-39 29L-38 34L-34 36L-40 38Z','#f2932e');
+      p('M-47 45L-42 33L-39 29L-38 34L-34 36L-40 38Z',shadow?piping[shadow]:'#f2932e');
     }else{
       p('M-19 -5L-9 -18L14 -19Q23 -18 31 -6L52 20L54 43L46 58Q20 61 19 50L-4 34L-20 27Z',g(26,-2,9,47,'#38294a','#271e3e','#1b1530'),3.3);
       p('M3 -2L19 -5L19 6L34 16L26 15L34 26L26 27Q17 18 2 17Z','#2e2342');
@@ -61,18 +65,18 @@
       l('M2 -1L0 22L5 26M-8 26Q8 23 14 13','#130e21',2.15);
     }
   }
-  function shin({p,l,g},near){
+  function shin({p,l,g},near,shadow=0){
     if(near){
       p('M-28 -3L-6 -4L14 0L10 15L-4 31L-8 44L-15 58L-44 66L-51 49L-43 34L-37 26Z',g(-40,25,-9,45,'#e12526','#be0c26','#700b26','#3c1025'),3.5);
       p('M-29 8L-11 20L-16 30L-25 46L-25 58L-36 56L-35 32Z','#9f0926');
       p('M-34 11L-24 23L-33 24L-40 42L-48 54L-45 40L-39 30Z','#db211c');
-      p('M-44 32L-38 28L-33 10L-30 12L-33 26L-38 32L-44 46L-48 44Z','#f6992c');
+      p('M-44 32L-38 28L-33 10L-30 12L-33 26L-38 32L-44 46L-48 44Z',shadow?piping[shadow]:'#f6992c');
       l('M-22 20L-6 24M-24 26L-9 30M-25 32L-12 36M-29 38L-14 42',ink,2.55);
       p('M-31 -5L-17 -11L17 4Q17 26 10 26Q-11 27 -32 10Z',g(-11,1,-17,18,'#53364f','#281c38','#15122a'),3.6);
       p('M-29 2Q-22 11 -7 17L-19 15L-29 9Z','#684251');
-      p('M-31 -5L-22 -8L-25 0Q-28 4 -29 10L-32 10Q-33 5 -31 -5Z',gold);
+      p('M-31 -5L-22 -8L-25 0Q-28 4 -29 10L-32 10Q-33 5 -31 -5Z',piping[shadow]);
       p('M-33 8Q-29 12 -23 14L-29 15Q-34 21 -34 26L-38 28Z','#451126');
-      p('M-32 10L-29 12L-33 24L-39 32L-36 24Z','#ffd05a');
+      p('M-32 10L-29 12L-33 24L-39 32L-36 24Z',sheen[shadow]);
       p('M-23 13Q-7 25 11 22Q-3 27 -23 16Z','#170e26');
     }else{
       p('M-23 8L12 6L8 33L8 53L3 67L-27 67L-29 55L-26 43Z',g(-26,26,2,34,'#81132a','#570324','#31031d'),3.45);
@@ -209,8 +213,8 @@
     waist=part(-57,-23,108,49,belt);
     under=part(-46,-22,91,56,seat);
     legs=[false,true].map(n=>({
-      top:cut(thigh,n?-56:-30,-27,94,97,n,n?.47:-.787),
-      low:cut(shin,n?-58:-40,-18,86,94,n,n?.518:.162),
+      top:n?piping.map((_,j)=>cut(thigh,-56,-27,94,97,true,.47,j)):cut(thigh,-30,-27,94,97,false,-.787),
+      low:n?piping.map((_,j)=>cut(shin,-58,-18,86,94,true,.518,j)):cut(shin,-40,-18,86,94,false,.162),
       cap:cut(knee,-39,-26,73,55,n,0),
       boot:cut(shoe,-30,-44,93,76,n,0)
     }));
@@ -271,7 +275,7 @@
       const a=l.sole.a,shoe={};
       const h=sample(a,shoe);
       const t=max(0,min(2*count-.0001,count+a*120)),i=Math.floor(t);
-      const [x,y]=pr(l.ankle);
+      const [x]=pr(l.ankle);
       const travel=D[i]+(t-i)*(D[i+1]-D[i]);
       const planted=1-min(1,l.sole.h/90);
       shoe.floor=(l.floor||0)*1.047+.078*(l.ankle[2]-47);
@@ -286,9 +290,10 @@
     const s=legs[+l.near],a=pr(l.hip),b=pr(l.knee),foot=contact(l);
     b[0]+=(l.near?7.2:2.5);
     b[1]+=(l.floor||0)*.39;
-    const bottom=bone(c,s.low,b,[foot.x,foot.y],l.near?65:61);
+    const light=l.near?min(3,max(0,Math.round((b[0]-a[0]+5)*.032))):0;
+    const bottom=bone(c,l.near?s.low[light]:s.low,b,[foot.x,foot.y],l.near?65:61);
     s.boot(c,foot.x,foot.y,l.sole.a,foot.width,1);
-    const top=bone(c,s.top,a,b,l.near?59:55);
+    const top=bone(c,l.near?s.top[light]:s.top,a,b,l.near?59:55);
     s.cap(c,b[0]+(l.near?3.5:0),b[1]-(l.near?2:0),.22*(top-(l.near?.47:-.787))+.14*(bottom-(l.near?.518:.162)),l.near?.94:.96,l.near?.93:1);
   }
   function arm(c,a){
@@ -346,7 +351,23 @@
     (packs[i]??=pack(i))(c,x,y+dy,a);
     if(q.plate)(plateSleeves[q.plate]??=plateSleeve(q.plate))(c,x,y+dy,a);
   }
-  function draw(c,m,img,weapon,supply){
+  function overlap(c,m){
+    const far=m.legs[0],near=m.legs[1];
+    if(!m.motion||m.motion<.02)return;
+    const a=contact(far),b=contact(near);
+    const reach=1-Math.abs(a.x-b.x+a.center-b.center)/230;
+    if(reach<=0)return;
+    // This pass runs only on the transparent character layer. Darken
+    // the rear leg through the crossing before painting the near one.
+    const flex=Math.min(1,reach*m.motion*1.6);
+    c.save();
+    c.globalCompositeOperation='source-atop';
+    c.globalAlpha=.53*flex;
+    c.fillStyle='#160f2e';
+    c.beginPath();c.ellipse(b.x+b.center+17,b.y+11,137,161,-.34,0,Math.PI*2);c.fill();
+    c.restore();
+  }
+  function draw(c,m,img,weapon,supply,isolated=false){
     const [far,near]=m.arms;
     const h=pr(m.head),p=pr(m.waist);
     const hipX=p[0],hipY=p[1];
@@ -355,6 +376,7 @@
     weapon(c,m.second,img,m.skin,true);
     arm(c,far);
     leg(c,m.legs[0]);
+    if(isolated)overlap(c,m);
     under(c,hipX,hipY,m.bank);
     leg(c,m.legs[1]);
     loadout(c,m,hipX,hipY);

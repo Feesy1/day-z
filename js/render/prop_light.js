@@ -50,7 +50,7 @@
     if(intensity>.03){
       ctx.save();
       ctx.globalCompositeOperation='lighter';
-      ctx.globalAlpha*=Math.min(.75,.56*intensity);
+      ctx.globalAlpha*=polished?Math.min(.26,.19*intensity):Math.min(.75,.56*intensity);
       // Rim masks are not symmetric. Keep the silhouette registered. Light
       // arriving from the right is placed on its own edge, never flipped.
       if(side>0&&!s.right){
