@@ -8335,7 +8335,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     const cycling = id === 'sniper' && !p.reloading && bolt > 0;
     if (cycling) palm = at(palm, place(handle, 35 - 27 * bolt, -22, angle), bolt);
     if (reload > 0 && reach > 0) {
-      const mag = place(handle,breech?99:pistol?0:48,breech?-31:pistol?30:37,angle);
+      const mag=id==='crossbow'?place(handle,71,-41,angle):place(handle,breech?99:pistol?0:48,breech?-31:pistol?30:37,angle);
       const belt = place(pr(M.waist), 78, 16, M.lean);
       const latch=place(handle,breech?146:55-48*rack,breech?38:-27,angle);
       const stages = [
@@ -8373,7 +8373,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     if(reload>0 && reach>0 && id!=='pistol' && id!=='chainsaw' && id!=='minigun' && id!=='rpg') {
       const visible=smooth((reload-.265)/.075)*(1-smooth((reload-.523)/.083))*reach;
       if(visible>.001) {
-        M.supply={at:place(pr(far.wrist),63,-5,far.pitch),angle:far.pitch,alpha:visible,
+        M.supply={at:place(pr(far.wrist),63,-5,far.pitch),angle:id==='crossbow'?angle:far.pitch,bolt:id==='crossbow',alpha:visible,
           short:id==='deagle',shells:breech || pumpGun,energy:/^(plasma|tesla|railgun|cryo|flamer)$/.test(id)};
       }
     }
@@ -9044,6 +9044,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
   // The support wrist carries the new rounds from the belt to the gun.
   // Positions here are in the same drawing units as the hand's pivot.
   function supply(g,load) {
+    if(load?.bolt)return global.ZScene.bolt(g,load);
     if(!load)return;
     g.save();
     g.translate(...load.at);
@@ -9553,25 +9554,31 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
       },long?.74:1,long?1:1.48);
     },
 
-    crossbow({p,l,e,bar,at},v){
+    crossbow({p,l,e,bar,at},v,draw=0){
       const y=v===1?16:18;
       p('M3 19L20 22L37 15H79L72 25L35 24L28 30L23 27L5 34Z',oak,2.4);
       p('M5 28L27 25L39 21H75L68 24L36 24L28 29L22 27L5 32Z',bark);
       l('M5 21L21 23L32 18',brass,1.8);
       at(0,y,()=>{
-        l('M63 -14L32 0L61 17',ink,2.1);
+        if(draw){
+          const notch=[0,68,61,51,43,35,32][draw];
+          l('M63 -14L'+notch+' 0L61 17',ink,2.1);
+        }else{
+          l('M63 -14L32 0L61 17',ink,2.1);
         l('M35 0H93',ink,4.6);
         l('M35 0H93',brass,1.8);
         if(v>2){
           p('M33 -1L28 -9L41 -7L48 -1Z',ivory,1.9);
           l('M35 -5L40 -2',fire,1.6);
         }
+        
+        }
         p('M58 -14Q63 -20 73 -9L82 0L73 11Q65 20 57 16Q70 8 71 0Q70 -7 58 -14Z',v>1?amber:dark,2.1);
         if(v>1){
           l('M61 -14L72 -7M76 4L64 15',brass,2);
           e(74,0,4.4,4.4,mint,1.7);
         }
-        if(v>=4)p('M70 -2L58 -2L53 -6L58 -6L54 -13L64 -7L65 -10Z',ivory,1.65);
+        if(draw)return;if(v>=4)p('M70 -2L58 -2L53 -6L58 -6L54 -13L64 -7L65 -10Z',ivory,1.65);
         if(v===5){
           p('M79 0L86 -9L99 0L86 9Z',brass,2.1);
           p('M82 0L86 -7L96 0H88L86 6Z',sun);e(85,-1,1.9,1.9,ivory);
@@ -10147,16 +10154,16 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     minigun:46,rpg:32,lightsaber:20,tesla:38,plasma:55,railgun:34
   };
   const sheets=new Map();
-  function bake(id,level,key){
+  function bake(id,level,key,draw){
     const sheet=document.createElement('canvas');
     const height=id==='spas12'&&level===5?32:heights[id];
     sheet.width=id==='uzi'?156:id==='katana'||id==='lightsaber'?330:238;
     sheet.height=Math.ceil(sheet.width*height/100);
     const c=sheet.getContext('2d');
     c.scale(sheet.width/100,sheet.height/height);
-    drawings[id](pens(c),level);
+    drawings[id](pens(c),level,draw);
     const entry={height,sheet};
-    if(sheets.size>=6)sheets.delete(sheets.keys().next().value);
+    if(sheets.size>=13)sheets.delete(sheets.keys().next().value);
     sheets.set(key,entry);
     return entry;
   }
@@ -10165,12 +10172,16 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     const id=skin?.id;
     if(!item||!Object.prototype.hasOwnProperty.call(drawings,id))return false;
     const level=max(1,min(5,skin.level|0));
-    const key=id+level;
-    const entry=sheets.get(key)||bake(id,level,key);
+    
+    const actor=skin?.player;
+    const reload=id==='crossbow'&&actor?.reloading?1-actor.reloadTimer/max(.01,actor.reloadTotal):1;
+    const draw=reload<.604?1+min(5,max(0,Math.floor((reload-.077)*29))):0;
+    const key=id+level+(draw?'-'+draw:'');
+    const entry=sheets.get(key)||bake(id,level,key,draw);
     const motion=motionParts[id];
     // Existing finish, dual-hand counters and break-action pivot all stay
     // registered to the same drawing. More costly moving parts use the atlas.
-    const painted=!motion&&global.WeaponFX?.draw(c,item,entry.sheet,skin,secondary);
+    const painted=!draw&&!motion&&global.WeaponFX?.draw(c,item,entry.sheet,skin,secondary);
     if(!painted)c.drawImage(entry.sheet,0,0,item.w,item.h);
     if(motion){
       if(!moving)moving=makeParts();
@@ -21301,7 +21312,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   };
   const pairs=[
     {a:'ram',b:'fuse',id:'shell',title:'Живой снаряд',text:'Отброшенный враг взрывается при столкновении. Взрыв достаёт до дальнего ряда.'},
-    {a:'echo',b:'frost',id:'shard',title:'Осколки льда',text:'Повторный выстрел разбивает лёд на цели. Осколки ранят и замедляют соседей.'},
+    {a:'echo',b:'frost',id:'shard',title:'Осколки льда',text:'Повторный выстрел разбивает лёд на цели. Осколки ранят и замедляют соседей. Если рядом никого нет, они бьют по самой цели.'},
     {a:'mark',b:'arc',id:'coil',title:'Перегрузка',text:'Когда отмеченный враг остаётся один, вся дуга проходит через него. Урон растёт вместе с меткой.'}
   ];
   // A trophy keeps its effect while equipped. Dismantling releases the
@@ -21317,7 +21328,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   const paired=(p,k)=>{const a=pairFor(k);return a&&equipped(p,a.a)&&equipped(p,a.b)?a:null;};
   const linkWith=k=>{const a=pairFor(k);return a?(a.a===k?a.b:a.a):'';};
   const sockets=p=>p.wave>10?3:2;
-  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse'];
+  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse','boot'];
   const slotKeys=Object.keys(names),traitKeys=Object.keys(mods),gunKeys=Object.keys(guns);
   const charges=[1,3,7,14,24],forgeCosts=[0,12,32,64,115,190,299,460,706,1050,1560,2340];
   const rank=(p,k)=>charges.filter(t=>(p.mods[k]||0)>=t).length;
@@ -22250,6 +22261,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     s.stageKills=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
+    s.p.swing=null;s.p.advance=0;s.p.legReady=0;s.p.rearmX=s.p.x;
     const boss=s.info.isBoss&&!farm;
     if(boss){s.book.attempts++;s.book.blocked=s.book.hold=0;}
     configure(s,reset||boss||farm||s.p.hp<=0);
@@ -22369,9 +22381,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       damage=round(damage*.70);
     }
     if(z.armor>0){
-      const special=kind==='ram'||kind==='fuse'||kind==='arc'||kind==='burn'||kind==='drum'||kind==='pulse'||kind==='counter';
+      const special=kind==='ram'||kind==='fuse'||kind==='arc'||kind==='burn'||kind==='drum'||kind==='pulse'||kind==='counter'||kind==='boot';
       const punch=traits.pierce||s.p.gun==='deagle'||kind==='pierce';
-      const ratio=special?(kind==='arc'||kind==='pulse'?1.28:kind==='counter'?1.57:2.65):punch?(traits.pierce?1.7+.17*traits.pierce:1.04):z.def.boss?.105:.58;
+      const ratio=special?(kind==='arc'||kind==='pulse'?1.28:kind==='counter'?1.57:kind==='boot'?1.23:2.65):punch?(traits.pierce?1.7+.17*traits.pierce:1.04):z.def.boss?.105:.58;
       absorbed=min(z.armor,max(1,round(damage*ratio)));
       z.armor-=absorbed;z.plate=8;
       if(z.armor<=0){
@@ -22394,7 +22406,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(traits.frost&&kind!=='burn'){z.slow=99;count(s,'frost');}
     if(impulse&&!z.def.boss){
       z.kick=max(z.kick,impulse*(z.def.height>=184?.43:1));
-      if(kind==='ram'||kind==='counter'){z.stagger=19;z.attack=0;}
+      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.zone=null;z.spring=0;}
     }
     if(!z.hp)down(s,z,kind);
     return z.dead;
@@ -22416,12 +22428,15 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     while(s.chain.length){
       const {z,kind}=s.chain.shift();
       if(z.def.boss)continue;
-      if(traits.ram&&kind!=='self'){
-        const b=live.filter(o=>!o.dead&&!o.enter&&o.rise<=(o.hatch?0:10)&&o.x-z.x>10&&o.x-z.x<304).sort(order)[0];
+      // A boot can knock a body into an immediate neighbour. The installed
+      // ram extends the throw and supplies the full collision damage.
+      const close=kind==='boot'&&!traits.ram;
+      if(close||traits.ram&&kind!=='self'){
+        const b=live.filter(o=>!o.dead&&!o.enter&&o.rise<=(o.hatch?0:10)&&o.x-z.x>10&&o.x-z.x<(close?178:304)).sort(order)[0];
         if(b){
           z.into=b;
           z.kick=833;
-          z.ramPower=s.cfg.base*(1+.16*traits.ram);
+          z.byBoot=close;z.ramPower=s.cfg.base*(close?.67:1+.16*traits.ram);
         }
       }
       if(traits.fuse||z.def.form==='burst'){
@@ -22489,10 +22504,15 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       impact(s,z,amt,again?'echo':precise?'precision':'bullet',scatter?103:gun==='deagle'?61:0);
     }
     if(shatter){
-      count(s,'shard');
-      notify(s,'shard',{z:target});
+      // A lonely frozen target takes the fragments in the same crack.
+      // Scale this hit by the actual gun so fast magazines cannot farm it.
+      let spread=false;
       for(const z of live)if(z!==target&&!z.dead&&abs(z.x-target.x)<227){
-        impact(s,z,s.cfg.base*(.44+.063*traits.frost),'shard',55);
+        spread=true;impact(s,z,s.cfg.base*(.44+.063*traits.frost),'shard',55);
+      }
+      if(spread||!target.dead){
+        count(s,'shard');notify(s,'shard',{z:target,focused:!spread});
+        if(!spread)impact(s,target,s.cfg.hit*(0.4+0.085*traits.frost),'shard');
       }
     }
     if(traits.pierce&&follow&&follow.x-pack[pack.length-1].x<314&&follow.x-p.x<804){
@@ -22526,6 +22546,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(!--p.reload){p.round=0;notify(s,'loaded');}
       else return;
     }
+    if(p.swing&&s.tick-p.swing.tick<16)return;
     if(p.echo){
       if(!--p.echo)shoot(s,true);
     }else if(!p.shot)shoot(s,false);
@@ -22796,8 +22817,10 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(target.x-z.x<=80||target.dead||z.fall>=20){
         z.into=null;z.kick=142;
         if(!target.dead){
-          count(s,'ram');notify(s,'ram',{z:target,from:z});
-          impact(s,target,z.ramPower,'ram',268);
+          const source=z.byBoot?'boot':'ram';
+          if(!z.byBoot)count(s,'ram');
+          notify(s,'ram',{z:target,from:z,source});
+          impact(s,target,z.ramPower,source,268);
         }
         if(z.payload)detonate(s,z,z.payload);
       }
@@ -22863,6 +22886,30 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
     z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
   }
+  // A forward press commits a single kick. If held, another one requires
+  // a fresh run-up. The player can still step out of a telegraphed attack.
+  function pushOff(s,dir,z){
+    const p=s.p;
+    if(dir>0)p.advance=min(p.advance+1,4);
+    else {p.advance=0;p.rearmX=p.x;}
+    if(p.swing&&s.tick-p.swing.tick>=24)p.swing=null;
+    if(p.swing||p.advance<4||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
+    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>112)return;
+    if(p.x<p.rearmX)return;
+    if(z.attack&&!z.used&&z.zone)return;
+    p.swing={tick:s.tick,serial:z.serial,x:p.x,low:z.def.form==='dog',landed:false};
+    p.legReady=s.tick+92;p.rearmX=p.x+135;
+    notify(s,'wind',{z});
+  }
+  function boot(s,z){
+    const p=s.p,m=p.swing;
+    if(!m||m.landed||s.tick-m.tick!==8)return;
+    if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>116)return;
+    m.landed=true;
+    const plate=z.armor>0;
+    count(s,'boot');notify(s,'boot',{z,low:m.low,plate});
+    impact(s,z,s.cfg.base*1.7,'boot',518);
+  }
   function travel(s,dir){
     const p=s.p,live=s.zombies.filter(z=>!z.dead).sort(order),z=live[0];
     const dist=z?z.x-p.x:Infinity,big=z&&(z.def.boss||z.def.form==='slam'),force=!!dir;
@@ -22886,12 +22933,17 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         if(dir<0&&d.side<0)floor=min(floor,lastStep(s,d.exitLo));
       }
     }else if(p.dodge)brake=(p.x-p.dodge.edge)*p.dodge.side>0;
+    pushOff(s,dir,z);
     let speed=force?dir*284:dist>418?222:dist>290?161:dist>190?99:dist>153?39:dist>127?-18:-77;
     if(!force){
       if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
       else if(dist<260&&p.reload>0)speed=-99;
     }
     if(p.back){speed=-165;p.back--;}
+    else if(p.swing&&s.tick-p.swing.tick<11&&dir>=0&&!p.dodge){
+      // Settle into reach, hold the planted leg for contact. Never lock a retreat.
+      speed=s.tick-p.swing.tick<=4?cap((dist-103)*hz,0,165):0;p.vx=speed;
+    }
     if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.origin,s.top-1.6);
     if(brake)p.vx=abs(p.vx)<1?0:p.vx*.57;
     else p.vx+=(speed-p.vx)*(force?.27:.16);
@@ -22910,6 +22962,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }
       if(!a.dead)front=a;
     }
+    if(p.swing)boot(s,z);
     if(s.zombies.length)s.zombies=s.zombies.filter(z=>z.fall<56);
   }
   // Rehearse a boss on a private copy during the walk between sweeps.
@@ -24180,6 +24233,20 @@ function drawMap(c,e,w,h,t,s){
  c.restore();
  return a+(b-a)*u;
 }
+// One shaft between the supporting fingers, then the same red fletching
+// just beyond the last point of a piercing shot. Units follow the arm rig.
+function bolt(g,load){
+  g.save();g.translate(...load.at);g.rotate(load.angle);
+  g.globalAlpha*=load.alpha;g.lineCap='round';g.lineJoin='round';
+  line(g,[[-66,0],[104,0]],'#180f23',14);
+  line(g,[[-66,-1],[104,-1]],'#d59b57',6);
+  line(g,[[-51,-3],[95,-3]],'#fff59c',2.4);
+  poly(g,[[-67,0],[-81,-17],[-53,-16],[-26,0],[-53,16],[-81,16]],'#f33439','#1c1122',5);
+  line(g,[[-71,0],[-37,0]],'#ffbd4b',4);
+  poly(g,[[91,-15],[134,0],[91,15],[100,0]],'#6e9cae','#100a1d',5);
+  poly(g,[[97,-12],[127,-1],[103,-1]],'#ebffff');
+  g.restore();
+}
 function make(canvas,view=1){
  const c=canvas.getContext('2d',{alpha:false,desynchronized:false});
  const env={shore:{start:0},cameraX:0,groundY:0,time:0,player:{},plate:{},dayConfig:{},run:{shot:-100,blast:-100,alarm:-100,trip:-100}};
@@ -24305,7 +24372,11 @@ function make(canvas,view=1){
    const v=s.p;
    cam=v.x;
    const stride=v.vx;
-   p.x=v.x;p.vx=stride;p.animDir=p.vx<-7?-1:1;
+   if(v.swing&&p.frontKick?.at!==v.swing.tick/60){
+      p.frontKick={at:v.swing.tick/60,x0:v.swing.x,dir:1,low:v.swing.low};
+    }
+    if(!v.swing)p.frontKick=null;
+    p.x=v.x;p.vx=stride;p.animDir=p.vx<-7?-1:1;
    p.activeWeaponId=v.gun;p.reloadTotal=s.cfg.reload/60;
    const delta=low?.44:1;
    push+=(clip(stride*.39,-89,108)-push)*.075;
@@ -24363,6 +24434,12 @@ function make(canvas,view=1){
        for(let j=0;j<3;j++)burst(e.x+j*32-32,-27,8,'#ffb447',264+43*j);
        for(let j=0;j<6;j++)burst(e.x,-49,2,j%2?'#5e3032':'#df4933',214,2);
        bump=max(e.miss?3.5:5.2,bump);
+     }else if(e.type==='boot'){
+       const x=v.x+(e.low?69:75),y=e.low?-47:-71;
+       spark('boot',{x,y,low:e.low},.223);
+       burst(x,y,low?5:12,e.plate?'#89ffff':'#ffd051',221);
+       burst(x,-5,5,'#ffb068',112,3);
+       bump=max(3.41,bump);
      }else if(e.type==='ram'){
        spark('ram',{x:z.x,y:dy(z)-85});
        burst(z.x,dy(z)-77,14,'#5ffada',230);
@@ -24373,8 +24450,9 @@ function make(canvas,view=1){
        burst(z.x,dy(z)-50,16,'#ffae43',301);
        bump=max(3.5,bump);
       }else if(e.type==='shard'){
-       spark('shard',{x:z.x,y:dy(z)-z.def.height*.49},.53);
-       burst(z.x,dy(z)-84,16,'#a2f6ff',246);
+       const y=dy(z)-z.def.height*.49;
+       spark(e.focused?'crack':'shard',{x:z.x,y},e.focused?.34:.53);
+       burst(z.x,y,e.focused?7:16,'#a2f6ff',e.focused?147:246);
      }else if(e.type==='coil'){
        spark('ring',{x:z.x,y:dy(z)-100,c:'#e0a1ff'},.31);
        spark('coil',{x:z.x,y:dy(z)-113},.38);
@@ -24500,6 +24578,7 @@ function make(canvas,view=1){
  }
  function posBase(z){return sx(z.x);}
  function pos(z){return posBase(z)+approach(z);}
+ function nearLane(z){return z.depth>0&&!z.def.boss&&z.def.height<168;}
  function renderHero(time){
    c.save();c.translate(X,ground);
    const k=Z*1.12*clip(zoom,.93,1.09);
@@ -24657,6 +24736,23 @@ function make(canvas,view=1){
    c.save();c.lineCap='round';
    c.globalAlpha=clip(1-elapsed/.118);
    const accent=snip.counter?'#fff169':snip.precise?'#ff785f':snip.echo?'#59ffec':'#ffaf31';
+   if(snip.gun==='crossbow'){
+     let from=x,base=y;
+     for(const [a,b] of snip.hits){
+       const u=sx(a),v=ground+b;
+       if(u>from+2){
+         line(c,[[from,base],[u,v]],snip.echo?'#72ffd292':'#ffaf3e78',4.4);
+         line(c,[[from,base],[u,v]],snip.echo?'#d7ffec':'#ffdf8a',1.3);
+       }
+       if(u>=from){from=u;base=v;}
+     }
+     if(from>x+18){
+       const angle=Math.atan2(base-y,from-x);
+       c.translate(from-6+elapsed*186,base);c.scale(.21,.21);
+       bolt(c,{at:[0,0],angle,alpha:1});
+     }
+     c.restore();return;
+   }
    for(const [a,b] of snip.hits){
      const u=sx(a),v=ground+b;
      if(u<=x+2)continue;
@@ -24668,7 +24764,6 @@ function make(canvas,view=1){
      }
    }
    c.translate(x,y);
-   if(snip.gun==='crossbow'){c.restore();return;}
    const k=snip.counter?1.32:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
    c.scale(k,k);gleam(c,4,0,66,accent,.68);
    poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
@@ -24764,6 +24859,16 @@ function make(canvas,view=1){
        }
        c.lineWidth=8-5*w;c.strokeStyle='#ffcb74';
        c.beginPath();c.arc(x,y,17+d*w,.3+f.spin,4.7+f.spin);c.stroke();
+     }else if(f.kind==='crack'){
+       const fade=1-r;
+       c.globalAlpha=clip(fade*1.65);gleam(c,x,y,66*fade,'#86ecff',.51);
+       for(let j=0;j<5;j++){
+         const a=j*1.2566-.15,d=24+11*(j%2)+9*r;
+         c.save();c.translate(x,y);c.rotate(a);
+         line(c,[[6,0],[d*.63,-5],[d*.56,1],[d,0]],'#72ddff',4*fade+1);
+         line(c,[[6,-1],[d*.65,-6],[d*.59,0],[d,-1]],'#e4ffff',2*fade);
+         c.restore();
+       }
      }else if(f.kind==='shard'){
        c.globalAlpha=clip((1-r)*2);gleam(c,x,y,99*(1-r),'#2ddbff',.64);
        for(let j=0;j<13;j++){
@@ -24839,6 +24944,19 @@ function make(canvas,view=1){
        gleam(c,mx,my,118*k,f.col,.69);
        stamp(c,'case',mx,my+32*k,k);
        line(c,[[mx-33*k,my+7*k],[mx+32*k,my+7*k]],f.col,4);
+     }else if(f.kind==='boot'){
+       const a=1-r,u=1-a*a;
+       c.globalAlpha=a;
+       gleam(c,x,y,49,'#ff9e38',.35*a);
+       for(let j=-2;j<3;j++){
+         const angle=j*.6-(f.low?.08:.22),dx=cos(angle),dy=sin(angle);
+         const d=11+34*u,h=d+(14+8*(j%2===0))*a;
+         line(c,[[x+dx*d,y+dy*d],[x+dx*h,y+dy*h]],j%2?'#ff8b38':'#fff3aa',1+3*a);
+       }
+       if(!low){
+         c.lineWidth=.8+3*a;c.strokeStyle='#fff7c0';
+         c.beginPath();c.arc(x+19*u-29,y+32,43+u*5,-1.98,-.45);c.stroke();
+       }
      }else if(f.kind==='ram'){
        const w=clip(age*2.7),d=94*(1-(1-w)**3)+15;
        c.globalAlpha=1-w;
@@ -25075,9 +25193,11 @@ function make(canvas,view=1){
    shadow(c,X,ground,162,floorSun);
    for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+dy(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
-   for(const z of draw)if(!z.dead&&z.depth<0)zombie(z,post,s.boss);
+   // Alex keeps the near edge of his lane. A heavy's extended arm would
+   // otherwise hide his entire face, gun and planted leg at contact.
+   for(const z of draw)if(!z.dead&&!nearLane(z))zombie(z,post,s.boss);
    const muzzle=renderHero(t);
-   for(const z of draw)if(!z.dead&&z.depth>=0)zombie(z,post,s.boss);
+   for(const z of draw)if(!z.dead&&nearLane(z))zombie(z,post,s.boss);
    if(s.phase==='battle'&&s.p.counterUntil>s.tick){
      const u=low?1:.86+.14*cos(t*22);
      gleam(c,muzzle[0],muzzle[1],42*u,'#ffae22',.78);
@@ -25102,7 +25222,7 @@ function make(canvas,view=1){
  reset();resize();
  return {resize,reset,update,render,repaint};
 }
-global.ZScene={make,load,ensure,used,models:()=>Object.keys(bank)};
+global.ZScene={bolt,make,load,ensure,used,models:()=>Object.keys(bank)};
 })(window);
 
 ;
@@ -25171,6 +25291,9 @@ function event(s,e){
   case 'down':
     fx(e.z.serial%2?'zombie_kill_1':'zombie_kill_0',.26,.94+e.z.serial%5*.05,0,.22);
     fx('body_land',e.z.def.boss?.53:.28,e.z.def.boss?.77:.91,.3,.2);break;
+  case 'boot':
+    fx(e.plate?'armor_hit':'hit_flesh_2',.56,e.plate?.78:.87,0,.13);
+    fx('body_land',.37,1.08,.041,.09);break;
   case 'ram':fx('armor_hit',.55,1.21);break;
   case 'arc':fx('gun_tesla',.47,1.12);break;
   case 'blast':fx('explosion_0',.38,1.25,0,.13);break;
@@ -25456,8 +25579,9 @@ function offer(a,fresh){
  const compare=gun&&after?F.focus(book,a,s.cfg,after,F.comparison(book,s.cfg,after,D.rangeNow(s))):null;
  const prefer=F.advice(book,a,s.cfg,after,compare)==='extract';
  const inherited=gift&&book.active.includes(gift);
- const detail=gift?t.title+(inherited?' · ранг +1':' · встроено'):
-   pair?(F.pairFor(a.mod).id==='shell'?'Взрыв при столкновении':F.pairFor(a.mod).id==='coil'?'Разряд бьёт по метке':'Лёд взорвётся от дуплета'):t?t.verb:gun?F.guns[a.model].role:!usable?'Текущая вещь лучше':
+ const firstAK=isNew&&a.model==='ak47'&&book.wave<=5&&book.held==='pistol'&&!a.mod;
+ const detail=firstAK?'Третья пуля в ту же цель +62%':gift?t.title+(inherited?' · ранг +1':' · встроено'):
+   pair?(F.pairFor(a.mod).id==='shell'?'Взрыв при столкновении':F.pairFor(a.mod).id==='coil'?'Разряд бьёт по метке':'Дуплет расколет лёд'):t?t.verb:gun?F.guns[a.model].role:!usable?'Текущая вещь лучше':
    ({vest:'Повышает запас здоровья',gloves:'Сильнее каждый выстрел',boots:'Снижает входящий урон',pack:'Меньше времени на перезарядку'})[a.slot];
  const total=book.queue.length;
  const more=total>1?'<button data-do="next" data-id="'+a.id+'" aria-label="Следующая находка. Всего '+total+'">Ещё '+(total-1)+' '+icon('more')+'</button>':'';
@@ -25466,7 +25590,7 @@ function offer(a,fresh){
  const secondary=choice(a,'extract',t?'soft steal'+(prefer?' only':''):prefer?'strong':'soft',
    gift&&rank<5?'Снять свойство':'Разобрать',gain,t&&rank<5?a.mod:'parts');
  const use=usable?choice(a,'equip',prefer?'soft':'strong',gun?(isNew?'Взять '+label(a):book.held===a.model?'Заменить':'Взять'):'Надеть',
-    gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
+    firstAK?'Стрелять очередями':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
  const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
    usable?statsFor(a,after):gun?label(F.gear(book,'gun'))+' остаётся':'Снаряжение лучше';
  const name=a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
@@ -25595,7 +25719,9 @@ function hud(force=false){
    const okay=D.safe(p,danger);
    $('hurry').classList.toggle('ok',okay);
    const aimed=okay&&p.dodge?.band===danger.band&&!danger.band.escaped;
-   put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':(danger.side<0?'← Отойди влево':'Шаг вправо →')+' · '+danger.label);
+   const teach=!s.special.counter&&s.boss?.id==='riot'&&s.boss.zone===danger.band&&!danger.band.escaped;
+   const move=danger.side<0?'← Отойди влево':'Шаг вправо →';
+   put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':teach?move+' для контрвыстрела':move+' · '+danger.label);
  }
  const beacon=s.phase==='battle'&&s.beacon;
  const message=s.tick<feedUntil&&!beacon;
@@ -25606,7 +25732,7 @@ function hud(force=false){
      (right?'К маяку · держи D →':'← К маяку · держи A'));
  }
  $('controlHint').classList.toggle('beacon',!!beacon);
- show('controlHint',!message&&!danger&&(!!beacon||s.info.wave===1&&s.tick>20&&s.tick<263&&s.manual<4));
+ show('controlHint',!message&&!danger&&(!!beacon||s.info.wave===1&&s.tick>20&&s.tick<341&&!s.special.boot));
  if(!force&&s.tick-hud.last<3&&s.stageKills===hud.kills&&p.hp===hud.hp)return;
  hud.kills=s.stageKills;hud.last=s.tick;hud.hp=p.hp;
  put('level',lv);
@@ -25717,7 +25843,26 @@ function modsPage(){
 const G=global.ZRadio;
 const station={gun:'Оружие',kit:'Экипировка',trait:'Свойство'};
 const broadcast={gun:'#ffb958',kit:'#79dfff',trait:'#be9fff'};
-let tune=null;
+let tune=null,radioLock='';
+function radioSwap(k){
+ if(book.active.includes(k))return 'В оружии';
+ if(book.active.length<F.sockets(book))return 'Сразу в оружие';
+ const fixed=F.native(book.guns[book.held]);
+ const pairs=book.active.map(key=>key!==fixed&&F.paired(book,key));
+ if(pairs.length&&pairs.every(Boolean))return pairs.every(x=>x===pairs[0])?'Замена отключит «'+pairs[0].title+'»':'Замена отключит связку';
+ return 'Выбор замены в бою';
+}
+function selectTrait(){
+ const list=G.targets(book);
+ if(radioLock&&list.includes(radioLock))return radioLock;
+ const k=list[0];
+ if(!k||book.active.length<F.sockets(book)||F.equipped(book,k))return k||'';
+ const fixed=F.native(book.guns[book.held]);
+ if(!book.active.every(id=>id!==fixed&&F.paired(book,id)))return k;
+ // When every replacement would break a combo, lead with its next rank.
+ // All other choices remain one tap away.
+ return book.active.filter(id=>list.includes(id)).sort((a,b)=>F.rank(book,a)-F.rank(book,b))[0]||k;
+}
 function receiver(){
  const n=G.available(book),step=n?3:Math.max(0,3-(G.nextWave(book)-book.record));
  const key=n+':'+step+':'+G.nextWave(book)+':'+book.boosts,el=$('receiver');
@@ -25792,11 +25937,11 @@ function signalPage(){
     '<p class="hint">Два знака приходят по рации. Третьим ты выбираешь посылку. Чем больше знаков совпало, тем сильнее награда.</p>'+
     '<p class="forBoss">'+boss+' · волна '+(next+2)+' · пригодится «'+slotLabel(F.counterFor({wave:next+2}))+'».</p></div>';
  }
- if(!tune||tune.index!==book.relayed+1)tune={index:book.relayed+1,pick:'',target:G.targets(book)[0]||'',map:false};
+ if(!tune||tune.index!==book.relayed+1)tune={index:book.relayed+1,pick:'',target:selectTrait(),map:false};
  if(tune.map)return traitPage();
  const [a,b]=G.marks(book),k=tune.pick;
  const help=k?G.preview(book,k,tune.target):null;
- const detail=help?(k==='trait'&&!help.training?mod(help.key).verb+' · '+(book.active.includes(help.key)||book.active.length<F.sockets(book)?'В оружии':'Выбор замены в бою'):help.training?'Даст Алексу '+help.xp+' опыта':
+ const detail=help?(k==='trait'&&!help.training?(book.active.includes(help.key)&&F.paired(book,help.key)?'Усиливает «'+F.paired(book,help.key).title+'»':mod(help.key).verb)+' · '+radioSwap(help.key):help.training?'Даст Алексу '+help.xp+' опыта':
     (help.old?'Ур. '+help.old.level+' → '+help.item.level:'Ур. '+help.item.level)+' · '+(k==='gun'?'Все стволы получат минимум ур. '+help.item.level+'.':help.old?.mod?'Свойство на вещи сохранится.':'Усиление сразу вступит в силу.')):
     book.boosts?'Маяк подстроит один знак под твой выбор. Если все три совпадут сами, маяк останется.':'Выбери третий знак. Он определит, что сбросят. Совпадения усилят награду.';
  const replaceA=help?.boosted&&a!==k,replaceB=help?.boosted&&!replaceA;
@@ -25827,7 +25972,7 @@ function dispatch(index){
  if(!a)return;
  // Persist the upgrade first. A reload or closing the tab during the
  // parachute animation cannot grant a second crate or lose its contents.
- D.configure(s);write();tune=null;
+ D.configure(s);write();tune=null;radioLock='';
  if(callUntil>s.tick&&$('callTitle').textContent==='Пойман сигнал')callUntil=0;
  s.delivery={start:s.tick,kind:a.kind,rare:a.rare,line:radioSummary(a,true)};
  resume();
@@ -25869,7 +26014,7 @@ function supplyPage(){
 // armor multiplier are included in their impacts, never added a second time.
 const sources={
  bullet:['Выстрелы','#7bd8ff'],echo:['Дуплет','#75ffc1'],ram:['Удары тел','#ffc156'],
- fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b'],pulse:['Маяк','#78ffca']
+ fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b'],pulse:['Маяк','#78ffca'],boot:['Удар ногой','#ffb365']
 };
 const totalHits=h=>Object.values(h||{}).reduce((a,b)=>a+b,0);
 function splitView(h,share,shade){
@@ -25940,9 +26085,9 @@ function pausePage(){
   cameraMenu()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если удерживать движение вперёд, Алекс ударит ближайшего зомби ногой даже во время перезарядки. Поверженный враг может сбить соседа. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
-  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. Если не вышло, Алекс вернётся за добычей. Усиль его и нажми «К боссу».</p>'+
+  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
   '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+
   (stale?'Загрузи прогресс из другой вкладки. Изменения в этой копии не сохраняются.':canSave?'Продолжишь с начала текущей волны в этом браузере.':'Закрытие вкладки может удалить прогресс.')+'</small></span>'+
   (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>';
@@ -26045,7 +26190,7 @@ function action(btn){
    if(id==='retarget'){tune.map=true;sheet();return;}
    if(id==='backToRadio'){tune.map=false;sheet();return;}
    if(id==='lockOn'&&G.targets(book).includes(k)){
-     tune.map=false;tune.target=k;tune.pick='trait';sheet();return;
+     radioLock=k;tune.map=false;tune.target=k;tune.pick='trait';sheet();return;
    }
  }
  if(id==='signal'){tune=null;}
@@ -26300,7 +26445,7 @@ async function boot(){
  symbols();for(const a of document.querySelectorAll('[data-pic]'))a.innerHTML=icon(a.dataset.pic);
  audioButton();profile();
  s=D.create(book);listen();
- put('controlHint',coarse?'Удерживай слева или справа, чтобы сделать шаг':'Зажми A / D или удерживай край сцены для шага');
+ put('controlHint',coarse?'Удар ногой · удерживай справа →':'Удар ногой · держи D или правую часть экрана →');
  await Promise.all([ZScene.load(s),document.fonts?.ready]);
  let choice=null;
  try{choice=localStorage.getItem(viewKey);}catch(e){}
