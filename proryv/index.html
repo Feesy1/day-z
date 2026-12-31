@@ -886,6 +886,61 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
 #receiver.charged:before{content:'';position:absolute;top:7px;left:5px;width:.48em;height:.48em;border-radius:20%;transform:rotate(45deg);background:#fff49e;border:1px solid #715e22;box-shadow:0 0 7px #ffcd67;pointer-events:none}
 .dial.ignited{background:linear-gradient(180deg,#155851,#14383a);border-color:#72ffcb;box-shadow:inset 0 0 13px #40ffaf38}
 .dial.ignited small{color:#a7ffcc}
+/* The second set lives entirely in the backpack. */
+.reserveSet{border-left:3px solid #6be4c4;background:linear-gradient(100deg,#12343899,#16192e)}
+.reserveSet .compact{flex:none}
+.reserveSet .meta small:first-child,.planCombo{color:#8bf8d1;font-weight:720}
+.planEditor{gap:.65em}
+.planEditor .row>h3{flex:none}
+.planEditor .planCombo{font-size:.92em;text-align:right}
+.loadGuns,.loadMods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em}
+.loadGun,.loadMod{isolation:isolate;border-radius:9px;min-height:44px;background:#13172b;border:1.5px solid #474e70;justify-content:flex-start;gap:.45em;text-align:left;padding:.45em .54em;transition:background .12s}
+.loadGun .cell{width:3.85em;height:3em;border-radius:6px}
+.loadGun .meta{gap:.18em}
+.loadGun b{font-size:1em}
+.loadGun .meta small{font-weight:770}
+.loadGun[aria-pressed=true]{border-color:#ffcf74;background:linear-gradient(120deg,#814834,#463043);box-shadow:inset 0 0 0 1px #ffc355}
+.loadGun[aria-pressed=true] small{color:#ffe49e}
+.loadMod{font-size:.93em;font-weight:710;line-height:1.18}
+.loadMod .icon,.loadMod b{color:var(--tone)}
+.loadMod .icon{width:1.45em;height:1.45em}
+.loadMod[aria-pressed=true]{background:linear-gradient(130deg,#2c4d58,#17373f);border-color:#91f5d6;box-shadow:inset 0 -3px #69eac7}
+.loadMod.wanted,.loadMod.choose{border-color:var(--gold);box-shadow:inset 0 -3px var(--gold)}
+.loadMod.wanted{background:#584029}
+@media (max-width:580px){
+ .loadGuns,.loadMods{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .loadMod,.loadGun{padding:.37em .41em}
+ .loadGun .cell{width:3.2em;height:2.55em}
+ .loadGun b{font-size:.95em}
+ .reserveSet,.reserveSet .row{gap:.5em}
+}
+@media(max-width:365px){
+ .loadGun .cell{width:2.9em;height:2.4em}
+ .loadGun{font-size:.91em}
+ .loadMod{font-size:.86em}
+ .reserveSet{padding:.62em}
+ .reserveSet .compact{font-size:.88em}
+}
+
+@container weapon (max-width:240px){#current .loadRole{display:none}}
+@container weapon (max-width:151px){#current .baseText{display:none}}
+#sheet.editingSet #sheetNotice[data-change]{font-size:1.04em;font-weight:780;line-height:1.28;font-variant-numeric:tabular-nums}
+#sheetNotice[data-change="plus"]{color:#8bf8d1}
+#sheetNotice[data-change="minus"]{color:#ffb589}
+#sheet.editingSet .planEditor .meta>small{font-size:.84em}
+@media(min-height:440px) and (max-width:580px){
+ #sheet.editingSet .planEditor{gap:.47em}
+ #sheet.editingSet #page{padding-block:.67em}
+ #sheet.editingSet #tabs button{padding-block:.54em;min-height:36px}
+ #sheet.editingSet .loadMod{min-height:42px}
+}
+@media(max-height:439px) and (min-width:560px){
+ #sheet.editingSet .planEditor{gap:.42em}
+ #sheet.editingSet .loadMod{min-height:38px}
+ #sheet.editingSet .loadGun{min-height:40px;padding:.32em .45em}
+ #sheet.editingSet .loadGun .cell{height:2.5em}
+ #sheet.editingSet #page{padding-block:.56em}
+}
 </style>
 </head>
 <body>
@@ -21391,19 +21446,50 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       max:120+3*(lv-1)+Math.max(0,lv-20)*3+score(gear(p,'vest')),armor,
       rate:Math.round(g.mag*60*hit*sustained(g)/((g.mag*60/fireAvg(p.held))-g.reload+cycle))};
   }
+  // A set only references owned models and learned perks. The inventory,
+  // ranks, worn armour and workshop levels remain single sources of truth.
+  function validSet(p,o){
+    return !!(p.wave>5&&o&&(o.role==='boss'||o.role==='road')&&gunKeys.includes(o.held)&&has(p.guns,o.held)&&
+      Array.isArray(o.active)&&o.active.length<=sockets(p)&&new Set(o.active).size===o.active.length&&
+      o.active.every(k=>traitKeys.includes(k)&&rank(p,k)));
+  }
+  function copySet(p,role){return {role,held:p.held,active:p.active.slice()};}
+  function setRole(p){return p.other?p.other.role==='boss'?'road':'boss':p.forSet||'';}
+  function recipient(p,k){
+    return p.other&&p.blocked&&k&&counterFor(p)===k?'boss':setRole(p);
+  }
+  function loadSlots(p,role){return p.other&&p.other.role===role?p.other.active:p.active;}
+  function outfit(p,role){
+    const o=p.other;
+    return o&&o.role===role?{...p,held:o.held,active:o.active.slice(),other:null,forSet:role}:p;
+  }
+  function deploy(p,role){
+    const next=p.other;
+    if(!next||next.role!==role)return false;
+    if(!validSet(p,next)){p.other=null;return false;}
+    p.other=copySet(p,role==='boss'?'road':'boss');
+    p.held=next.held;p.active=next.active;
+    return true;
+  }
+  function destination(p,a){
+    return a.slot==='gun'&&p.other?.held===a.model&&a.model!==p.held?p.other.role:'';
+  }
   function forecast(p,a){
     // A replacement may release the previous donor and auto-salvage
     // hidden copies. Count both before promising a damage or HP change.
     if(p.queue.length&&p.queue.some(x=>x.id===a.id)&&useful(p,a)){
-      const clone={...p,guns:{...p.guns},wear:{...p.wear},active:p.active.slice(),
+      const clone={...p,other:p.other?copySet(p.other,p.other.role):null,guns:{...p.guns},wear:{...p.wear},active:p.active.slice(),
         mods:{...p.mods},queue:p.queue.map(x=>x.id===a.id?{...x}:x)};
       take(clone,a.id,'equip');
-      return {cfg:config(clone),xp:clone.xp};
+      const to=destination(p,a);
+      return {cfg:config(clone),xp:clone.xp,...(to?{other:config(outfit(clone,to))}:{})};
     }
     a=tuned(p,a);
     const old=same(p,a);
     const xp=p.xp+(old?costs(old).xp:0);
     const trial=a.slot==='gun'?{...p,xp,held:a.model,guns:{...p.guns,[a.model]:a}}:{...p,xp,wear:{...p.wear,[a.slot]:a}};
+    const to=destination(p,a);
+    if(to)return {cfg:config({...trial,held:p.held}),xp,other:config(outfit(trial,to))};
     return {cfg:config(trial),xp};
   }
   const preview=(p,a)=>forecast(p,a).cfg;
@@ -21416,7 +21502,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   }
   function create(seed=325) {
     const p={format:1,assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
-      held:'pistol',guns:{},wear:{},mods:{},active:[],queue:[],offline:0,last:0,
+      held:'pistol',guns:{},wear:{},mods:{},active:[],other:null,queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
     return p;
@@ -21484,6 +21570,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     for(const k of traitKeys){const n=integer(own(raw.mods,k));if(n)p.mods[k]=n;}
     if(Array.isArray(raw.active))p.active=[...new Set(raw.active.filter(k=>has(p.mods,k)))].slice(0,sockets(p));
+    if(validSet(p,raw.other))p.other=copySet(raw.other,raw.other.role);
     if(Array.isArray(raw.queue)){
       const ids=new Set([...Object.values(p.guns),...Object.values(p.wear)].map(a=>a.id));
       for(const row of raw.queue.slice(0,8)){
@@ -21494,17 +21581,19 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     return p;
   }
-  function collect(p,a,install=true){
+  function collect(p,a,install=true,role=''){
     if(!a)return null;
     const value=costs(a),k=a.mod;
     const before=rank(p,k),prev=shopLevel(p),lv=level(p);
     p.xp+=value.xp;p.parts+=value.parts;
     let added=false;
+    role=role||recipient(p,k);
     if(k){
       p.mods[k]=(p.mods[k]||0)+salvage(p,a);
-      if(install&&p.active.length<sockets(p)&&!p.active.includes(k)){p.active.push(k);added=true;}
+      const slots=loadSlots(p,role);
+      if(install&&slots.length<sockets(p)&&!slots.includes(k)){slots.push(k);added=true;}
     }
-    return {...value,mod:k,before,after:rank(p,k),added,forge:shopLevel(p)>prev,level:level(p)>lv};
+    return {...value,mod:k,before,after:rank(p,k),added,...(role&&k?{role}:{}),forge:shopLevel(p)>prev,level:level(p)>lv};
   }
   function same(p,a){return a.slot==='gun'?p.guns[a.model]:p.wear[a.slot];}
   function useful(p,a){
@@ -21523,7 +21612,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {scene,before:test(p,current,scene),after:test(p,after,scene)};
   }
   function focus(p,a,current,after,group=comparison(p,current,after)){
-    if(a.from!=='boss'||group?.scene?.width!==3||p.wave<=10||
+    if(setRole(p)||a.from!=='boss'||group?.scene?.width!==3||p.wave<=10||
        group.after>group.before*1.045||group.after<=group.before*.36)return group;
     // The first pack after a trophy is usually a column of three. A shot
     // through all three dummies understates the value of a focused weapon.
@@ -21535,6 +21624,11 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   }
   function advice(p,a,current=config(p),after=preview(p,a),table){
     if(!useful(p,a))return 'extract';
+    const to=destination(p,a);
+    if(to){
+      const other=outfit(p,to);
+      return advice(other,a,config(other),forecast(p,a).other,table);
+    }
     // An unlearned counter can stay on a trophy. A field donor must be
     // dismantled to transfer its effect to the active build.
     const mod=a.mod,link=linkWith(mod);
@@ -21571,31 +21665,35 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const index=p.queue.findIndex(a=>a.id===id);
     if(index<0||!['equip','extract'].includes(action))return;
     const a=tuned(p,p.queue[index]),old=same(p,a);
+    const role=destination(p,a);
     if(action==='equip'&&!useful(p,a))return;
     p.queue.splice(index,1);
     let reward;
     if(action==='equip'){
       delete a.counter;
-      if(a.slot==='gun'){p.guns[a.model]=a;p.held=a.model;}
+      if(a.slot==='gun'){p.guns[a.model]=a;if(!role)p.held=a.model;}
       else p.wear[a.slot]=a;
-      reward=collect(p,old);
-    }else reward=collect(p,a);
+      reward=collect(p,old,true,role||setRole(p));
+    }else reward=collect(p,a,true,a.counter&&p.other?'boss':'');
     const recycled=recycle(p,index!==0);
-    return {action,item:a,old,reward,...(recycled?{recycled}:{})};
+    return {action,item:a,old,reward,...(action==='equip'&&role?{role}:{}),...(recycled?{recycled}:{})};
   }
   function dismantle(p,id){
     // Recover a property from a previously equipped donor. The active gun is never removed.
     if(!has(p.guns,id)||p.held===id)return;
     const a=p.guns[id];
+    const role=p.other?.held===id?p.other.role:'';
+    if(role)p.other.held=p.held;
     delete p.guns[id];
-    return {action:'extract',item:a,reward:collect(p,a)};
+    return {action:'extract',item:a,reward:collect(p,a,true,role)};
   }
   function removeGear(p,k){
     if(k==='gun'||!slotKeys.includes(k)||!p.wear[k])return;
     const a=p.wear[k];delete p.wear[k];
     return {action:'extract',item:a,reward:collect(p,a)};
   }
-  function install(p,k,index){
+  function install(p,k,index,role=''){
+    if(role&&p.other?.role===role)p={...p,active:p.other.active};
     if(!traitKeys.includes(k)||!rank(p,k)||!Number.isInteger(index)||index<0||index>=sockets(p))return false;
     const old=p.active.indexOf(k);
     if(old===index){p.active.splice(index,1);return true;}
@@ -21628,6 +21726,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   // Compare the guns already in the bag against this boss, including the
   // current shield and each gun's innate effect. No clicks, XP or rolls.
   function rematch(p){
+    p=outfit(p,'boss');
     if(!p.blocked||p.losses<2||!root.DayForge.drill)return null;
     const scene=root.DayForge.range(p),before=test(p,config(p),scene);
     let next=null;
@@ -21639,6 +21738,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return next;
   }
   function cachePlan(p){
+    p=outfit(p,'boss');
     // A gun for the rematch, a weak equipment slot and a different weapon are separate reasons to linger.
     const seq=p.sweeps,cycle=Math.floor(seq/3),needed=counterFor(p);
     if(seq%3===0)return {slot:'gun',model:p.held,mod:needed,focus:true};
@@ -21820,7 +21920,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(p.offline<=0||p.queue.length>=8)return;
     p.offline--;return award(p,'reserve');
   }
-  root.DayForge={focus,forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
+  root.DayForge={setRole,recipient,loadSlots,validSet,copySet,outfit,deploy,destination,focus,forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
     forgeCosts,level,shopLevel,threshold,quality,costs,gear,title,stat,score,unit,config,preview,removeGear,
     create,make,normalize,tuned,calibrate,calls,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,rematch,trophy,source};
 })(typeof window==='undefined'?module.exports:window);
@@ -22098,20 +22198,27 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     s.forge=F.shopLevel(s.book);
     s.changed++;
   }
-  function change(s,action,a,b){
+  function change(s,action,a,b,role=''){
     const p=s.book;
     const old=s.cfg.gun,lv=s.level,smith=s.forge;
     let r=null;
-    if(action==='equip'||action==='extract')r=F.take(p,a,action);
-    else if(action==='fit')r=F.install(p,a,b);
+    if(action==='other'){
+      const role=s.boss&&s.phase==='battle'?'road':'boss';
+      if(!F.validSet(p,a)||a.role!==role)return;
+      p.other=F.copySet(a,role);r={action,role};
+    }else if(action==='same'&&p.other){
+      p.other=null;r={action};
+    }else if(action==='equip'||action==='extract')r=F.take(p,a,action);
+    else if(action==='fit')r=F.install(p,a,b,role);
     else if(action==='gun')r=F.switchGun(p,a);
     else if(action==='strip')r=F.dismantle(p,a);
     else if(action==='remove')r=F.removeGear(p,a);
     else if(action==='tidy')r=F.tidy(p);
     else if(action==='reserve')r=F.unseal(p);
     if(!r)return;
+    if(s.returnAt||s.probe){s.probe=null;s.returnAt=0;}
     configure(s);
-    return {action,r,swapped:old!==s.cfg.gun,level:s.level>lv,shop:s.forge>smith};
+    return {action,r,role,swapped:old!==s.cfg.gun,level:s.level>lv,shop:s.forge>smith};
   }
   function pickup(s,kind='field'){
     const o=F.award(s.book,kind);
@@ -22264,6 +22371,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     s.p.swing=null;s.p.advance=0;s.p.legReady=0;s.p.rearmX=s.p.x;
     const boss=s.info.isBoss&&!farm;
     if(boss){s.book.attempts++;s.book.blocked=s.book.hold=0;}
+    F.deploy(s.book,boss?'boss':'road');
     configure(s,reset||boss||farm||s.p.hp<=0);
     if(!boss&&!farm&&!reset)s.p.hp=min(s.cfg.max,s.p.hp+round(s.cfg.max*.28));
     s.hits={};s.bossHits={};s.leech=0;s.bossBase={...s.special};s.shieldAt=0;s.wounds=0;
@@ -22320,6 +22428,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(b){
       report(s);p.blocked=n;p.losses++;p.best=max(p.best,s.last.damage);
       s.bossResult=s.last;
+      if(F.deploy(p,'road'))configure(s);
     }
     s.hazards=[];s.p.echo=0;state(s,'fall');
     notify(s,'lost',{outcome:s.last});
@@ -22334,6 +22443,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(!s.farming){
       if(b){
         report(s);s.bossResult=s.last;
+        F.deploy(p,'road');
         for(const a of p.queue){if(a.counter)delete a.counter;}
         p.bosses++;p.best=0;p.blocked=0;p.attempts=0;p.losses=0;p.sweeps=p.cacheKills=0;
       }
@@ -23104,8 +23214,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {width:1,plate,name:plate?'По щиту':s.boss.def.armor?'Без щита':'В цель'};
   }
   function range(p){
-    const info=R.location(p.wave);
-    if(info.step>=4){
+    const role=F.setRole(p),info=R.location(role==='boss'?5*Math.ceil(p.wave/5):p.wave);
+    if(role!=='road'&&info.step>=4){
       const boss=R.stats(info,info.zone.boss,true);
       if(boss.armor)return {width:1,plate:boss.armor,name:'По щиту'};
     }
@@ -23114,7 +23224,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       const base=R.stats(info,group.signature[0]).armor;
       return {width:1,plate:R.barrier(info,group.scene,base),field:true,name:'По броне'};
     }
-    return info.step<=2?{width:3,plate:0,name:'В ряд'}:{width:1,plate:0,name:'В цель'};
+    return role==='road'||info.step<=2?{width:3,plate:0,name:'В ряд'}:{width:1,plate:0,name:'В цель'};
   }
   function drill(cfg,width=1,plate=0,seconds=6,field=false){
     const p={gun:cfg.gun,streak:0,round:0,stack:0,shot:9,held:0,x:0};
@@ -23307,8 +23417,10 @@ global.ZParts={badge,paintLevel,icon,paint,image,apply,symbols};
     if(a.training)p.xp+=a.xp;
     else if(a.key){
       p.mods[a.key]=(p.mods[a.key]||0)+a.gain;
-      if(!p.active.includes(a.key)&&p.active.length<F.sockets(p))p.active.push(a.key);
-      a.active=p.active.includes(a.key);
+      a.role=F.recipient(p,a.key);
+      const slots=F.loadSlots(p,a.role);
+      if(!slots.includes(a.key)&&slots.length<F.sockets(p))slots.push(a.key);
+      a.active=slots.includes(a.key);
     }else{
       if(!a.old)p.id++;
       if(kind==='gun'){p.guns[p.held]=a.item;F.calibrate(p,a.item.level);}
@@ -25446,13 +25558,13 @@ function route(){
 }
 function belt(force=false){
  const u=F.gear(book,'gun'),list=book.active,engraved=F.native(u);
- const stamp=[u.id,s.cfg.rate,s.cfg.max,F.sockets(book),list.map(k=>k+F.rank(book,k)),book.offline].join('|');
+ const stamp=[u.id,book.other?.role,s.cfg.rate,s.cfg.max,F.sockets(book),list.map(k=>k+F.rank(book,k)),book.offline].join('|');
  receiver();
  if(force||stamp!==loadStamp){
    loadStamp=stamp;
    const compact=({deagle:'Дигл',pistol:'Пист.'})[u.model]||label(u);
-   $('current').setAttribute('aria-label',label(u)+' · '+dps()+(engraved?' · Встроено '+slotLabel(engraved):'')+' · Экипировка');
-   setHTML('current',box(u)+'<span class="meta" style="--rar:'+col(u)+'"><b><span class="longGun">'+label(u)+'</span><span class="shortGun">'+compact+'</span> <span class="lv">ур. '+u.level+'</span></b><small>'+count(s.cfg.rate)+'<span class="longGun"> урона</span>/с</small><span class="meter"><i id="reload"></i></span></span><span class="more">'+icon('more')+'</span>');
+   $('current').setAttribute('aria-label',label(u)+' · База '+dps()+(engraved?' · Встроено '+slotLabel(engraved):'')+' · Экипировка');
+   setHTML('current',box(u)+'<span class="meta" style="--rar:'+col(u)+'"><b><span class="longGun">'+label(u)+'</span><span class="shortGun">'+compact+'</span> <span class="lv">ур. '+u.level+'</span></b><small><span class="baseText">База </span>'+shortCount(s.cfg.rate)+'/с'+(book.other?'<span class="loadRole"> · '+(book.other.role==='road'?'Босс':'Волна')+'</span>':'')+'</small><span class="meter"><i id="reload"></i></span></span><span class="more">'+icon('more')+'</span>');
    let row='',pair=list.map(k=>F.paired(book,k)).find(Boolean);
    for(let i=0;i<F.sockets(book);i++){
      const k=list[i],a=mod(k);
@@ -25522,8 +25634,7 @@ function nextLoot(){
 function choice(item,action,style,text,sub='',pic=''){
  return '<button data-do="'+action+'" data-id="'+item.id+'" class="'+style+'">'+(pic?icon(pic):'')+'<span>'+text+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
 }
-function statsFor(a,preview=F.preview(book,a)){
- const current=s.cfg;
+function statsFor(a,preview=F.preview(book,a),current=s.cfg){
  const rpm=c=>(c.cycle/60).toFixed(2).replace('.',',');
  const data={
    gun:['Урон/с',count(current.rate),count(preview.rate),preview.rate>current.rate],
@@ -25572,13 +25683,18 @@ function offer(a,fresh){
  a=F.tuned(book,a);
  const gun=a.slot==='gun',isNew=gun&&!book.guns[a.model],cost=F.costs(a);
  const usable=F.useful(book,a),t=mod(a.mod),pair=comboTitle(a),gift=F.native(a);
- const projected=usable?F.forecast(book,a):null,after=projected?.cfg;
+ const role=F.destination(book,a),forSet=F.outfit(book,role);
+ const before=role?F.config(forSet):s.cfg;
+ const projected=usable?F.forecast(book,a):null,after=projected?.other||projected?.cfg;
  // Kills can push the equipment preview over a level threshold before Alex
  // himself levels. Cache the exact next crossing, including hidden salvage.
  repriceAt=usable?book.xp+F.threshold(F.level(projected)+1)-projected.xp:Infinity;
- const compare=gun&&after?F.focus(book,a,s.cfg,after,F.comparison(book,s.cfg,after,D.rangeNow(s))):null;
- const prefer=F.advice(book,a,s.cfg,after,compare)==='extract';
- const inherited=gift&&book.active.includes(gift);
+ const range=role==='boss'?F.range({...book,wave:F.trophy(book.wave).wave}):role==='road'?{width:3,plate:0,name:'В ряд'}:D.rangeNow(s);
+ const compare=gun&&after?F.focus(forSet,a,before,after,F.comparison(forSet,before,after,range)):null;
+ const prefer=F.advice(forSet,a,before,after,compare)==='extract';
+ hud.betterOffer=0;
+ if(s.farming&&hud.rematch&&gun&&after&&!prefer&&(!book.other||role==='boss')&&F.test(forSet,after,hud.rematch.scene)>hud.rematch.after)hud.betterOffer=a.id;
+ const inherited=gift&&forSet.active.includes(gift);
  const firstAK=isNew&&a.model==='ak47'&&book.wave<=5&&book.held==='pistol'&&!a.mod;
  const detail=firstAK?'Третья пуля в ту же цель +62%':gift?t.title+(inherited?' · ранг +1':' · встроено'):
    pair?(F.pairFor(a.mod).id==='shell'?'Взрыв при столкновении':F.pairFor(a.mod).id==='coil'?'Разряд бьёт по метке':'Дуплет расколет лёд'):t?t.verb:gun?F.guns[a.model].role:!usable?'Текущая вещь лучше':
@@ -25589,10 +25705,10 @@ function offer(a,fresh){
  const gain=gift&&rank<5?rank?'Ранг '+rank+' → '+(rank+1):'Для всех пушек':t&&rank<5?(!rank?'+ ':'')+t.title+(rank?' +1':''):'+'+cost.parts+' дет. · +'+cost.xp+' опыта';
  const secondary=choice(a,'extract',t?'soft steal'+(prefer?' only':''):prefer?'strong':'soft',
    gift&&rank<5?'Снять свойство':'Разобрать',gain,t&&rank<5?a.mod:'parts');
- const use=usable?choice(a,'equip',prefer?'soft':'strong',gun?(isNew?'Взять '+label(a):book.held===a.model?'Заменить':'Взять'):'Надеть',
-    firstAK?'Стрелять очередями':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
+ const use=usable?choice(a,'equip',prefer?'soft':'strong',gun?(role?role==='boss'?'Для босса':'На волны':isNew?'Взять '+label(a):book.held===a.model?'Заменить':'Взять'):'Надеть',
+    firstAK?'Стрелять очередями':role?'Обновить набор':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
  const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
-   usable?statsFor(a,after):gun?label(F.gear(book,'gun'))+' остаётся':'Снаряжение лучше';
+   usable?statsFor(a,after,before):gun?label(F.gear(forSet,'gun'))+' остаётся':'Снаряжение лучше';
  const name=a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
  return '<article class="find'+(fresh?' new':'')+'" style="--rar:'+col(a)+';--mod:'+(t?.col||'#fcdb86')+'"><div class="thumbnail">'+box(a,'wide')+'</div>'+
   '<div class="desc"><div class="quality"><span>'+name+' · ур. '+a.level+'</span>'+more+'</div><h3>'+label(a)+'</h3>'+
@@ -25600,20 +25716,21 @@ function offer(a,fresh){
   '<div class="choices">'+use+secondary+'</div></article>';
 }
 let pending=null;
-function exchange(k){
+function exchange(k,role){
+ const set=F.outfit(book,role);
  const a=mod(k),linked=F.linkWith(k);
- const lock=book.active.map(id=>F.paired(book,id)).find(Boolean);
- const choices=book.active.map((id,i)=>{
-   const match=linked&&book.active.includes(linked)&&linked!==id;
+ const lock=set.active.map(id=>F.paired(set,id)).find(Boolean);
+ const choices=set.active.map((id,i)=>{
+   const match=linked&&set.active.includes(linked)&&linked!==id;
    const t=mod(id);
    return '<button class="swapTarget'+(match?' linkable':'')+'" style="--rar:'+t.col+'" data-do="quick" data-slot="'+i+'" data-key="'+id+'">'+
      icon(id)+'<span>'+t.title+'</span></button>';
  }).join('');
  return '<article class="trade" style="--rar:'+a.col+'"><div class="row"><span class="emblem">'+icon(k)+'</span><span class="meta"><b>'+a.title+'</b><small>'+a.verb+'</small></span>'+
- '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">Что заменить? <span>'+(linked&&book.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':lock&&book.active.length===2?'«'+lock.title+'» отключится':'Свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
+ '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">'+(role?planTitle(role)+' · ':'')+'Что заменить? <span>'+(linked&&set.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':lock&&set.active.length===2?'«'+lock.title+'» отключится':'Свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
 }
-function quick(k){
- pending={key:k,until:s.tick+780,signature:book.active.join(',')};
+function quick(k,role=F.setRole(book)){
+ pending={key:k,role,until:s.tick+780,signature:F.loadSlots(book,role).join(',')};
  offerStamp='';headId=0;loot(true);
 }
 function cancelQuick(){
@@ -25627,15 +25744,15 @@ function shieldStep(){
 function loot(force=false){
  hud.shieldStep=shieldStep();
  if(pending){
-   if(s.tick>=pending.until||pending.signature!==book.active.join(',')||book.blocked&&s.phase==='fall')pending=null;
+   if(s.tick>=pending.until||pending.signature!==F.loadSlots(book,pending.role).join(',')||!!pending.role!==!!book.other||!pending.role&&book.blocked&&s.phase==='fall')pending=null;
    else{
-     const id='swap-'+pending.key;
-     if(force||offerStamp!==id){offerStamp=id;setHTML('loot',exchange(pending.key));}
+     const id='swap-'+pending.key+'-'+pending.role;
+     if(force||offerStamp!==id){offerStamp=id;setHTML('loot',exchange(pending.key,pending.role));}
      return;
    }
  }
  const a=book.queue[0];
- const stamp=a?[a.id,hud.shieldStep,book.wave,book.armory,book.queue.length,s.cfg.gun,s.cfg.max,s.cfg.rate,s.cfg.reload,book.active.join(','),F.gear(book,a.slot)?.id,book.mods[a.mod],F.useful(book,a)].join(':'):'idle';
+ const stamp=a?[a.id,hud.shieldStep,book.other?.role,book.other?.held,book.other?.active?.join(','),book.wave,book.armory,book.queue.length,s.cfg.gun,s.cfg.max,s.cfg.rate,s.cfg.reload,book.active.join(','),F.gear(book,a.slot)?.id,book.mods[a.mod],F.useful(book,a)].join(':'):'idle';
  if(force||stamp!==offerStamp||a&&book.xp>=repriceAt){
    offerStamp=stamp;
    setHTML('loot',a?offer(a,a.id!==headId):waiting());
@@ -25648,13 +25765,16 @@ function loot(force=false){
 function farmGuide(){
  if(s.returnAt)return {tip:'Остаться на зачистке',target:'stay',hint:'Отложить этот реванш до нажатия «К боссу»'};
  const key=F.counterFor(book),title=slotLabel(key);
- const spare=hud.rematch;
+ const spare=hud.rematch,bossSet=F.outfit(book,'boss');
  if(spare&&!pending){
+   if(hud.betterOffer&&hud.betterOffer===book.queue[0]?.id)return {tip:'Лучше взять находку внизу ↓'};
    const gain=Math.round((spare.after/spare.before-1)*100),gun=label(book.guns[spare.gun]);
-   return {tip:'Взять '+gun+' · тест +'+gain+'%',target:'rearm',key:spare.gun,
+   return {tip:(book.other?'К боссу · ':'Взять ')+gun+' · тест +'+gain+'%',target:'rearm',key:spare.gun,
     hint:'Взять '+gun+' из рюкзака. '+spare.scene.name+' за 6 секунд на '+gain+'% больше урона.'};
  }
- if(F.equipped(book,key))return {tip:'Дальше · '+(hud.prize||label(F.cachePlan(book)))};
+ if(F.equipped(bossSet,key))return {tip:'Дальше · '+(hud.prize||label(F.cachePlan(book)))};
+ if(pending?.key===key&&pending.role==='boss')return {tip:'Выбери замену внизу ↓'};
+ if(book.other?.role==='boss'&&book.mods[key])return {tip:'Для босса · «'+title+'» ›',target:'prepare',key};
  if(pending?.key===key)return {tip:'Выбери замену внизу ↓'};
  if(book.mods[key])return {tip:'Установить «'+title+'» ›',target:'mods',key};
  const donor=book.queue.find(a=>a.counter&&a.mod===key)||book.queue.find(a=>a.mod===key);
@@ -25685,7 +25805,12 @@ function showDonor(){
    return;
  }
  cancelQuick();
- if(guide.target==='rearm'){act('gun',guide.key);return;}
+ if(guide.target==='prepare'){openMenu('kit');editPlan(guide.key);return;}
+ if(guide.target==='rearm'){
+   if(book.other?.role==='boss')act('other',{...book.other,held:guide.key});
+   else act('gun',guide.key);
+   return;
+ }
  if(guide.target==='find'){
    const i=book.queue.findIndex(a=>a.id===guide.id);
    if(i>0)book.queue.unshift(book.queue.splice(i,1)[0]);
@@ -25781,6 +25906,100 @@ function wearDetail(){
    '<div class="actions">'+menuAct('remove',warn?'Да, разобрать':'Разобрать',warn?'soft warn':'soft','data-key="'+a.slot+'"')+
    menuAct('cancel',warn?'Отмена':'Закрыть','soft')+'</div></div>';
 }
+let draft=null;
+const planTitle=role=>role==='boss'?'Боссы':'Волны';
+const otherRole=()=>s.boss&&s.phase==='battle'?'road':'boss';
+function planCard(){
+ if(book.wave<=5)return '';
+ const o=book.other;
+ const action=menuAct('planOpen',o?'Изменить':'Настроить','soft compact');
+ if(!o)return '<div class="row box reserveSet"><span class="meta"><b>Волны и боссы</b><small>Выбери второй набор оружия и свойств. Алекс будет сам менять наборы перед боем с боссом и после него.</small></span>'+action+'</div>';
+ const names=o.active.map(k=>slotLabel(k));
+ const text=names.length?names.join(' · '):'Без установленных свойств';
+ return '<div class="box reserveSet"><div class="row"><span class="meta"><small>Второй набор · '+planTitle(o.role)+'</small><b>'+label(book.guns[o.held])+' · ур. '+book.guns[o.held].level+'</b><small>'+text+'</small></span>'+action+'</div></div>';
+}
+function planEditor(){
+ const {held,active,role}=draft,limit=F.sockets(book);
+ const boss=role==='boss',n=F.trophy(book.wave).wave;
+ const at=R.location(n),target=R.byID[at.zone.boss];
+ const test=boss?F.range({...book,wave:n}):{width:3,plate:0,name:'В ряд'};
+ const view={...book,held,active,other:null};
+ const compiled=F.config(view),built=F.native(book.guns[held]);
+ const link=F.pairs.filter(pair=>F.paired(view,pair.a));
+ const guns=Object.keys(book.guns).map(id=>{
+   const a=book.guns[id],on=held===id,t=F.native(a),c=on?compiled:F.config({...view,held:id});
+   const rate=F.test(view,c,test);
+   const detail=t?'+'+slotLabel(t):F.guns[id].role;
+   return menuAct('planGun',box(a)+'<span class="meta"><b>'+label(a)+'</b><small>'+shortCount(rate)+'/с</small></span>',
+     'loadGun','data-key="'+id+'" aria-pressed="'+on+'" style="--rar:'+col(a)+'" title="'+detail+'"');
+ }).join('');
+ const traits=F.traitKeys.filter(k=>book.mods[k]).map(k=>{
+   const on=active.includes(k),m=mod(k),add=draft.pick===k,rank=F.rank(book,k);
+   return menuAct('planMod',icon(k)+'<span>'+m.title+' <b>'+rank+'</b></span>',
+     'loadMod'+(add?' wanted':'')+(draft.pick&&on?' choose':''),'data-key="'+k+'" style="--tone:'+m.col+'" aria-pressed="'+on+'" title="'+m.verb+'"');
+ }).join('');
+ const goal=boss?target.title+' · '+n+'-я волна':'Три противника в ряд';
+ const stat=F.test(view,compiled,test);
+ const second=boss&&test.plate?' · Без щита '+shortCount(F.test(view,compiled,{width:1,plate:0}))+'/с':'';
+ const prev=F.outfit(book,role);
+ const before=F.test(prev,F.config(prev),test);
+ const picture=goal+second;
+ draft.result=test.name+' '+(before!==stat?shortCount(before)+' → ':'')+shortCount(stat)+'/с';
+ draft.delta=stat-before;
+ const badge=built?' · Встроено «'+slotLabel(built)+'»':'';
+ const note=link.map(a=>a.title).join(' · ');
+ return '<div class="stack planEditor"><div class="row"><span class="meta"><b>'+picture+'</b>'+
+    '<small>Тир · средний урон в секунду со свойствами за 6 с. Без бонусов за убийства и уклонения.</small></span></div>'+
+    '<div class="loadGuns">'+guns+'</div><p class="hint">'+F.guns[held].role+badge+'</p>'+
+    '<div class="row"><h3>Свойства · '+active.length+' / '+limit+'</h3><span class="planCombo">'+note+'</span></div>'+
+    (traits?'<div class="loadMods">'+traits+'</div>':'<p>Свойства появятся после разбора находок.</p>')+
+    (draft.last?'<p class="hint">'+slotLabel(draft.last)+' · '+mod(draft.last).why+'</p>':'')+
+    '<p class="hint">Алекс сам меняет наборы до и после босса. Уровни оружия, свойства и броня общие. В бою выбираешь вещи для текущего набора. Улучшение запасного оружия останется за ним.</p>'+
+    (book.other?'<div class="actions">'+menuAct('planOff',draft.off?'Да, оставить текущий набор':'Один набор для всех боёв','soft compact'+(draft.off?' warn':''))+'</div>':'')+'</div>';
+}
+function editPlan(key=''){
+ if(book.wave<=5)return;
+ const role=otherRole(),from=book.other||book;
+ draft={...F.copySet(from,role),pick:'',last:'',off:false};
+ if(key&&book.mods[key]&&!draft.active.includes(key)){
+    if(draft.active.length<F.sockets(book))draft.active.push(key);
+    else draft.pick=key;
+    draft.last=key;
+ }
+ selected='';notice='';confirm='';sheet();
+}
+function handlePlan(id,k){
+ if(id==='planOpen'){editPlan();return;}
+ if(!draft)return;
+ if(id==='planExit'){draft=null;sheet();return;}
+ if(id==='planOff'||draft.off&&id==='planSave'){
+   if(!draft.off){draft.off=true;draft.pick='';sheet(true);return;}
+   if(D.change(s,'same')){
+     draft=null;write();notice='Алекс оставит оружие в руках для всех боёв. Вещи сохранены.';sheet();
+   }
+   return;
+ }
+ draft.off=false;
+ if(id==='planGun'&&F.gunKeys.includes(k)&&book.guns[k])draft.held=k;
+ if(id==='planMod'&&F.traitKeys.includes(k)&&book.mods[k]){
+   const i=draft.active.indexOf(k);
+   draft.last=k;
+   if(draft.pick===k)draft.pick='';
+   else if(i>=0){
+     if(draft.pick){draft.active[i]=draft.last=draft.pick;draft.pick='';}
+     else draft.active.splice(i,1);
+   }else if(draft.active.length<F.sockets(book))draft.active.push(k);
+   else draft.pick=k;
+ }
+ if(id==='planSave'&&!draft.pick){
+   if(D.change(s,'other',draft)){
+     draft=null;write();
+     notice=planTitle(book.other.role)+' · '+label(book.guns[book.other.held])+' · набор сохранён';
+     A.fx('ui_accept',.4);sheet();return;
+   }
+ }
+ sheet(true);
+}
 function kitPage(){
  const level=s.level,lo=F.threshold(level),go=F.threshold(level+1),own=book.guns;
  const slots=F.slotKeys.map(k=>{
@@ -25792,19 +26011,20 @@ function kitPage(){
    const a=own[id],active=id===book.held,t=mod(a.mod),selected=confirm==='strip'+id;
    const built=F.native(a),cfg=active?s.cfg:F.config({...book,held:id});
    const trial=book.wave>10?'<small class="bench">В цель '+shortCount(F.test(book,cfg,{width:1,plate:0}))+'/с · В ряд '+shortCount(F.test(book,cfg,{width:3,plate:0}))+'/с</small>':'';
-   if(selected)return '<section class="stack box"><p>Разобрать '+label(a)+' ур. '+a.level+'? Оружие исчезнет.'+(t?' «'+t.title+'» останется у тебя.':'')+'</p><div class="actions">'+
+   const reserved=book.other?.held===id;
+   if(selected)return '<section class="stack box"><p>Разобрать '+label(a)+' ур. '+a.level+'? Оружие исчезнет.'+(reserved?' В наборе «'+planTitle(book.other.role)+'» его заменит '+label(book.guns[book.held])+'.':'')+(t?' «'+t.title+'» останется у тебя.':'')+'</p><div class="actions">'+
       menuAct('strip','Разобрать','soft warn','data-key="'+id+'"')+menuAct('cancel','Оставить')+'</div></section>';
    return '<div class="box row gunRow" data-model="'+id+'" style="--rar:'+col(a)+'">'+box(a)+
-    '<div class="meta"><b>'+label(a)+' <span class="tag">ур. '+a.level+'</span></b><small>'+shortCount(cfg.rate)+' урона/с · '+F.guns[id].role.toLowerCase()+'</small>'+trial+
+    '<div class="meta"><b>'+label(a)+' <span class="tag">ур. '+a.level+'</span>'+(reserved?' <span class="planCombo">'+planTitle(book.other.role)+'</span>':'')+'</b><small>'+shortCount(cfg.rate)+' урона/с · '+F.guns[id].role.toLowerCase()+'</small>'+trial+
     (t?'<small style="color:'+t.col+'">'+(built?'Встроено · '+t.title+' '+cfg.traits[built]:'При разборе · '+t.title)+'</small>':'')+'</div><div class="util">'+
     (active?'<b class="has">'+icon('check')+' В руках</b>':menuAct('gun','Взять','soft','data-key="'+id+'"')+menuAct('strip',t?'Снять':'Разобрать','soft','data-key="'+id+'"'))+'</div></div>';
  }).join('');
  return '<div class="stack"><div class="progress"><div class="row"><h3>Алекс · ур. '+level+'</h3><span class="rowTitle">'+(book.xp-lo)+' / '+(go-lo)+' опыта</span></div>'+
    meter((book.xp-lo)/(go-lo))+'<div class="info"><span>'+icon('hp')+' '+Math.ceil(s.p.hp)+' / '+s.cfg.max+'</span><span>'+icon('shield')+' '+s.cfg.armor+'% защиты</span><span>'+icon('attack')+' '+dps()+'</span></div></div>'+
    '<div class="carry">'+slots+'</div>'+wearDetail()+'<p class="hint">За уровень Алекс получает здоровье и урон. '+(book.armory>1?'Рация подняла уровень всего оружия минимум до '+book.armory+'. ':'')+'Нажми на вещь для осмотра.</p>'+
-   currentDamage()+'<div class="row" id="weapons"><h3>Оружие</h3><span class="rowTitle">'+Object.keys(own).length+' из '+F.gunKeys.length+'</span></div>'+guns+
+   planCard()+currentDamage()+'<div class="row" id="weapons"><h3>Оружие</h3><span class="rowTitle">'+Object.keys(own).length+' из '+F.gunKeys.length+'</span></div>'+guns+
    '<p class="hint">Трофей даёт свойство без занятия места. Если оно уже установлено, получишь ещё один ранг, пока держишь трофей. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
-   '<p class="hint">Урон/с учитывает экипировку, точные серии и перезарядку. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. В строке «Босс» учтён щит следующего главаря. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
+   '<p class="hint">База учитывает экипировку, точные серии и перезарядку. Тир показывает результат со свойствами. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. В строке «Босс» учтён щит следующего главаря. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
 }
 function modsPage(){
  const known=F.traitKeys.filter(k=>book.mods[k]),limit=F.sockets(book),built=F.native(book.guns[book.held]);
@@ -25845,10 +26065,11 @@ const station={gun:'Оружие',kit:'Экипировка',trait:'Свойст
 const broadcast={gun:'#ffb958',kit:'#79dfff',trait:'#be9fff'};
 let tune=null,radioLock='';
 function radioSwap(k){
- if(book.active.includes(k))return 'В оружии';
- if(book.active.length<F.sockets(book))return 'Сразу в оружие';
- const fixed=F.native(book.guns[book.held]);
- const pairs=book.active.map(key=>key!==fixed&&F.paired(book,key));
+ const set=F.outfit(book,F.recipient(book,k));
+ if(set.active.includes(k))return 'В оружии';
+ if(set.active.length<F.sockets(set))return 'Сразу в оружие';
+ const fixed=F.native(set.guns[set.held]);
+ const pairs=set.active.map(key=>key!==fixed&&F.paired(set,key));
  if(pairs.length&&pairs.every(Boolean))return pairs.every(x=>x===pairs[0])?'Замена отключит «'+pairs[0].title+'»':'Замена отключит связку';
  return 'Выбор замены в бою';
 }
@@ -25856,12 +26077,13 @@ function selectTrait(){
  const list=G.targets(book);
  if(radioLock&&list.includes(radioLock))return radioLock;
  const k=list[0];
- if(!k||book.active.length<F.sockets(book)||F.equipped(book,k))return k||'';
- const fixed=F.native(book.guns[book.held]);
- if(!book.active.every(id=>id!==fixed&&F.paired(book,id)))return k;
+ const set=F.outfit(book,F.recipient(book,k));
+ if(!k||set.active.length<F.sockets(book)||F.equipped(set,k))return k||'';
+ const fixed=F.native(set.guns[set.held]);
+ if(!set.active.every(id=>id!==fixed&&F.paired(set,id)))return k;
  // When every replacement would break a combo, lead with its next rank.
  // All other choices remain one tap away.
- return book.active.filter(id=>list.includes(id)).sort((a,b)=>F.rank(book,a)-F.rank(book,b))[0]||k;
+ return set.active.filter(id=>list.includes(id)).sort((a,b)=>F.rank(book,a)-F.rank(book,b))[0]||k;
 }
 function receiver(){
  const n=G.available(book),step=n?3:Math.max(0,3-(G.nextWave(book)-book.record));
@@ -25941,7 +26163,8 @@ function signalPage(){
  if(tune.map)return traitPage();
  const [a,b]=G.marks(book),k=tune.pick;
  const help=k?G.preview(book,k,tune.target):null;
- const detail=help?(k==='trait'&&!help.training?(book.active.includes(help.key)&&F.paired(book,help.key)?'Усиливает «'+F.paired(book,help.key).title+'»':mod(help.key).verb)+' · '+radioSwap(help.key):help.training?'Даст Алексу '+help.xp+' опыта':
+ const set=F.outfit(book,help?.key&&F.recipient(book,help.key));
+ const detail=help?(k==='trait'&&!help.training?(set!==book?'Для босса · ':'')+(set.active.includes(help.key)&&F.paired(set,help.key)?'Усиливает «'+F.paired(set,help.key).title+'»':mod(help.key).verb)+' · '+radioSwap(help.key):help.training?'Даст Алексу '+help.xp+' опыта':
     (help.old?'Ур. '+help.old.level+' → '+help.item.level:'Ур. '+help.item.level)+' · '+(k==='gun'?'Все стволы получат минимум ур. '+help.item.level+'.':help.old?.mod?'Свойство на вещи сохранится.':'Усиление сразу вступит в силу.')):
     book.boosts?'Маяк подстроит один знак под твой выбор. Если все три совпадут сами, маяк останется.':'Выбери третий знак. Он определит, что сбросят. Совпадения усилят награду.';
  const replaceA=help?.boosted&&a!==k,replaceB=help?.boosted&&!replaceA;
@@ -25977,7 +26200,7 @@ function dispatch(index){
  s.delivery={start:s.tick,kind:a.kind,rare:a.rare,line:radioSummary(a,true)};
  resume();
  A.fx('radio_in',.38,1.08);
- if(a.key&&!a.active)quick(a.key);
+ if(a.key&&!a.active)quick(a.key,a.role);
 }
 function landing(){
  const parcel=s.delivery;
@@ -26097,6 +26320,20 @@ function sheet(keep=false){
  const id=game.dataset.mode;
  if(!pages[id])return;
  const y=keep?$('page').scrollTop:0;
+ const edit=id==='kit'&&draft;
+ $('sheet').classList.toggle('editingSet',!!edit);
+ $('sheetNotice').removeAttribute('data-change');
+ const back=$('resume');
+ back.dataset.do=edit?'planSave':'close';back.disabled=!!edit&&!!draft.pick;
+ put('resume',edit?draft.off?'Подтвердить':'Сохранить':'В бой');
+ if(edit){
+   put('sheetTitle','Набор · '+planTitle(draft.role));
+   setHTML('tabs',menuAct('planExit','‹ В рюкзак без изменений','soft compact'));
+   setHTML('page',planEditor());$('page').scrollTop=y;
+   put('sheetNotice',draft.off?'Оставить только оружие и свойства в руках?':draft.pick?'Вместо чего поставить «'+slotLabel(draft.pick)+'»?':draft.result);
+   if(!draft.pick&&!draft.off)$('sheetNotice').dataset.change=draft.delta>0?'plus':draft.delta<0?'minus':'same';
+   radioFooter(id);return;
+ }
  put('sheetTitle',id==='signal'?'Радиосброс':id==='pause'?'Пауза':id==='mods'?'Свойства':id==='supply'?'Добыча':'Рюкзак');
  setHTML('tabs',id==='pause'||id==='signal'?'':tab('kit','Вещи','bag')+tab('mods','Свойства','arc')+tab('supply','Добыча','chest'));
  setHTML('page',pages[id]());
@@ -26105,6 +26342,7 @@ function sheet(keep=false){
  radioFooter(id);audioButton();
 }
 function openMenu(id,focus='',message=''){
+ draft=null;
  if(!pages[id]||!began)return;
  if(online())focusBefore=document.activeElement;
  stop();release();A.quiet(true);write();selected=focus;confirm='';notice=message;
@@ -26114,6 +26352,7 @@ function openMenu(id,focus='',message=''){
 }
 function resume(){
  if(!pages[game.dataset.mode])return;
+ draft=null;
  show('shade',false);$('field').inert=false;$('rail').inert=false;
  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});
  focusBefore=null;notice='';confirm='';selected='';
@@ -26123,6 +26362,15 @@ function resume(){
 
 function benefit(result){
  const q=result.r,bonus=q.reward,k=bonus?.mod;
+ if(result.action==='fit'&&result.role){
+    const set=F.outfit(book,result.role);
+    return planTitle(result.role)+' · '+(F.paired(set,selected)?.title||slotLabel(selected));
+ }
+ if(bonus?.added&&bonus.role){
+    const set=F.outfit(book,bonus.role);
+    return planTitle(bonus.role)+' · '+(F.paired(set,k)?.title||slotLabel(k));
+ }
+ if(q.role)return planTitle(q.role)+' · '+label(book.guns[book.other.held])+' · ур. '+book.guns[book.other.held].level;
  if(result.action==='fit')return F.paired(book,selected)?'Связка · '+F.paired(book,selected).title:(book.active.includes(selected)?'Установлено':'В запасе')+' · '+slotLabel(selected);
  if(result.action==='gun')return label(F.gear(book,'gun'))+' · '+dps();
  if(result.action==='tidy')return 'Разобрано '+q.n+' · +'+q.parts+' дет. · +'+q.xp+' опыта';
@@ -26130,30 +26378,30 @@ function benefit(result){
  if(q.action==='equip'&&F.native(q.item))return label(q.item)+' · '+slotLabel(q.item.mod)+' '+s.cfg.traits[q.item.mod];
  let msg=q.action==='equip'?label(q.item)+' · '+(q.item.slot==='gun'?dps():statTitles[q.item.slot]+' +'+F.stat(q.item)):'';
  if(bonus?.added)return F.paired(book,k)?'Связка · '+F.paired(book,k).title:slotLabel(k)+' · установлено на '+label(F.gear(book,'gun'));
- if(k&&bonus.after>bonus.before&&bonus.before)return slotLabel(k)+' · ранг '+bonus.after+(F.equipped(book,k)?'':' в запасе');
- if(k&&!book.active.includes(k))return slotLabel(k)+' · добавлено в запас';
+ if(k&&bonus.after>bonus.before&&bonus.before)return slotLabel(k)+' · ранг '+bonus.after+(F.equipped(F.outfit(book,bonus.role),k)?'':' в запасе');
+ if(k&&!F.loadSlots(book,bonus.role).includes(k))return slotLabel(k)+' · добавлено в запас';
  if(!msg&&bonus&&k&&bonus.before===5)msg='+'+bonus.parts+' дет. · +'+bonus.xp+' опыта';
  if(!msg&&bonus)msg=(k?slotLabel(k)+' +1 · ':'')+'+'+bonus.parts+' дет. · +'+bonus.xp+' опыта';
  if(result.shop)msg+=' · Мастерская '+shop();
  return msg;
 }
-function act(action,a,b){
- const res=D.change(s,action,a,b);if(!res)return;
- const q=res.r,k=q.reward?.mod;
+function act(action,a,b,role=''){
+ const res=D.change(s,action,a,b,role);if(!res)return;
+ const q=res.r,k=q.reward?.mod,set=F.outfit(book,q.reward?.role);
  write();hud(true);world.repaint(s);
  const msg=benefit(res);
  if(online()){
    A.fx(res.swapped?'gun_swap':q.reward?.mod?'ui_accept':'ui_equip',.48);
    feedback(msg,138,'ok');
-   const released=!!k&&q.action==='equip'&&!res.swapped&&F.native(q.old)===k&&!F.equipped(book,k);
-   if(k&&!book.active.includes(k)&&(released||!q.reward.before||q.item?.counter||q.action==='extract'&&book.active.includes(F.linkWith(k))&&q.reward.after>q.reward.before)){
-     quick(k);
+   const released=!!k&&q.action==='equip'&&!res.swapped&&F.native(q.old)===k&&!F.equipped(set,k);
+   if(k&&!set.active.includes(k)&&(released||!q.reward.before||q.item?.counter||q.action==='extract'&&set.active.includes(F.linkWith(k))&&q.reward.after>q.reward.before)){
+     quick(k,q.reward.role);
      if(released)feedback(slotLabel(k)+' · ранг '+q.reward.after+' в запасе',118,'ok');
      else feedUntil=0;
    }
  }else{
-   if((action==='strip'||action==='remove')&&k&&!book.active.includes(k)){
-     openMenu('mods',k,msg);return;
+   if((action==='strip'||action==='remove')&&k&&!set.active.includes(k)){
+     if(set!==book){openMenu('kit');editPlan(k);}else openMenu('mods',k,msg);return;
    }
    if(action==='reserve'&&!q.skip){
      pending=null;
@@ -26195,7 +26443,10 @@ function action(btn){
  }
  if(id==='signal'){tune=null;}
  if(pages[id]){
-   if(id==='mods'&&pending){let k=pending.key;cancelQuick();openMenu(id,k);}
+   if(id==='mods'&&pending){
+     const k=pending.key,editing=pending.role&&pending.role===book.other?.role;cancelQuick();
+     if(editing){openMenu('kit');editPlan(k);}else openMenu(id,k);
+   }
    else if(id==='mods'&&D.canRetry(s)&&farmGuide().target==='mods')openMenu(id,F.counterFor(book));
    else openMenu(id);
    return;
@@ -26206,9 +26457,9 @@ function action(btn){
  if(id==='keep'&&online()&&pending){
    feedback(slotLabel(pending.key)+' · в запасе',83,'ok');cancelQuick();return;
  }
- if(id==='quick'&&online()&&pending&&book.active[Number(slot)]===k){
-   const trait=pending.key;pending=null;selected=trait;
-   act('fit',trait,Number(slot));selected='';return;
+ if(id==='quick'&&online()&&pending&&F.loadSlots(book,pending.role)[Number(slot)]===k){
+   const {key:trait,role}=pending;pending=null;selected=trait;
+   act('fit',trait,Number(slot),role);selected='';return;
  }
  if(id==='suggest'&&online()&&D.canRetry(s)){showDonor();return;}
  if(id==='retry'&&online()&&D.retry(s)){
@@ -26224,6 +26475,7 @@ function action(btn){
  }
  if(!pages[game.dataset.mode])return;
  notice='';
+ if(game.dataset.mode==='kit'&&id?.startsWith('plan')){handlePlan(id,k);return;}
  if(id==='select'){selected=k;confirm='';sheet();return;}
  if(id==='weapons'){$('weapons').scrollIntoView({block:'start'});return;}
  if(id==='piece'){selected=selected===k?'':k;confirm='';sheet();return;}
@@ -26276,7 +26528,8 @@ function announce(e){
    callUntil=0;
    if(e.boss){
      feedUntil=0;
-     if(pending||book.queue.length)feedback(s.info.zone.hint,221,'gold');
+     if(book.other)feedback('Боссы · '+label(book.guns[book.held]),104,'ok');
+     else if(pending||book.queue.length)feedback(s.info.zone.hint,221,'gold');
    }else if(!e.farm&&e.info.wave===16)tell('Эстакада · стрелок за щитом','Пробой достанет до заднего ряда.',167);
    else if(!e.farm&&e.info.step===1)districtIntro(e.info);
    else if(!e.farm&&e.info.wave===8)tell('Люки на дороге','Отойди от бочки. Взрыв заденет зомби.',155);
@@ -26299,7 +26552,8 @@ function announce(e){
    if(o.boss){
      ZScene.ensure(s).catch(fail);
      tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
-     if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
+     if(o.wave===5)feedback('В рюкзаке открылись наборы для волн и боссов',181,'gold');
+      else if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
    }else if(!o.farm&&o.wave%5===3){
      if(book.record===3)tell('Пойман сигнал','Нажми на рацию рядом с рюкзаком',109,'ok');
      else tell('Волна '+o.wave+' пройдена','Радиосброс готов',85,'ok');
