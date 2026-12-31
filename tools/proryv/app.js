@@ -16,6 +16,9 @@ const htmlMode=val=>game.dataset.mode=val;
 const online=()=>game.dataset.mode==='play';
 const coarse=matchMedia('(pointer:coarse)').matches;
 const key='day-z.breakthrough.save.1';
+// A shared link can start a fresh run on the pier. Use the same game
+// rules, isolated in this tab, without ever opening the campaign slots.
+const practice=new URLSearchParams(global.location.search).get('try')==='pier';
 let canSave=true,hasHistory=false,book=null,s,world,away=null,dirty=0,touched=0,hiddenAt=0;
 let move=0,grab=null,heldKeys=new Set(),keyDir=0,frame=0,last=null,lag=0;
 let feedUntil=0,callUntil=0,loadStamp='',offerStamp='',repriceAt=Infinity,headId=0,notice='',selected='',confirm='',focusBefore=null;
@@ -46,6 +49,13 @@ function decode(value){
  try{return F.normalize(JSON.parse(value));}catch(e){return null;}
 }
 function profile(){
+ if(practice){
+   canSave=false;book=F.create(325);
+   book.wave=3;book.record=2;book.draws=4;book.held='ak47';
+   book.guns.ak47=F.make(book,'gun','ak47',2,'',2);
+   book.mods.pierce=3;book.active=['pierce'];
+   return;
+ }
  let p;
  try{
    disk=localStorage.getItem(key);p=decode(disk);
@@ -158,7 +168,9 @@ function nextLoot(){
    total=100;n=D.progress(s);unit='к трофею';score=n+'%';
    prefix='За босса · '+slotLabel(prize.mod);task=label(prize);
    const broken=s.boss.def.armor&&!s.boss.armor;
-   description=broken?(s.boss.id==='riot'?'Щит разбит. Выйди из зоны замаха, чтобы ответить выстрелом.':
+   description=D.returning(s)?'Щит летит обратно в босса.':
+     D.canReturn(s)?'Ударь по щиту, чтобы сбить замах босса.':
+     broken?(s.boss.id==='riot'?'Щит разбит. Выйди из зоны замаха, чтобы ответить выстрелом.':
      s.boss.id==='warden'?'Щит разбит. Жди рывок и подкрепление.':
      s.boss.id==='overlord'?'Щит разбит. Уходи с линии луча и из огня.':s.info.zone.hint):s.info.zone.hint;
  }else if(s.farming){
@@ -396,9 +408,10 @@ function hud(force=false){
  if(!pending&&!book.queue.length&&s.boss&&s.tick%3===0)nextLoot();
  if(pending)put('keepTimer',Math.ceil((pending.until-s.tick)/60)+' с');
  const danger=D.danger(s);
+ const returns=D.canReturn(s),returning=D.returning(s);
  show('hurry',!!danger);
  if(danger){
-   if(danger.type==='vault'&&callUntil>s.tick){callUntil=0;show('callout',false);}
+   if((danger.type==='vault'||returns||returning)&&callUntil>s.tick){callUntil=0;show('callout',false);}
    const okay=D.safe(p,danger);
    $('hurry').classList.toggle('ok',okay);
    const aimed=okay&&p.dodge?.band===danger.band&&!danger.band.escaped;
@@ -411,22 +424,26 @@ function hud(force=false){
      else if(meet)prompt='← Отход · Удар ногой →';
      else if(danger.ticks<11)prompt='Прыжок';
    }
+   if(returns&&danger.band===s.boss?.zone)prompt='← Отход · Верни щит →';
    if(danger.blocked)prompt='Нет места для шага';
    if(okay)prompt=aimed?'Вне удара · отпусти':'Вне удара';
+   if(returning&&danger.band===s.boss?.zone)prompt='Удар щитом →';
    put('hurry',prompt);
  }
  const beacon=s.phase==='battle'&&s.beacon;
  const chase=s.chase?.state==='run';
- const message=s.tick<feedUntil&&!beacon&&!chase;
+ const message=s.tick<feedUntil&&!beacon&&!chase&&!returns&&!returning;
  show('feed',message&&!danger);
- if(chase)put('controlHint',coarse?'Догони · удерживай справа →':'Догони · держи D →');
+ if(returning)put('controlHint','Удар щитом →');
+ else if(returns)put('controlHint',coarse?'Верни щит · держи справа →':'Верни щит · держи D →');
+ else if(chase)put('controlHint',coarse?'Догони · удерживай справа →':'Догони · держи D →');
  else if(beacon){
    const right=beacon.side>0;
    put('controlHint',coarse?(right?'К маяку · удерживай справа →':'← К маяку · удерживай слева'):
      (right?'К маяку · держи D →':'← К маяку · держи A'));
  }
- $('controlHint').classList.toggle('beacon',!!beacon);
- show('controlHint',!message&&!danger&&(!!beacon||chase||s.info.wave===1&&s.tick>20&&s.tick<341&&!s.special.boot));
+ $('controlHint').classList.toggle('beacon',!!beacon||returns||returning);
+ show('controlHint',!message&&!danger&&(!!beacon||chase||returns||returning||s.info.wave===1&&s.tick>20&&s.tick<341&&!s.special.boot));
  if(!force&&s.tick-hud.last<3&&s.stageKills===hud.kills&&p.hp===hud.hp)return;
  hud.kills=s.stageKills;hud.last=s.tick;hud.hp=p.hp;
  put('level',lv);
@@ -808,7 +825,7 @@ function supplyPage(){
 // armor multiplier are included in their impacts, never added a second time.
 const sources={
  bullet:['Выстрелы','#7bd8ff'],echo:['Дуплет','#75ffc1'],ram:['Удары тел','#ffc156'],
- fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b'],pulse:['Маяк','#78ffca'],boot:['Удар ногой','#ffb365']
+ fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b'],pulse:['Маяк','#78ffca'],boot:['Удар ногой','#ffb365'],return:['Возврат щита','#7eedff']
 };
 const totalHits=h=>Object.values(h||{}).reduce((a,b)=>a+b,0);
 function splitView(h,share,shade){
@@ -861,7 +878,7 @@ let camera=1;
 function chooseCamera(which,persist=false){
  if(!Number.isInteger(which)||which<0||which>2)return;
  camera=which;game.dataset.lens=String(which);
- if(persist){
+ if(persist&&!practice){
    try{localStorage.setItem(viewKey,String(camera));}catch(e){}
  }
  if(world){world.resize(which);world.repaint(s);}
@@ -890,17 +907,18 @@ function pausePage(){
  if(confirm==='reset')return '<div class="stack"><h3>Начать с первой волны?</h3><p>Все находки и усиления в «Прорыве» будут удалены. Сохранение основной игры останется нетронутым.</p><div class="actions">'+menuAct('cancel','Оставить прогресс','strong')+menuAct('reset','Сбросить «Прорыв»','soft warn')+'</div></div>';
  const ctrl=coarse?'Удерживай слева, чтобы отойти. Справа — чтобы шагнуть вперёд.':'Зажми A или D, стрелки или любую половину сцены для шага. E открывает рюкзак, Esc ставит игру на паузу.';
  return '<div class="stack"><div class="row"><h3>'+at.zone.title+' · волна '+at.wave+'</h3><span class="rowTitle">Круг '+(at.lap+1)+'</span></div>'+
+  (practice?'<div class="row box"><span class="meta"><b>Пробный бой</b><small>Без записи прогресса. Обновление страницы вернёт тебя на волну 3.</small></span>'+menuAct('reset','Заново','soft compact')+'</div>':'')+
   '<p class="story">'+record+'</p><div class="info"><span>'+icon('skull')+' Побеждено '+count(book.kills)+'</span><span>Боссы '+count(book.bosses)+'</span><span>Находки '+count(book.opened)+'</span></div>'+
   '<div class="actions">'+menuAct('kit',icon('bag')+' Рюкзак')+menuAct('sound','Звук')+'</div>'+
   cameraMenu()+cleanPanel()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Врага в прыжке можно встретить ногой или отойти под контрвыстрел. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Врага в прыжке можно встретить ногой или отойти под контрвыстрел. Перед обычным ударом шагни назад. Если враг промахнётся, Алекс ответит контрвыстрелом. Ближний выстрел на ходу отбрасывает врага без брони. У Щитоносца и Надзирателя можно отбить упавший щит. Удерживай вправо, пока щит на дороге, чтобы сорвать удар и ранить босса.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
   '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. За победу без ран трофей станет легендарным и получит +1 к рангу встроенного свойства. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
-  '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+
+  (practice?'</div>':'<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+
   (stale?'Загрузи прогресс из другой вкладки. Изменения в этой копии не сохраняются.':canSave?'Продолжишь с начала текущей волны в этом браузере.':'Закрытие вкладки может удалить прогресс.')+'</small></span>'+
-  (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>';
+  (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>');
 }
 const pages={signal:signalPage,kit:kitPage,mods:modsPage,supply:supplyPage,pause:pausePage};
 function sheet(keep=false){
@@ -1012,7 +1030,7 @@ function action(btn){
      began=true;htmlMode('play');$('go').blur();A.quiet(false);A.fx('ui_tap',.42);
      if(s.boss)A.fx('boss_roar',.4,.94,.18);
      if(s.info.wave===1)tell('До босса 4 волны','Сними свойства с находок, чтобы пробить щит',164);
-     else if(!s.farming&&!s.boss)districtIntro(s.info);
+     else if((!practice||s.info.wave!==3)&&!s.farming&&!s.boss)districtIntro(s.info);
      hud(true);write();pump();
    }
    return;
@@ -1096,6 +1114,9 @@ function action(btn){
  if(id==='restore'&&stale){
    began=false;stop();A.quiet(true);global.location.reload();return;
  }
+ if(id==='reset'&&practice){
+   began=false;stop();A.quiet(true);global.location.reload();return;
+ }
  if(id==='reset'){
    if(confirm!=='reset'){confirm='reset';sheet();return;}
    if(stale){confirm='';sheet();return;}
@@ -1144,7 +1165,8 @@ function announce(e){
    release();feedUntil=0;dirty=2;
  }else if(e.type==='won'){
    const o=e.outcome;
-   if(!s.chase)release();
+   // A continuous finger drag or held key is valid across a clear.
+   // Only pause, loss, cancellation or release should end the input.
    if(o.boss){
      ZScene.ensure(s).catch(fail);
      if(o.perfect){
@@ -1164,13 +1186,13 @@ function announce(e){
  }else if(e.type==='chase'){
    A.fx('radio_in',.29,1.31,0,.22);feedUntil=0;
  }else if(e.type==='escape'){
-   release();callUntil=0;
+   callUntil=0;
  }else if(e.type==='level'){
    if(s.tick>=feedUntil)feedback('Алекс · уровень '+e.value,101,'gold');
    dirty=2;
  }else if(e.type==='loot'){
    if(e.kind==='courier'){
-     release();feedUntil=0;
+     feedUntil=0;
      tell('Груз перехвачен',label(e.item)+(e.item.mod?' · '+slotLabel(e.item.mod):''),81,'ok');
    }else if(e.auto?.worn)feedback('Надето · '+label(book.wear[e.auto.worn]),118,'ok');
    else if(e.auto?.added)feedback('В свободное место · '+slotLabel(e.auto.mod),113,'ok');
@@ -1186,7 +1208,8 @@ function announce(e){
  }else if(e.type==='down')dirty=Math.max(1,dirty);
  else if(e.type==='fuel'&&e.miss&&e.amount>0)feedback('Бочка · '+count(e.amount)+' урона',88,'ok');
  else if(e.type==='counter'&&e.amount>0)feedback('Контрвыстрел · '+count(e.amount)+' урона',88,'gold');
- else if(e.type==='break'&&e.z.def.boss)feedback('Щит разбит',75,'ok');
+ else if(e.type==='clash')feedback((e.stopped?'Удар сорван · ':'Щитом · ')+count(e.amount)+' урона',78,'ok');
+ else if(e.type==='break'&&!e.disc&&e.z.def.boss)feedback('Щит разбит',75,'ok');
  else if(e.type==='rage')feedback('Босс в ярости',80);
 }
 function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=null;lag=0;}
@@ -1309,18 +1332,18 @@ async function boot(){
  symbols();for(const a of document.querySelectorAll('[data-pic]'))a.innerHTML=icon(a.dataset.pic);
  audioButton();profile();
  s=D.create(book);listen();
- put('controlHint',coarse?'Удар ногой · удерживай справа →':'Удар ногой · держи D или правую часть экрана →');
+ put('controlHint',coarse?'← Отскок · Удерживай для удара →':'← A Отскок · D Удар ногой →');
  await Promise.all([ZScene.load(s),document.fonts?.ready]);
  let choice=null;
- try{choice=localStorage.getItem(viewKey);}catch(e){}
+ if(!practice)try{choice=localStorage.getItem(viewKey);}catch(e){}
  chooseCamera(['0','1','2'].includes(choice)?Number(choice):1);
  world=ZScene.make(arena,camera);world.reset(book.held);world.render(s);
  hud(true);
- put('startTitle',s.info.zone.title+' · Волна '+book.wave);
- put('startNote',hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс стреляет сам. Вперёд — удар ногой, назад — отход.');
- put('saveNote',!canSave?'Браузер запретил сохранения. Игра доступна до закрытия вкладки.':recoveryMessage||leftBehind(away));
+ put('startTitle',practice?'Пробный бой · Волна 3':s.info.zone.title+' · Волна '+book.wave);
+ put('startNote',practice?'Бегун прыгнет на тебя. Удерживай правую часть экрана, чтобы встретить его ногой.':hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс стреляет сам. Вперёд — удар ногой, назад — отход.');
+ put('saveNote',practice?'Без сохранения. Твой забег останется на прежней волне.':!canSave?'Браузер запретил сохранения. Игра доступна до закрытия вкладки.':recoveryMessage||leftBehind(away));
  if(away||recoveryMessage)write();away=null;
- setHTML('go',(hasHistory?'Продолжить':'В путь')+icon('next'));
+ setHTML('go',(practice?'В бой':hasHistory?'Продолжить':'В путь')+icon('next'));
  $('go').disabled=false;
  htmlMode('start');
 }

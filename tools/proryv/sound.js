@@ -54,10 +54,15 @@ function event(s,e){
   }
   case 'loading':fx(DayForge.guns[e.id].load,.42,1,.1);break;
   case 'loaded':if(s.cfg.gun!=='crossbow')fx('case_mag',.23,1.14);break;
+  case 'cut':fx('step_dry_0',.29,.87,0,.12);break;
+  case 'slip':fx('step_dry_1',.23,1.31,.025,.13);break;
   case 'readied':fx('case_mag',.27,1.3,0,.24);break;
   case 'counter':fx('armor_hit',.36,.98,.061,.22);break;
   case 'danger':fx('armor_hit',.4,.72,0,.4);break;
   case 'wound':fx('hero_hit',e.heavy?.62:.44,.94,0,.22);break;
+  case 'clang':fx('armor_hit',.3,.81,0,.2);break;
+  case 'rebound':fx('armor_hit',.54,1.08);break;
+  case 'clash':fx('armor_break',.55,.76);fx('body_land',.32,1.07,.052);break;
   case 'break':fx('armor_break',.55,.91);break;
   case 'slam':
     if(e.zone.type==='vault')fx('body_land',e.miss?.27:.34,1.14,.085,.12);

@@ -74,7 +74,7 @@ function prepare(id,background=false){
    const rig=M.prepare(s);
    const tex=background&&hand?await bakeAhead(id,rig,img):M.page(rig,img,hand?staging:null,hand?1024:1440);
    if(!tex||!needed.has(id))return;
-   bank[id]={s,tex};
+   bank[id]={s,tex,rig};
  };
  const job=work().finally(()=>tasks.delete(id));
  tasks.set(id,job);
@@ -305,7 +305,7 @@ function bolt(g,load){
 function make(canvas,view=1){
  const c=canvas.getContext('2d',{alpha:false,desynchronized:false});
  const env={shore:{start:0},cameraX:0,groundY:0,time:0,player:{},plate:{},dayConfig:{},run:{shot:-100,blast:-100,alarm:-100,trip:-100}};
- let p,baseX=0,swing=0,push=0,shoe=0,fx,particles,layers,W,H,ground,X,zoom,ratio,farScale,cam=0,clock=0,random,bump,flash,snip,floorSun=0,labels=[],textScale=1,hitGlow=0;
+ let p,baseX=0,swing=0,drift=0,guide=0,push=0,shoe=0,fx,particles,layers,W,H,ground,X,zoom,ratio,farScale,cam=0,clock=0,random,bump,flash,snip,floorSun=0,labels=[],textScale=1,hitGlow=0;
  const Z=global.AlexMotion.scale;
  let shake=0,shockSpeed=0;
  let pivot=450,formation=0,march=-1,squeeze=0,reach=648,focusSpeed=0,prizeTop=0,layoutId=0;
@@ -384,11 +384,14 @@ function make(canvas,view=1){
    if(view){
      const n=clip((W-430)/550);
      // Keep the gun and the trailing headband in frame when the player dodges.
-     X=baseX+clip(swing*(.28+.47*n),max(88-baseX,-baseX*.28),baseX*(.175+.16*n));
+     guide=baseX+clip(swing*(.28+.47*n),max(88-baseX,-baseX*.28),baseX*(.175+.16*n));
      squeeze=clip((1170-W)/565);
      knee=clip(97+.075*W,128,169);
      const pin=baseX*(1.096+.072*n);
-     const budget=W-max(X-2,pin+.18*(X-pin))-knee*zoom-clip(W*.092,61,83);
+     // Keep the frame of the actors moving with the first backward step.
+     // The lens itself must not breathe as a consequence of that shift.
+     X=max(80,guide+drift);
+     const budget=W-max(guide-2,pin+.18*(guide-pin))-knee*zoom-clip(W*.092,61,83);
      const opener=pivot>900;
      const limit=opener?722:reach;
      lensStop=opener?limit:clip(pivot,knee,limit);
@@ -408,7 +411,7 @@ function make(canvas,view=1){
  function reset(weapon='pistol'){
    p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:0,raise:0,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
    fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
-   pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
+   pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;drift=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
  function rnd(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;}
  function burst(x,y,n,col,power,what=0){
@@ -443,17 +446,32 @@ function make(canvas,view=1){
  }
  function sightLine(s,shot){
    const v=s.p;
-   let target=shot?.z,d=Infinity,leap=null;
+   let target=shot?.z,d=Infinity,leap=null,soon=null,near=Infinity;
+   // Look through the delay to the next trigger. A hound moving past
+   // another body can become the closest target in only a few frames.
+   const wait=min(9,max(v.reload||0,v.echo||v.shot||0));
    if(!target)for(const z of s.zombies){
      if(z.dead||z.rise>13||z.enter>19)continue;
      const dist=z.x-v.x;
-     if(dist>=d)continue;
+     if(dist<near){soon=z;near=dist;}
+     if(z.rise>(z.hatch?0:10)+wait||z.enter>wait)continue;
+     let projected=dist;
+     if(z.pass&&!z.pass.dead){
+       const friend=z.pass,advance=(z.closing||0)-(friend.closing||0);
+       const after=advance>0?(z.x-friend.x)/advance:0;
+       const gated=!friend.commit&&!friend.attack&&friend.x-v.x-after*(v.vx+(friend.closing||0))>206+s.cfg.def.reach*.23;
+       projected-=max(0,advance)*max(gated?7:0,wait)/60;
+     }
+     if(projected>=d)continue;
      if(z.skill==='vault'&&!z.used&&(D.above(z,v.gun)||z.attack<z.strike*.65&&z.air>.46)){leap=z;continue;}
-     d=dist;target=z;
+     d=projected;target=z;
    }
-   // Keep following a jumper through the apex. Drop underneath only
-   // for another foe already close enough to draw a shot.
-   if(leap&&(!target||d>461&&!target.commit||v.shot>8||v.reload>8||leap.attack>.83*leap.strike&&leap.air<.81))target=leap;
+   if(leap){
+     const ranged=target&&['howl','spit','shot'].includes(target.def.form);
+     const behind=ranged?min(562,s.cfg.def.reach)+45:461;
+     if(!target||d>behind&&!target.commit||wait>8||leap.attack>.83*leap.strike&&leap.air<.81)target=leap;
+   }
+   if(!target)target=soon;
    const ready=!!target||clock-env.run.shot<.27||v.reload>0;
    p.raise=clip((p.raise||0)+(ready?.083:-.045));
    // The base pose uses the first 0.2 s for the lift and the next 0.68 s
@@ -480,10 +498,14 @@ function make(canvas,view=1){
     }
     if(!v.swing)p.frontKick=null;
     p.x=v.x;p.vx=stride;p.animDir=p.vx<-7?-1:1;
+    p.dashTimer=v.cut&&stride<-43&&!v.back&&s.tick-v.cut.tick<13?1:0;
    p.activeWeaponId=v.gun;p.reloadTotal=s.cfg.reload/60;
    const delta=low?.44:1;
    push+=(clip(stride*.39,-89,108)-push)*.075;
    swing+=(push*delta-swing)*.13;
+   const pull=v.back?min(0,stride):min(0,stride+105);
+   const shift=drift*.94+pull*delta*.54/60;
+   drift=clip(stride<-24?min(drift,shift):shift,-min(baseX*.19,26),0);
    shoe+=abs(stride)/60;
    if(shoe>71){shoe%=71;burst(v.x-(stride>0?24:-11),0,3,'#d99776',47,3);}
    frameGroup(s);project();
@@ -527,6 +549,11 @@ function make(canvas,view=1){
        }
        if(e.gun!=='crossbow')burst(v.x+34,-89,1,'#ffb747',172,2);
        bump=max(broad?2.45:e.gun==='pistol'?.87:e.gun==='deagle'?1.64:.61,bump);
+     }else if(e.type==='cut'){
+       burst(v.x-21,0,6,'#dd9b69',106,3);
+     }else if(e.type==='slip'){
+       if(!low)spark('whiff',{x:z.x-(z.id==='raider'?114:z.def.form==='dog'?85:74),y:dy(z)-(z.def.form==='dog'?43:77)},.17);
+       burst(v.x+18,-1,5,'#ffb968',118,3);
      }else if(e.type==='readied'){
        spark('slip',{x:v.x,dir:e.side},.37);
      }else if(e.type==='counter'){
@@ -591,7 +618,18 @@ function make(canvas,view=1){
        label('hero',e.amount,v.x,-168,'#85ffc9','+');burst(v.x,-77,4,'#71e6a2',98,4);
      }else if(e.type==='block'){
        burst(z.x-40,dy(z)-79,7,'#8de6ff',193);
+     }else if(e.type==='clang'){
+       burst(e.x,2,7,'#ffc980',124,3);
+     }else if(e.type==='rebound'){
+       spark('boot',{x:e.x-15,y:-44,low:true},.203);
+       burst(e.x-16,-46,9,'#73f7ff',252);bump=max(3.21,bump);
+     }else if(e.type==='clash'){
+       const a=fx.find(k=>k.kind==='metal'&&k.d===s.disc);
+       if(a){a.flung=clock;a.exit=e.x;a.high=-99;a.life=clock-a.t+.73;}
+       spark('ring',{x:e.x,y:-93,c:'#8adfff'},.27);
+       burst(e.x,-94,19,'#9bffff',289);bump=max(4.46,bump);
      }else if(e.type==='break'){
+       detach(z,e.disc);
        spark('ring',{x:z.x-24,y:dy(z)-91,c:'#8adfff'},.41);
        burst(z.x-30,dy(z)-88,17,'#a1f0ff',265);bump=max(3.6,bump);
      }else if(e.type==='slam'&&e.zone.type==='vault'){
@@ -599,6 +637,11 @@ function make(canvas,view=1){
          const y=-86;burst(z.x-68,y,5,'#ffb972',105);
          bump=max(1.63,bump);
        }
+     }else if(e.type==='slam'&&z.id==='tank'&&z.skill==='slam'){
+       const x=z.x-.51*z.def.height,y=floorAt(z);
+       spark('deck',{x,y,lo:e.zone.lo,hi:e.zone.hi,miss:e.miss},.385);
+       for(const dx of [-28,22])burst(x+dx,y-4,9,'#ffc075',203,3);
+       bump=max(e.miss?3.5:5.72,bump);
      }else if(e.type==='slam'){
        spark('slam',{x:(e.zone.lo+e.zone.hi)*.5,y:0,miss:e.miss});
        for(let i=0;i<4;i++)burst(z.x-89-68*i,2,7,'#ffba52',215,3);
@@ -618,7 +661,9 @@ function make(canvas,view=1){
        }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color,field:s.phase==='battle'},low?.46:.83);
        if(!s.chase)burst(e.x+85,-51,9,color,143);
      }else if(e.type==='wound'){
-       p.struck={t:clock,side:-1,strength:1,slide:.27};
+       // 'side' is the direction of the incoming blow, not the velocity
+       // of the player after it. The rear heel catches the weight.
+       p.struck={t:clock,side:1,heavy:e.heavy,strength:e.heavy?1.13:.64,slide:e.heavy?.74:.39};
        bump=max(bump,4.2);flash=1;
        burst(p.x,-102,11,'#e9503e',141,1);
        label('damage',e.damage,v.x-12,-165,'#ff916a','−');
@@ -654,7 +699,7 @@ function make(canvas,view=1){
  };
  function sx(world){
    const d=world-cam;
-   if(d<0)return X+d*min(zoom,max(.15,(X-44)/178));
+   if(d<0)return X+d*min(zoom,max(.15,((view?guide:X)-44)/178));
     if(view){
       const first=min(d,knee)*zoom;
       if(d<=knee)return X+first;
@@ -725,7 +770,7 @@ function make(canvas,view=1){
    return [X+pose.muzzle[0]*k,ground+pose.muzzle[1]*k];
  }
  // Use the authored actions in the existing rigs. The impact pose is at
- // 58% of a clip. Interpolation follows attack progress, including frost,
+ // 58% of most clips. Interpolation follows attack progress, including frost,
  // interruptions and the faster second phase, rather than a second clock.
  function clipFor(z){
    if(!z.attack)return '';
@@ -757,6 +802,15 @@ function make(canvas,view=1){
  function contactTime(z){
    if(!z.attack)return 0;
    const hit=z.strike||z.def.wind*.6;
+   if(z.id==='tank'&&z.skill==='slam'){
+     // In this particular clip the fist hull reaches the floor at .544.
+     // Hold above the shoulders. Accelerate through the last quarter.
+     const r=z.attack/hit;
+     if(r<=.61){const q=r/.61;return .332*q*(1.85-.85*q);}
+     if(r<=.725)return .332+.012*(r-.61)/.115;
+     if(r<1){const q=(r-.725)/.275;return .344+.200*q*(.455+.545*q);}
+     return .544+.456*(z.attack-hit)/(z.def.wind-hit);
+   }
    return z.attack<=hit?.58*z.attack/hit:.58+.42*(z.attack-hit)/(z.def.wind-hit);
  }
  // Pose state belongs to a simulation step. A 30 Hz display and a 60 Hz
@@ -786,9 +840,12 @@ function make(canvas,view=1){
      }
      if(swinging)a.u=u;
      else if(a.action){
-       if(!z.stagger||a.u>.96){a.action='';a.u=0;}
-       else if(a.u<.21)a.u=max(0,a.u-.023);
-       else a.u=min(.99,a.u+.044);
+       // The simulation can end at impact (a knockout), or while a
+       // swing is winding up. Finish the follow-through or lower the
+       // arm from its wind-up even after damage has been disabled.
+       if(a.u>=.964||a.u<=.004){a.action='';a.u=0;}
+       else if(a.u<(z.stagger?.21:.44))a.u=max(0,a.u-(z.def.boss?.017:.023));
+       else a.u=min(.99,a.u+(z.def.boss?.018:z.stagger?.04:.028));
      }
      const kind=z.def.form,lunge=kind==='leap'||kind==='dog'||z.id==='runner';
      // The takeoff and clearance come from the collision step, including
@@ -807,9 +864,13 @@ function make(canvas,view=1){
        a.air=(vault?(kind==='dog'?.83:kind==='leap'?.96:.61):kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
        a.hop=height*lift;
      }
+     if(z.def.boss&&swinging&&z.steps?.cast&&z.steps.rock>90){
+       const lift=clip(z.attack/(z.strike*z.steps.wind)),jump=4*lift*(1-lift);
+       a.air=jump*.48;a.hop=jump*(z.steps.quick?17:11);
+     }
      if(a.offGround&&!a.hop&&!z.rise)burst(z.x-21,floorAt(z),a.vault?7:4,'#deb379',a.vault?146:103,3);
      a.offGround=a.hop>0;
-     const dx=max(0,(z.step-(a.step??z.step))*z.def.stride);
+     const dx=(z.step-(a.step??z.step))*z.def.stride;
      const unit=z.def.height*.01*(1+z.depth*.038);
      // Advance in units of the actual boot travel in the drawing. A
      // speeding runner stretches out instead of cycling the arms faster.
@@ -817,7 +878,7 @@ function make(canvas,view=1){
      const limit=kind==='dog'?2.51:z.id==='runner'?1.91:kind==='dash'||kind==='leap'?1.94:z.def.boss?1.36:1.55;
      const free=clip(a.air*(kind==='dog'?1.7:1.35));
      const travel=1-free*free*(3-2*free);
-     a.phase=(a.phase??z.step)+min(limit/60,dx/stride)*travel;
+     a.phase=(a.phase??z.step)+clip(dx/stride,z.def.boss?-limit/60:0,limit/60)*travel;
      a.step=z.step;
      a.at=z.clock/60;
      const pace=clip(z.motion)*(1-(kind==='dog'?0.94:.59)*free);
@@ -826,6 +887,85 @@ function make(canvas,view=1){
      a.at=z.clock/60;a.phase=z.step;
    }
    return a;
+ }
+ // Detach the real part from the last visible pose. Keep its page in the
+ // actor cache. A falling prop must not keep an old district's textures alive.
+ function detach(z,d){
+   if(z.id!=='riot'&&z.id!=='warden'&&z.id!=='bucket')return;
+   const hat=z.id==='bucket',a=layers.get(z)?.metal;
+   const k=a?.k||z.def.height*.01*(1+z.depth*.038)*clip(zoom,.9,1.08)*actorDepth(z);
+   const dx=a?a.x*k:(hat?-15:z.id==='riot'?-28:12)*k;
+   const y=a?a.y*k:(hat?-87:-39)*k;
+   const x=z.x,base=floorAt(z),angle=a?.angle||0;
+   spark('metal',{x,id:z.id,d,k,dx,y,base,angle},d?(d.span+165)/60:hat?1.32:1.13);
+ }
+ function metal(f,s,post){
+   const entry=bank[f.id];
+   if(!entry)return;
+   const hat=f.id==='bucket',key=hat?'hat':'shield',d=f.d;
+   const rig=entry.rig,b=rig.pieces[key],edge=rig.edge[key];
+   if(!b||!edge)return;
+   const t=(clock-f.t)*60+post,span=d?d.span:hat?34:27;
+   let u=clip(t/span),air=4*u*(1-u),floor=f.base*(1-u)+5*u;
+   const rot=hat?TAU:TAU*.75;
+   let angle=f.angle+(rot-f.angle)*u,k=f.k*(1-(hat?0:.082)*u);
+   let x=sx(f.x)+f.dx;
+   let y=f.base+f.y;
+   let out=clip((f.life*60-t)/13),toss=0;
+   if(d&&!d.kicked)out=min(out,clip((d.end+(s.p.swing?.shield===d?22:14)-s.tick-post)/14));
+   if(d){
+     x=sx(d.x)+(sx(f.x)+f.dx-sx(d.from))*(1-u);
+     if(d.kicked){
+       const w=clip((s.tick+post-d.kicked)/d.travel);
+       toss=w;
+       angle=rot+TAU*w;
+       if(f.flung!=null){
+         const age=max(0,(clock-f.flung)*60+post);
+         u=clip(age/25);air=4*u*(1-u);
+         x=sx(f.exit+u*119);
+         angle=rot+TAU+Math.PI*u;
+         y=f.high;floor=5;out=min(out,clip((42-age)/13));
+       }
+     }
+   }else{
+     const distance=hat?133:-69;
+     x=sx(f.x+(distance-f.dx)*u)+f.dx;
+   }
+   if(!out||x<-134||x>W+134)return;
+   const edgeY=floor-M.support(edge,angle)*k;
+   const elapsed=f.flung!=null?(clock-f.flung)*60+post-25:t-span;
+   const bounce=clip(elapsed/12);
+   y=min(edgeY,y+(edgeY-y)*u-(hat?65:d?39:28)*air)-bounce*(1-bounce)*(hat?61:37);
+   if(d?.kicked&&f.flung==null){
+     const x0=-M.support(edge,rot)*k-3;
+     y=min(edgeY,x0+(-99-x0)*toss-toss*(1-toss)*69);
+   }
+   c.save();c.globalAlpha=out;
+   const shadow=clip((y+154)/165,.1,.91);
+   oval(c,x,ground+floor,shadow*(hat?33:51),shadow*7,'#120d25b6');
+   if(d&&f.flung==null){
+     if(!d.kicked&&s.disc===d&&D.canReturn(s)){
+       gleam(c,x,ground+y,81,'#7cffff',.43);
+       if(u>.84){
+         const a=x-3+(low?0:4*sin(clock*16));
+         line(c,[[a-9,ground+12],[a+20,ground+12]],'#192337',7);
+         line(c,[[a+10,ground+4],[a+21,ground+12],[a+10,ground+20]],'#192337',8);
+         line(c,[[a-9,ground+12],[a+20,ground+12]],'#87fff8',3);
+         line(c,[[a+10,ground+4],[a+21,ground+12],[a+10,ground+20]],'#87fff8',3);
+       }
+     }else if(d.kicked){
+       const len=clip((d.x-d.launch)*.66,0,85);
+       for(let j of [-1,0,1]){
+         const at=ground+y+16*j;
+         line(c,[[x-len,at+len*.22],[x,at]],j?'#40dae7':'#ceffff',j?2:4);
+       }
+     }
+   }
+   c.translate(x,ground+y);c.rotate(angle);
+   c.scale(k,k);
+   const tex=entry.tex,sx0=tex.width/rig.page.width,sy0=tex.height/rig.page.height;
+   c.drawImage(tex,b.u*sx0,b.v*sy0,b.w*sx0,b.h*sy0,b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+   c.restore();
  }
  function zombie(z,post=0,boss=null){
    if(!bank[z.id])return;
@@ -845,6 +985,13 @@ function make(canvas,view=1){
      Object.assign(opt,rec.shield);opt.shieldGrip=grip;
    }
    M.sample(f,opt);
+   if(z.armor&&(z.id==='warden'||z.id==='riot'||z.id==='bucket')){
+     const node=f.nodes.find(n=>n[0]===(z.id==='bucket'?'hat':'shield'));
+     if(node){
+       const a=rec.metal||(rec.metal={});
+       a.x=node[1];a.y=node[2];a.k=k;a.angle=node[3];
+     }
+   }
    if(z.id==='riot'&&!opt.bare&&!z.dead){
      // reach() solves to the palm on the grip. Substituting the wrist
      // shortens the chain and can flip the elbow as the shield breaks.
@@ -870,7 +1017,7 @@ function make(canvas,view=1){
    }
    if(z.slow>0&&!z.dead)gleam(c,0,-.52*k*100,.64*k*100,'#66cfff',.44);
    if(z.rage>0&&!z.dead)gleam(c,0,-.6*k*100,.7*k*100,'#ff691d',.29);
-   c.scale(z.courier?-k:k,k);c.globalAlpha=clip((1.12-fall)*3.35);
+   c.scale(z.courier?-k:k,k);c.globalAlpha=clip((1.12-fall)*3.35)*(1-.32*clip((tumble-.594)/.231));
     if(z.courier){
       c.globalAlpha*=clip((z.clock+1)/8);
       if(!z.dead)carrierPack(f);
@@ -1052,10 +1199,52 @@ function make(canvas,view=1){
      c.restore();
    }
  }
+ // A low fan of broken grit grows out from both fists. The two
+ // directions stop at the exact edges at which the hit was resolved.
+ function deckHit(f){
+   const t=clip((clock-f.t)/f.life),u=1-(1-t)**3;
+   const x=sx(f.x),y=ground+f.y;
+   const fill=f.miss?'#92ffe1':'#ffb554';
+   const stop=clip(1-t*1.13),shock=clip(1-2.95*t);
+   c.save();c.lineCap='round';c.lineJoin='round';
+   if(shock>0){
+     gleam(c,x,y-5,93+34*u,fill,.56*shock);
+     c.globalAlpha=shock;
+     poly(c,[[x-52,y+2],[x-85,y-32],[x-42,y-22],[x-53,y-54],[x-6,y-21],[x+24,y-62],[x+28,y-23],[x+63,y-32],[x+49,y-3]],'#fff5bc');
+   }
+   for(const side of [-1,1]){
+     const span=side<0?max(36,x-sx(f.lo)):max(35,sx(f.hi)-x);
+     const edge=x+side*span*u,base=y+u*5;
+     c.globalAlpha=stop;
+     const pts=[[x,base],[x+side*span*u*.35,base+8],[edge,base+4]];
+     line(c,pts,'#1c112a83',7);
+     line(c,pts,fill,3.8*(1-t)+1);
+     if(!low)for(let j=0;j<4;j++){
+       const cx=x+side*(24+u*(span-16)*(.31+j*.21));
+       const cy=base-4-j-2*t*(1-t)*(20+8*(j%3));
+       const r=(7+j*3)*(.37+u);
+       c.globalAlpha=stop*(.74-.096*j);
+       oval(c,cx,cy,r*1.48,r,'#dc9062',-.24*side);
+       c.globalAlpha=stop*.62;
+       c.beginPath();c.ellipse(cx,cy,r*1.48,r,-.24*side,Math.PI*1.15,Math.PI*1.82);
+       c.strokeStyle='#ffcf91';c.lineWidth=2.3;c.stroke();
+     }
+     c.globalAlpha=stop;
+     for(let j=0;j<(low?2:6);j++){
+       const air=clip(t*(1.22+j*.11)),step=24+(span-12)*(.24+.128*j);
+       if(air===1)continue;
+       const cx=x+side*step*(.2+.8*air),cy=y-air*(1-air)*(128+(j*67)%124);
+       const dx=4*cos(j*2.7+14*air),dy=5*sin(j*2.7+14*air);
+       poly(c,[[cx+dx,cy+dy],[cx-dy*1.38,cy+dx*1.38],[cx-dx,cy-dy],[cx+dy,cy-dx]],'#5b4155','#20162e',1.8);
+       line(c,[[cx+dx,cy+dy],[cx-dy*1.38,cy+dx*1.38]],'#ffce72',1.42);
+     }
+   }
+   c.restore();
+ }
  function effects(muzzle,chasing){
    c.lineJoin='round';c.lineCap='round';
    for(const f of fx){
-     if(f.kind==='grate')continue;
+     if(f.kind==='grate'||f.kind==='metal'||f.kind==='deck')continue;
      const age=clock-f.t,r=clip(age/f.life),x=sx(f.x||0),y=ground+(f.y||0);
      c.save();
      if(f.kind==='ring'){
@@ -1110,6 +1299,16 @@ function make(canvas,view=1){
          line(c,[[x+cos(a)*width,y+sin(a)*width],[x+cos(a)*(width+12),y+sin(a)*(width+12)]],'#fff499',4);
        }
        if(!low)gleam(c,x,y,49,'#ff9941',.56);
+     }else if(f.kind==='whiff'){
+       c.globalAlpha=clip(1.16-1.42*r);
+       // Follow the missed swing in front of the fist.
+       const k=1-(1-r)**2;
+       c.translate(x+12-22*k,y-2+22*k);
+       c.rotate(-.43-.78*k);
+       c.beginPath();c.moveTo(7,-33);c.quadraticCurveTo(-31,-7,-13,28);c.quadraticCurveTo(-22,-7,7,-33);
+       c.fillStyle='#ffedbb';c.fill();
+       c.beginPath();c.moveTo(0,-34);c.quadraticCurveTo(-22,-21,-24,2);c.quadraticCurveTo(-27,-22,0,-34);
+       c.fillStyle='#ffbe69';c.fill();
      }else if(f.kind==='slip'){
        const u=(1-r)**2;
        c.globalAlpha=clip((1-r)*1.5);
@@ -1228,7 +1427,7 @@ function make(canvas,view=1){
      line(c,[[left,y-36],[left,y+22]],'#fff3bd',3.3);
      line(c,[[right,y+23],[right-(right-left)*r,y+23]],'#ffe99f',4.5);
      if(safe)oval(c,X,y+5,53,14,'#5ffada51');
-     else if(!obj.blocked){
+     else if(!obj.blocked&&!(D.returning(s)&&obj.band===s.boss?.zone)&&!(s.p.swing?.catchable&&obj.type==='vault')){
        // When the safe edge is off-screen the two chevrons still point at it.
        const d=obj.side||-1,origin=(d===1?right:left)+(12+sin(clock*9)*3)*d;
        const lead=clip(origin,d<0?33:16,d<0?W-16:W-33);
@@ -1456,15 +1655,17 @@ function make(canvas,view=1){
    floorSun=drawMap(c,env,W,H,t,s);
    for(const f of fx)if(f.kind==='grate')grate(f);
    if(s.delivery)delivery(s,post);
-   zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
    for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49,floorAt(z)-dy(z));
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
+   zones(s);
+   for(const f of fx)if(f.kind==='metal'&&(!f.d||f.flung!=null))metal(f,s,post);
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.
    for(const z of draw)if(!z.dead&&!nearLane(z))zombie(z,post,s.boss);
    if(s.chase)courier(s,post);
+   for(const f of fx)if(f.kind==='metal'&&f.d&&f.flung==null)metal(f,s,post);
    const muzzle=renderHero(t);
    for(const z of draw)if(!z.dead&&nearLane(z))zombie(z,post,s.boss);
    if(s.phase==='battle'&&s.p.counterUntil>s.tick){
@@ -1474,6 +1675,7 @@ function make(canvas,view=1){
    }
    if(s.hazards.length)drums(s,post);
     if(s.beacon&&s.phase==='battle')beacon(s,post);
+   for(const f of fx)if(f.kind==='deck')deckHit(f);
    shot(muzzle);effects(muzzle,s.chase);floating(s);
    if(flash>.02&&!low){
      c.globalAlpha=.6*flash;c.drawImage(injuryStrip(),0,0,W*.4,H);c.globalAlpha=1;

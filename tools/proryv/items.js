@@ -53,7 +53,7 @@
   const paired=(p,k)=>{const a=pairFor(k);return a&&equipped(p,a.a)&&equipped(p,a.b)?a:null;};
   const linkWith=k=>{const a=pairFor(k);return a?(a.a===k?a.b:a.a):'';};
   const sockets=p=>p.wave>10?3:2;
-  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse','boot'];
+  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse','boot','return'];
   const slotKeys=Object.keys(names),traitKeys=Object.keys(mods),gunKeys=Object.keys(guns);
   const charges=[1,3,7,14,24],forgeCosts=[0,12,32,64,115,190,299,460,706,1050,1560,2340];
   const rank=(p,k)=>charges.filter(t=>(p.mods[k]||0)>=t).length;

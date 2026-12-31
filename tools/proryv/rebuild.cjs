@@ -34,7 +34,9 @@ try{
       "honor-rules.cjs",
       "armor-step.cjs",
       "contact-rules.cjs",
-      "vault-rules.cjs"
+      "vault-rules.cjs",
+      "shield-rules.cjs",
+      "footwork-rules.cjs"
     ];
     for(const test of tests){run(test,true);console.log('PASS',test);}
   }

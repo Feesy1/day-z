@@ -35,7 +35,7 @@ function roadPose(source){
  source=adapt(source,"boot={rise,extend,low:s.low,plant:","boot={rise,extend,low:s.low,high:s.high,plant:");
  source=adapt(source,"const farX=low?283:296,farY=low?83:-23;","const farX=low?283:296,farY=boot.high?-123:low?83:-23;");
  // Lift the muzzle clear of the leading knee, then settle before fire resumes.
- source=adapt(source,"u+=.49*pickup;","const guard=M.boot*smooth((p.frontKick?.at==null?0:.26-(t-p.frontKick.at))/.116)*(1-down)*(1-lift)*(1-reload);\n        if(guard>0){\n          u=mix(u,sidearm?0.8:1.04,guard);\n          b=mix(b,(sidearm?-0.71:-0.479)-dip,guard);\n        }\n        u+=.49*pickup;");
+ source=adapt(source,"u+=.49*pickup;","const guard=M.boot*smooth((p.frontKick?.at==null?0:.26-(t-p.frontKick.at))/.116)*(1-down)*(1-lift)*(1-reload);\n        if(guard>0){\n          u=mix(u,sidearm?0.8:1.04,guard);\n          b=mix(b,(sidearm?-0.71:-0.479)-dip,guard);\n        }\n        const recoilAge=p.struck?t-p.struck.t:1;\n        const impact=p.struck?.heavy&&recoilAge<.12?sin(PI*smooth(recoilAge/.12))*(1-reload)*(1-guard)*(1-down):0;\n        u+=impact*.19;b-=impact*.26;\n        u+=.49*pickup;");
  const mag="const mag = place(handle,breech?99:pistol?0:48,breech?-31:pistol?30:37,angle);";
  source=adapt(source,mag,"const mag=id==='crossbow'?place(handle,71,-41,angle):"+mag.slice(mag.indexOf('place(')));
  const supply='angle:far.pitch,alpha:visible,';

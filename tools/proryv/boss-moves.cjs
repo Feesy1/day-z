@@ -27,7 +27,14 @@ function tryBoss(initial,delay){
    lastD=d?.band;
    const control=inside>delay?(d?.side||0):0;
    const keep=s.p.dodge?.band;
+   const band=b.zone,lo=band?.lo,hi=band?.hi,before=b.x;
    D.tick(s,control);
+   if(s.p.back>=13)assert(!s.events.some(e=>e.type==='shot'),'fired through a heavy impact');
+   if(band&&b.zone===band)assert(band.lo===lo&&band.hi===hi,'windup moved its own warning');
+   if(!b.dead&&b.attack&&b.steps){
+     assert(Number.isFinite(b.x)&&b.x-s.p.x>98,'overlap with Alex');
+     assert(Math.abs(before-b.x)<22,'boss jumped to another position');
+   }
    if(b.turn&&turn!==b.turn){
      turn=b.turn;moves.add(b.skill);firstOrder.push(b.skill);
      snapshots.push([s.tick,b.skill,Math.round(b.x-s.p.x),b.hp]);

@@ -132,7 +132,8 @@
     const big=s.info.isBoss&&!s.farming;
     const {style,lead,scene}=R.formation(s.info,i,s.farming,s.sweepIndex);
     const live=s.zombies.filter(z=>!z.dead);
-    const cutter=!big&&!s.farming&&!scene&&!s.beacon&&style!=='grate'&&s.info.wave>=3&&
+    const counterRun=s.farming&&i===2&&s.sweepIndex%3===1&&['runner','leaper','hound_z','climber'].includes(pack[0]);
+    const cutter=counterRun?pack[0]:!big&&!s.farming&&!scene&&!s.beacon&&style!=='grate'&&s.info.wave>=3&&
       i>0&&i!==s.incidentAt&&(!s.pounceAt||i>=s.pounceAt+4)&&
       (!s.pounceAt||s.info.index>=1)?pack.find(id=>['runner','leaper','hound_z','climber'].includes(id)):null;
     if(cutter){
@@ -239,14 +240,14 @@
     s.stageKills=0;s.pounceAt=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
-    s.p.swing=null;s.p.brace=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
+    s.p.swing=null;s.p.brace=0;s.p.cut=null;s.p.cutReady=0;s.p.autoStep=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
     const boss=s.info.isBoss&&!farm;
     if(boss){s.book.attempts++;s.book.blocked=s.book.hold=0;}
     F.deploy(s.book,boss?'boss':'road');
     configure(s,reset||boss||farm||s.p.hp<=0);
     if(!boss&&!farm&&!reset)s.p.hp=min(s.cfg.max,s.p.hp+round(s.cfg.max*.28));
     s.hits={};s.bossHits={};s.leech=0;s.bossBase={...s.special};s.shieldAt=0;s.wounds=0;
-    s.chase=null;s.beacon=beaconFor(s);s.pulse=null;
+    s.disc=null;s.chase=null;s.beacon=beaconFor(s);s.pulse=null;
     send(s);notify(s,'begin',{farm,boss,info:s.info});
   }
   // A howl opens the grates in front of the Matriarch. Room for a second
@@ -395,7 +396,7 @@
         damage=max(0,round(damage-(punch?.73:1)*absorbed/ratio));
         z.stagger=16;
         if(z.def.boss)s.shieldAt=s.tick-s.stageAt;
-        notify(s,'break',{z});
+        notify(s,'break',{z,disc:looseShield(s,z)});
       }else damage=punch?round(damage*.27):0;
       if(traits.pierce)count(s,'pierce');
     }
@@ -466,7 +467,7 @@
     }).sort(order);
     const target=live[0];
     if(!target||target.x-p.x>g.reach)return false;
-    if(!s.boss&&s.phase==='battle'&&!s.farming&&!again&&!target.commit&&p.counterUntil<=s.tick){
+    if(!s.boss&&s.phase==='battle'&&(!s.farming||target.pounce)&&!again&&!target.commit&&p.counterUntil<=s.tick){
       const lane=min(g.reach,sky?408:206+.23*g.reach);
       const racing=s.beacon?.side===1&&p.advance>0;
       if(!racing&&target.x-p.x>lane&&(!target.attack||target.skill==='vault')&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used&&a.skill!=='vault'))return false;
@@ -572,7 +573,9 @@
       if(!--p.reload){p.round=0;notify(s,'loaded');}
       else return;
     }
-    if(p.swing&&s.tick-p.swing.tick<16)return;
+    // A heavy hit lifts the sights for seven frames. Finish an ongoing
+    // reload, but hold a pending bullet or echo until the stock is seated.
+    if(p.back>=13||p.swing&&s.tick-p.swing.tick<16)return;
     if(p.echo){
       if(!--p.echo)shoot(s,true);
     }else if(!p.shot)shoot(s,false);
@@ -606,11 +609,49 @@
         return turn%2===0?'fire':'slam';
       }
       if(z.id==='tank'&&turn%2===0||z.id==='warden'&&!z.armor&&turn%2===1||
-        role==='leech'&&z.second&&turn%2===0)return 'charge';
+        role==='leech'&&z.second&&(turn-z.secondTurn)%2===0)return 'charge';
       return 'slam';
     }
     if(d.form==='slam')return 'slam';
     return d.form;
+  }
+  // A telegraph marks ground at the time of commitment. Footwork never
+  // drags that marker after the player. Keep one step for the recovery.
+  function plantBoss(z,player){
+    const gap=z.x-player,kind=z.skill;
+    z.steps=null;
+    if(kind==='slam'||kind==='charge'){
+      const rush=kind==='charge',long=z.def.role==='swarm',blade=z.def.role==='rage';
+      const rock=gap<187?(rush?150:blade?67:88):rush?0:blade?9:17;
+      const extension=long?153:rush?108:z.id==='executioner'?132:118;
+      z.steps={from:z.x,rock,aim:player+extension,
+        wind:rush?rock?.34:.105:blade?.25:.31,
+        recover:rush?(z.id==='warden'?134:111):long?116:blade?47:z.id==='riot'?75:77};
+    }else if(kind==='acid'||kind==='shot'||kind==='howl'||kind==='fire'||kind==='drum'){
+      const quick=kind==='acid'||kind==='shot';
+      const pull=kind==='drum'?min(58,max(0,303-gap)):gap<220?quick?174:118:gap<260&&quick?118:kind==='acid'?(z.turn%2?54:-43):kind==='shot'?z.turn%2?31:-29:kind==='howl'?46:-48;
+      if(pull)z.steps={from:z.x,rock:pull,aim:z.x+pull,wind:gap<192?.41:.62,cast:true,quick};
+    }
+  }
+  function bossMotion(z,p,flow){
+    const a=z.steps;
+    if(!a)return 0;
+    const k=z.attack/z.strike;
+    let x=z.x;
+    if(!z.used){
+      const rock=cap(k/a.wind,0,1),finish=cap((k-a.wind)/(1-a.wind),0,1);
+      const apex=a.from+a.rock*(rock*rock*(3-2*rock));
+      x=apex+(a.aim-apex)*(finish*finish*(3-2*finish));
+
+    }else if(!a.cast){
+      if(a.returnX==null)a.returnX=z.x;
+      // Let the hit read before taking one deliberate step back.
+      const u=cap((z.attack-z.strike-6)/(z.def.wind-z.strike-6),0,1);
+      x=a.returnX+a.recover*u*u*(3-2*u);
+    }
+    const space=z.id==='tank'?136:z.id==='executioner'?132:z.id==='alpha_butcher'?122:117;
+    const v=(x<z.x?max(0,z.x-max(x,p.x+space)):z.x-x)*hz;
+    return cap(v,-(a.quick?648:487)*flow,608*flow);
   }
   function prime(s,z){
     const d=z.def;
@@ -646,6 +687,7 @@
       z.zone={lo:player-117,hi:z.x+14,label:'Рывок',type:'charge'};
     }
     if(d.boss&&kind==='drum')rollDrum(s,z,true);
+    if(d.boss)plantBoss(z,player);
     if(z.skill==='charge')z.startX=z.x;
     if(z.pounce&&z.turn===1){
       z.skill='vault';z.startX=z.x;z.goal=player+108;
@@ -672,12 +714,54 @@
     const p=s.p,d=p.dodge;
     if(!band||band.escaped||!d||d.band!==band||p.back||p.hp<=0||(p.x-d.edge)*d.side<=0)return;
     band.escaped=true;
+    readyCounter(s,d.side);
+  }
+  function readyCounter(s,side){
+    const p=s.p;
     if(p.counterReady>s.tick||p.counterUntil>s.tick)return;
     p.counterReady=s.tick+54;p.counterUntil=s.tick+169;
     if(p.gun==='pistol'&&!p.reload)p.shot=min(p.shot,4);
-    notify(s,'readied',{side:d.side});
+    notify(s,'readied',{side});
   }
-  function strike(s,z){
+  // Calibrated against the leading hand, muzzle or blade at the contact
+  // pose. Approach range is a separate decision from the physical hit.
+  const touch={worker0:116,worker1:119,worker2:129,worker3:126,worker4:136,bucket:128,
+    runner:136,hound_z:141,leaper:147,climber:133,raider:174,riot:147,firefighter:141};
+  const plant={runner:118,hound_z:116,leaper:122,climber:110,raider:154};
+  function cutback(s,dir,z){
+    const p=s.p;
+    if(p.cut){
+      if(dir<0&&s.tick-p.cut.tick<9&&!p.cut.slipped)p.cut.natural=false;
+      const k=s.tick-p.cut.tick;
+      if(k>=16||s.boss||dir>0||p.back||p.dodge||p.swing)p.cut=null;
+    }
+    // Retreat is movement, never invulnerability. A manual step applies
+    // to any close swipe. Without input save it for a rushing attacker
+    // between kicks, at most once in a few seconds.
+    if(!z||!z.attack||z.used||z.dead||z.zone||s.boss||s.farming||p.cut||p.dodge||p.swing||p.back||dir>0||
+      s.tick<p.cutReady||p.guard||p.x-rearLimit(s)<54||!touch[z.id]||z.kick>112)return;
+    const natural=dir===0;
+    if(natural&&(!plant[z.id]||s.tick>=p.brace&&max(p.shot,p.reload)>=8||s.tick<p.autoStep))return;
+    const left=windTicks(s,z),gap=z.x-p.x;
+    if(left<4||left>(natural?11:14)||gap>touch[z.id]+left*(plant[z.id]?10:4.7)||danger(s))return;
+    const cd=natural?316:130;
+    p.cut={tick:s.tick,x:p.x,serial:z.serial,natural};
+    p.cutReady=s.tick+81;p.autoStep=s.tick+cd;
+    notify(s,'cut',{z,natural});
+  }
+  function swipe(s,z,speed){
+    const p=s.p;
+    const gap=z.x-p.x-speed/hz;
+    // A withdrawing head leaves less to hit. Count only distance actually covered.
+    const reach=(touch[z.id]||z.def.range+40)-((p.cut&&p.cut.x-p.x>18)?13:0);
+    if(gap<=reach){wound(s,z,z.def.hit);return;}
+    const m=p.cut;
+    if(!m||m.serial!==z.serial||p.back||p.hp<=0||m.x-p.x<18||gap>reach+114)return;
+    m.slipped=true;
+    count(s,'slip');notify(s,'slip',{z,natural:m.natural});
+    if(!m.natural){s.evades++;readyCounter(s,-1);}
+  }
+  function strike(s,z,speed){
     const {def:d,skill:k,zone}=z,p=s.p;
     z.used=true;
     if(k==='drum')return;
@@ -718,6 +802,7 @@
       if(k==='burst')down(s,z,'self');
       return;
     }
+    if(!zone&&touch[z.id]){swipe(s,z,speed);return;}
     const gap=z.x-p.x;
     const locked=k==='toxic'&&zone.locked;
     if(gap<=d.range+40&&(!locked||!safe(p,zone)))wound(s,z,d.hit);
@@ -917,6 +1002,8 @@
         const u=cap((z.attack/z.strike-.13)/.87,0,1);
         const r=u*u*(3-2*u),point=z.startX+(max(z.goal,p.x+104)-z.startX)*r;
         speed=cap((z.x-max(point,p.x+103))*hz,0,1440*flow);
+      }else if(def.boss&&z.steps){
+        speed=bossMotion(z,p,flow);
       }else if(z.skill==='charge'&&!z.used){
         const u=cap((z.attack/z.strike-.12)/.88,0,1);
         const point=z.startX+(z.goal-z.startX)*(3-2*u)*u*u;
@@ -926,12 +1013,12 @@
         speed=cap((z.x-max(point,p.x+104))*hz,0,(z.pressure?615:372)*flow);
       }else if((dash||z.spring)&&!z.used){
         const peak=kind==='dog'?636:kind==='leap'?565:486;
-        const remaining=max(0,dist-104),accel=138*flow;
+        const remaining=max(0,dist-(plant[z.id]||104)),accel=138*flow;
         speed=min(remaining*hz,peak*flow,(z.closing||0)+accel,max(0,Math.sqrt(2*accel*hz*remaining+.25*accel*accel)-.5*accel-max(0,p.vx)));
       }else if(dash&&z.used&&z.closing>0){
-        speed=cap((dist-104)*hz,0,max(0,z.closing-149*flow));
+        speed=cap((dist-(plant[z.id]||104))*hz,0,max(0,z.closing-149*flow));
       }
-      if(z.attack>=z.strike&&!z.used){strike(s,z);z.spring=0;}
+      if(z.attack>=z.strike&&!z.used){strike(s,z,speed);z.spring=0;}
       if(z.attack>=def.wind){
         z.attack=0;z.air=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
       }
@@ -958,7 +1045,66 @@
       else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.pressure&&z.charge?1.91:z.charge?1.46:1)));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
-    z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
+    z.motion+=(min(1.46,abs(speed)/def.pace)-z.motion)*.22;
+  }
+  // A dislodged shield crosses the lane once. Its landing place is fixed
+  // at the break, so retreating past it forfeits the return.
+  function looseShield(s,z){
+    if(z!==s.boss||!(z.id==='warden'||z.id==='riot'))return null;
+    const dist=z.x-s.p.x,x=z.x+(z.id==='riot'?-51:19);
+    const land=s.p.x+cap((dist-29)*.57,80,252);
+    const span=round(cap(17+abs(x-land)*.044,18,33));
+    return s.disc={z,x,from:x,land,span,tick:s.tick,end:s.tick+span+78};
+  }
+  function canReturn(s,plant=false){
+    const d=s.disc,p=s.p;
+    if(!d||d.kicked||d.done||s.phase!=='battle'||d.z.dead||p.back||p.swing||p.counterUntil>s.tick||s.tick>=d.end)return false;
+    const gap=d.x-p.x;
+    if(plant)return gap>=46&&gap<=max(133,(d.end-s.tick)*4.72+127);
+    const need=max(3,3+(gap-114)/4.3,d.span-5-(s.tick-d.tick),p.legReady-s.tick);
+    if(gap<66||s.tick+need+3>=d.end)return false;
+    const z=d.z;
+    if(z.attack&&!z.used&&z.zone&&windTicks(s,z)<=need+9&&!safe(p,z.zone))return false;
+    return true;
+  }
+  function returning(s){
+    const d=s.disc,m=s.p.swing;
+    return !!(d&&!d.done&&s.phase==='battle'&&(d.kicked||m?.shield===d&&s.tick-m.tick<8));
+  }
+  function sendBack(s,d){
+    const z=d.z;
+    d.kicked=s.tick;d.launch=d.x;
+    d.travel=round(cap((z.x-d.x-26)/14,7,24));
+    count(s,'return');notify(s,'rebound',{z,x:d.x});
+  }
+  function shieldFlight(s){
+    const d=s.disc;
+    if(!d)return;
+    const z=d.z,age=s.tick-d.tick;
+    if(d.done||z.dead){s.disc=null;return;}
+    if(d.kicked){
+      const u=cap((s.tick-d.kicked)/d.travel,0,1);
+      const edge=max(d.launch,z.x-29);
+      d.x=d.launch+(edge-d.launch)*u;
+      if(u<1)return;
+      d.done=true;
+      const stopped=!!(z.attack&&!z.used);
+      if(stopped){
+        z.attack=0;z.zone=null;z.grab=0;z.spring=0;z.air=0;
+        z.cool=max(27,z.cool);
+      }
+      z.stagger=max(z.stagger,23);z.kick=max(z.kick,211);
+      const total=z.hp;
+      impact(s,z,max(1,round(z.def.hp*.14)),'return');
+      notify(s,'clash',{z,x:d.x,amount:total-z.hp,stopped});
+      return;
+    }
+    const u=min(age/d.span,1);
+    d.x=d.from+(d.land-d.from)*u*(1.12-.12*u);
+    if(age>d.span)d.x-=23*(1-Math.pow(.952,age-d.span));
+    if(s.p.back&&d.end<d.tick+d.span+127)d.end++;
+    if(age===d.span)notify(s,'clang',{z,x:d.x});
+    if(s.tick>=d.end&&!s.p.swing?.shield)s.disc=null;
   }
   // Match the instruction to the time needed to plant and extend the foot.
   function canMeet(s,d){
@@ -977,6 +1123,13 @@
     const ticks=z&&z.attack&&!z.used&&z.skill==='vault'?windTicks(s,z):0;
     const catchable=ticks>=10&&ticks<=11;
     // A held interception can defer an echo until the foot is down.
+    const d=s.disc;
+    if(d&&dir>0&&p.advance>=3&&canReturn(s,true)&&s.tick-d.tick>=d.span-6&&d.x-p.x<=132){
+      p.swing={tick:s.tick,x:p.x,low:true,shield:d,landed:false};
+      p.legReady=s.tick+92;p.rearmX=p.x+135;
+      notify(s,'wind',{z:d.z});
+      return;
+    }
     if(p.echo&&!(catchable&&dir>0))return;
     const close=catchable||z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
     const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=8;
@@ -992,6 +1145,14 @@
   function boot(s,z){
     const p=s.p,m=p.swing;
     if(!m||m.landed||s.tick-m.tick!==8)return;
+    if(m.shield){
+      const d=m.shield;
+      if(p.back){p.legReady=s.tick+13;return;}
+      if(s.disc===d&&p.hp>0&&!d.z.dead&&!d.kicked&&d.x-p.x>=32&&d.x-p.x<=122){
+        m.landed=true;sendBack(s,d);
+      }
+      return;
+    }
     if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>(m.catchable?124:116))return;
     m.landed=true;
     const plate=z.armor>0;
@@ -1001,7 +1162,7 @@
   function travel(s,dir){
     const p=s.p,live=s.zombies.filter(z=>!z.dead).sort(order),z=live[0];
     const dist=z?z.x-p.x:Infinity,big=z&&(z.def.boss||z.def.form==='slam'),force=!!dir;
-    const start=p.x,limit=z?z.x-(z.def.form==='dog'?93:101):Infinity;
+    const start=p.x,limit=z?z.x-(z.id==='raider'&&!z.zone?cap(dist,101,143):z.def.form==='dog'?93:101):Infinity;
     // Only manual movement can arm a brake. Crossing the marked edge lets
     // the player release a key without the autopilot running back into it.
     // The brake never changes HP, hit checks, immunity frames or attack times.
@@ -1016,26 +1177,44 @@
         Object.assign(a.zone,{lo:a.x-204,hi:a.x-43,locked:true});
       }
       const d=!p.back&&danger(s);
-      if(d&&!safe(p,d)&&!(dir>0&&d.type==='vault')){
+      if(d&&!safe(p,d)&&!(dir>0&&(d.type==='vault'||canReturn(s,true)||p.swing?.shield))){
         p.dodge={band:d.band,side:dir,edge:dir<0?d.lo:d.hi};
         if(dir<0&&d.side<0)floor=min(floor,lastStep(s,d.exitLo));
       }
     }else if(p.dodge)brake=(p.x-p.dodge.edge)*p.dodge.side>0;
-    pushOff(s,dir,z);
+    cutback(s,dir,z);
+    if(!p.cut)pushOff(s,dir,z);
+    else{p.advance=0;p.rearmX=p.x;}
     let speed=force?dir*284:dist>448?222:dist>307?161+.433*(dist-307):dist>208?99+.626*(dist-208):
       dist>156?39+1.15*(dist-156):cap(39+2.25*(dist-156),-77,39);
     if(!force){
       if(z?.skill==='vault'&&!z.used&&z.attack&&dist>224)speed=min(speed,84);
-      else if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
+      else if(big&&(dist<z.def.range+38||z.def.boss&&z.attack&&z.steps?.cast&&dist<min(467,s.cfg.def.reach-38)))speed=z.attack&&z.attack<z.strike?-43:0;
       else if(dist<315&&p.reload>0){
         const retreat=cap((315-dist)/94,0,1);
         speed+=(-102-speed)*retreat*retreat*(3-2*retreat);
       }
     }
+    if(dir>0&&z&&!z.def.boss&&!p.swing&&!p.dodge&&z.def.range<160&&
+       (!z.attack||p.legReady>s.tick||z.used))speed=min(speed,max(0,dist-147)*8);
+    if(dir>0&&z?.def.boss&&!p.swing&&!canReturn(s,true)){
+      const edge=p.dodge?.side===1?p.dodge.edge:Infinity;
+      const through=p.x<=edge&&edge<z.x-101;
+      if(!through){
+        const guard=z.def.role==='acid'||z.def.role==='volley'?198:z.id==='executioner'?176:163;
+        speed=min(speed,max(0,dist-guard)*6);
+      }
+    }
+    if(p.cut){
+      const n=s.tick-p.cut.tick;
+      speed=min(speed,-(p.cut.natural?342:460)*Math.sin(Math.PI*(n+1)/17));
+      p.vx+=(speed-p.vx)*.41;
+    }
     if(p.back){speed=-165;p.back--;}
     else if(p.swing&&s.tick-p.swing.tick<11&&dir>=0&&!p.dodge){
       // Settle into reach, hold the planted leg for contact. Never lock a retreat.
-      speed=s.tick-p.swing.tick<=5?cap((dist-103)*hz,0,183):0;
+      const space=p.swing.shield?p.swing.shield.x-p.x-88:dist-103;
+      speed=s.tick-p.swing.tick<=5?cap(space*hz,0,p.swing.shield?245:183):0;
       p.vx+=(speed-p.vx)*.44;
     }
     if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.origin,s.top-1.6);
@@ -1073,6 +1252,10 @@
         const forward=max(0,before-a.x);
         a.step=step+forward/a.def.stride;
         a.motion=moving+(cap(forward*hz/a.def.pace,0,1.46)-moving)*.22;
+      }
+      if(a.def.boss){
+        a.step=step+(before-a.x)/a.def.stride;
+        a.motion=moving+(min(1.46,abs(before-a.x)*hz/a.def.pace)-moving)*.22;
       }
       a.closing=max(0,(before-a.x)*hz);
       if(!a.dead)front=a;
@@ -1163,6 +1346,7 @@
   }
   function passage(s,dir){
     const p=s.p,age=s.tick-s.phaseAt;
+    p.cut=null;
     if(s.phase==='walk'){
       if(s.chase)chase(s,dir);
       else{p.vx+=(232-p.vx)*.106;p.x+=p.vx/hz;s.top=p.x;}
@@ -1213,13 +1397,17 @@
     if(s.phase!=='battle'){passage(s,dir);return;}
     if(s.boss){
       s.left--;
-      // Keep the promised impact lane clear until the dash lands.
-      if(s.bossDelay<=1&&s.boss.attack&&s.boss.skill==='charge'&&!s.boss.used)s.bossDelay=1;
+      // Do not open a grate between the fighters while a shield or
+      // a lunging boss is crossing that stretch of ground.
+      const busy=s.disc&&!s.disc.done||s.boss.attack&&!s.boss.used&&
+        (s.boss.skill==='charge'||s.boss.skill==='slam');
+      if(s.bossDelay<=1&&busy)s.bossDelay=1;
       else if(--s.bossDelay<=0){
         if(s.boss.def.role!=='swarm')summon(s);
         s.bossDelay=s.boss.def.role==='final'?172:s.boss.id==='warden'?213:343;
       }
     }
+    if(s.disc)shieldFlight(s);
     travel(s,sign(dir)||0);
     chains(s);updateHazards(s);
     if(!p.hp&&s.boss?.dead)p.hp=1; // The finishing blow wins a simultaneous exchange.
@@ -1234,7 +1422,7 @@
       }
       if(s.left<=0){lost(s,'time');return;}
       if(!s.boss.second&&s.boss.hp<s.boss.def.hp*.5){
-        s.boss.second=true;
+        s.boss.second=true;s.boss.secondTurn=(s.boss.turn||0)+1;
         if(s.info.index>0){
           s.boss.rage=149;
           s.boss.cool=min(8,s.boss.cool);
@@ -1300,5 +1488,5 @@
     return Object.values(s.hits).reduce((a,b)=>a+b,0);
   }
   F.drill=drill;F.range=range;
-  root.Breakthrough={above,canMeet,rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
+  root.Breakthrough={above,canMeet,canReturn,returning,rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
 })(typeof window==='undefined'?module.exports:window);
