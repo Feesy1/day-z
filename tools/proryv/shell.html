@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111222">
+<title>День Z · Прорыв</title>
+<link rel="icon" href="data:,">
+<style>/*STYLES*/</style>
+</head>
+<body>
+<svg id="symbols" aria-hidden="true" width="0" height="0"></svg>
+<main id="game" data-mode="loading">
+<section id="field" aria-label="Город">
+ <canvas id="arena" aria-label="Удерживай левую или правую половину поля для движения. Алекс стреляет сам."></canvas>
+ <div id="hud">
+  <button id="vitals" data-do="kit" aria-label="Алекс и снаряжение">
+   <span id="badge"><small>УР.</small><b id="level">1</b></span>
+   <span id="vbars"><span id="hpBar"><i id="hp"></i><strong id="health">120 / 120</strong></span><span class="meter" id="xpBar"><i id="xp"></i></span></span>
+  </button>
+  <div id="route">
+   <div id="sign"><span id="area"></span><b id="wave"></b></div>
+   <div id="trail"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div id="control">
+   <button id="sound" class="square" data-do="sound" aria-label="Включить звук"></button>
+   <button id="pause" class="square" data-do="pause" aria-label="Пауза" data-pic="pause"></button>
+  </div>
+ </div>
+ <div id="elite" hidden>
+  <div id="enemyStat"><span data-pic="skull"></span><span id="bossWave"></span><b id="bossName"></b><span id="bossPrev" hidden></span><span id="countdown"></span></div>
+  <div class="meter"><i id="bossHP"></i></div>
+  <div id="armorBar" class="meter"><i id="armor"></i></div>
+ </div>
+ <div id="callout" hidden><b id="callTitle"></b><span id="callSub"></span></div>
+ <div id="sweep" hidden>
+  <button id="sweepGuide" data-do="suggest" disabled><b id="sweepName"></b><span id="sweepTip"></span></button>
+  <button id="retry" class="strong" data-do="retry">К боссу</button>
+ </div>
+ <div id="hurry" hidden></div>
+ <div id="controlHint" hidden></div>
+ <div id="leftPad" class="pad">‹</div><div id="rightPad" class="pad">›</div>
+ <div id="feed" hidden></div>
+ <div id="cover">
+  <div id="logo"><div id="mark">ДЕНЬ <em>Z</em></div><div id="submark">ПРОРЫВ</div></div>
+ </div>
+</section>
+<section id="rail" aria-label="Добыча и экипировка">
+ <div id="equipped">
+  <button id="current" data-do="kit" aria-label="Экипировка"></button>
+  <button id="installed" data-do="mods" aria-label="Свойства"></button>
+  <button id="receiver" data-do="signal" aria-label="Радиосигнал">
+   <svg viewBox="0 0 42 39" width="42" height="39" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M12 14V3m9 11v-3m6 3v-3m-7-8q9 0 13 8m-13-3q4 0 6 3"/>
+     <path d="M13 14h13l4 4-2 17H10L8 18Z" fill="currentColor"/>
+     <path d="M14 20h10m-9 5h8m-7 5h6" stroke="var(--dial-bg)"/>
+    </g>
+   </svg>
+   <span id="strength" aria-hidden="true"><i></i><i></i><i></i></span>
+   <b id="callCount" hidden></b>
+  </button>
+  <button id="case" data-do="kit" aria-label="Открыть рюкзак"><span data-pic="bag"></span><b id="stash" hidden></b></button>
+ </div>
+ <div id="loot"></div>
+ <div id="brief">
+  <div class="brieftext"><b id="startTitle">ПРИЧАЛ 04</b><span id="startNote">Алекс бежит и стреляет сам. Ты выбираешь добычу.</span><small id="saveNote"></small></div>
+  <button class="strong" id="go" data-do="go" disabled>Загрузка…</button>
+ </div>
+</section>
+<div id="shade" hidden>
+ <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+  <header><h2 id="sheetTitle"></h2><button class="square" id="close" aria-label="Вернуться в бой" data-do="close" data-pic="cross"></button></header>
+  <nav id="tabs"></nav>
+  <div id="page"></div>
+  <footer><span id="sheetNotice" role="status"></span><button class="strong" id="sendSignal" data-do="dispatch" hidden>Вызвать</button><button class="strong" id="resume" data-do="close">В бой</button></footer>
+ </section>
+</div>
+<div class="sr" id="live" role="status"></div>
+</main>
+<noscript>Для игры включи JavaScript и открой файл в браузере.</noscript>
+<script>/*SCRIPTS*/</script>
+<!--CREDITS-->
+</body>
+</html>

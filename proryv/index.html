@@ -21554,7 +21554,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(a.slot==='gun'&&!gunKeys.includes(a.model))return;
       const id=integer(a.id,1e12);p.id=Math.max(p.id,id);
       return {id,slot:a.slot,level:Math.max(1,integer(a.level,100000)),rare:integer(a.rare,3),
-        model:a.slot==='gun'?a.model:'',mod:traitKeys.includes(a.mod)?a.mod:'',...(a.counter&&p.wave%5===0?{counter:1}:{}),...(['cache','counter','boss','reserve'].includes(a.from)?{from:a.from}:{})};
+        model:a.slot==='gun'?a.model:'',mod:traitKeys.includes(a.mod)?a.mod:'',...(a.counter&&p.wave%5===0?{counter:1}:{}),...(['cache','counter','boss','reserve','courier'].includes(a.from)?{from:a.from}:{})};
     }
     const basic=p.guns.pistol;p.guns={};
     for(const k of gunKeys){
@@ -21611,7 +21611,17 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(scene.width===3&&after.rate<current.rate*.90)return null;
     return {scene,before:test(p,current,scene),after:test(p,after,scene)};
   }
+  // A shotgun can trail the upgraded rifle in single-target DPS and still
+  // win against a full row. Show that difference on the first trophy.
+  function firstScatter(p,a){
+    return !!(p.wave>=6&&p.wave<=9&&!p.other&&!p.forSet&&p.held!=='spas12'&&
+      a?.from==='boss'&&a.model==='spas12'&&native(a)==='rush');
+  }
   function focus(p,a,current,after,group=comparison(p,current,after)){
+    if(firstScatter(p,a)&&root.DayForge.drill){
+      const scene={width:3,plate:0,name:'В ряд'};
+      return {scene,before:test(p,current,scene),after:test(p,after,scene)};
+    }
     if(setRole(p)||a.from!=='boss'||group?.scene?.width!==3||p.wave<=10||
        group.after>group.before*1.045||group.after<=group.before*.36)return group;
     // The first pack after a trophy is usually a column of three. A shot
@@ -21674,7 +21684,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(a.slot==='gun'){p.guns[a.model]=a;if(!role)p.held=a.model;}
       else p.wear[a.slot]=a;
       reward=collect(p,old,true,role||setRole(p));
-    }else reward=collect(p,a,true,a.counter&&p.other?'boss':'');
+    }else reward=collect(p,a,true,(a.counter||a.from==='courier'&&a.mod===counterFor(p)&&p.wave%5===0)&&p.other?'boss':'');
     const recycled=recycle(p,index!==0);
     return {action,item:a,old,reward,...(action==='equip'&&role?{role}:{}),...(recycled?{recycled}:{})};
   }
@@ -21820,6 +21830,23 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     return null;
   }
+  // A reclaimed case contains an upgrade for Alex's least equipped slot.
+  // Keep the normal drop sequence and the rarity guarantee intact.
+  function intercept(p){
+    const lv=level(p)+1,rare=shopLevel(p)>=7?3:2;
+    let slot='vest',weakest=Infinity;
+    for(const k of ['vest','gloves','pack','boots']){
+      const inBag=p.queue.filter(a=>a.slot===k);
+      const old=Math.max(score(p.wear[k]),...inBag.map(score));
+      const ratio=old/score({slot:k,level:lv,rare});
+      if(ratio<weakest){slot=k;weakest=ratio;}
+    }
+    const counter=counterFor(p),targets=outfit(p,'boss').active;
+    const mod=[counter,...targets.map(linkWith),...targets,...traitKeys].find(k=>k&&rank(p,k)<5)||'';
+    const a=make(p,slot,'',rare,mod,lv);
+    if(mod===counter)a.counter=1;
+    return a;
+  }
   function generate(p,kind='field'){
     const lv=level(p);
     if(kind==='counter'){
@@ -21827,6 +21854,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       return {...make(p,'gun',id,0,counterFor(p),Math.max(1,lv-2)),counter:1};
     }
     if(kind==='cache')return cacheDrop(p);
+    if(kind==='courier')return intercept(p);
     if(kind==='boss'){
       // Victory has advanced the saved wave before awarding the trophy.
       const reward=trophy(p.wave-1);
@@ -21879,7 +21907,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         const b=p.queue[i];
         const unique=b.slot!=='gun'&&!p.queue.some(x=>x!==b&&x.slot===b.slot);
         const replaces=a.slot===b.slot&&a.model===b.model&&score(tuned(p,a))>=score(tuned(p,b));
-        const weight=(b.counter?250:0)+(b.from==='boss'?85:0)+(b.from==='cache'?43:0)+(unique?68:0)-(replaces?82:0)+
+        const weight=(b.counter?250:0)+(b.from==='boss'?85:0)+(b.from==='cache'?43:b.from==='courier'?55:0)+(unique?68:0)-(replaces?82:0)+
           (b.mod&&!rank(p,b.mod)?33:0)+(useful(p,b)?12:0)+b.rare*7;
         if(weight<lowest){lowest=weight;victim=i;}
       }
@@ -21895,7 +21923,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   function award(p,kind='field'){
     const a=generate(p,kind);
     if(kind!=='field')a.from=kind;
-    return offer(p,a,kind==='counter'||kind==='boss'||kind==='cache');
+    return offer(p,a,kind==='counter'||kind==='boss'||kind==='cache'||kind==='courier');
   }
   function tidy(p){
     let n=0,xp=0,parts=0;
@@ -22092,8 +22120,11 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(event)group[event.beat]=event.signature;
     return group;
   }
+  // Brief interception on the road to the first shield, then every other district.
+  const courier=(info,farm)=>!farm&&(info.wave===4||info.wave%10===9);
   function modelList(info,farm){
     const set=new Set(groups(info,farm).flat());
+    if(courier(info,farm))set.add('runner');
     if(info.isBoss&&!farm){
       if(info.zone.role==='swarm')set.add(info.zone.pool[3]);
       if(info.zone.boss==='warden')set.add('riot');
@@ -22159,7 +22190,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {...f,hp:Math.round(f.hp*bulk),armor:Math.round(f.armor*bulk),
       pace:f.pace*(1+.011*Math.min(11,d)),hit:Math.round(f.hit*(1+.064*d)*(farm?.72:1))};
   }
-  root.DayRoad={specs,byID,districts,span,location,nextPlace,incident,barrier,groups,formation,modelList,stats};
+  root.DayRoad={specs,byID,districts,span,location,nextPlace,incident,barrier,groups,formation,modelList,courier,stats};
 })(typeof window==='undefined'?module.exports:window);
 
 ;
@@ -22375,7 +22406,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     configure(s,reset||boss||farm||s.p.hp<=0);
     if(!boss&&!farm&&!reset)s.p.hp=min(s.cfg.max,s.p.hp+round(s.cfg.max*.28));
     s.hits={};s.bossHits={};s.leech=0;s.bossBase={...s.special};s.shieldAt=0;s.wounds=0;
-    s.beacon=beaconFor(s);s.pulse=null;
+    s.chase=null;s.beacon=beaconFor(s);s.pulse=null;
     send(s);notify(s,'begin',{farm,boss,info:s.info});
   }
   // A howl opens the grates in front of the Matriarch. Room for a second
@@ -22452,6 +22483,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     notify(s,'won',{outcome:s.last});
     if(!s.farming)pickup(s,b?'boss':'field');
     if(b)configure(s);
+    else if(R.courier(s.info,s.farming))startChase(s);
     s.changed++;
   }
   function count(s,kind){
@@ -23106,10 +23138,61 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     s.walkTicks=min(s.walkTicks,s.tick-s.phaseAt+30);
     s.changed++;return true;
   }
-  function passage(s){
+  // The runner is already leaving. The encounter lives in the existing
+  // walk, outside combat. It cannot change the enemy count, shot selection,
+  // loot sequence, or boss timing for a player who ignores it.
+  function startChase(s){
+    const z={id:'runner',def:R.stats(s.info,'runner'),serial:-4,x:s.p.x+231+cap((s.p.vx-232)*.098,-36,10)+210*16/hz,rise:16,clock:0,
+      depth:-1,step:.12,motion:1,fall:0,hit:0,courier:true};
+    s.chase={z,end:s.tick+88,state:'run',held:0};
+    notify(s,'chase',{z});
+  }
+  function chase(s,dir){
+    const p=s.p,c=s.chase,z=c.z,t=s.tick;
+    if(p.swing&&t-p.swing.tick>=24)p.swing=null;
+    const engaged=dir>0&&c.state==='run';
+    const moving=engaged||c.state==='kick';
+    p.vx+=((moving?400:232)-p.vx)*(moving?.26:.106);
+    if(c.state==='run')p.vx=min(p.vx,(z.x-p.x-121)*hz+210);
+    p.x+=p.vx/hz;s.top=p.x;
+    z.clock++;
+    if(c.state==='caught'){
+      corpse(s,z);return;
+    }
+    if(c.state==='escape'){
+      z.rise=min(24,z.rise+1);z.motion*=.82;
+      return;
+    }
+    if(z.rise){z.rise--;return;}
+    const v=c.state==='kick'?215:210;
+    z.x+=v/hz;z.step+=v/hz/z.def.stride;
+    if(c.state==='run'){
+      c.held=engaged?c.held+1:0;
+      const gap=z.x-p.x;
+      // Let a sprint already under way cross the finish line. Merely
+      // arriving at the next wave does not pay out an extra case.
+      if(t>=c.end&&!(c.held>=9&&gap<205&&t<c.end+34)){
+        c.state='escape';z.rise=1;
+        s.walkTicks=max(s.walkTicks,t-s.phaseAt+23);
+        notify(s,'escape',{z});return;
+      }
+      if(!p.swing&&c.held>=4&&gap<=125){
+        p.swing={tick:t,serial:z.serial,x:p.x,low:false,landed:false};
+        s.walkTicks=max(s.walkTicks,t-s.phaseAt+45);
+        c.state='kick';notify(s,'wind',{z});
+      }
+    }else if(c.state==='kick'&&t>=p.swing.tick+8){
+      c.state='caught';c.at=t;p.swing.landed=true;
+      z.dead=true;z.hit=11;z.kick=643;
+      notify(s,'boot',{z,low:false,plate:false});
+      pickup(s,'courier');
+    }
+  }
+  function passage(s,dir){
     const p=s.p,age=s.tick-s.phaseAt;
     if(s.phase==='walk'){
-      p.vx+=(232-p.vx)*.106;p.x+=p.vx/hz;s.top=p.x;
+      if(s.chase)chase(s,dir);
+      else{p.vx+=(232-p.vx)*.106;p.x+=p.vx/hz;s.top=p.x;}
       for(const z of s.zombies)if(z.dead)corpse(s,z);
       s.zombies=s.zombies.filter(z=>z.fall<56);
       if(p.reload&&!--p.reload)p.round=0;
@@ -23154,7 +23237,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const p=s.p;
     if(p.guard)p.guard--;if(p.hit)p.hit--;
     if(p.fever>0&&!--p.fever)p.stack=0;
-    if(s.phase!=='battle'){passage(s);return;}
+    if(s.phase!=='battle'){passage(s,dir);return;}
     if(s.boss){
       s.left--;
       // Keep the promised impact lane clear until the dash lands.
@@ -24597,13 +24680,16 @@ function make(canvas,view=1){
        spark('ring',{x:z.x,y:dy(z)-113,c:'#ff8361'},.56);
      }else if(e.type==='emerge'){
        burst(z.x,-3,14,'#c87a54',179,3);
+     }else if(e.type==='chase'){
+       spark('grate',{x:z.x,wait:-.23,offset:dy(z)},1.4);
+       burst(z.x,dy(z),7,'#efaa64',118,3);
      }else if(e.type==='loot'){
        const color=F.rarities[e.item.rare].col;
        if(e.kind==='boss'&&!low){
          const start=s.boss?clip(pos(s.boss)/W,.38,.76):.6;
          spark('prize',{start,col:color,model:e.item.model,rare:e.item.rare},1.34);
-       }else if(!e.skip)spark('loot',{x:e.x+122,col:color},low?.46:.93);
-       burst(e.x+85,-51,9,color,143);
+       }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color},low?.46:.93);
+       if(!s.chase)burst(e.x+85,-51,9,color,143);
      }else if(e.type==='wound'){
        p.struck={t:clock,side:-1,strength:1,slide:.27};
        bump=max(bump,4.2);flash=1;
@@ -24650,7 +24736,7 @@ function make(canvas,view=1){
    return X+169*zoom+before*a+min(pack,reach-stop)*groupScale+max(0,d-reach)*b;
  }
  function grate(f){
-   const age=clock-f.t-(f.wait||0),x=sx(f.x),y=ground+13;
+   const age=clock-f.t-(f.wait||0),x=sx(f.x),y=ground+(f.offset??13);
    if(x<-136||x>W+140)return;
    const lift=clip((age-.05)/.21)*clip((1.45-age)/.23);
    c.save();c.translate(x,y);
@@ -24746,7 +24832,7 @@ function make(canvas,view=1){
    const fall=(z.fall+(z.dead?post:0))/(46+z.serial%4*2);
    const opt={time:z.clock/60,seed:z.serial*.7,phase:z.step,move:z.motion,action:clipFor(z),u:contactTime(z),
       bare:!z.armor&&(z.id==='bucket'||z.id==='riot'),hatGrip:0,shieldGrip:0,
-      hit:z.hit?sin(Math.PI*(1-z.hit/11))*.75:0,hitHeight:.71,fall:clip(fall*1.38),fallDir:1,lift:z.dead?(z.into?19:5):0};
+      hit:z.hit?sin(Math.PI*(1-z.hit/11))*.75:0,hitHeight:.71,fall:clip(fall*1.38),fallDir:z.courier?-1:1,lift:z.dead?(z.into?19:5):0};
    if(z.def.form==='leap'&&z.attack)opt.air=Math.sin(Math.PI*opt.u);
    M.sample(f,opt);
    if(z.id==='warden'&&!z.armor){
@@ -24768,7 +24854,11 @@ function make(canvas,view=1){
    }
    if(z.slow>0&&!z.dead)gleam(c,0,-.52*k*100,.64*k*100,'#66cfff',.44);
    if(z.rage>0&&!z.dead)gleam(c,0,-.6*k*100,.7*k*100,'#ff691d',.29);
-   c.scale(k,k);c.globalAlpha=clip((1.12-fall)*3.35);
+   c.scale(z.courier?-k:k,k);c.globalAlpha=clip((1.12-fall)*3.35);
+    if(z.courier){
+      c.globalAlpha*=clip((z.clock+1)/8);
+      if(!z.dead)carrierPack(f);
+    }
    M.paint(c,tex,f);c.restore();
    if(z.dead)return;
 
@@ -24945,7 +25035,7 @@ function make(canvas,view=1){
      c.restore();
    }
  }
- function effects(muzzle){
+ function effects(muzzle,chasing){
    c.lineJoin='round';c.lineCap='round';
    for(const f of fx){
      if(f.kind==='grate')continue;
@@ -24958,18 +25048,21 @@ function make(canvas,view=1){
          c.beginPath();c.arc(x,y,9+149*r+j*16,-2.61,2.77);c.stroke();
        }
      }else if(f.kind==='blast'){
-       const w=1-(1-r)**3,d=.56*f.r*zoom;
-       c.globalAlpha=clip(1.7-r*2);
-       gleam(c,x,y,22+w*d*1.35,'#ffb124',.76);
-       c.globalAlpha*=1-w*.7;
+       // A flash at contact, then a hollow pressure wave. Leaving the
+       // centre clear keeps the next opponent and their warning readable.
+       const w=1-(1-r)**3,d=.52*f.r*zoom,core=clip(1.13-2.55*r);
+       const strength=chasing?.45:1;
+       c.globalAlpha=clip(1.28-r*1.52)*strength;
+       gleam(c,x,y,22+w*d*1.16,'#ffb124',.5*core+.12);
+       c.globalAlpha*=core*.95;
        pop(x,y,14+d*w,f.spin,'#ea4724');
        pop(x,y,9+d*w*.87,f.spin+.12,'#ffac29');
-       if(r<.48)pop(x,y,7+d*w*.77,f.spin+.1,'#fff6b8',8);
+       if(r<.32)pop(x,y,7+d*w*.77,f.spin+.1,'#fff6b8',8);
        if(f.thrown){
-         c.globalAlpha=clip((1-r)*1.25);
+         c.globalAlpha=strength*clip(1-r*1.85);
          for(let j=0;j<4;j++)line(c,[[x+51*w,y+(j-2)*8],[x+(184+12*j)*w,y+(j-2)*32]],j%2?'#ffbf43':'#fff4bf',3.3);
        }
-       c.lineWidth=8-5*w;c.strokeStyle='#ffcb74';
+       c.globalAlpha=strength*clip(1-r*1.21);c.lineWidth=6-4*w;c.strokeStyle='#ffcb74';
        c.beginPath();c.arc(x,y,17+d*w,.3+f.spin,4.7+f.spin);c.stroke();
      }else if(f.kind==='crack'){
        const fade=1-r;
@@ -25282,6 +25375,45 @@ function make(canvas,view=1){
    if(x<-99*scale||x>W+99*scale)return;
    ZAirArt.draw(c,{x,y,t:low?.79:t,scale,color:F.rarities[q.rare].col,kind:q.kind});
  }
+ // The satchel is attached to the runner's animated spine. Work in the
+ // same local frame as the jacket so it follows the lean and footfall.
+ function carrierPack(f){
+   const b=f.p,hip=b.root,ax=(b.upper0.x+b.upper1.x)*.5,ay=(b.upper0.y+b.upper1.y)*.5;
+   const a=Math.atan2(ax-hip.x,hip.y-ay),bx=hip.x+(ax-hip.x)*.78+24*cos(a),by=hip.y+(ay-hip.y)*.78+24*sin(a);
+   c.save();c.translate(bx,by);c.rotate(a*.8);
+   gleam(c,0,0,33,'#ffb537',.78);
+   ZAirArt.badge(c,{kind:'kit',scale:.48,color:'#ffca45'});
+   c.restore();
+ }
+ function courier(s,post){
+   const b=s.chase,z=b.z,age=s.tick-s.phaseAt+post;
+   const x=pos(z),y=ground+dy(z);
+   if(b.state==='escape')grate({x:z.x,t:clock-(z.rise+9)/60,offset:y-ground});
+   if(z.rise>=24)return;
+   if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,x,y,z.def.height*actorDepth(z),floorSun,z.fall/49);
+   if(!z.dead||z.fall+post<56)zombie(z,post);
+   if(b.state==='run'){
+     const left=clip((b.end-8-s.tick-post)/80),yy=y-183;
+     c.save();
+     c.globalAlpha=clip((age+1)/7);
+     // A short countdown also indicates which moving object can be reached.
+     line(c,[[x-38,yy],[x+38,yy]],'#18132d',10);
+     if(left>0)line(c,[[x-38,yy],[x-38+76*left,yy]],left<.27?'#ff8b38':'#ffce4d',5);
+     const f=yy+10+(low?0:3*sin(age*.18));
+     line(c,[[x-9,f-3],[x,f+3],[x+9,f-3]],'#20102a',8);
+     line(c,[[x-9,f-3],[x,f+3],[x+9,f-3]],'#ffdd66',4);
+     c.restore();
+   }
+   if(b.state==='caught'){
+     const u=clip((s.tick-b.at+post)/27);
+     if(u<1){
+       const w=sin(u*Math.PI),a=X+76*(1-u),h=ground-112-95*w;
+       c.save();c.globalAlpha=clip((1-u)*5);c.translate(a,h);c.rotate(-w*.63);
+       gleam(c,0,0,65,'#ffc251',.82);
+       ZAirArt.badge(c,{scale:.72+.08*w,kind:'kit',color:'#ffca45'});c.restore();
+     }
+   }
+ }
  function render(s,post=0){
    if(!canvas.width||!rack[p.activeWeaponId])return;
    global.SetPiece.startFrame();
@@ -25308,6 +25440,7 @@ function make(canvas,view=1){
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.
    for(const z of draw)if(!z.dead&&!nearLane(z))zombie(z,post,s.boss);
+   if(s.chase)courier(s,post);
    const muzzle=renderHero(t);
    for(const z of draw)if(!z.dead&&nearLane(z))zombie(z,post,s.boss);
    if(s.phase==='battle'&&s.p.counterUntil>s.tick){
@@ -25317,7 +25450,7 @@ function make(canvas,view=1){
    }
    if(s.hazards.length)drums(s,post);
     if(s.beacon&&s.phase==='battle')beacon(s,post);
-   shot(muzzle);effects(muzzle);floating(s);
+   shot(muzzle);effects(muzzle,s.chase);floating(s);
    if(flash>.02&&!low){
      c.globalAlpha=.6*flash;c.drawImage(injuryStrip(),0,0,W*.4,H);c.globalAlpha=1;
    }
@@ -25709,7 +25842,7 @@ function offer(a,fresh){
     firstAK?'Стрелять очередями':role?'Обновить набор':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
  const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
    usable?statsFor(a,after,before):gun?label(F.gear(forSet,'gun'))+' остаётся':'Снаряжение лучше';
- const name=a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
+ const name=a.from==='courier'?'Перехват':a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
  return '<article class="find'+(fresh?' new':'')+'" style="--rar:'+col(a)+';--mod:'+(t?.col||'#fcdb86')+'"><div class="thumbnail">'+box(a,'wide')+'</div>'+
   '<div class="desc"><div class="quality"><span>'+name+' · ур. '+a.level+'</span>'+more+'</div><h3>'+label(a)+'</h3>'+
   '<span class="stat">'+stats+'</span><span class="detail"'+(t?' style="color:'+t.col+'"':'')+'>'+detail+'</span></div>'+
@@ -25719,15 +25852,16 @@ let pending=null;
 function exchange(k,role){
  const set=F.outfit(book,role);
  const a=mod(k),linked=F.linkWith(k);
+ const free=set.active.length<F.sockets(book);
  const lock=set.active.map(id=>F.paired(set,id)).find(Boolean);
- const choices=set.active.map((id,i)=>{
+ const choices=free?'<button class="strong" style="flex:1" data-do="fill" data-key="'+k+'">Установить «'+a.title+'»</button>':set.active.map((id,i)=>{
    const match=linked&&set.active.includes(linked)&&linked!==id;
    const t=mod(id);
    return '<button class="swapTarget'+(match?' linkable':'')+'" style="--rar:'+t.col+'" data-do="quick" data-slot="'+i+'" data-key="'+id+'">'+
      icon(id)+'<span>'+t.title+'</span></button>';
  }).join('');
  return '<article class="trade" style="--rar:'+a.col+'"><div class="row"><span class="emblem">'+icon(k)+'</span><span class="meta"><b>'+a.title+'</b><small>'+a.verb+'</small></span>'+
- '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">'+(role?planTitle(role)+' · ':'')+'Что заменить? <span>'+(linked&&set.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':lock&&set.active.length===2?'«'+lock.title+'» отключится':'Свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
+ '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">'+(role?planTitle(role)+' · ':'')+(free?'Свободное место':'Что заменить?')+' <span>'+(free?'Без замены':linked&&set.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':lock&&set.active.length===2?'«'+lock.title+'» отключится':'Свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
 }
 function quick(k,role=F.setRole(book)){
  pending={key:k,role,until:s.tick+780,signature:F.loadSlots(book,role).join(',')};
@@ -25746,7 +25880,7 @@ function loot(force=false){
  if(pending){
    if(s.tick>=pending.until||pending.signature!==F.loadSlots(book,pending.role).join(',')||!!pending.role!==!!book.other||!pending.role&&book.blocked&&s.phase==='fall')pending=null;
    else{
-     const id='swap-'+pending.key+'-'+pending.role;
+     const id='swap-'+pending.key+'-'+pending.role+'-'+F.sockets(book);
      if(force||offerStamp!==id){offerStamp=id;setHTML('loot',exchange(pending.key,pending.role));}
      return;
    }
@@ -25849,15 +25983,17 @@ function hud(force=false){
    put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':teach?move+' для контрвыстрела':move+' · '+danger.label);
  }
  const beacon=s.phase==='battle'&&s.beacon;
- const message=s.tick<feedUntil&&!beacon;
+ const chase=s.chase?.state==='run';
+ const message=s.tick<feedUntil&&!beacon&&!chase;
  show('feed',message&&!danger);
- if(beacon){
+ if(chase)put('controlHint',coarse?'Догони · удерживай справа →':'Догони · держи D →');
+ else if(beacon){
    const right=beacon.side>0;
    put('controlHint',coarse?(right?'К маяку · удерживай справа →':'← К маяку · удерживай слева'):
      (right?'К маяку · держи D →':'← К маяку · держи A'));
  }
  $('controlHint').classList.toggle('beacon',!!beacon);
- show('controlHint',!message&&!danger&&(!!beacon||s.info.wave===1&&s.tick>20&&s.tick<341&&!s.special.boot));
+ show('controlHint',!message&&!danger&&(!!beacon||chase||s.info.wave===1&&s.tick>20&&s.tick<341&&!s.special.boot));
  if(!force&&s.tick-hud.last<3&&s.stageKills===hud.kills&&p.hp===hud.hp)return;
  hud.kills=s.stageKills;hud.last=s.tick;hud.hp=p.hp;
  put('level',lv);
@@ -26457,7 +26593,15 @@ function action(btn){
  if(id==='keep'&&online()&&pending){
    feedback(slotLabel(pending.key)+' · в запасе',83,'ok');cancelQuick();return;
  }
- if(id==='quick'&&online()&&pending&&F.loadSlots(book,pending.role)[Number(slot)]===k){
+ if(id==='fill'&&online()&&pending?.key===k){
+   const role=pending.role,slots=F.loadSlots(book,role);
+   if(slots.length<F.sockets(book)&&!slots.includes(k)){
+     pending=null;selected=k;
+     act('fit',k,slots.length,role);selected='';
+   }
+   return;
+ }
+ if(id==='quick'&&online()&&pending&&F.loadSlots(book,pending.role).length===F.sockets(book)&&F.loadSlots(book,pending.role)[Number(slot)]===k){
    const {key:trait,role}=pending;pending=null;selected=trait;
    act('fit',trait,Number(slot),role);selected='';return;
  }
@@ -26548,23 +26692,32 @@ function announce(e){
    release();feedUntil=0;dirty=2;
  }else if(e.type==='won'){
    const o=e.outcome;
-   release();
+   if(!s.chase)release();
    if(o.boss){
      ZScene.ensure(s).catch(fail);
      tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
      if(o.wave===5)feedback('В рюкзаке открылись наборы для волн и боссов',181,'gold');
       else if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
+   }else if(s.chase){
+     tell('Бегун с грузом','Перехвати снаряжение до босса',s.chase.end-s.tick,'gold');
    }else if(!o.farm&&o.wave%5===3){
      if(book.record===3)tell('Пойман сигнал','Нажми на рацию рядом с рюкзаком',109,'ok');
      else tell('Волна '+o.wave+' пройдена','Радиосброс готов',85,'ok');
      A.fx('radio_in',.34,1.14,0,.49);
    }else if(!o.farm)tell('Волна '+o.wave+' пройдена',R.location(book.wave).isBoss?'Босс · '+R.byID[s.info.zone.boss].title:waveImpact(),99,'ok');
    dirty=2;
+ }else if(e.type==='chase'){
+   A.fx('radio_in',.29,1.31,0,.22);feedUntil=0;
+ }else if(e.type==='escape'){
+   release();callUntil=0;
  }else if(e.type==='level'){
    if(s.tick>=feedUntil)feedback('Алекс · уровень '+e.value,101,'gold');
    dirty=2;
  }else if(e.type==='loot'){
-   if(e.auto?.worn)feedback('Надето · '+label(book.wear[e.auto.worn]),118,'ok');
+   if(e.kind==='courier'){
+     release();feedUntil=0;
+     tell('Груз перехвачен',label(e.item)+(e.item.mod?' · '+slotLabel(e.item.mod):''),81,'ok');
+   }else if(e.auto?.worn)feedback('Надето · '+label(book.wear[e.auto.worn]),118,'ok');
    else if(e.auto?.added)feedback('В свободное место · '+slotLabel(e.auto.mod),113,'ok');
    else if(e.skip&&s.tick>=feedUntil)feedback('Разбор · +'+e.auto.parts+' дет. · +'+e.auto.xp+' опыта',92);
    else if(e.kind==='cache'&&s.tick>=feedUntil)feedback('За зачистку · '+label(e.item)+' ур. '+e.item.level,119,'gold');
