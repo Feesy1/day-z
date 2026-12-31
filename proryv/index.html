@@ -679,6 +679,199 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
  main:not([data-lens="0"]) #enemyStat{font-size:clamp(10px,2.1vw,12px);gap:.33em}
  main:not([data-lens="0"]) #enemyStat #countdown{margin-left:auto}
 }
+
+/* Receiver, signal dial and delivery selection */
+#current{grid-column:1;grid-row:1}
+#installed{grid-column:1;grid-row:2}
+#case{grid-column:2;grid-row:2}
+#receiver{--dial-bg:#272e49;position:relative;grid-column:2;grid-row:1;flex-direction:column;align-self:stretch;min-height:0;
+ gap:3px;border-radius:8px;box-shadow:0 2px 0 #090a17;color:#abc6de;border:1.5px solid #525e7a;background:var(--dial-bg)}
+#receiver svg{width:min(68%,2.6em);max-height:62%;height:auto;flex-shrink:1}
+#strength{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:min(67%,2.6em)}
+#strength i{background:#121526;height:4px;border-radius:1px}
+#receiver:is([data-power="1"],[data-power="2"]) #strength i:first-child,
+#receiver[data-power="2"] #strength i:nth-child(2){background:#79edc4}
+#receiver.ready{--dial-bg:#64f4d0;background:linear-gradient(155deg,#aeffe4 0%,#65eac5 43%,#34c7b1 90%);border-color:#a9ffe4;color:#142635;box-shadow:0 3px #145360,0 5px #090a17,inset 0 1px #ffffff77}
+#receiver.ready #strength i{background:#164a50}
+#callCount{position:absolute;right:-3px;top:-3px;min-width:1.6em;background:#244041;color:#bdfff0;border:1px solid #76efcb;
+ border-radius:15px;line-height:1.15;padding:.15em .27em;font-size:max(10px,.78em);z-index:2}
+#current .more{display:none}
+#current .meta b{font-size:clamp(14px,1.35vw,1.22em)}
+#current .meta .lv{font-size:.7em}
+@media(min-width:1080px) and (min-height:611px){
+ #current .cell{width:5.7em}
+ #current .meta{gap:5px}
+ #current .meta b{font-size:1.12em}
+}
+@media (max-width:1079px),(max-height:610px){
+ #current .meta .lv{display:none}
+ #current .meta b{font-size:1.04em}
+ #current .cell{width:4.7em}
+}
+@media (orientation:portrait),(max-aspect-ratio:5/4) and (min-height:540px){
+ #equipped{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) repeat(2,3.2em);gap:.45em}
+ #current{grid-area:1/1}
+ #installed{grid-area:1/2}
+ #receiver{grid-area:1/3;height:100%;max-height:3.7em;align-self:center}
+ #case{grid-area:1/4;align-self:center}
+ #current .cell{width:4.2em}
+ #current .meta b{font-size:1em}
+}
+@media(orientation:portrait) and (max-width:385px){
+ #equipped{gap:.4em;grid-template-columns:minmax(0,1.51fr) minmax(0,1fr) 3.09em 3.09em}
+ #current .cell{width:3.6em}
+ #current{gap:.42em}
+ #current .meta b{font-size:.96em}
+ #current .meta small{font-size:.78em}
+}
+@media(orientation:portrait) and (max-width:342px){
+ #equipped{gap:4px;grid-template-columns:minmax(0,1.37fr) minmax(0,1fr) 37px 37px}
+ #current .cell{width:3em;height:3em}
+ #current .meta b{font-size:.91em}
+ #current .meta small{font-size:.76em;white-space:nowrap;letter-spacing:-.03em}
+}
+@media (orientation:landscape) and (max-width:740px){
+ #current .cell{width:3.8em}
+ #current .meta b{font-size:.99em}
+ #current .meta small{font-size:.83em;letter-spacing:-.03em}
+}
+@media (orientation:landscape) and (max-width:626px){
+ #current .cell{width:3.08em}
+ #current .meta b{font-size:.96em}
+ #current .meta small{font-size:.78em}
+}
+#game[data-mode=signal] #sheet{width:min(604px,100%);height:min(663px,100%)}
+#game[data-mode=signal] #page{display:grid;grid-template-rows:minmax(min-content,1fr);align-content:stretch;position:relative}
+.signalPanel,.quietRadio{display:grid;gap:.93em;align-content:center}
+.quietRadio{gap:1.22em;align-content:center;justify-items:center;text-align:center;padding:0 5%}
+.quietRadio .meter{max-width:18em}
+.quietRadio .dialBoard{width:100%}
+.tuner{display:grid;align-content:center;gap:.66em;padding:.84em;border-radius:12px;
+ background:radial-gradient(ellipse at 50% 108%,#1d535c85,transparent 71%),linear-gradient(135deg,#101428,#181d32);
+ box-shadow:inset 0 3px 8px #00000057;border:1px solid #363d5a;position:relative}
+.stationHead{color:#8fffd8;display:flex;align-items:center;justify-content:space-between;font-size:.81em;line-height:1.3}
+.stationHead b{letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:.58em}
+.stationHead b:before{content:'';display:inline-block;width:.58em;height:.58em;background:#77ffbe;border-radius:50%;box-shadow:0 0 8px #28ffba82}
+.stationHead span{color:#ccd7e5;font-weight:650}
+.dialBoard{display:flex;justify-content:center;align-items:center;gap:.62em}
+.dial{height:6em;min-width:0;width:min(29%,7em);display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;
+ border:1px solid #555e81;border-radius:8px;color:var(--freq);padding:.26em .15em .42em;
+ background:linear-gradient(#13172d,#252d4b 52%,#15182d);box-shadow:inset 0 2px 0 #ffffff17,0 2px 0 #07091b}
+.dial canvas{height:100%;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #0f112a)}
+.dial small{font-weight:770;font-size:.79em}
+.dial b{color:#ffd86f;font-size:2em}
+.dialAdd{color:#dbe5ed;font:800 1.73em/1 var(--os)}
+.dial.tune{border:2px dashed #e6b353;background:linear-gradient(#211e32,#4b3b40)}
+.dial.match{border:2px solid var(--freq);box-shadow:0 0 14px color-mix(in srgb,var(--freq) 19%,transparent),inset 0 0 18px color-mix(in srgb,var(--freq) 18%,transparent)}
+#page .tuner p{line-height:1.25;color:#e2ebff;font-size:.89em;text-align:center;min-height:2.5em;display:grid;align-items:center}
+.channels{display:grid;gap:.58em}
+.channel{display:flex;align-items:stretch;justify-content:stretch;border-radius:11px;background:linear-gradient(#333a58,#242a43);
+ border:1.5px solid #505977;border-left:4px solid var(--tone);box-shadow:0 3px 0 #0c0f23;overflow:hidden}
+.channel.picked{border-color:var(--tone);background:linear-gradient(100deg,#323c51,color-mix(in srgb,var(--tone) 17%,#28273e));box-shadow:0 0 0 1px var(--tone),0 3px 0 #0a0d21}
+.setChannel{display:flex;flex:1;gap:.87em;text-align:left;justify-content:stretch;padding:.54em .76em;min-height:4.9em}
+.setChannel .meta{flex:1;gap:.22em}
+#page .channel .kind{font-weight:750;color:var(--freq);font-size:.77em;letter-spacing:.04em}
+.kind i{font-style:normal;font-weight:800;color:var(--tone)}
+.channel .cell,.freqMark{width:4.3em;height:3.6em;border-radius:7px;flex-shrink:0}
+.freqMark{display:grid;place-items:center;background:radial-gradient(ellipse,color-mix(in srgb,var(--rar) 19%,#24243e),#15182d);
+ color:var(--rar);border:1px solid color-mix(in srgb,var(--rar) 77%,#292d45)}
+.freqMark .icon{width:2em;height:2em}
+.channel .meta b{font-size:1.12em;color:#fff4d8}
+.channel .meta small{font-size:.83em;color:#dee7ff;font-weight:650}
+.tally{display:flex;align-items:center;gap:.8em;color:var(--tone);font-size:.79em}
+.tally .icon{font-size:1.5em}
+.retarget{display:flex;flex-direction:column;gap:.28em;color:#cffaf6;min-width:4.35em;padding:.4em .5em;background:#11142970;border-left:1px solid #515e79}
+.retarget small{font-size:.72em}
+.retarget .icon{width:1.65em;height:1.65em}
+.radioTargets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.62em}
+.reachMod{justify-content:stretch;gap:.6em;border:1px solid #555e79;border-radius:9px;padding:.67em;background:#20253e}
+.reachMod .meta{flex:1;font-size:.87em;gap:.27em}
+.reachMod .freqMark{width:2.1em;height:2.1em}
+.reachMod .freqMark .icon{width:1.4em;height:1.4em}
+.reachMod strong{font-size:.83em;color:var(--rar)}
+.reachMod.match{border-color:var(--rar);box-shadow:inset 0 0 16px color-mix(in srgb,var(--rar) 16%,transparent)}
+#page .forBoss{color:#94f9da}
+#game[data-mode=signal] #sheetNotice{font-size:.86em;line-height:1.34}
+#sendSignal{min-width:8em;flex-shrink:0}
+@media (prefers-reduced-motion:no-preference){
+ .dial.tune.match canvas{animation:landMark .25s cubic-bezier(.28,.92,.4,1.35)}
+ @keyframes landMark{0%{opacity:.55;transform:translateY(-13px) scale(.74)}}
+ #receiver.ready svg{animation:call .68s 3 ease-out;transform-origin:50% 85%}
+ @keyframes call{0%,100%{transform:rotate(0)}33%{transform:rotate(-9deg)}66%{transform:rotate(9deg)}}
+}
+@media(max-width:550px){
+ .radioTargets{grid-template-columns:1fr}
+ .tally span{display:none}
+ .dialBoard{gap:.46em}
+ .tuner{padding:.69em}
+ .dial{height:5.84em}
+ .setChannel{gap:.64em;padding:.59em .64em}
+ .setChannel .cell,.setChannel .freqMark{width:3.65em;height:3.3em}
+ .retarget{min-width:3.8em}
+ .retarget small{font-size:.7em}
+}
+@media(max-width:370px),(max-height:649px){
+ .signalPanel{gap:.62em}
+ .setChannel{padding:.47em;gap:.54em;min-height:4.4em}
+ .channel .meta b{font-size:1.03em}
+ .channel .meta small{font-size:.81em}
+ .channel .cell,.channel .freqMark{width:3.3em;height:3.1em}
+ .dial{height:5.13em}
+ .tuner{gap:.57em}
+ .channel .tally span{display:none}
+ #game[data-mode=signal] #sendSignal{padding-inline:.72em;min-width:7em;font-size:.96em}
+ #game[data-mode=signal] #sheetNotice{font-size:.81em}
+}
+@media(max-height:641px) and (min-aspect-ratio:5/4){
+ #game[data-mode=signal] #sheet{width:min(815px,100%);height:min(410px,100%);font-size:clamp(13px,1.8vw,15px)}
+ #game[data-mode=signal] #page{padding:.54em .77em .76em}
+ .signalPanel{grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:.78em}
+ .dialBoard{gap:.34em}
+ .tuner{padding:.6em}
+ .tuner .dial{height:5.34em}
+ .tuner .dial small{font-size:.74em}
+ .channels{gap:.5em}
+ .channel .setChannel{gap:.62em}
+ .quietRadio{gap:.58em;padding:0}
+ #page .quietRadio .hint{display:none}
+ .radioTargets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:345px) and (orientation:landscape){
+ .channel .setChannel{min-height:3.74em;padding-block:.28em}
+ .channel .setChannel .meta{gap:.05em}
+ .tuner{gap:.57em}
+ #page .tuner p{font-size:.82em}
+ .tuner .dial{height:4.7em}
+}
+
+@media (max-width:620px) and (orientation:landscape),(max-width:340px){
+ .dial small,.tuner .dial small{font-size:.72em;letter-spacing:-.043em}
+ .tuner .dialBoard{gap:.23em}
+ .tuner .dial{padding-inline:0;width:30%}
+}
+@media (max-width:550px),(max-height:649px){
+ .channel .kind{letter-spacing:0}
+ .channel .kind i:after{content:" · " attr(data-quality)}
+}
+
+#current{container-type:inline-size;container-name:weapon}
+#current .shortGun{display:none}
+@container weapon (max-width:128px){
+ #current .longGun{display:none}
+ #current .shortGun{display:inline}
+ #current .meta b{font-size:.92em;white-space:nowrap}
+ #current .meta small{font-size:.86em;white-space:nowrap}
+}
+@media (orientation:landscape) and (max-width:740px) and (max-height:539px){
+ #rail{grid-template-columns:max(137px,24.3%) minmax(0,1fr)}
+ #current .cell{width:3.18em;height:3.15em}
+}
+
+@media (min-height:501px) and (max-height:641px) and (max-aspect-ratio:5/4){
+ #game[data-mode=signal] #sheet{font-size:13px}
+ #game[data-mode=signal] #page{padding:.52em .86em}
+ #game[data-mode=signal] #sheet header{padding-block:.58em}
+}
 </style>
 </head>
 <body>
@@ -722,6 +915,17 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
  <div id="equipped">
   <button id="current" data-do="kit" aria-label="Экипировка"></button>
   <button id="installed" data-do="mods" aria-label="Свойства"></button>
+  <button id="receiver" data-do="signal" aria-label="Радиосигнал">
+   <svg viewBox="0 0 42 39" width="42" height="39" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M12 14V3m9 11v-3m6 3v-3m-7-8q9 0 13 8m-13-3q4 0 6 3"/>
+     <path d="M13 14h13l4 4-2 17H10L8 18Z" fill="currentColor"/>
+     <path d="M14 20h10m-9 5h8m-7 5h6" stroke="var(--dial-bg)"/>
+    </g>
+   </svg>
+   <span id="strength" aria-hidden="true"><i></i><i></i><i></i></span>
+   <b id="callCount" hidden></b>
+  </button>
   <button id="case" data-do="kit" aria-label="Открыть рюкзак"><span data-pic="bag"></span><b id="stash" hidden></b></button>
  </div>
  <div id="loot"></div>
@@ -735,7 +939,7 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
   <header><h2 id="sheetTitle"></h2><button class="square" id="close" aria-label="Вернуться в бой" data-do="close" data-pic="cross"></button></header>
   <nav id="tabs"></nav>
   <div id="page"></div>
-  <footer><span id="sheetNotice" role="status"></span><button class="strong" id="resume" data-do="close">В бой</button></footer>
+  <footer><span id="sheetNotice" role="status"></span><button class="strong" id="sendSignal" data-do="dispatch" hidden>Вызвать</button><button class="strong" id="resume" data-do="close">В бой</button></footer>
  </section>
 </div>
 <div class="sr" id="live" role="status"></div>
@@ -21157,7 +21361,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {id:++p.id,slot,model:slot==='gun'?model:'',rare,mod,level:Math.max(1,Math.floor(lv))};
   }
   function create(seed=325) {
-    const p={format:1,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
+    const p={format:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
       held:'pistol',guns:{},wear:{},mods:{},active:[],queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
@@ -21176,6 +21380,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     n.damage=Math.min(100,n.damage);n.best=Math.min(100,n.best);n.left=Math.min(100,n.left);
     return n;
   }
+  // Three cleared waves switch on the repeater in each district. The record
+  // advances on a first clear only, so neither retries nor sweeps print calls.
+  const calls=p=>Math.max(0,Math.floor((Math.min(p.record,p.wave-1)+2)/5));
   function normalize(raw){
     if(!raw||typeof raw!=='object'||raw.format!==1)return null;
     const p=create(integer(raw.seed,4294967295,325));
@@ -21185,6 +21392,10 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     p.report=battleNote(raw.report);p.previous=battleNote(raw.previous);
     p.id=Math.max(1,integer(raw.id,1e12));
     p.last=integer(raw.last,9e15);p.wave=cap(integer(raw.wave),1,1000000);
+    p.radioSeed=integer(raw.radioSeed,4294967295,p.seed);
+    // Existing players can try the receiver straight away without having to
+    // unpack dozens of historical awards from a long run.
+    p.relayed=integer(raw.relayed,calls(p),Math.max(0,calls(p)-1));
     p.auto=raw.auto!==false;
     p.offline=integer(raw.offline,12);
     p.blocked=p.wave%5===0&&raw.blocked===p.wave?p.wave:0;
@@ -21452,7 +21663,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   }
   root.DayForge={hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
     forgeCosts,level,shopLevel,threshold,quality,costs,gear,title,stat,score,unit,config,preview,removeGear,
-    create,make,normalize,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,trophy,source};
+    create,make,normalize,calls,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,trophy,source};
 })(typeof window==='undefined'?module.exports:window);
 
 ;
@@ -22462,6 +22673,411 @@ global.ZParts={badge,paintLevel,icon,paint,image,apply,symbols};
 })(window);
 
 ;
+// The first two marks come from the relay. The player supplies the last one
+// and always gets that category. More matching marks strengthen the delivery.
+// No draws from the enemy, item or pity sequences. Nothing is paid to retry.
+(function(root){
+  'use strict';
+  const F=root.DayForge||require('./items').DayForge;
+  const kinds=['gun','kit','trait'];
+  const {min,max,floor}=Math;
+  const available=p=>max(0,F.calls(p)-p.relayed);
+  function nextWave(p){return 3+5*F.calls(p);}
+  function marks(p,n=p.relayed+1){
+    if(n===1)return ['gun','kit'];
+    if(n===2)return ['kit','kit'];
+    // A shuffled nine-call deck contains each ordered pair. All categories
+    // get a guaranteed triple opportunity once and a double four times.
+    let serial=n-3,seed=((p.radioSeed>>>0)^Math.imul(1+floor(serial/9),0x51f15e37))>>>0;
+    const deck=[0,1,2,3,4,5,6,7,8];
+    for(let i=8;i>0;i--){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      const j=floor((seed/4294967296)*(i+1));
+      [deck[i],deck[j]]=[deck[j],deck[i]];
+    }
+    const at=deck[serial%9];
+    return [kinds[floor(at/3)],kinds[at%3]];
+  }
+  function grade(p,kind){
+    if(!kinds.includes(kind))return 0;
+    const a=marks(p);
+    return 1+Number(a[0]===kind)+Number(a[1]===kind);
+  }
+  function need(p){
+    return F.counterFor(F.trophy(p.wave));
+  }
+  function targets(p){
+    const missing=k=>F.linkWith(k)&&!p.mods[F.linkWith(k)]?F.linkWith(k):'';
+    const counter=need(p);
+    const known=F.traitKeys.filter(k=>p.mods[k]);
+    const pool=F.traitKeys.slice(0,min(F.traitKeys.length,4+floor(p.wave/2)));
+    return [...new Set([!p.mods[counter]?counter:'', ...p.active.map(missing), ...known.map(missing),
+      ...pool.filter(k=>!p.mods[k]),counter,...p.active,...known,...pool])].filter(k=>k&&F.rank(p,k)<5);
+  }
+  // Prefer empty or out-of-date equipment. When a pack cannot improve this
+  // weapon's cycle, save the signal for a slot which changes combat now.
+  function kit(p,grade){
+    let at='',cost=Infinity;
+    for(const slot of ['vest','gloves','boots','pack']){
+      const a=p.wear[slot];
+      const q=piece(p,slot,grade);
+      if(q.after===q.before)continue;
+      const waiting=p.queue.filter(b=>b.slot===slot).reduce((r,b)=>max(r,b.level+4*b.rare),0);
+      const rating=max(a?a.level+4*a.rare:0,waiting);
+      if(rating<cost){at=slot;cost=rating;}
+    }
+    return at;
+  }
+  function piece(p,slot,grade){
+    const old=F.gear(p,slot);
+    const level=max(F.level(p)+grade-1,(old?.level||0)+grade);
+    const next=old?{...old}:{id:p.id+1,slot,model:'',mod:''};
+    next.level=level;next.rare=max(grade,old?.rare||0);
+    // Reforging does not consume, sell or replace a donor. Do not include
+    // salvage XP in this preview, even if an old piece is already worn.
+    const build=slot==='gun'?{...p,guns:{...p.guns,[p.held]:next}}:{...p,wear:{...p.wear,[slot]:next}};
+    const before=F.config(p),after=F.config(build);
+    const stat={gun:'rate',vest:'max',gloves:'rate',pack:'cycle',boots:'armor'}[slot];
+    return {slot,item:next,old,before:before[stat],after:after[stat],stat};
+  }
+  function preview(p,kind,target=''){
+    if(!available(p)||!kinds.includes(kind))return null;
+    const index=p.relayed+1,rare=grade(p,kind);
+    const base={index,kind,rare};
+    if(kind!=='trait')return {...base,...piece(p,kind==='kit'?kit(p,rare):'gun',rare)};
+    const list=targets(p);
+    if(!list.length){
+      // A full collection can still use the channel for direct training.
+      const level=F.level(p),xp=F.threshold(level+rare)-p.xp;
+      return {...base,training:true,xp,before:level,after:level+rare};
+    }
+    const k=target||list[0];
+    if(!list.includes(k))return null;
+    const now=p.mods[k]||0,before=F.rank(p,k);
+    const gain=min(F.charges[4]-now,max(1,F.charges[before]-now)+rare-1);
+    const after=F.rank({mods:{[k]:now+gain}},k);
+    const link=F.linkWith(k);
+    return {...base,key:k,gain,before,after,link,combo:link&&p.mods[link]?F.pairFor(k)?.title:'',counter:k===need(p)};
+  }
+  function claim(p,index,kind,target){
+    if(index!==p.relayed+1)return null;
+    const a=preview(p,kind,target);
+    if(!a)return null;
+    if(a.training)p.xp+=a.xp;
+    else if(a.key){
+      p.mods[a.key]=(p.mods[a.key]||0)+a.gain;
+      if(!p.active.includes(a.key)&&p.active.length<F.sockets(p))p.active.push(a.key);
+      a.active=p.active.includes(a.key);
+    }else{
+      if(!a.old)p.id++;
+      if(kind==='gun')p.guns[p.held]=a.item;
+      else p.wear[a.slot]=a.item;
+    }
+    p.relayed++;
+    return a;
+  }
+  root.ZRadio={available,nextWave,marks,grade,need,targets,preview,claim,kinds};
+})(typeof window==='undefined'?module.exports:window);
+
+;
+// Field supply drop. All coordinates are local to the landing point.
+// The two drawings share the same case, hardware and enamel insignia.
+(function(global){
+'use strict';
+const {sin,cos,PI,max,min}=Math;
+const ink='#150f29',edge='#29203a',light='#fff2ac',rim='#ffbc4c',metal='#727396';
+const clamp=x=>max(0,min(1,x));
+function ease(x){x=clamp(x);return x*x*(3-2*x);}
+function finish(c,col,line,width){
+  if(col){c.fillStyle=col;c.fill();}
+  if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke();}
+}
+function path(c,p,col,line,width){
+  c.beginPath();c.moveTo(p[0],p[1]);
+  for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
+  c.closePath();finish(c,col,line,width);
+}
+function box(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+function line(c,x,y,u,v,col,w){
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);
+  finish(c,null,col,w);
+}
+function oval(c,x,y,w,h,color){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,PI*2);finish(c,color);
+}
+const flare=[0,-10,2,-2,8,0,2,2,0,10,-2,2,-8,0,-2,-2];
+function star(c,x,y,k,col){
+  c.save();c.translate(x,y);c.scale(k,k);path(c,flare,col);c.restore();
+}
+
+// Front face, right return and boot plates, before the final perspective shear.
+const base=[-28,-29,28,-29,41,-36.5,41,-7,28,0,-25,0,-28,-3];
+const mouth=[-28,-29,-15,-36.5,41,-36.5,28,-29];
+const inside=[-21,-30,-14,-34.5,34,-34.5,27,-30];
+const side=[28,-29,41,-36.5,41,-7,28,0];
+const sidePad=[31,-16,38,-20,38,-11,31,-7];
+const moulding=[-28,-29,28,-29,28,0,-25,0,-28,-3];
+const face=[-25,-26,24,-26,24,-5,-25,-5];
+const panel=[-15,-22,14,-22,14,-8,-15,-8];
+const channel=[-3,0,3,0,3,24,1,26,-3,26];
+const joint=[-5,-3,4,-3,5,0,5,4,-5,4];
+const seal=[-12,-6,-8,-10,8,-10,12,-6,12,6,8,10,-8,10,-12,6];
+const hatch=[-28,0,-28,-8,-25,-11,25,-11,28,-8,28,0];
+const lidBand=[-25,-9,24,-9,26,-6,26,-3,-26,-3,-26,-7];
+const slant=[-2,-9,2,-9,-2,-3,-6,-3];
+const glaze=[-16,-24,8,-24,3,-20,-16,-12];
+const sideVent=[30,-24,39,-29,39,-26,30,-21];
+const corner=[-29,-5,-25,-7,-19,-7,-19,-2,-21,0,-26,0,-29,-3];
+const ridge=[-6,-1,-6,-4,-4,-6,4,-6,6,-4,6,-1];
+const gun=[-8,-4,5,-4,5,-5,7,-5,7,-4,9,-4,9,0,2,0,0,3,-3,3,-4,6,-9,6,-6,0,-8,0];
+const vest=[-9,-6,-3,-7,-2,-4,2,-4,3,-7,9,-6,7,-2,7,6,-7,6,-7,-2];
+const volt=[-2,-8,6,-8,2,-2,7,-2,-4,8,-2,2,-7,2];
+function sign(c,kind,color){
+  if(kind==='kit'){
+    path(c,vest,color);box(c,-1,-1.5,2,7.5,ink);box(c,-6,-2,12,1.8,ink);
+  }else if(kind==='trait'){
+    path(c,volt,color);
+  }else{
+    path(c,gun,color);box(c,-3,0,3,1.5,ink);
+  }
+}
+function clasp(c,x){
+  c.save();c.translate(x,-28);
+  path(c,channel,'#e07137',ink,2.4);
+  box(c,-2,1,3.8,20,rim);box(c,-2,1,1.1,14,light);
+  path(c,joint,'#7c7392',ink,1.8);
+  box(c,-3,-2,6,1.4,'#e6d9cd');box(c,-2,0,4,2,edge);
+  c.translate(0,22);path(c,joint,'#53476d',ink,1.7);
+  box(c,-3,-2,6,1.4,'#ac98a1');oval(c,.3,1,1.25,1.25,ink);c.restore();
+}
+// The front rim rotates about the rear hinge. Project the rotated depth and
+// thickness axes independently, so the underside becomes visible as it opens.
+function lid(c,theta,color){
+  const u=cos(theta),v=sin(theta);
+  const x=13-13*u,y=-36.5+7.5*u-22*v;
+  const dx=6.5*v,dy=-11*u-3.75*v;
+  c.beginPath();c.moveTo(x+28,y);c.lineTo(41,-36.5);
+  c.lineTo(41+dx,-36.5+dy);c.lineTo(x+28+dx,y+dy);
+  c.closePath();finish(c,'#494365',ink,2.7);
+  line(c,39+dx,-36+dy,x+28+dx,y+dy,'#9185aa',1.8);
+  if(y>=-36.5){
+    c.beginPath();c.moveTo(x-26+dx,y+dy);c.lineTo(-14+dx,-36.5+dy);
+    c.lineTo(39+dx,-36.5+dy);c.lineTo(x+26+dx,y+dy);
+    c.closePath();finish(c,'#846d80',ink,2.7);
+    line(c,-14+dx,-36.5+dy,23+dx,-36.5+dy,'#ffc076',1.9);
+    for(let i=-20;i<=20;i+=40)line(c,x+i+dx,y+dy,13+i+dx,-36.5+dy,rim,5);
+    c.save();c.translate(x+5+dx,y+dy-2.7);c.scale(1,max(.03,(36.5+y)/7.5));
+    path(c,ridge,null,ink,3.8);path(c,ridge,null,'#db9246',1.7);c.restore();
+  }else{
+    c.save();c.translate(13,-36.5);
+    c.transform(1,0,(x-13)/22,(y+36.5)/22,0,0);
+    box(c,-27,0,54,22,ink);box(c,-24,2,48,18,'#625675');
+    box(c,-21,3,42,15,'#2d2546');
+    box(c,-17,4,34,2,color);box(c,-17,8,34,1,metal);
+    box(c,-17,12,34,1,metal);box(c,-17,16,34,1,metal);
+    c.restore();
+  }
+  c.save();c.translate(x,y);
+  c.transform(1,0,-dx/11,-dy/11,0,0);
+  path(c,hatch,'#524466',ink,3);
+  path(c,lidBand,color,ink,1.7);
+  for(let j=0;j<3;j++){
+    c.save();c.translate(-18+7*j,0);path(c,slant,ink);c.restore();
+  }
+  box(c,10,-9,11,1.6,'#fff6df');
+  line(c,-26,-9,-23,-10.5,light,2.2);line(c,-23,-10.5,-5,-10.5,light,2.2);
+  c.restore();
+}
+function crate(c,kind,color,open){
+  c.save();c.transform(1,.044,0,1,-6,-2);
+  path(c,base,ink,ink,3.4);path(c,mouth,metal,ink,2);
+  path(c,inside,open>.42?color:ink);
+  path(c,side,'#332846',ink,2.6);path(c,sidePad,'#b6553c',ink,1.5);
+  path(c,sideVent,color);line(c,30,-7,38,-12,'#713c4c',2);
+  line(c,39,-9,39,-22,'#59476a',2);
+  path(c,moulding,'#66567b',ink,2.4);
+  path(c,face,'#302840',ink,1.8);
+  path(c,panel,'#524361',ink,1.4);
+  path(c,glaze,'#897088');line(c,-26,-26,-26,-9,'#ffb252',2.4);
+  path(c,corner,'#d98744',ink,2);
+  line(c,-28,-4,-24,-6,light,1.5);
+  line(c,-16,-3,15,-3,'#493852',2);
+  lid(c,open,color);
+  clasp(c,-20);clasp(c,20);
+  c.translate(0,-15.6);
+  path(c,seal,ink,color,1.9);
+  sign(c,kind,color);
+  c.restore();
+}
+function badge(c,{x=0,y=0,scale=1,color='#ffbd51',kind='gun'}={}){
+  if(!(scale>0))return;
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.lineJoin='round';c.lineCap='round';
+  c.save();c.translate(0,30);c.scale(1.12,1.12);
+  crate(c,kind,color,0);c.restore();
+  star(c,-29,-20,.85,light);star(c,37,-25,.56,color);
+  c.restore();
+}
+
+// Six suspension points shared by the seams and the cords. Each one crumples at
+// a slightly different time as the fabric loses tension and blows off to the right.
+const rib=[-65,-42,-14,14,42,65],hem=[1,-3,-5,-5,-3,1];
+const tips=new Float32Array(6),corners=new Float32Array(6);
+const panes=['#fa5533','#fff1ae','#ff8035','#ffda86','#d84037'];
+const seams=['#b43c3e','#d47e42','#e3482f','#ad5d4b','#832b42'];
+function chute(c,u,x,y,angle,z,press){
+  const fold=ease(z),wrinkle=sin(z*PI);
+  const a=cos(angle),b=sin(angle),loose=ease(z*1.6);
+  const sway=sin((u*1.7+.18)*PI);
+  const cx=(-13*(1-u)+7*sway+13*u)*(1-fold)+52*fold;
+  const cy=-120+min(y,0)*(1-loose)+116*(z*.25+z*z*.75);
+  const tilt=.105*sway+.17*wrinkle;
+  const ca=cos(tilt),sa=sin(tilt);
+  const w=1-.51*fold,h=1-.84*fold;
+  const roof=-45*h;
+  const alpha=c.globalAlpha;
+  c.globalAlpha=alpha*(1-ease((z-.53)/.47));
+  for(let i=0;i<6;i++){
+    const wiggle=sin(5*z+2.42*i);
+    tips[i]=w*rib[i]+wrinkle*wiggle*3;
+    corners[i]=hem[i]*h+wrinkle*wiggle*(7*h+2);
+  }
+  c.save();c.translate(cx,cy);c.rotate(tilt);
+  // Shaded hem behind the scallops.
+  c.beginPath();c.moveTo(tips[0],corners[0]);
+  c.bezierCurveTo(tips[0],-24*h,tips[0]*.63,roof,0,roof);
+  c.bezierCurveTo(tips[5]*.63,roof,tips[5],-24*h,tips[5],corners[5]);
+  c.quadraticCurveTo(0,9*h+wrinkle*12,tips[0],corners[0]);c.closePath();
+  finish(c,'#7c3040',ink,2.4);
+  for(let i=1;i<5;i++){
+    c.beginPath();c.moveTo(tips[i],corners[i]);
+    c.lineTo(tips[i]*.72-6,-10*h);c.lineTo(tips[i]*.72+6,-10*h);
+    c.closePath();finish(c,'#4e2540');
+  }
+  c.restore();
+  for(let i=0;i<6;i++){
+    const ox=tips[i],oy=corners[i];
+    const px=cx+ox*ca-oy*sa,py=cy+oy*ca+ox*sa;
+    const knot=(i<3?-26:15)*(1+.58*press),height=41*(1-press);
+    const endX=x+a*knot+height*b,endY=y+b*knot-height*a;
+    // Cord slack increases as the fabric drops. Its end follows the moving clasp.
+    const slack=loose*(4+2*i);
+    c.beginPath();c.moveTo(px,py);
+    c.quadraticCurveTo((px+endX)*.5+slack,(py+endY)*.5+slack*3,endX,endY);
+    finish(c,null,'#251636',3.3);
+    finish(c,null,i%2?rim:light,1.35);
+  }
+  c.save();c.translate(cx,cy);c.rotate(tilt);
+  for(let i=0;i<5;i++){
+    const left=tips[i],right=tips[i+1],bottom=corners[i],end=corners[i+1];
+    const mx=(left+right)*.5,my=(bottom+end)*.5;
+    const warp=wrinkle*(i-2)*1.25;
+    c.beginPath();c.moveTo(0,roof);
+    c.bezierCurveTo(left*.64,roof+warp,left,-25*h,left,bottom);
+    c.quadraticCurveTo(mx,my-10*h,right,end);
+    c.bezierCurveTo(right,-25*h,right*.64,roof+warp+wrinkle*1.25,0,roof);
+    c.closePath();finish(c,panes[i],ink,2.5);
+    c.beginPath();c.moveTo(left+1,bottom-1);
+    c.quadraticCurveTo(mx,my-10*h-1,right-1,end-1);
+    c.lineTo(right*.97-1,end-10*h);
+    c.quadraticCurveTo(mx*.96,my-17*h,left*.97+1,bottom-9*h);
+    c.closePath();finish(c,seams[i]);
+  }
+  c.beginPath();c.moveTo(tips[0]+2,corners[0]-6*h);
+  c.quadraticCurveTo(-55*w,roof+6*h,-13*w,roof+2*h);
+  finish(c,null,light,2.7*w);
+  c.beginPath();c.moveTo(tips[2]+3,corners[2]-16*h);
+  c.quadraticCurveTo(-9*w,roof+9*h,-2*w,roof+3*h);finish(c,null,'#ffb742',2.4*w);
+  oval(c,0,roof+1,8*w,3*h,ink);oval(c,-1,roof,5*w,1.5*h,'#fc9144');
+  for(let i=0;i<6;i++)oval(c,tips[i],corners[i],1.6*w,1.6*w,rim);
+  c.restore();c.globalAlpha=alpha;
+}
+
+// Short horizontal contact accents stay below the lid.
+function impact(c,r){
+  const alpha=c.globalAlpha,k=1-(1-r)*(1-r);
+  c.globalAlpha=alpha*(1-r);
+  c.beginPath();c.ellipse(1,0,29+59*k,4+10*k,0,0,PI*2);
+  finish(c,null,'#ffb74c',2.4*(1-r));
+  for(let i=0;i<8;i++){
+    const j=i>>1,side=i%2?1:-1;
+    const px=side*(27+k*(27+11*j)),py=-1-(14+j*6)*4*r*(1-r);
+    line(c,px,py,px-side*(3+7*(1-r)),py+(3+j)*(1-2*r),i%3?rim:light,2.9*(1-r));
+  }
+  c.globalAlpha=alpha;
+}
+function treasure(c,r,kind,color){
+  const alpha=c.globalAlpha;
+  const launch=clamp(r/.51),rise=1-(1-launch)**3;
+  const tail=1-ease((r-.76)/.24),hit=ease(r/.16)*tail;
+  const y=-33-63*rise-3.5*sin(PI*launch)+2*sin(PI*3*r);
+  c.save();c.translate(0,-32);
+  c.globalAlpha=alpha*.3*hit;
+  const length=rise*(1.17-.38*r);
+  for(let j=0;j<7;j++){
+    const a=1.14*(j/3-1)+.09*sin(r*6+j);
+    const d=(j%2?90:64)*length,b=sin(a)*d,h=-cos(a)*d;
+    c.beginPath();c.moveTo(0,0);c.lineTo(b+h*.071,h-b*.071);
+    c.lineTo(b-h*.071,h+b*.071);c.closePath();
+    finish(c,j%2?color:'#fff1af');
+  }
+  c.globalAlpha=alpha*.4*hit;
+  oval(c,0,-1,35,6,color);c.globalAlpha=alpha*hit;
+  oval(c,0,-1,23,2.5,light);c.restore();
+  for(let i=0;i<11;i++){
+    const phase=clamp((r-(i%4)*.068)/.75);
+    if(phase<=0||phase>=1)continue;
+    const a=i*2.39,b=1-(1-phase)**3;
+    const px=sin(a)*(34+(i%3)*16)*b;
+    const py=-32-b*(66+42*cos(a))+42*phase*phase;
+    const glow=sin(PI*phase);
+    c.globalAlpha=alpha*glow;
+    star(c,px,py,(.3+.23*(i%2))*glow,i%3?light:color);
+  }
+  c.globalAlpha=alpha;
+  const size=hit*(1.54+.34*sin(PI*launch)+.13*sin(PI*4*r));
+  if(size>0){
+    c.save();c.translate(0,y);c.rotate(-.43*(1-rise));c.scale(size,size);
+    path(c,seal,ink,ink,5.6);path(c,seal,'#302743',color,2.6);
+    line(c,-10,-7,-7,-9,light,2);
+    sign(c,kind,color);
+    if(r>.3&&r<.84)star(c,10,-8,.55*sin((r-.3)*PI/.54),light);
+    c.restore();
+  }
+}
+function draw(c,{x=0,y=0,t,scale=1,color='#ffbd51',kind='gun'}){
+  if(!(t>0&&t<1&&scale>0))return;
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.lineJoin='round';c.lineCap='round';
+  const u=clamp(t/.41),settle=clamp((t-.41)/.128);
+  const fall=(1-u)*118+4*sin(2*PI*u);
+  const lift=clamp((t-.435)/.066);
+  const rise=.95*sin(PI*lift);
+  const py=-fall-5*rise;
+  const px=-20*(1-u)+14*sin(PI*u)*sin(PI*(1.46*u+.11))+2.6*rise;
+  const angle=.1*sin((2.5*u-.32)*PI)*(1-.45*u)*(1-settle);
+  const press=.10*sin(settle*3*PI)*Math.pow(1-settle,1.3);
+  const fade=ease(t/.062)*(1-ease((t-.88)/.12));
+  const a=c.globalAlpha*fade;
+  c.globalAlpha=a*(.32+.68*u);
+  oval(c,px*.62+6,1,25+23*u,7+2*u,'#100e2b71');
+  oval(c,px*.78,0,19+19*u,4+1.6*u,'#0c0b22b8');
+  c.globalAlpha=a;
+  if(t<.628)chute(c,u,px,py,angle,clamp((t-.41)/.218),press);
+  if(t>=.41&&t<.556)impact(c,(t-.41)/.146);
+  const open=1.40*ease((t-.55)/.15)+.121*sin(PI*clamp((t-.637)/.105));
+  c.save();c.translate(px,py);c.rotate(angle);
+  const shrink=1-.19*ease((t-.9)/.1);
+  c.scale(shrink*(1+.58*press),shrink*(1-press));
+  crate(c,kind,color,open);
+  c.restore();
+  if(t>.62)treasure(c,(t-.62)/.38,kind,color);
+  c.restore();
+}
+global.ZAirArt={draw,badge};
+})(window);
+
+;
 // The scene borrows v107's separate, original 2D actors and docks. No campaign or SDK is loaded.
 (function(global){
 'use strict';
@@ -23377,6 +23993,19 @@ function make(canvas,view=1){
    g.addColorStop(0,'#ff3635');g.addColorStop(1,'#ff292800');
    cx.fillStyle=g;cx.fillRect(0,0,1024,4);return injury;
  }
+ function delivery(s,post){
+   const q=s.delivery;
+   if(!q)return;
+   const t=(s.tick+post-q.start)/123;
+   if(t<=0||t>=1)return;
+   const scale=clip(min(W/630,(ground-30)/284),.62,1.08);
+   // In flight, lead Alex. On impact the crate stays on its road marking.
+   const a=clip(t/.41),dx=q.landed?q.at-s.p.x:0;
+   const lead=q.landed?q.lead:clip(s.p.vx,0,234)*.54*a;
+   const x=X+129*scale+lead+(1-a)*67+dx,y=ground+22;
+   if(x<-99*scale||x>W+99*scale)return;
+   ZAirArt.draw(c,{x,y,t:low?.79:t,scale,color:F.rarities[q.rare].col,kind:q.kind});
+ }
  function render(s,post=0){
    if(!canvas.width||!rack[p.activeWeaponId])return;
    global.SetPiece.startFrame();
@@ -23394,6 +24023,7 @@ function make(canvas,view=1){
    env.cameraX=p.x-(X-baseX);env.time=t;env.player.x=p.x;
    floorSun=drawMap(c,env,W,H,t,s);
    for(const f of fx)if(f.kind==='grate')grate(f);
+   if(s.delivery)delivery(s,post);
    zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
@@ -23629,9 +24259,12 @@ function route(){
 function belt(force=false){
  const u=F.gear(book,'gun'),list=book.active;
  const stamp=[u.id,s.cfg.rate,s.cfg.max,F.sockets(book),list.map(k=>k+F.rank(book,k)),book.offline].join('|');
+ receiver();
  if(force||stamp!==loadStamp){
    loadStamp=stamp;
-   setHTML('current',box(u)+'<span class="meta" style="--rar:'+col(u)+'"><b>'+label(u)+' <span class="lv">ур. '+u.level+'</span></b><small>'+dps()+'</small><span class="meter"><i id="reload"></i></span></span><span class="more">'+icon('more')+'</span>');
+   const compact=({deagle:'Дигл',pistol:'Пист.'})[u.model]||label(u);
+   $('current').setAttribute('aria-label',label(u)+' · '+dps()+' · Экипировка');
+   setHTML('current',box(u)+'<span class="meta" style="--rar:'+col(u)+'"><b><span class="longGun">'+label(u)+'</span><span class="shortGun">'+compact+'</span> <span class="lv">ур. '+u.level+'</span></b><small>'+count(s.cfg.rate)+'<span class="longGun"> урона</span>/с</small><span class="meter"><i id="reload"></i></span></span><span class="more">'+icon('more')+'</span>');
    let row='',pair=list.map(k=>F.paired(book,k)).find(Boolean);
    for(let i=0;i<F.sockets(book);i++){
      const k=list[i],a=mod(k);
@@ -23762,6 +24395,7 @@ function offer(a,fresh){
 let pending=null;
 function exchange(k){
  const a=mod(k),linked=F.linkWith(k);
+ const lock=book.active.map(id=>F.paired(book,id)).find(Boolean);
  const choices=book.active.map((id,i)=>{
    const match=linked&&book.active.includes(linked)&&linked!==id;
    const t=mod(id);
@@ -23769,7 +24403,7 @@ function exchange(k){
      icon(id)+'<span>'+t.title+'</span></button>';
  }).join('');
  return '<article class="trade" style="--rar:'+a.col+'"><div class="row"><span class="emblem">'+icon(k)+'</span><span class="meta"><b>'+a.title+'</b><small>'+a.verb+'</small></span>'+
- '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">Что заменить? <span>'+(linked&&book.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':'Оба свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
+ '<button class="soft" data-do="keep">В запас <small id="keepTimer"></small></button></div><div class="question">Что заменить? <span>'+(linked&&book.active.includes(linked)?'Для связки оставь «'+slotLabel(linked)+'»':lock&&book.active.length===2?'«'+lock.title+'» отключится':'Свойства сохранятся')+'</span></div><div class="exchange">'+choices+'</div></article>';
 }
 function quick(k){
  pending={key:k,until:s.tick+780,signature:book.active.join(',')};
@@ -23962,6 +24596,141 @@ function modsPage(){
    sourceLine(k,lv)+linkNotice(k)+'</article><div class="row"><h3>Коллекция</h3><span class="rowTitle">'+known.length+' из '+F.traitKeys.length+'</span></div><div class="modsList">'+tiles+'</div>'+
    '<p class="hint">Свойства работают на любом оружии. Установка и замена бесплатны. Копии усиливают эффект. Третье место даётся за десятую волну.</p></div>';
 }
+// The combat belt keeps a small receiver. Opening it pauses the scene, and
+// leaving it via the cross does not spend the signal or change its two marks.
+const G=global.ZRadio;
+const station={gun:'Оружие',kit:'Экипировка',trait:'Свойство'};
+const broadcast={gun:'#ffb958',kit:'#79dfff',trait:'#be9fff'};
+let tune=null;
+function receiver(){
+ const n=G.available(book),step=n?3:Math.max(0,3-(G.nextWave(book)-book.record));
+ const key=n+':'+step+':'+G.nextWave(book),el=$('receiver');
+ if(el.$status===key)return;
+ el.$status=key;el.dataset.power=step;
+ el.classList.toggle('ready',n>0);
+ const what=n?'Радиосброс готов · '+n:'Следующий сигнал после волны '+G.nextWave(book);
+ el.title=what;el.setAttribute('aria-label',what);
+ show('callCount',n>0);put('callCount',n>9?'9+':n);
+}
+function dial(kind,last=false){
+ const name=kind?station[kind]:'Твой знак';
+ const art=kind?'<canvas width="184" height="152" data-station="'+kind+'" aria-hidden="true"></canvas>':'<b>?</b>';
+ return '<div class="dial'+(last?' tune':'')+(kind&&tune?.pick===kind?' match':'')+'" style="--freq:'+(broadcast[kind]||'#fff2cc')+'">'+art+'<small>'+name+'</small></div>';
+}
+function paintDials(){
+ for(const el of $('page').querySelectorAll('canvas[data-station]')){
+   const kind=el.dataset.station,c=el.getContext('2d');
+   ZAirArt.badge(c,{x:92,y:78,scale:2,color:broadcast[kind],kind});
+ }
+}
+function targetLine(k){
+ if(!k)return '';
+ const b=F.trophy(book.wave);
+ if(k===G.need(book))return 'Против босса · волна '+b.wave;
+ const other=F.linkWith(k);
+ if(other&&book.mods[other])return 'Связка · '+F.pairFor(k).title;
+ return mod(k).verb;
+}
+function radioStat(a,v){
+ return a.stat==='rate'?count(v)+' урона/с':a.stat==='cycle'?(v/60).toFixed(2).replace('.',',')+' с':a.stat==='armor'?v+'%':a.stat==='max'?count(v)+' ОЗ':'ур. '+v;
+}
+function radioSummary(a,short=false){
+ if(a.key)return slotLabel(a.key)+' · '+(a.before?'ранг '+a.before+' → '+a.after:'новое свойство'+(a.after>1?' · ранг '+a.after:''));
+ if(a.training)return 'Алекс · ур. '+a.before+' → '+a.after;
+ return label(a.item)+' · '+(short?'ур. '+a.item.level:radioStat(a,a.before)+' → '+radioStat(a,a.after));
+}
+function stationRow(k){
+ const a=G.preview(book,k,tune.target),picked=tune.pick===k;
+ const title=a.item?label(a.item):a.key?slotLabel(a.key):'Опыт Алекса';
+ const name=F.rarities[a.rare].word;
+ const rarity=F.rarities[a.rare].col;
+ const benefits=a.item?({rate:'Урон/с',max:'Здоровье',armor:'Защита',cycle:'Зарядка'})[a.stat]+' '+
+   (a.stat==='cycle'?radioStat(a,a.before):count(a.before))+' → '+(a.stat==='cycle'?radioStat(a,a.after):count(a.after)+(a.stat==='armor'?'%':'')):
+   a.training?'Уровень '+a.before+' → '+a.after:
+   (a.before?'Ранг '+a.before+' → '+a.after:'Открыть · ранг '+a.after)+(a.gain>1?' · +'+a.gain+' коп.':'');
+ const pic=a.item?box(a.item):'<span class="freqMark" style="--rar:'+(mod(a.key)?.col||'#ffcb65')+'">'+icon(a.key||'star')+'</span>';
+ const change=k==='trait'&&a.key&&G.targets(book).length>1?menuAct('retarget',icon('swap')+'<small>Другое</small>','retarget','aria-label="Выбрать другое свойство"'):'';
+ return '<div class="channel'+(picked?' picked':'')+'" style="--tone:'+rarity+';--freq:'+broadcast[k]+'">'+
+   menuAct('tune',pic+'<span class="meta"><span class="kind">'+station[k]+' <i data-quality="'+rarWords[a.rare]+'">×'+a.rare+'</i></span><b>'+title+'</b><small>'+benefits+'</small></span><span class="tally"><span>'+name+'</span>'+icon(picked?'check':'more')+'</span>',
+   'setChannel','aria-pressed="'+picked+'" data-key="'+k+'"')+change+'</div>';
+}
+function traitPage(){
+ const list=G.targets(book);
+ return '<div class="stack"><div class="row"><h3>Какое свойство вызвать?</h3>'+
+   menuAct('backToRadio','Назад','soft compact')+'</div><p class="hint">Свойство останется у тебя. При свободном месте оно сразу заработает на оружии.</p>'+
+   '<div class="radioTargets">'+list.map(k=>{
+    const a=G.preview(book,'trait',k);
+    const reason=targetLine(k);
+    return menuAct('lockOn','<span class="freqMark">'+icon(k)+'</span><span class="meta"><b>'+slotLabel(k)+'</b><small>'+mod(k).verb+'</small>'+
+      (reason!==mod(k).verb?'<small class="forBoss">'+reason+'</small>':'')+'</span><strong>'+(a.before?a.before+' → '+a.after:'+'+a.after)+'</strong>',
+      'reachMod'+(k===tune.target?' match':'') ,'data-key="'+k+'" style="--rar:'+mod(k).col+'"');
+   }).join('')+'</div></div>';
+}
+function signalPage(){
+ const n=G.available(book),next=G.nextWave(book);
+ if(!n){
+   const z=R.location(next),boss=R.byID[z.zone.boss].title;
+   return '<div class="quietRadio"><div class="dialBoard">'+dial('gun')+dial('kit')+dial('trait')+'</div>'+
+    '<h3>Сигнал после волны '+next+'</h3>'+meter(Math.max(0,3-(next-book.record))/3)+
+    '<p>Пройди первые три волны района. По рации можно усилить оружие, улучшить экипировку или вызвать нужное свойство.</p>'+
+    '<p class="hint">Два знака приходят по рации. Третьим ты выбираешь посылку. Чем больше знаков совпало, тем сильнее награда.</p>'+
+    '<p class="forBoss">'+boss+' · волна '+(next+2)+' · пригодится «'+slotLabel(F.counterFor({wave:next+2}))+'».</p></div>';
+ }
+ if(!tune||tune.index!==book.relayed+1)tune={index:book.relayed+1,pick:'',target:G.targets(book)[0]||'',map:false};
+ if(tune.map)return traitPage();
+ const [a,b]=G.marks(book),k=tune.pick;
+ const help=k?G.preview(book,k,tune.target):null;
+ const detail=help?(k==='trait'&&!help.training?mod(help.key).verb+' · '+(book.active.includes(help.key)||book.active.length<F.sockets(book)?'В оружии':'Выбор замены в бою'):help.training?'Даст Алексу '+help.xp+' опыта':
+    (help.old?'Ур. '+help.old.level+' → '+help.item.level:'Ур. '+help.item.level)+' · '+(help.old?.mod?'Свойство на вещи сохранится.':'Усиление сразу вступит в силу.')):
+    'Выбери третий знак. Он определит, что сбросят. Совпадения усилят награду.';
+ const marks='<div class="dialBoard">'+dial(a)+dial(b)+'<span class="dialAdd">+</span>'+dial(k,true)+'</div>';
+ return '<div class="signalPanel"><div class="tuner"><div class="stationHead"><b>Рация</b><span>В запасе · '+n+'</span></div>'+marks+
+  '<p>'+detail+'</p></div><div class="channels">'+G.kinds.map(stationRow).join('')+'</div></div>';
+}
+function radioFooter(id){
+ const radio=id==='signal',ready=radio&&G.available(book)>0,selecting=ready&&tune.map;
+ const call=$('sendSignal');
+ show('resume',!ready);show('sendSignal',ready&&!selecting);
+ if(!radio)return;
+ paintDials();
+ call.disabled=!tune?.pick;
+ if(!ready){put('sheetNotice','Сигналы можно копить.');return;}
+ if(selecting){put('sheetNotice','Выбери свойство для посылки.');return;}
+ const k=tune.pick,a=k?G.preview(book,k,tune.target):null;
+ const advice=a?a.key?targetLine(a.key):radioSummary(a):'Выбери одну из трёх посылок.';
+ put('sheetNotice',advice);
+ put('sendSignal',a?'Вызвать сброс':'Вызвать');
+ call.dataset.id=tune.index;
+}
+function dispatch(index){
+ if(game.dataset.mode!=='signal'||!tune?.pick||tune.map||index!==tune.index)return;
+ if(canSave){try{currentCopy();}catch(e){canSave=false;}}
+ if(stale){openMenu('pause','','Сохранилась другая вкладка. Загрузи её прогресс.');return;}
+ const a=G.claim(book,index,tune.pick,tune.target);
+ if(!a)return;
+ // Persist the upgrade first. A reload or closing the tab during the
+ // parachute animation cannot grant a second crate or lose its contents.
+ D.configure(s);write();tune=null;
+ if(callUntil>s.tick&&$('callTitle').textContent==='Пойман сигнал')callUntil=0;
+ s.delivery={start:s.tick,kind:a.kind,rare:a.rare,line:radioSummary(a,true)};
+ resume();
+ A.fx('radio_in',.38,1.08);
+ if(a.key&&!a.active)quick(a.key);
+}
+function landing(){
+ const parcel=s.delivery;
+ if(!parcel)return;
+ const t=s.tick-parcel.start;
+ if(t===50){
+   parcel.landed=true;parcel.at=s.p.x;parcel.lead=Math.min(234,Math.max(0,s.p.vx))*.54;
+   A.fx('mech_land',.37,1.31);
+ }
+ if(t===76){
+   A.fx('ui_accept',.43,1.01+.054*parcel.rare);
+   feedback('Сброс · '+parcel.line,136,'ok');
+ }
+ if(t>=123)s.delivery=null;
+}
 function supplyPage(){
  const lv=shop(),old=F.forgeCosts[lv-1],need=F.forgeCosts[lv],to=quality(lv),next=quality(lv+1);
  const repeats=book.queue.filter(a=>!F.shouldKeep(book,a)).length;
@@ -24057,17 +24826,17 @@ function pausePage(){
   (stale?'Загрузи прогресс из другой вкладки. Изменения в этой копии не сохраняются.':canSave?'Продолжишь с начала текущей волны в этом браузере.':'Закрытие вкладки может удалить прогресс.')+'</small></span>'+
   (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>';
 }
-const pages={kit:kitPage,mods:modsPage,supply:supplyPage,pause:pausePage};
+const pages={signal:signalPage,kit:kitPage,mods:modsPage,supply:supplyPage,pause:pausePage};
 function sheet(keep=false){
  const id=game.dataset.mode;
  if(!pages[id])return;
  const y=keep?$('page').scrollTop:0;
- put('sheetTitle',id==='pause'?'Пауза':id==='mods'?'Свойства':id==='supply'?'Добыча':'Рюкзак');
- setHTML('tabs',id==='pause'?'':tab('kit','Вещи','bag')+tab('mods','Свойства','arc')+tab('supply','Добыча','chest'));
+ put('sheetTitle',id==='signal'?'Радиосброс':id==='pause'?'Пауза':id==='mods'?'Свойства':id==='supply'?'Добыча':'Рюкзак');
+ setHTML('tabs',id==='pause'||id==='signal'?'':tab('kit','Вещи','bag')+tab('mods','Свойства','arc')+tab('supply','Добыча','chest'));
  setHTML('page',pages[id]());
  $('page').scrollTop=y;
  put('sheetNotice',notice||(stale&&id==='pause'?'Внизу доступен прогресс из другой вкладки.':'')||(id==='mods'?'При замене оба свойства остаются в коллекции.':id==='pause'?'Игра приостановлена.':'Пока рюкзак открыт, бой на паузе.'));
- audioButton();
+ radioFooter(id);audioButton();
 }
 function openMenu(id,focus='',message=''){
  if(!pages[id]||!began)return;
@@ -24108,7 +24877,7 @@ function act(action,a,b){
  if(online()){
    A.fx(res.swapped?'gun_swap':q.reward?.mod?'ui_accept':'ui_equip',.48);
    feedback(msg,138,'ok');
-   if(k&&!book.active.includes(k)&&(!q.reward.before||q.item?.counter)){
+   if(k&&!book.active.includes(k)&&(!q.reward.before||q.item?.counter||q.action==='extract'&&book.active.includes(F.linkWith(k))&&q.reward.after>q.reward.before)){
      quick(k);feedUntil=0;
    }
  }else{
@@ -24144,6 +24913,16 @@ function action(btn){
  }
  if(!began)return;
  if(id==='close'){resume();return;}
+ if(id==='dispatch'){dispatch(n);return;}
+ if(game.dataset.mode==='signal'&&tune&&G.available(book)){
+   if(id==='tune'&&G.kinds.includes(k)){tune.pick=k;sheet(true);return;}
+   if(id==='retarget'){tune.map=true;sheet();return;}
+   if(id==='backToRadio'){tune.map=false;sheet();return;}
+   if(id==='lockOn'&&G.targets(book).includes(k)){
+     tune.map=false;tune.target=k;tune.pick='trait';sheet();return;
+   }
+ }
+ if(id==='signal'){tune=null;}
  if(pages[id]){
    if(id==='mods'&&pending){let k=pending.key;cancelQuick();openMenu(id,k);}
    else if(id==='mods'&&D.canRetry(s)&&farmGuide().target==='mods')openMenu(id,F.counterFor(book));
@@ -24238,6 +25017,10 @@ function announce(e){
      ZScene.ensure(s).catch(fail);
      tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
      if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
+   }else if(!o.farm&&o.wave%5===3){
+     if(book.record===3)tell('Пойман сигнал','Нажми на рацию рядом с рюкзаком',109,'ok');
+     else tell('Волна '+o.wave+' пройдена','Радиосброс готов',85,'ok');
+     A.fx('radio_in',.34,1.14,0,.49);
    }else if(!o.farm)tell('Волна '+o.wave+' пройдена',R.location(book.wave).isBoss?'Босс · '+R.byID[s.info.zone.boss].title:waveImpact(),99,'ok');
    dirty=2;
  }else if(e.type==='level'){
@@ -24267,7 +25050,7 @@ function step(time){
    while(lag+1e-8>=1/60&&count<12){
      D.tick(s,keyDir||move);
      for(const e of s.events){announce(e);A.event(s,e);}
-     A.stride(s);world.update(s);
+     landing();A.stride(s);world.update(s);
      lag-=1/60;count++;
    }
    if(count){
