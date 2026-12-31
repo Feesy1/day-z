@@ -151,6 +151,7 @@ function bossPrize(){
 function nextLoot(){
  const move=s.phase==='walk',big=!!s.boss&&!move,first=s.info.wave===1&&!book.draws;
  const prize=(big||!move&&!s.farming&&s.info.step===4)?F.trophy(s.info.wave):null;
+ if(big&&!s.wounds)prize.rare=3;
  prizeArt(prize);
  let total=s.total,n=s.stageKills,prefix='Следующая находка',task='',description='',unit='врагов',score='';
  if(big){
@@ -170,7 +171,7 @@ function nextLoot(){
  }else if(prize){
    const name=R.byID[s.info.zone.boss].title;
    prefix='За босса · '+slotLabel(prize.mod);task=label(prize);
-   description=name+' на волне '+prize.wave+'. '+(prize.wave===10?'Откроется третье место для свойства.':'Врагов до боя — '+(s.total-n)+'.');
+   description=name+' на волне '+prize.wave+'. '+(prize.wave===10?'Откроется третье место для свойства.':'Без ран получишь легендарный трофей.');
  }else{
    if(!s.midDrop)total=Math.floor(s.total*.5);
    const left=total-n;
@@ -250,7 +251,8 @@ function offer(a,fresh){
  if(s.farming&&hud.rematch&&gun&&after&&!prefer&&(!book.other||role==='boss')&&F.test(forSet,after,hud.rematch.scene)>hud.rematch.after)hud.betterOffer=a.id;
  const inherited=gift&&forSet.active.includes(gift);
  const firstAK=isNew&&a.model==='ak47'&&book.wave<=5&&book.held==='pistol'&&!a.mod;
- const detail=firstAK?'Третья пуля в ту же цель +62%':gift?t.title+(inherited?' · ранг +1':' · встроено'):
+ const rankNow=gift?F.rank(forSet,gift):0;
+ const detail=firstAK?'Третья пуля в ту же цель +62%':gift&&a.perfect?slotLabel(gift)+' · ранг '+(after?.traits[gift]||(inherited?rankNow+2:Math.max(1,rankNow)+1)):gift?t.title+(inherited?' · ранг +1':' · встроено'):
    pair?(F.pairFor(a.mod).id==='shell'?'Взрыв при столкновении':F.pairFor(a.mod).id==='coil'?'Разряд бьёт по метке':'Дуплет расколет лёд'):t?t.verb:gun?F.guns[a.model].role:!usable?'Текущая вещь лучше':
    ({vest:'Повышает запас здоровья',gloves:'Сильнее каждый выстрел',boots:'Снижает входящий урон',pack:'Меньше времени на перезарядку'})[a.slot];
  const total=book.queue.length;
@@ -263,7 +265,7 @@ function offer(a,fresh){
     firstAK?'Стрелять очередями':role?'Обновить набор':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
  const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
    usable?statsFor(a,after,before):gun?label(F.gear(forSet,'gun'))+' остаётся':'Снаряжение лучше';
- const name=a.from==='courier'?'Перехват':a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
+ const name=a.from==='courier'?'Перехват':a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?(a.perfect?'★ Трофей':'Трофей'):F.rarities[a.rare].word;
  return '<article class="find'+(fresh?' new':'')+'" style="--rar:'+col(a)+';--mod:'+(t?.col||'#fcdb86')+'"><div class="thumbnail">'+box(a,'wide')+'</div>'+
   '<div class="desc"><div class="quality"><span>'+name+' · ур. '+a.level+'</span>'+more+'</div><h3>'+label(a)+'</h3>'+
   '<span class="stat">'+stats+'</span><span class="detail"'+(t?' style="color:'+t.col+'"':'')+'>'+detail+'</span></div>'+
@@ -430,9 +432,11 @@ function hud(force=false){
    game.dataset.elite=bossVisible?'1':'0';hud.bossVisible=bossVisible;
  }
  if(b&&active){
+   const clean=!s.wounds;
+   $('elite').classList.toggle('clean',clean);
    put('bossWave',s.info.wave);
    put('bossName',b.def.title+(b.armor?' · Щит '+Math.ceil(100*b.armor/b.def.armor)+'%':' · '+Math.ceil(100*b.hp/b.def.hp)+'%'));
-   show('bossPrev',!!book.best);if(book.best)put('bossPrev','Рекорд '+book.best+'%');
+   show('bossPrev',!!book.best||clean);if(clean||book.best)put('bossPrev',book.best?'Рекорд '+book.best+'%':'★ Без ран');
    put('countdown',Math.max(0,Math.ceil(s.left/60))+' с');$('countdown').classList.toggle('last',s.left<=300);
    bar('bossHP',b.hp/b.def.hp);show('armorBar',!!b.armor);
    if(b.armor)bar('armor',b.armor/b.def.armor);
@@ -573,14 +577,14 @@ function kitPage(){
       menuAct('strip','Разобрать','soft warn','data-key="'+id+'"')+menuAct('cancel','Оставить')+'</div></section>';
    return '<div class="box row gunRow" data-model="'+id+'" style="--rar:'+col(a)+'">'+box(a)+
     '<div class="meta"><b>'+label(a)+' <span class="tag">ур. '+a.level+'</span>'+(reserved?' <span class="planCombo">'+planTitle(book.other.role)+'</span>':'')+'</b><small>'+shortCount(cfg.rate)+' урона/с · '+F.guns[id].role.toLowerCase()+'</small>'+trial+
-    (t?'<small style="color:'+t.col+'">'+(built?'Встроено · '+t.title+' '+cfg.traits[built]:'При разборе · '+t.title)+'</small>':'')+'</div><div class="util">'+
+    (t?'<small style="color:'+t.col+'">'+(built?(a.perfect?'★ Встроено · ':'Встроено · ')+t.title+' '+cfg.traits[built]:'При разборе · '+t.title)+'</small>':'')+'</div><div class="util">'+
     (active?'<b class="has">'+icon('check')+' В руках</b>':menuAct('gun','Взять','soft','data-key="'+id+'"')+menuAct('strip',t?'Снять':'Разобрать','soft','data-key="'+id+'"'))+'</div></div>';
  }).join('');
  return '<div class="stack"><div class="progress"><div class="row"><h3>Алекс · ур. '+level+'</h3><span class="rowTitle">'+(book.xp-lo)+' / '+(go-lo)+' опыта</span></div>'+
    meter((book.xp-lo)/(go-lo))+'<div class="info"><span>'+icon('hp')+' '+Math.ceil(s.p.hp)+' / '+s.cfg.max+'</span><span>'+icon('shield')+' '+s.cfg.armor+'% защиты</span><span>'+icon('attack')+' '+dps()+'</span></div></div>'+
    '<div class="carry">'+slots+'</div>'+wearDetail()+'<p class="hint">За уровень Алекс получает здоровье и урон. '+(book.armory>1?'Рация подняла уровень всего оружия минимум до '+book.armory+'. ':'')+'Нажми на вещь для осмотра.</p>'+
    planCard()+currentDamage()+'<div class="row" id="weapons"><h3>Оружие</h3><span class="rowTitle">'+Object.keys(own).length+' из '+F.gunKeys.length+'</span></div>'+guns+
-   '<p class="hint">Трофей даёт свойство без занятия места. Если оно уже установлено, получишь ещё один ранг, пока держишь трофей. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
+   '<p class="hint">У трофея свойство работает без установки. Совпадение с установленным свойством и победа без ран дают по +1 к рангу в этой пушке. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
    '<p class="hint">База учитывает экипировку, точные серии и перезарядку. Тир показывает результат со свойствами. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. В строке «Босс» учтён щит следующего главаря. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
 }
 function modsPage(){
@@ -826,8 +830,11 @@ function reportView(){
  const previous=book.previous?.wave===last.wave?book.previous:null;
  const attempt=(a,earlier)=>{
    const line=a.mods.filter(k=>k!==a.bound).map(k=>mod(k).title);
-   if(a.bound)line.push(mod(a.bound).title+(a.mods.includes(a.bound)?' (+1 от оружия)':' (от оружия)'));
-   const status=a.reason==='clear'?'Победа':a.reason==='time'?'Время вышло':'Ранение';
+   if(a.bound){
+      const extra=Number(a.mods.includes(a.bound))+Number(!!a.bonus);
+      line.push(mod(a.bound).title+(extra?' (+'+extra+' от оружия)':' (от оружия)'));
+    }
+   const status=a.perfect?'Без ран':a.reason==='clear'?'Победа':a.reason==='time'?'Время вышло':'Ранение';
    const gear=F.guns[a.gun].title;
    const shield=a.shield?'Щит разбит за '+secs(a.shield):a.left?'Осталось щита '+a.left+'%':'';
    const perf='Пропущено '+a.wounds+' · Уклонений '+a.evades;
@@ -854,6 +861,19 @@ function cameraMenu(){
    menuAct('lens',name,'lensButton','data-key="'+i+'" aria-pressed="'+(i===camera)+'"')
  ).join('')+'</div>';
 }
+function cleanPanel(){
+ if(book.wave<5&&!book.medals.length)return '';
+ const counts=book.medals,number=R.districts.length;
+ const items=R.districts.map(z=>{
+   const done=counts.includes(z.i),first=5*(z.i+1);
+   const visit=first+Math.max(0,Math.ceil((book.wave-first)/R.span))*R.span;
+   return '<div class="seal'+(done?' won':'')+'">'+icon(done?'star':'skull')+
+     '<span><b>'+R.byID[z.boss].title+'</b><small>'+(done?'Без ран':'Волна '+visit)+'</small></span></div>';
+ }).join('');
+ return '<details class="box cleanPanel"><summary>Без ран · '+counts.length+' из '+number+' боссов</summary>'+
+   '<p>Победи босса, не пропустив ни одного удара за весь бой. Урон от свиты и ловушек тоже считается. За каждую такую победу получишь легендарное оружие с дополнительным рангом встроенного свойства.</p>'+
+   '<div class="seals">'+items+'</div></details>';
+}
 function pausePage(){
  const at=s.info;
  const record=book.blocked?'Лучший урон по боссу '+book.best+'%. '+at.zone.hint:at.pursuit&&!at.isBoss?at.pursuit.name+'. '+at.pursuit.line:at.zone.line;
@@ -862,12 +882,12 @@ function pausePage(){
  return '<div class="stack"><div class="row"><h3>'+at.zone.title+' · волна '+at.wave+'</h3><span class="rowTitle">Круг '+(at.lap+1)+'</span></div>'+
   '<p class="story">'+record+'</p><div class="info"><span>'+icon('skull')+' Побеждено '+count(book.kills)+'</span><span>Боссы '+count(book.bosses)+'</span><span>Находки '+count(book.opened)+'</span></div>'+
   '<div class="actions">'+menuAct('kit',icon('bag')+' Рюкзак')+menuAct('sound','Звук')+'</div>'+
-  cameraMenu()+
+  cameraMenu()+cleanPanel()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если удерживать движение вперёд, Алекс ударит ближайшего зомби ногой даже во время перезарядки. Поверженный враг может сбить соседа. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
-  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
+  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. За победу без ран трофей станет легендарным и получит +1 к рангу встроенного свойства. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
   '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+
   (stale?'Загрузи прогресс из другой вкладки. Изменения в этой копии не сохраняются.':canSave?'Продолжишь с начала текущей волны в этом браузере.':'Закрытие вкладки может удалить прогресс.')+'</small></span>'+
   (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>';
@@ -1094,6 +1114,7 @@ function announce(e){
    if(e.boss){
      feedUntil=0;
      if(book.other)feedback('Боссы · '+label(book.guns[book.held]),104,'ok');
+     else if(e.info.wave===5||e.info.wave===10)feedback('Без ран → легендарный трофей',144,'gold');
      else if(pending||book.queue.length)feedback(s.info.zone.hint,221,'gold');
    }else if(!e.farm&&e.info.wave===16)tell('Эстакада · стрелок за щитом','Пробой достанет до заднего ряда.',167);
    else if(!e.farm&&e.info.step===1)districtIntro(e.info);
@@ -1116,7 +1137,10 @@ function announce(e){
    if(!s.chase)release();
    if(o.boss){
      ZScene.ensure(s).catch(fail);
-     tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
+     if(o.perfect){
+       const a=F.trophy(o.wave);
+       tell('Победа без ран · '+book.medals.length+'/'+R.districts.length,label(a)+' · '+slotLabel(a.mod)+' +1',193,'gold');
+     }else tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
      if(o.wave===5)feedback('В рюкзаке открылись наборы для волн и боссов',181,'gold');
       else if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
    }else if(s.chase){
@@ -1147,6 +1171,8 @@ function announce(e){
    feedback('Маяк · +1 совпадение по рации',122,'ok');
    A.fx('radio_in',.38,1.26,0,.33);
    dirty=2;
+ }else if(e.type==='wound'&&s.boss&&s.wounds===1){
+   if($('feed').textContent.startsWith('Без ран'))feedUntil=0;
  }else if(e.type==='down')dirty=Math.max(1,dirty);
  else if(e.type==='fuel'&&e.miss&&e.amount>0)feedback('Бочка · '+count(e.amount)+' урона',88,'ok');
  else if(e.type==='counter'&&e.amount>0)feedback('Контрвыстрел · '+count(e.amount)+' урона',88,'gold');
@@ -1281,7 +1307,7 @@ async function boot(){
  world=ZScene.make(arena,camera);world.reset(book.held);world.render(s);
  hud(true);
  put('startTitle',s.info.zone.title+' · Волна '+book.wave);
- put('startNote',hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс бежит и стреляет сам. Ты выбираешь добычу.');
+ put('startNote',hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс стреляет сам. Вперёд — удар ногой, назад — отход.');
  put('saveNote',!canSave?'Браузер запретил сохранения. Игра доступна до закрытия вкладки.':recoveryMessage||leftBehind(away));
  if(away||recoveryMessage)write();away=null;
  setHTML('go',(hasHistory?'Продолжить':'В путь')+icon('next'));

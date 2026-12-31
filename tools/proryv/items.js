@@ -111,7 +111,7 @@
     const cycle=Math.max(reload,g.pause&&g.mag%3===0?g.pause:g.space);
     const traits={};for(const k of p.active)if(k)traits[k]=rank(p,k);
     const star=native(piece);
-    if(star)traits[star]=traits[star]?traits[star]+1:Math.max(1,rank(p,star));
+    if(star)traits[star]=(traits[star]?traits[star]+1:Math.max(1,rank(p,star)))+(piece.perfect?1:0);
     return {gun:p.held,def:g,hit,reload,cycle,traits,scale,base:Math.round((58+1.15*lv)*scale*strength),
       max:120+3*(lv-1)+Math.max(0,lv-20)*3+score(gear(p,'vest')),armor,
       rate:Math.round(g.mag*60*hit*sustained(g)/((g.mag*60/fireAvg(p.held))-g.reload+cycle))};
@@ -171,7 +171,7 @@
     return {id:++p.id,slot,model:slot==='gun'?model:'',rare,mod,level:Math.max(1,slot==='gun'?p.armory:1,Math.floor(lv))};
   }
   function create(seed=325) {
-    const p={format:1,assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
+    const p={format:1,medals:[],assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
       held:'pistol',guns:{},wear:{},mods:{},active:[],other:null,queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
@@ -183,7 +183,9 @@
       reason:['clear','time','health'].includes(o.reason)?o.reason:'health'};
     for(const k of ['time','hp','shield','evades','wounds','left','best','damage'])n[k]=integer(o[k]);
     if(integer(o.leech))n.leech=integer(o.leech);
+    if(o.perfect===true&&n.reason==='clear'&&!n.wounds)n.perfect=true;
     if(traitKeys.includes(o.bound))n.bound=o.bound;
+    if(o.bonus===true&&n.bound)n.bonus=true;
     if(o.hits&&typeof o.hits==='object'){
       n.hits={};
       for(const k of hitSources)if(integer(o.hits[k]))n.hits[k]=integer(o.hits[k]);
@@ -203,6 +205,10 @@
     p.report=battleNote(raw.report);p.previous=battleNote(raw.previous);
     p.id=Math.max(1,integer(raw.id,1e12));
     p.last=integer(raw.last,9e15);p.wave=cap(integer(raw.wave),1,1000000);
+    if(Array.isArray(raw.medals)){
+      const horizon=Math.min(12,Math.floor(Math.min(p.record,p.wave-1)/5));
+      p.medals=[...new Set(raw.medals.slice(0,12).filter(n=>Number.isInteger(n)&&n>=0&&n<horizon))];
+    }
     const lastBeacon=integer(raw.beaconWave);
     if(lastBeacon<=p.wave&&lastBeacon%5===2){
       p.beaconWave=lastBeacon;
@@ -224,6 +230,7 @@
       if(a.slot==='gun'&&!gunKeys.includes(a.model))return;
       const id=integer(a.id,1e12);p.id=Math.max(p.id,id);
       return {id,slot:a.slot,level:Math.max(1,integer(a.level,100000)),rare:integer(a.rare,3),
+        ...(a.perfect===true&&a.from==='boss'&&a.slot==='gun'&&a.rare===3&&traitKeys.includes(a.mod)?{perfect:true}:{}),
         model:a.slot==='gun'?a.model:'',mod:traitKeys.includes(a.mod)?a.mod:'',...(a.counter&&p.wave%5===0?{counter:1}:{}),...(['cache','counter','boss','reserve','courier'].includes(a.from)?{from:a.from}:{})};
     }
     const basic=p.guns.pistol;p.guns={};
@@ -268,7 +275,7 @@
   function same(p,a){return a.slot==='gun'?p.guns[a.model]:p.wear[a.slot];}
   function useful(p,a){
     const was=same(p,a);return !was||score(tuned(p,a))>score(was)||
-      !!(native(a)&&native(a)!==native(was)&&score(tuned(p,a))>=score(was)*.93);
+      !!(native(a)&&(native(a)!==native(was)||a.perfect&&!was.perfect)&&score(tuned(p,a))>=score(was)*.93);
   }
   // Match the recommendation to what is approaching. The target range
   // is fixed (six seconds including reloads). No prediction of player input.
@@ -314,6 +321,17 @@
     const mod=a.mod,link=linkWith(mod);
     if(mod&&!native(a)&&!p.mods[mod]&&(a.counter||link&&equipped(p,link)||mod===counterFor(trophy(p.wave))))return 'extract';
     if(a.slot==='gun'){
+      const was=same(p,a);
+      // A marginal base increase can cost a trophy's extra rank. Include
+      // the equipped property even if the model and its name are unchanged.
+      if(native(a)&&native(was)===native(a)&&!!a.perfect!==!!was?.perfect&&a.model===p.held){
+        if(a.perfect&&!was.perfect&&after.rate>=current.rate)return 'equip';
+        const scene=root.DayForge.range?.(p);
+        if(scene&&root.DayForge.drill){
+          const before=test(p,current,scene),next=test(p,after,scene);
+          if(next!==before)return next>before?'equip':'extract';
+        }
+      }
       const rangeTest=focus(p,a,current,after,table);
       if(rangeTest&&(a.model!==p.held||native(a)!==native(p.guns[p.held]))){
         return rangeTest.after>rangeTest.before*1.045?'equip':'extract';
@@ -590,8 +608,12 @@
     }else p.queue.push(a);
     return {id:a.id,item:a,skip:false,auto:recovered};
   }
-  function award(p,kind='field'){
+  function award(p,kind='field',perfect=false){
     const a=generate(p,kind);
+    if(kind==='boss'&&perfect){
+      // Upgrade the same roll. Keep the RNG sequence and the workshop floor.
+      a.rare=3;a.perfect=true;
+    }
     if(kind!=='field')a.from=kind;
     return offer(p,a,kind==='counter'||kind==='boss'||kind==='cache'||kind==='courier');
   }

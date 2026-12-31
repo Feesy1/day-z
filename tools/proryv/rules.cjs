@@ -18,12 +18,14 @@ function check(s){
  assert.deepEqual(reference,p);
  const live=s.zombies.filter(z=>!z.dead).sort((a,b)=>a.x-b.x);
  if(s.phase==='battle'){
-  let front=-Infinity;
+  let front=-Infinity,leader=null;
   for(let z of live){
    for(const x of [z.x,z.hp,z.clock,z.step,z.hit,z.armor,z.def.wind])num(x,z.id);
    assert(z.hp>0&&z.hp<=z.def.hp&&z.armor>=0&&z.armor<=z.def.armor);
-   assert(z.x>=front,'overlap: '+s.info.wave+' '+s.tick+' '+z.id+' '+(z.x-front));
-   front=z.x+80;
+   if(leader&&(leader.pass===z||z.pass===leader)){
+     assert(leader.depth*z.depth<0&&Math.abs(z.depth-leader.depth)>=2,'passing in one lane');
+   }else assert(z.x>=front,'overlap: '+s.info.wave+' '+s.tick+' '+z.id+' '+(z.x-front));
+   front=z.x+80;leader=z;
   }
  }
  const add=h=>Object.values(h).reduce((a,b)=>a+b,0);

@@ -62,10 +62,15 @@ function event(s,e){
   case 'slam':fx('mech_land',e.miss?.44:.62,.89);break;
   case 'down':
     fx(e.z.serial%2?'zombie_kill_1':'zombie_kill_0',.26,.94+e.z.serial%5*.05,0,.22);
-    fx('body_land',e.z.def.boss?.53:.28,e.z.def.boss?.77:.91,.3,.2);break;
+    break;
+  case 'touchdown':{
+    const z=e.z,heavy=z.def.height>=180,hard=z.ramPower||z.loft>10;
+    fx('body_land',z.def.boss?.56:heavy?.4:hard?.33:.215,heavy?.78:z.trip?1.12:.9+(z.serial%5)*.032,0,heavy?.068:.14);
+    break;
+  }
   case 'boot':
     fx(e.plate?'armor_hit':'hit_flesh_2',.56,e.plate?.78:.87,0,.13);
-    fx('body_land',.37,1.08,.041,.09);break;
+    break;
   case 'ram':fx('armor_hit',.55,1.21);break;
   case 'arc':fx('gun_tesla',.47,1.12);break;
   case 'blast':fx('explosion_0',.38,1.25,0,.13);break;

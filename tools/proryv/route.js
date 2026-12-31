@@ -136,9 +136,9 @@
     if(info.isBoss)return [[...escorts[z.i],z.boss]];
     if(z.i===0&&!lap){
       return [
-        [['worker1','worker0'],['worker1','worker1'],['worker0','runner','worker1']],
+        [['worker1','worker0'],['worker1','runner'],['worker0','worker1','runner']],
         [['runner','worker1'],['worker0','worker1','runner'],['runner','worker0','worker1'],['worker0','runner']],
-        [['worker1','worker0','worker1'],['runner','worker1','runner'],['worker0','worker0','runner','worker1'],['runner','worker1'],['worker1','worker0']],
+        [['worker1','worker0','worker1'],['worker0','runner','worker1'],['worker0','worker0','runner','worker1'],['runner','worker1'],['worker1','worker0']],
         [['worker1','worker1','worker0'],['runner','worker0'],['worker1','runner','worker0'],['worker0','runner','runner'],['runner','worker1','runner'],['worker1','worker0']]
       ][step-1];
     }
@@ -188,7 +188,7 @@
         lead:what==='ambush'?227:what==='cover'?395:what==='drive'?368:231,scene:what};
     }
     const n=info.wave;
-    if(info.isBoss||farm||n===1)return {style:'road',lead:n===1&&!i?465:i?778:643,beat:[0,114,82,140,96,81,116,96,105][i]||115};
+    if(info.isBoss||farm||n===1)return {style:'road',lead:n===1&&!i?382:n===1?i===1?459:563:i?692:618,beat:[0,114,82,140,96,81,116,96,105][i]||115};
     const phrase=[
       ['road','close','rush','grate','road','tight','close','rush','tight','grate'],
       ['rush','grate','tight','road','grate','rush','close','road','tight','rush'],

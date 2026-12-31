@@ -931,3 +931,14 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
  #sheet.editingSet .loadGun .cell{height:2.5em}
  #sheet.editingSet #page{padding-block:.56em}
 }
+#elite.clean{border-bottom-color:#ffd36c;box-shadow:inset 0 0 0 1px #ffcf6659}
+#elite.clean #enemyStat [data-pic],#elite.clean #bossPrev{color:#ffdc81}
+.cleanPanel{display:block}
+.cleanPanel summary{color:#ffdc81;font-weight:760;cursor:pointer;line-height:1.55}
+.cleanPanel p{margin-block:.65em}
+.seals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.5em}
+.seal{display:flex;align-items:center;gap:.45em;padding:.5em;border-radius:8px;line-height:1.28;background:#15162b;color:#b9bfd2}
+.seal b{font-size:.92em;overflow-wrap:anywhere}
+.seal small{display:block}
+.seal.won{background:#332b35;color:#ffdb78}
+.seal .icon{flex-shrink:0}

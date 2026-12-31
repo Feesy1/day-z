@@ -56,7 +56,7 @@
     return {action,r,role,swapped:old!==s.cfg.gun,level:s.level>lv,shop:s.forge>smith};
   }
   function pickup(s,kind='field'){
-    const o=F.award(s.book,kind);
+    const o=F.award(s.book,kind,kind==='boss'&&s.last?.perfect);
     if(o.auto)configure(s);
     s.changed++;
     notify(s,'loot',{...o,kind,x:s.p.x+116});
@@ -131,6 +131,7 @@
     const upcoming=live.reduce((x,z)=>max(x,z.x+119),-Infinity);
     let at=max(upcoming,s.p.x+(big?455:lead));
     const grate=style==='grate'&&(!live.length||live.every(z=>z.x>s.p.x+lead+137));
+    let last=null,bypass=false;
     for(let j=0;j<pack.length;j++){
       const boss=big&&j===pack.length-1,trap=grate&&!j;
       const z=add(s,pack[j],trap?s.p.x+lead:at,boss,trap);
@@ -142,14 +143,23 @@
       }else{
         if(s.tick!==0){
           // Groups enter from the distant edge. The lead actor is never shot before arriving on the road.
-          const ticks=style==='close'?28:style==='rush'?15:style==='tight'?18:big?22:14;
+          const ticks=big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33;
           z.enter=z.span=ticks;
-          z.x+=ticks*7;
+          const pace=z.def.pace*(style==='rush'||style==='close'?1.62:1)/hz;
+          z.arrival=min(['shot','howl','spit'].includes(z.def.form)?2:8,pace);
+          z.remaining=ticks*6;
+          z.x+=z.remaining;
         }
         if(style==='rush'||style==='close')z.charge=style==='rush'?69:36;
         at+=(big?118:s.info.wave===1&&!i?257:style==='close'&&j===0?221:style==='tight'?105:113+(s.serial*13%65))+(z.def.height>=180?25:0);
       }
       if(scene)patrol(s,z,scene,j);
+      if(!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
+          ['dash','dog','leap'].includes(z.def.form)){
+        // A fast hunter takes the near lane, passing a single slower partner.
+        z.flank=last;z.depth=1;last.depth=-1;bypass=true;
+      }
+      last=z;
     }
     s.sentAt=s.tick;s.beat=R.formation(s.info,s.next,s.farming,s.sweepIndex).beat;
   }
@@ -179,7 +189,7 @@
     }
     if(!s.pulse)return;
     if(s.tick>s.pulse.end){s.pulse=null;return;}
-    const nodes=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)&&z.x-p.x<=638).sort(order).slice(0,3);
+    const nodes=s.zombies.filter(z=>!z.dead&&!z.enter&&!z.rise&&z.x-p.x<=638).sort(order).slice(0,3);
     if(!nodes.length)return;
     const x=s.pulse.x;
     s.pulse=null;
@@ -203,7 +213,7 @@
     s.stageKills=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
-    s.p.swing=null;s.p.advance=0;s.p.legReady=0;s.p.rearmX=s.p.x;
+    s.p.swing=null;s.p.brace=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
     const boss=s.info.isBoss&&!farm;
     if(boss){s.book.attempts++;s.book.blocked=s.book.hold=0;}
     F.deploy(s.book,boss?'boss':'road');
@@ -224,7 +234,7 @@
     const mass=call&&pack&&boss.x-p.x>=329?2:1;
     const id=guard?'riot':zone.pool[pack||last?2:0];
     for(let i=0;i<mass;i++){
-      const z=add(s,!i&&mass===2?zone.pool[3]:id,max(p.x+117,boss.x-124-104*(mass-i-1)),false,true);
+      const z=add(s,!i&&mass===2?zone.pool[3]:id,max(p.x+103,min(p.x+117,boss.x-114-96*(mass-i-1)),boss.x-124-104*(mass-i-1)),false,true);
       z.hp=z.def.hp=max(36,round(z.hp*(pack?3.76+.13*s.info.index:guard?1.35:last?1.58:.73)));
       if(pack){z.charge=104;z.rage=123;}
       if(guard){z.patrol='guard';z.armor=z.def.armor=round(z.armor*1.4);}
@@ -249,6 +259,8 @@
     const note={wave:out.wave,gun:book.held,mods:book.active.slice(),...(bound?{bound}:{}),damage:out.damage,best:out.prev,
       time:s.tick-s.stageAt,hp:s.p.hp,reason:out.reason,shield:s.shieldAt,evades:s.evades,
       hits:{...s.bossHits},...(s.leech?{leech:s.leech}:{}),wounds:s.wounds,left:z.armor>0?Math.ceil(100*z.armor/z.def.armor):0};
+    if(out.perfect)note.perfect=true;
+    if(bound&&book.guns[book.held].perfect)note.bonus=true;
     const log=prior&&prior.wave===note.wave?prior:null;
     book.previous=log?{...log}:null;book.report=note;
     const stats={};
@@ -272,11 +284,18 @@
   function victory(s){
     const p=s.book,b=s.boss;
     s.p.echo=0;s.hazards=[];
-    state(s,'walk');s.walkTicks=b?198:s.farming?83:111;
+    state(s,'walk');s.walkTicks=b?198:s.farming?83:R.courier(s.info,false)?111:74;
     s.last={wave:p.wave,boss:!!b,title:b?.def.title||'',reason:'clear',damage:progress(s),prev:p.best,
       hp:s.p.hp,seconds:(s.tick-s.stageAt)/hz,evades:s.evades,farm:s.farming};
     if(!s.farming){
       if(b){
+        // Healing, a vest swap and lifesteal cannot undo a hit. Count all
+        // damage sources in this attempt, including the boss's escort.
+        if(s.wounds===0){
+          s.last.perfect=true;
+          const mark=s.info.zone.i;
+          if(!p.medals.includes(mark))p.medals.push(mark);
+        }
         report(s);s.bossResult=s.last;
         F.deploy(p,'road');
         for(const a of p.queue){if(a.counter)delete a.counter;}
@@ -296,8 +315,20 @@
   }
   function down(s,z,kind){
     if(z.dead)return;
-    z.dead=true;z.hp=0;z.fall=0;z.attack=0;z.rise=0;
-    z.kick=max(z.kick,z.def.boss?141:kind==='ram'?385:z.def.form==='dog'?289:225);
+    z.dead=true;z.hp=0;z.fall=0;z.attack=0;
+    if(z.pass)z.pass.giveWay=min(4,z.pass.giveWay);
+    const gun=s.p.gun,heavy=z.def.boss||z.def.height>=180;
+    const thrown=kind==='boot'||kind==='ram'||kind==='counter'||kind==='drum';
+    const force=thrown||kind==='precision'||gun==='spas12'||gun==='deagle';
+    // A runner can trip over his planted foot. A heavy impact instead
+    // transfers the projectile's momentum to the body.
+    if(!heavy&&!force&&z.closing>66&&z.x-s.p.x>178&&z.kick<62&&
+       (kind==='bullet'||kind==='echo')&&(z.closing>142||z.depth<0)){
+      z.trip=true;z.slide=min(128,z.closing*.61);
+    }
+    z.fallLength=heavy?43:thrown?39:z.trip?32:force?35:36+z.serial%4;
+    z.loft=heavy?2.8:thrown?12.5:z.trip?1.4:force?8:4.7;
+    z.kick=max(z.kick,z.def.boss?141:kind==='ram'?385:z.def.form==='dog'?289:force?312:218);
     s.kills++;s.book.kills++;s.stageKills++;
     if(s.farming)s.book.cacheKills++;
     s.book.xp+=z.def.boss?16:z.def.armor?2:1;
@@ -333,7 +364,9 @@
       absorbed=min(z.armor,max(1,round(damage*ratio)));
       z.armor-=absorbed;z.plate=8;
       if(z.armor<=0){
-        damage=max(0,round(damage-absorbed/ratio));
+        // The portion spent on the plate still leaks the same 27% as a
+        // hit that leaves the last point of armour intact.
+        damage=max(0,round(damage-(punch?.73:1)*absorbed/ratio));
         z.stagger=16;
         if(z.def.boss)s.shieldAt=s.tick-s.stageAt;
         notify(s,'break',{z});
@@ -348,11 +381,11 @@
       if(z===s.boss)s.bossHits[kind]=(s.bossHits[kind]||0)+delta;
     }
     z.hp=max(0,z.hp-damage);
-    z.hit=10;
+    z.hit=10;z.hitAt=s.tick;
     if(traits.frost&&kind!=='burn'){z.slow=99;count(s,'frost');}
     if(impulse&&!z.def.boss){
       z.kick=max(z.kick,impulse*(z.def.height>=184?.43:1));
-      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.zone=null;z.spring=0;}
+      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.grab=0;z.zone=null;z.spring=0;}
     }
     if(!z.hp)down(s,z,kind);
     return z.dead;
@@ -399,6 +432,12 @@
     const live=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)).sort(order);
     const target=live[0];
     if(!target||target.x-p.x>g.reach)return false;
+    if(!s.boss&&s.phase==='battle'&&!s.farming&&!again&&!target.commit&&p.counterUntil<=s.tick){
+      const lane=min(g.reach,206+.23*g.reach);
+      const racing=s.beacon?.side===1&&p.advance>0;
+      if(!racing&&target.x-p.x>lane&&!target.attack&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used))return false;
+      target.commit=true;
+    }
     const shatter=again&&traits.frost&&target.slow>0;
     const raw=s.cfg.hit*(again?(.62+.08*(traits.echo||0)):1);
     let at=raw;
@@ -424,6 +463,12 @@
     // A volley that breaks the forward screen still spends its pellets on
     // the plate. The following round, an armor-piercing loadout, explosions,
     // a countershot and electrical arcs can all reach the protected shooter.
+    const press=!again&&p.advance>=4&&!p.back&&!target.def.boss&&!target.zone&&
+      !target.armor&&target.x-p.x<161&&(!p.brakeAt||s.tick-p.brakeAt>52);
+    if(press){
+      p.brakeAt=s.tick;
+      at*=1.25;
+    }
     const wall=target.patrol==='cover'&&target.armor>0&&!traits.pierce;
     const spread=wall?1:scatter||bow?3:1;
     const pack=live.filter(z=>z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
@@ -434,7 +479,7 @@
     // The bonus travels with an actual round. It never resets a reload, spends
     // extra ammo or duplicates an echo. All hits are recorded before overkill.
     const counter=!again&&p.counterUntil>s.tick;
-    notify(s,'shot',{z:target,victims:pack,again,gun,counter,precise});
+    notify(s,'shot',{z:target,victims:pack,again,gun,counter,precise,press});
     if(counter){
       p.counterUntil=0;
       count(s,'counter');
@@ -447,7 +492,8 @@
       const z=pack[i];
       let amt=(i===0?at:raw)*(1-i*(bow?.18:.12));
       if(scatter&&z.x-p.x<236)amt*=1.24;
-      impact(s,z,amt,again?'echo':precise?'precision':'bullet',scatter?103:gun==='deagle'?61:0);
+      impact(s,z,amt,again?'echo':precise?'precision':'bullet',press&&!i?213:scatter?103:gun==='deagle'?61:0);
+      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.grab=0;z.spring=0;}
     }
     if(shatter){
       // A lonely frozen target takes the fragments in the same crack.
@@ -565,6 +611,7 @@
       z.zone={lo:player-117,hi:z.x+14,label:'Рывок',type:'charge'};
     }
     if(d.boss&&kind==='drum')rollDrum(s,z,true);
+    if(z.skill==='charge')z.startX=z.x;
     if(z.zone)notify(s,'danger',{z});
   }
   function hazard(s,z,ticks,kind,lo,hi,lifetime=0){
@@ -735,7 +782,7 @@
     let front=Infinity,nearest=Infinity;
     for(const z of s.zombies)if(!z.dead){
       front=min(front,z.x-(z.def.form==='dog'?93:101));
-      if(!z.enter&&z.rise<=(z.hatch?0:10))nearest=min(nearest,z.x);
+      if(!z.enter&&!z.rise)nearest=min(nearest,z.x);
     }
     function side(lo,hi){
       const back=lo-lastStep(s,lo),room=front-hi;
@@ -757,6 +804,7 @@
       s.hazards.some(h=>!h.dead&&(h.band||h)===band);
   }
   function corpse(s,z){
+    if(z.rise>0)z.rise--;
     const target=z.into;
     if(target&&z.fall<21){
       z.x+=min(16,max(3,(target.x-z.x)*.14));
@@ -773,14 +821,19 @@
     }else{
       z.into=null;
       if(z.payload)detonate(s,z,z.payload);
-      if(z.kick>.5){z.x+=z.kick/hz;z.kick*=.917;}
+      if(z.trip&&!z.ramPower){z.x-=z.slide/hz;z.slide*=.945;}
+      else if(z.kick>.5){z.x+=z.kick/hz;z.kick*=.917;}
     }
     if(z.hit)z.hit--;z.fall++;
+    if(z.fallLength&&z.fall===round(z.fallLength*(z.def.height>=180?.77:.71)))notify(s,'touchdown',{z});
   }
   function actor(s,z,front){
     if(z.hit)z.hit--;if(z.plate)z.plate--;
     if(z.enter>0){
-      z.x-=7;z.step+=7/z.def.stride;z.motion=1.5;z.clock++;z.enter--;
+      const left=z.enter-1,tail=left*(6-(6-z.arrival)*(1-left/z.span)**2);
+      const dx=z.remaining-tail;
+      z.x-=dx;z.remaining=tail;z.step+=dx/z.def.stride;z.motion=min(1.46,dx*hz/z.def.pace);
+      z.clock++;z.enter--;
       return;
     }
     if(z.rise>0){
@@ -812,22 +865,39 @@
     if(z.attack){
       z.attack+=flow;
       if(z.skill==='charge'&&!z.used){
-        if(z.attack>=z.strike*.29)speed=cap((z.x-max(z.goal,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
-      }else if((dash||z.spring)&&!z.used)speed=cap((dist-104)*hz,0,(kind==='dog'?636:kind==='leap'?565:486)*flow);
+        const u=cap((z.attack/z.strike-.12)/.88,0,1);
+        const point=z.startX+(z.goal-z.startX)*(3-2*u)*u*u;
+        speed=cap((z.x-max(point,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
+      }else if(z.grab&&!z.used){
+        const u=cap(z.attack/z.strike,0,1),point=z.grab+(z.aim-z.grab)*u*(.42+u*(2.16-1.58*u));
+        speed=cap((z.x-max(point,p.x+104))*hz,0,372*flow);
+      }else if((dash||z.spring)&&!z.used){
+        const peak=kind==='dog'?636:kind==='leap'?565:486;
+        const remaining=max(0,dist-104),accel=138*flow;
+        speed=min(remaining*hz,peak*flow,(z.closing||0)+accel,max(0,Math.sqrt(2*accel*hz*remaining+.25*accel*accel)-.5*accel-max(0,p.vx)));
+      }else if(dash&&z.used&&z.closing>0){
+        speed=cap((dist-104)*hz,0,max(0,z.closing-149*flow));
+      }
       if(z.attack>=z.strike&&!z.used){strike(s,z);z.spring=0;}
       if(z.attack>=def.wind){
-        z.attack=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
+        z.attack=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
       }
+    }else if(z.giveWay>0){
+      z.giveWay--;
+      speed=cap((dist-stop)*hz,0,(z.closing||0)*.79);
     }else if(!z.stagger&&z.kick<62){
+      const reachIn=!front&&!def.boss&&!s.boss&&!s.farming&&!z.patrol&&kind==='walk'&&!z.turn;
       const runningStart=z.id==='tank'&&z.turn%2===1||z.id==='warden'&&!(z.turn%2)&&!z.armor;
-      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:z.hatch?stop+69:stop+4;
+      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?235:z.hatch?stop+69:stop+4;
       // An escort is a solid obstacle. Keep the charge in reserve until
       // the lane is open, otherwise the red zone promises an impossible hit.
       const blocked=front&&(def.boss?threat(s,z,(z.turn||0)+1)==='charge':
-        !z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
+        dash||!z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
       const ranging=z.id==='general_z'&&def.boss&&(z.retarget||s.hazards.some(h=>h.refocus&&h.z===z));
-      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(z.hatch&&!dash&&def.range<200)z.spring=1;}
-      else speed=cap((dist-stop)*hz,0,def.pace*flow*(z.charge?1.62:1));
+      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
+        else if(z.hatch&&!dash&&def.range<200)z.spring=1;
+        if(dash&&z.skill!=='charge')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
+      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.charge?1.46:1)));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
     z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
@@ -839,13 +909,17 @@
     if(dir>0)p.advance=min(p.advance+1,4);
     else {p.advance=0;p.rearmX=p.x;}
     if(p.swing&&s.tick-p.swing.tick>=24)p.swing=null;
-    if(p.swing||p.advance<4||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
-    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>112)return;
-    if(p.x<p.rearmX)return;
+    if(p.swing||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
+    const close=z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
+    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=7;
+    if(!brace&&p.advance<4)return;
+    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(close?151:112))return;
+    if(!brace&&p.x<p.rearmX)return;
     if(z.attack&&!z.used&&z.zone)return;
-    p.swing={tick:s.tick,serial:z.serial,x:p.x,low:z.def.form==='dog',landed:false};
+    if(brace)p.brace=s.tick+230;
+    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,low:z.def.form==='dog',landed:false};
     p.legReady=s.tick+92;p.rearmX=p.x+135;
-    notify(s,'wind',{z});
+    notify(s,'wind',{z,brace});
   }
   function boot(s,z){
     const p=s.p,m=p.swing;
@@ -853,8 +927,8 @@
     if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>116)return;
     m.landed=true;
     const plate=z.armor>0;
-    count(s,'boot');notify(s,'boot',{z,low:m.low,plate});
-    impact(s,z,s.cfg.base*1.7,'boot',518);
+    count(s,'boot');notify(s,'boot',{z,low:m.low,plate,brace:m.brace});
+    impact(s,z,s.cfg.base*(m.brace?1.22:1.7),'boot',m.brace?450:518);
   }
   function travel(s,dir){
     const p=s.p,live=s.zombies.filter(z=>!z.dead).sort(order),z=live[0];
@@ -880,15 +954,20 @@
       }
     }else if(p.dodge)brake=(p.x-p.dodge.edge)*p.dodge.side>0;
     pushOff(s,dir,z);
-    let speed=force?dir*284:dist>418?222:dist>290?161:dist>190?99:dist>153?39:dist>127?-18:-77;
+    let speed=force?dir*284:dist>448?222:dist>307?161+.433*(dist-307):dist>208?99+.626*(dist-208):
+      dist>156?39+1.15*(dist-156):cap(39+2.25*(dist-156),-77,39);
     if(!force){
       if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
-      else if(dist<260&&p.reload>0)speed=-99;
+      else if(dist<315&&p.reload>0){
+        const retreat=cap((315-dist)/94,0,1);
+        speed+=(-102-speed)*retreat*retreat*(3-2*retreat);
+      }
     }
     if(p.back){speed=-165;p.back--;}
     else if(p.swing&&s.tick-p.swing.tick<11&&dir>=0&&!p.dodge){
       // Settle into reach, hold the planted leg for contact. Never lock a retreat.
-      speed=s.tick-p.swing.tick<=4?cap((dist-103)*hz,0,165):0;p.vx=speed;
+      speed=s.tick-p.swing.tick<=5?cap((dist-103)*hz,0,183):0;
+      p.vx+=(speed-p.vx)*.44;
     }
     if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.origin,s.top-1.6);
     if(brake)p.vx=abs(p.vx)<1?0:p.vx*.57;
@@ -897,15 +976,36 @@
     p.vx=(p.x-start)*hz;s.top=max(s.top,p.x);
     for(const a of s.zombies)if(a.dead)corpse(s,a);
     let front=null;
-    for(const a of live){
+    for(let j=0;j<live.length;j++){
+      const a=live[j],next=live[j+1];
       if(a.dead)continue;
-      const before=a.x,step=a.step;
-      actor(s,a,front);
-      const low=front?front.x+96+(a.def.height>=180?18:0)+(front.def.height>=180?20:0):-Infinity;
-      if(a.x<low){
-        a.x=low;a.step=step+max(0,before-a.x)/a.def.stride;
-        a.motion+=(cap((before-a.x)*hz/a.def.pace,0,1)-a.motion)*.23;
+      const before=a.x,step=a.step,moving=a.motion;
+      // Commit to the pass only when both lanes ahead are empty.
+      if(j===1&&front&&a.flank===front&&!front.enter&&!a.enter&&!front.attack&&!a.stagger&&front.x-p.x<384){
+        a.pass=front;a.flank=null;front.giveWay=38;
       }
+      if(a.pass&&(a.pass.dead||a.pass.x-a.x>99))a.pass=null;
+      const crossing=front&&(front===a.pass||front.pass===a);
+      let leader=front;
+      if(crossing){
+        let k=j-1;
+        while(k>=0&&(live[k].dead||live[k]===front))k--;
+        leader=k>=0?live[k]:null;
+      }
+      actor(s,a,leader);
+      if(next&&!next.dead&&a.x>before&&a.pass!==next&&next.pass!==a){
+        const room=next.x-before-96-(next.def.height>=180?18:0)-(a.def.height>=180?20:0);
+        a.x=min(a.x,before+max(0,room)+2.4);
+      }
+      const low=leader?leader.x+96+(a.def.height>=180?18:0)+(leader.def.height>=180?20:0):-Infinity;
+      if(a.x<low){
+        const yieldStep=max(0,min(2.5,(low-before)*.56));
+        a.x=max(a.x,low-11,min(low,before+yieldStep));
+        const forward=max(0,before-a.x);
+        a.step=step+forward/a.def.stride;
+        a.motion=moving+(cap(forward*hz/a.def.pace,0,1.46)-moving)*.22;
+      }
+      a.closing=max(0,(before-a.x)*hz);
       if(!a.dead)front=a;
     }
     if(p.swing)boot(s,z);
@@ -1053,6 +1153,7 @@
     }
     travel(s,sign(dir)||0);
     chains(s);updateHazards(s);
+    if(!p.hp&&s.boss?.dead)p.hp=1; // The finishing blow wins a simultaneous exchange.
     if(!p.hp){recoverCache(s);lost(s,'health');return;}
     if(s.beacon||s.pulse)transmitter(s);
     fire(s);
@@ -1086,7 +1187,7 @@
         const racing=isolated&&s.beacon?.side===1;
         // Clear the last puddle before a barrel forces a retreat across it.
         const poison=isolated&&s.hazards.length&&s.hazards.some(h=>h.stay>0&&!h.left&&(h.type==='spit'||h.type==='acid'))&&R.incident(s.info,false).scene==='drum';
-        if(!racing&&!poison&&(!enemies.length&&age>beat*.79||!isolated&&enemies.length===1&&age>beat+16))send(s);
+        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61))send(s);
       }else if(!enemies.length){
         victory(s);
       }

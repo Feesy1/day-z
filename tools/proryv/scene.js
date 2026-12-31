@@ -104,10 +104,15 @@ function desired(session){
  const active=R.modelList(i,session.farming);
  let next=R.modelList(following,false);
  if(i.isBoss){
-   active.push(...R.modelList(i,!session.farming));
-   // A retry can happen at any instant. Keep both lineups and only the opening
-   // groups from the next street. The rest arrive while Alex crosses the boundary.
-   next=session.farming?[]:R.groups(following,false).slice(0,2).flat();
+   if(session.farming){
+     // A retry from the sweep is immediate. Its next boss must be ready.
+     active.push(...R.modelList(i,false));next=[];
+   }else{
+     // Load the sweep and the next street in the background. The active
+     // fight has first choice of the ten resident atlases.
+     const now=new Set(active),soon=new Set([...R.modelList(i,true),...next]);
+     next=[...soon].filter(id=>!now.has(id)).slice(0,Math.max(0,10-now.size));
+   }
  }
  return [new Set(active),new Set(next)];
 }
@@ -298,9 +303,15 @@ function make(canvas,view=1){
  const env={shore:{start:0},cameraX:0,groundY:0,time:0,player:{},plate:{},dayConfig:{},run:{shot:-100,blast:-100,alarm:-100,trip:-100}};
  let p,baseX=0,swing=0,push=0,shoe=0,fx,particles,layers,W,H,ground,X,zoom,ratio,farScale,cam=0,clock=0,random,bump,flash,snip,floorSun=0,labels=[],textScale=1,hitGlow=0;
  const Z=global.AlexMotion.scale;
+ let shake=0,shockSpeed=0;
  let pivot=450,formation=0,march=-1,squeeze=0,reach=648,focusSpeed=0,prizeTop=0,layoutId=0;
  function frameGroup(s){
-   const target=s.cfg.def.reach;
+   const {def,traits,gun}=s.cfg;
+   const chain=traits.ram||traits.fuse||traits.arc||traits.pierce;
+   const spread=gun==='spas12'||gun==='crossbow';
+   // Leave the next two bodies in view when a single hit can carry
+   // into them. Only the distant part of the street is compressed.
+   const target=s.boss?def.reach:max(def.reach,spread||chain?674:586);
    if(view){
      // A ranged windup can start outside a short gun's reach. Frame that lane
      // before the throw, then ease back when the last projectile is spent.
@@ -308,7 +319,7 @@ function make(canvas,view=1){
      // A short gun and a backward step otherwise leave him beyond the edge.
      let sight=s.coverAt===s.next?max(target,661):target;
      for(const z of s.zombies)if(!z.dead){
-       const d=z.x-s.p.x-(z.enter||0)*7,form=z.def.form;
+       const d=z.x-s.p.x-(z.remaining||0),form=z.def.form;
        if(z.attack&&!z.used)sight=max(sight,d+40);
        else if((form==='shot'||form==='spit'||form==='howl')&&d<754&&z.cool<40)
          sight=max(sight,min(d+35,596));
@@ -319,7 +330,7 @@ function make(canvas,view=1){
      }else{
        const goal=clip((sight-reach)*.14,-2.5,6);
        focusSpeed+=clip(goal-focusSpeed,-.62,.75);
-       reach=max(target,reach+focusSpeed);
+       reach=max(min(reach,target),reach+focusSpeed);
      }
    }else reach=march===s.round?reach+clip(target-reach,-19,19):target;
    if(!view&&W>=950){formation=0;return;}
@@ -330,7 +341,7 @@ function make(canvas,view=1){
    }
    let first=Infinity,n=0;
    for(const z of s.zombies)if(!z.dead){
-     first=min(first,z.x-s.p.x-(z.enter||0)*7);
+     first=min(first,z.x-s.p.x-(z.remaining||0));
      n++;
    }
    const focus=n?clip(first-6,169,665):pivot,weight=min(1,max(0,n-1)*.52);
@@ -372,16 +383,17 @@ function make(canvas,view=1){
      X=baseX+clip(swing*(.28+.47*n),max(88-baseX,-baseX*.28),baseX*(.175+.16*n));
      squeeze=clip((1170-W)/565);
      knee=clip(97+.075*W,128,169);
-     const budget=W-X-knee*zoom-clip(W*.092,61,83);
+     const pin=baseX*(1.096+.072*n);
+     const budget=W-max(X-2,pin+.18*(X-pin))-knee*zoom-clip(W*.092,61,83);
      const opener=pivot>900;
      const limit=opener?722:reach;
      lensStop=opener?limit:clip(pivot,knee,limit);
      const length=max(1,limit-knee);
      farScale=clip(budget/length,.11,zoom);
-     const focus=opener?0:formation*squeeze;
+     const focus=opener?0:formation*squeeze*clip((740-W)/230,.3,1);
      frontSlope=farScale*(1-.29*focus);
      const reserve=budget-frontSlope*(lensStop-knee);
-     beyondSlope=max(farScale,.79);
+     beyondSlope=max(farScale,.79-.19*squeeze);
      nearSlope=lensStop<limit?min(beyondSlope,reserve/(limit-lensStop)):beyondSlope;
      return;
    }
@@ -391,7 +403,7 @@ function make(canvas,view=1){
  }
  function reset(weapon='pistol'){
    p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:1,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
-   fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;flash=0;snip=null;cam=0;
+   fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
    pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
  function rnd(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;}
@@ -430,14 +442,17 @@ function make(canvas,view=1){
    shoe+=abs(stride)/60;
    if(shoe>71){shoe%=71;burst(v.x-(stride>0?24:-11),0,3,'#d99776',47,3);}
    frameGroup(s);project();
+   for(const z of s.zombies)poseState(z,s.tick);
+   if(s.chase)poseState(s.chase.z,s.tick);
    p._moveBlend+=(clip(abs(p.vx)/92)-p._moveBlend)*.13;
-   p._leanBlend=p.animDir;
+   const lean=p._leanBlend??1;
+   p._leanBlend=lean+((p.vx<-26?-1:p.vx>26?1:lean)-lean)*.18;
    p.reloading=v.reload>0;p.reloadTimer=v.reload/60;
    p.shotKickAnim=max(0,(p.shotKickAnim||0)-1/12);
    p.muzzleFlash=max(0,(p.muzzleFlash||0)-1/60);
    if(p.struck&&clock-p.struck.t>.45)p.struck=null;
    p.downPose=s.phase==='fall'&&!v.hp?clip((s.tick-s.phaseAt)/28):0;
-   flash*=.86;bump*=.83;hitGlow*=.86;
+   flash*=.86;bump=0;hitGlow*=.86;
    for(const e of s.events){
      const z=e.z;
      if(e.type==='grate'){
@@ -455,7 +470,11 @@ function make(canvas,view=1){
          if(!a.plate)burst(at+3,y+1,broad?6:3,'#bd4148',80,1);
          return [at,y];
        });
-       snip={hits,broad,echo:e.again,t:clock,gun:e.gun,counter:e.counter,precise:e.precise};
+       snip={hits,broad,press:e.press,echo:e.again,t:clock,gun:e.gun,counter:e.counter,precise:e.precise};
+       if(e.press){
+         p.bashAt=clock;bump=max(bump,2.38);p.shotKickAnim=1.18;
+         spark('press',{x:hits[0][0],y:hits[0][1]},.18);
+       }
        if(e.precise&&!e.counter){
          spark('precision',{x:hits[0][0],y:hits[0][1]},.18);
          burst(hits[0][0],hits[0][1],5,'#fff78b',199);bump=max(1.48,bump);
@@ -474,6 +493,12 @@ function make(canvas,view=1){
      }else if(e.type==='down'){
        burst(z.x,dy(z)-z.def.height*.56,6,e.kind==='ram'?'#ffcd58':'#d64449',162,1);
        if(z.def.boss){bump=6;hitGlow=1;burst(z.x,-105,25,'#ffbf6a',251);}
+     }else if(e.type==='touchdown'){
+       const large=z.def.height>=180,big=large||z.ramPower||z.loft>10;
+       const side=z.trip&&!z.ramPower?-1:1;
+       burst(z.x+side*22,floorAt(z),big?8:4,'#db9862',big?153:98,3);
+       if(big)burst(z.x-side*22,floorAt(z),4,'#e1ba7d',93,3);
+       if(large)bump=max(bump,z.def.boss?2.8:1.55);
      }else if(e.type==='fuel'){
        spark('blast',{x:e.x,y:-28,r:e.range,spin:rnd()*.75,thrown:false},.55);
        env.run.blast=clock;env.run.blastX=e.x;
@@ -539,7 +564,7 @@ function make(canvas,view=1){
        if(e.kind==='boss'&&!low){
          const start=s.boss?clip(pos(s.boss)/W,.38,.76):.6;
          spark('prize',{start,col:color,model:e.item.model,rare:e.item.rare},1.34);
-       }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color},low?.46:.93);
+       }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color,field:s.phase==='battle'},low?.46:.83);
        if(!s.chase)burst(e.x+85,-51,9,color,143);
      }else if(e.type==='wound'){
        p.struck={t:clock,side:-1,strength:1,slide:.27};
@@ -553,6 +578,13 @@ function make(canvas,view=1){
      }
    }
    AlexMotion.advance(p,p.vx/60,1/60,{time:clock,zombies:s.zombies});
+   // Give a hit a direction and a short recovery. Repeated bullets
+   // share the impulse instead of inverting the whole view each frame.
+   if(!low){
+     shockSpeed=.64*shockSpeed-.253*shake;
+     if(bump>0)shockSpeed+=(s.p.hit===19?1:-1)*bump*.49;
+     shake=clip(shake+shockSpeed,-4.2,4.2);
+   }
    animate();
  }
  function animate(){
@@ -563,8 +595,9 @@ function make(canvas,view=1){
    if(fx.length)fx=fx.filter(f=>clock-f.t<f.life);
    if(labels.length)labels=labels.filter(f=>clock-f.time<.69);
  }
- const dy=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
+ const floorAt=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
  // Keep melee reach in actor units. Compress the far part of the pier on narrow screens.
+ const dy=z=>floorAt(z)-(layers.get(z)?.hop||0)*clip(1-z.fall/14);
  function sx(world){
    const d=world-cam;
    if(d<0)return X+d*min(zoom,max(.15,(X-44)/178));
@@ -623,7 +656,8 @@ function make(canvas,view=1){
    if(!z.enter)return 0;
    // At extra-wide ratios, the vanishing point lies further to the right.
    const t=z.enter/z.span;
-   return max(0,W+90-posBase(z))*t*t;
+   const end=sx(z.x-z.remaining),u=(t<.15?t*t/.3:t-.075)/.925;
+   return max(0,end+max(0,W+90-end)*u-posBase(z));
  }
  function posBase(z){return sx(z.x);}
  function pos(z){return posBase(z)+approach(z);}
@@ -632,7 +666,7 @@ function make(canvas,view=1){
    c.save();c.translate(X,ground);
    const k=Z*1.12*clip(zoom,.93,1.09);
    c.scale(k,k);
-   const pose=Alex2D.illustration(c,{player:p,time,moving:abs(p.vx)>15,height:237,moveBlend:p._moveBlend,leanBlend:p.animDir,coverArt:rack[p.activeWeaponId]});
+   const pose=Alex2D.illustration(c,{player:p,time,moving:abs(p.vx)>15,height:237,moveBlend:p._moveBlend,leanBlend:p._leanBlend,coverArt:rack[p.activeWeaponId]});
    c.restore();
    return [X+pose.muzzle[0]*k,ground+pose.muzzle[1]*k];
  }
@@ -670,22 +704,84 @@ function make(canvas,view=1){
    const hit=z.strike||z.def.wind*.6;
    return z.attack<=hit?.58*z.attack/hit:.58+.42*(z.attack-hit)/(z.def.wind-hit);
  }
+ // Pose state belongs to a simulation step. A 30 Hz display and a 60 Hz
+ // display therefore keep the same takeoff, interruption and release.
+ function poseState(z,tick){
+   let a=layers.get(z);
+   if(!a){
+     a={f:null,stamp:-1,hit:0,velocity:0,release:0,action:'',u:0,move:clip(z.motion),air:0};
+     layers.set(z,a);
+   }
+   if(a.stamp===tick)return a;
+   a.stamp=tick;
+   // Kick the current motion instead of restarting a sine at each bullet.
+   if(z.hitAt===tick)a.velocity=max(a.velocity,0)+(.32-.21*a.hit)*(z.plate&&z.armor?.51:1);
+   a.velocity=.708*a.velocity-.123*a.hit;
+   a.hit=clip(a.hit+a.velocity,0,.84);
+   if(!a.hit)a.velocity=0;
+   if(z.armor)a.release=0;
+   else if(z.id==='bucket'||z.id==='riot')a.release=min(1,a.release+.082);
+   // On a lethal shot keep the actual point of the swing and stride.
+   // The fall solver then folds the same bones around that pose.
+   if(!z.dead){
+     const u=contactTime(z),swinging=z.attack>0;
+     const data=bank[z.id]?.s,gait=M.gaits?.[data?.num];
+     if(swinging&&(!a.action||a.turn!==z.turn)){
+       a.action=clipFor(z);a.turn=z.turn;
+     }
+     if(swinging)a.u=u;
+     else if(a.action){
+       if(!z.stagger||a.u>.96){a.action='';a.u=0;}
+       else if(a.u<.21)a.u=max(0,a.u-.023);
+       else a.u=min(.99,a.u+.044);
+     }
+     const kind=z.def.form,lunge=kind==='leap'||kind==='dog'||z.id==='runner';
+     // Sink into the windup, then leave the road and land at the impact.
+     const flight=lunge&&a.action?clip((a.u-.157)/.518):0;
+     const lift=4*flight*(1-flight);
+     a.air=(kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
+     const height=kind==='leap'?38:kind==='dog'?24:12;
+     a.hop=height*lift;
+     if(a.offGround&&lift===0&&!z.rise)burst(z.x-21,floorAt(z),4,'#deb379',103,3);
+     a.offGround=!!lift;
+     const dx=max(0,(z.step-(a.step??z.step))*z.def.stride);
+     const unit=z.def.height*.01*(1+z.depth*.038);
+     // Advance in units of the actual boot travel in the drawing. A
+     // speeding runner stretches out instead of cycling the arms faster.
+     const stride=(gait?.stride||z.def.stride/unit)*unit;
+     const limit=kind==='dog'?2.51:z.id==='runner'?1.91:kind==='dash'||kind==='leap'?1.94:z.def.boss?1.36:1.55;
+     a.phase=(a.phase??z.step)+min(limit/60,dx/stride);
+     a.step=z.step;
+     a.at=z.clock/60;
+     const pace=clip(z.motion);
+     a.move+=clip(pace-a.move,-.105,.102);
+   }else if(a.phase==null){
+     a.at=z.clock/60;a.phase=z.step;
+   }
+   return a;
+ }
  function zombie(z,post=0,boss=null){
    if(!bank[z.id])return;
    const {s,tex}=bank[z.id],x=pos(z),y=ground+dy(z);
    if(x>W+163||x<-160)return;
-   let rec=layers.get(z);
-   if(!rec){
-     rec={f:M.create(s)};
-     layers.set(z,rec);
-   }
-   const f=rec.f,k=z.def.height*.01*(1+z.depth*.038)*clip(zoom,.9,1.08)*actorDepth(z)*(z.enter?1-.19*z.enter/z.span:1);
+   const rec=poseState(z,round(clock*60));
+   const f=rec.f||(rec.f=M.create(s)),k=z.def.height*.01*(1+z.depth*.038)*clip(zoom,.9,1.08)*actorDepth(z)*(z.enter?1-.19*z.enter/z.span:1);
    const fall=(z.fall+(z.dead?post:0))/(46+z.serial%4*2);
-   const opt={time:z.clock/60,seed:z.serial*.7,phase:z.step,move:z.motion,action:clipFor(z),u:contactTime(z),
-      bare:!z.armor&&(z.id==='bucket'||z.id==='riot'),hatGrip:0,shieldGrip:0,
-      hit:z.hit?sin(Math.PI*(1-z.hit/11))*.75:0,hitHeight:.71,fall:clip(fall*1.38),fallDir:z.courier?-1:1,lift:z.dead?(z.into?19:5):0};
-   if(z.def.form==='leap'&&z.attack)opt.air=Math.sin(Math.PI*opt.u);
+   const grip=1-rec.release*rec.release*(3-2*rec.release);
+   const tumble=clip((z.fall+(z.dead?post:0))/(z.fallLength||38));
+   const opt={time:rec.at,seed:z.serial*.7,phase:rec.phase,move:rec.move,action:rec.action,u:rec.u,
+      bare:!z.armor&&(z.id==='bucket'||z.id==='riot'),hatGrip:grip,shieldGrip:0,
+      hit:rec.hit,hitHeight:.71,fall:tumble,
+      fallDir:z.courier||z.trip&&!z.ramPower?-1:1,lift:z.dead?(z.ramPower?16:z.loft||4.7):0};
+   if(rec.air)opt.air=rec.air*clip(1-fall*3);
+   if(z.id==='riot'&&opt.bare&&grip&&rec.shield){
+     Object.assign(opt,rec.shield);opt.shieldGrip=grip;
+   }
    M.sample(f,opt);
+   if(z.id==='riot'&&!opt.bare&&!z.dead){
+     const a=f.p.upper0,b=f.p.hand0,h=rec.shield||(rec.shield={});
+     h.shoulderX=a.x;h.shoulderY=a.y;h.shieldX=b.x;h.shieldY=b.y;
+   }
    if(z.id==='warden'&&!z.armor){
     // sample() has already built this frame's paint order from the rig.
     const index=f.nodes.findIndex(n=>n[0]==='shield');
@@ -817,7 +913,7 @@ function make(canvas,view=1){
      }
    }
    c.translate(x,y);
-   const k=snip.counter?1.32:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
+   const k=snip.counter?1.32:snip.press?1.2:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
    c.scale(k,k);gleam(c,4,0,66,accent,.68);
    poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
    poly(c,[[-3,-3],[22,-4],[17,-12],[35,-4],[52,0],[20,5],[16,10],[9,4],[-3,3]],'#fffada');
@@ -994,12 +1090,19 @@ function make(canvas,view=1){
      }else if(f.kind==='prize'){
        reveal(f,r);
      }else if(f.kind==='loot'){
-       const u=clip((r-.55)/.45),mx=x+(W*.695-x)*u*u,my=ground-43-sin(Math.PI*min(1,r*2))*102+u*u*(H-ground+91);
+       const u=clip((r-.38)/.62),mx=x+(W*.695-x)*u*u,
+          hop=f.field?23:82,my=ground-(f.field?14:43)-sin(Math.PI*min(1,r*2))*hop+u*u*(H-ground+91);
        c.globalAlpha=clip((1-r)*8);
-       const k=.64*(1-u*.52);
+       const k=(f.field?.4:.61)*(1-u*.52);
        gleam(c,mx,my,118*k,f.col,.69);
        stamp(c,'case',mx,my+32*k,k);
        line(c,[[mx-33*k,my+7*k],[mx+32*k,my+7*k]],f.col,4);
+     }else if(f.kind==='press'){
+       const d=42*(1-(1-r)**2);c.globalAlpha=1-r;
+       for(let j=-2;j<3;j++){
+         const sn=sin(j*.32),cs=cos(j*.32),h=d+(j?19:31)*(1-r);
+         line(c,[[x+cs*d,y+sn*d],[x+cs*h,y+sn*h]],j?'#ffae46':'#fff4aa',4*(1-r)+1);
+       }
      }else if(f.kind==='boot'){
        const a=1-r,u=1-a*a;
        c.globalAlpha=a;
@@ -1276,9 +1379,9 @@ function make(canvas,view=1){
      rack[id]={image:gun,level,aspect:gun.width/gun.height};
    }
    cam=s.p.x;if(march!==s.round&&(view||W<950))frameGroup(s);project();
-   const shock=low?0:bump;
+   const shock=low?0:shake;
    c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
-   c.save();c.translate(sin(211*t)*shock,cos(178*t)*shock*.57);
+   c.save();c.translate(shock,low?0:shockSpeed*.48);
    env.cameraX=p.x-(X-baseX);env.time=t;env.player.x=p.x;
    floorSun=drawMap(c,env,W,H,t,s);
    for(const f of fx)if(f.kind==='grate')grate(f);
@@ -1286,7 +1389,7 @@ function make(canvas,view=1){
    zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
-   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+dy(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
+   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.

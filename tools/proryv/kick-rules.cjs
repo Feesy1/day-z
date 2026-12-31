@@ -1,4 +1,4 @@
-// Real 60 Hz simulation. Zero input cannot trigger close attacks.
+// Real 60 Hz simulation. The automatic intercept needs a live swing and a gap in fire.
 // Late presses, a reload, a retreat and guarded targets are exercise cases.
 const {DayForge:F}=require('./items'),{Breakthrough:D}=require('./fight');
 const assert=require('node:assert/strict');
@@ -10,7 +10,9 @@ function opening(policy,seed=325) {
    D.tick(s,input);
    for(const e of s.events){
      if(e.type==='wind'){
-       assert(!e.z.def.boss);assert.equal(input,1);assert(!e.z.dead);
+       assert(!e.z.def.boss);assert(!e.z.dead);
+       if(e.brace){assert.equal(input,0);assert(e.z.attack&&!e.z.zone);assert(old>=8||p.shot>=7);}
+       else assert.equal(input,1);
        if(last===s.round)assert(s.tick-start>=92);
        start=s.tick;last=s.round;stats.attacks++;
      }
@@ -31,7 +33,8 @@ function opening(policy,seed=325) {
  return {s,stats};
 }
 const auto=opening(()=>0),pilot=opening(()=>1);
-assert(!auto.stats.hit&&!auto.stats.attacks);
+assert(auto.stats.hit>=1&&auto.stats.hit<=auto.stats.attacks);
+assert(pilot.stats.attacks>auto.stats.attacks);
 assert(pilot.stats.hit>=6&&pilot.stats.bump&&pilot.stats.reload);
 assert.equal(pilot.s.book.wave,5);
 for(const seed of [1,581,325,9753,884333,2147483645]){

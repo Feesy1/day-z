@@ -30,7 +30,10 @@ try{
       "pressure.cjs",
       "cover-guard.cjs",
       "limits.cjs",
-      "chaos.cjs"
+      "chaos.cjs",
+      "honor-rules.cjs",
+      "armor-step.cjs",
+      "contact-rules.cjs"
     ];
     for(const test of tests){run(test,true);console.log('PASS',test);}
   }

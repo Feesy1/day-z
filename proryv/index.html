@@ -941,6 +941,17 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
  #sheet.editingSet .loadGun .cell{height:2.5em}
  #sheet.editingSet #page{padding-block:.56em}
 }
+#elite.clean{border-bottom-color:#ffd36c;box-shadow:inset 0 0 0 1px #ffcf6659}
+#elite.clean #enemyStat [data-pic],#elite.clean #bossPrev{color:#ffdc81}
+.cleanPanel{display:block}
+.cleanPanel summary{color:#ffdc81;font-weight:760;cursor:pointer;line-height:1.55}
+.cleanPanel p{margin-block:.65em}
+.seals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.5em}
+.seal{display:flex;align-items:center;gap:.45em;padding:.5em;border-radius:8px;line-height:1.28;background:#15162b;color:#b9bfd2}
+.seal b{font-size:.92em;overflow-wrap:anywhere}
+.seal small{display:block}
+.seal.won{background:#332b35;color:#ffdb78}
+.seal .icon{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -21441,7 +21452,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const cycle=Math.max(reload,g.pause&&g.mag%3===0?g.pause:g.space);
     const traits={};for(const k of p.active)if(k)traits[k]=rank(p,k);
     const star=native(piece);
-    if(star)traits[star]=traits[star]?traits[star]+1:Math.max(1,rank(p,star));
+    if(star)traits[star]=(traits[star]?traits[star]+1:Math.max(1,rank(p,star)))+(piece.perfect?1:0);
     return {gun:p.held,def:g,hit,reload,cycle,traits,scale,base:Math.round((58+1.15*lv)*scale*strength),
       max:120+3*(lv-1)+Math.max(0,lv-20)*3+score(gear(p,'vest')),armor,
       rate:Math.round(g.mag*60*hit*sustained(g)/((g.mag*60/fireAvg(p.held))-g.reload+cycle))};
@@ -21501,7 +21512,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {id:++p.id,slot,model:slot==='gun'?model:'',rare,mod,level:Math.max(1,slot==='gun'?p.armory:1,Math.floor(lv))};
   }
   function create(seed=325) {
-    const p={format:1,assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
+    const p={format:1,medals:[],assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
       held:'pistol',guns:{},wear:{},mods:{},active:[],other:null,queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
@@ -21513,7 +21524,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       reason:['clear','time','health'].includes(o.reason)?o.reason:'health'};
     for(const k of ['time','hp','shield','evades','wounds','left','best','damage'])n[k]=integer(o[k]);
     if(integer(o.leech))n.leech=integer(o.leech);
+    if(o.perfect===true&&n.reason==='clear'&&!n.wounds)n.perfect=true;
     if(traitKeys.includes(o.bound))n.bound=o.bound;
+    if(o.bonus===true&&n.bound)n.bonus=true;
     if(o.hits&&typeof o.hits==='object'){
       n.hits={};
       for(const k of hitSources)if(integer(o.hits[k]))n.hits[k]=integer(o.hits[k]);
@@ -21533,6 +21546,10 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     p.report=battleNote(raw.report);p.previous=battleNote(raw.previous);
     p.id=Math.max(1,integer(raw.id,1e12));
     p.last=integer(raw.last,9e15);p.wave=cap(integer(raw.wave),1,1000000);
+    if(Array.isArray(raw.medals)){
+      const horizon=Math.min(12,Math.floor(Math.min(p.record,p.wave-1)/5));
+      p.medals=[...new Set(raw.medals.slice(0,12).filter(n=>Number.isInteger(n)&&n>=0&&n<horizon))];
+    }
     const lastBeacon=integer(raw.beaconWave);
     if(lastBeacon<=p.wave&&lastBeacon%5===2){
       p.beaconWave=lastBeacon;
@@ -21554,6 +21571,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(a.slot==='gun'&&!gunKeys.includes(a.model))return;
       const id=integer(a.id,1e12);p.id=Math.max(p.id,id);
       return {id,slot:a.slot,level:Math.max(1,integer(a.level,100000)),rare:integer(a.rare,3),
+        ...(a.perfect===true&&a.from==='boss'&&a.slot==='gun'&&a.rare===3&&traitKeys.includes(a.mod)?{perfect:true}:{}),
         model:a.slot==='gun'?a.model:'',mod:traitKeys.includes(a.mod)?a.mod:'',...(a.counter&&p.wave%5===0?{counter:1}:{}),...(['cache','counter','boss','reserve','courier'].includes(a.from)?{from:a.from}:{})};
     }
     const basic=p.guns.pistol;p.guns={};
@@ -21598,7 +21616,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   function same(p,a){return a.slot==='gun'?p.guns[a.model]:p.wear[a.slot];}
   function useful(p,a){
     const was=same(p,a);return !was||score(tuned(p,a))>score(was)||
-      !!(native(a)&&native(a)!==native(was)&&score(tuned(p,a))>=score(was)*.93);
+      !!(native(a)&&(native(a)!==native(was)||a.perfect&&!was.perfect)&&score(tuned(p,a))>=score(was)*.93);
   }
   // Match the recommendation to what is approaching. The target range
   // is fixed (six seconds including reloads). No prediction of player input.
@@ -21644,6 +21662,17 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const mod=a.mod,link=linkWith(mod);
     if(mod&&!native(a)&&!p.mods[mod]&&(a.counter||link&&equipped(p,link)||mod===counterFor(trophy(p.wave))))return 'extract';
     if(a.slot==='gun'){
+      const was=same(p,a);
+      // A marginal base increase can cost a trophy's extra rank. Include
+      // the equipped property even if the model and its name are unchanged.
+      if(native(a)&&native(was)===native(a)&&!!a.perfect!==!!was?.perfect&&a.model===p.held){
+        if(a.perfect&&!was.perfect&&after.rate>=current.rate)return 'equip';
+        const scene=root.DayForge.range?.(p);
+        if(scene&&root.DayForge.drill){
+          const before=test(p,current,scene),next=test(p,after,scene);
+          if(next!==before)return next>before?'equip':'extract';
+        }
+      }
       const rangeTest=focus(p,a,current,after,table);
       if(rangeTest&&(a.model!==p.held||native(a)!==native(p.guns[p.held]))){
         return rangeTest.after>rangeTest.before*1.045?'equip':'extract';
@@ -21920,8 +21949,12 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }else p.queue.push(a);
     return {id:a.id,item:a,skip:false,auto:recovered};
   }
-  function award(p,kind='field'){
+  function award(p,kind='field',perfect=false){
     const a=generate(p,kind);
+    if(kind==='boss'&&perfect){
+      // Upgrade the same roll. Keep the RNG sequence and the workshop floor.
+      a.rare=3;a.perfect=true;
+    }
     if(kind!=='field')a.from=kind;
     return offer(p,a,kind==='counter'||kind==='boss'||kind==='cache'||kind==='courier');
   }
@@ -22092,9 +22125,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(info.isBoss)return [[...escorts[z.i],z.boss]];
     if(z.i===0&&!lap){
       return [
-        [['worker1','worker0'],['worker1','worker1'],['worker0','runner','worker1']],
+        [['worker1','worker0'],['worker1','runner'],['worker0','worker1','runner']],
         [['runner','worker1'],['worker0','worker1','runner'],['runner','worker0','worker1'],['worker0','runner']],
-        [['worker1','worker0','worker1'],['runner','worker1','runner'],['worker0','worker0','runner','worker1'],['runner','worker1'],['worker1','worker0']],
+        [['worker1','worker0','worker1'],['worker0','runner','worker1'],['worker0','worker0','runner','worker1'],['runner','worker1'],['worker1','worker0']],
         [['worker1','worker1','worker0'],['runner','worker0'],['worker1','runner','worker0'],['worker0','runner','runner'],['runner','worker1','runner'],['worker1','worker0']]
       ][step-1];
     }
@@ -22144,7 +22177,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         lead:what==='ambush'?227:what==='cover'?395:what==='drive'?368:231,scene:what};
     }
     const n=info.wave;
-    if(info.isBoss||farm||n===1)return {style:'road',lead:n===1&&!i?465:i?778:643,beat:[0,114,82,140,96,81,116,96,105][i]||115};
+    if(info.isBoss||farm||n===1)return {style:'road',lead:n===1&&!i?382:n===1?i===1?459:563:i?692:618,beat:[0,114,82,140,96,81,116,96,105][i]||115};
     const phrase=[
       ['road','close','rush','grate','road','tight','close','rush','tight','grate'],
       ['rush','grate','tight','road','grate','rush','close','road','tight','rush'],
@@ -22252,7 +22285,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {action,r,role,swapped:old!==s.cfg.gun,level:s.level>lv,shop:s.forge>smith};
   }
   function pickup(s,kind='field'){
-    const o=F.award(s.book,kind);
+    const o=F.award(s.book,kind,kind==='boss'&&s.last?.perfect);
     if(o.auto)configure(s);
     s.changed++;
     notify(s,'loot',{...o,kind,x:s.p.x+116});
@@ -22327,6 +22360,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const upcoming=live.reduce((x,z)=>max(x,z.x+119),-Infinity);
     let at=max(upcoming,s.p.x+(big?455:lead));
     const grate=style==='grate'&&(!live.length||live.every(z=>z.x>s.p.x+lead+137));
+    let last=null,bypass=false;
     for(let j=0;j<pack.length;j++){
       const boss=big&&j===pack.length-1,trap=grate&&!j;
       const z=add(s,pack[j],trap?s.p.x+lead:at,boss,trap);
@@ -22338,14 +22372,23 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }else{
         if(s.tick!==0){
           // Groups enter from the distant edge. The lead actor is never shot before arriving on the road.
-          const ticks=style==='close'?28:style==='rush'?15:style==='tight'?18:big?22:14;
+          const ticks=big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33;
           z.enter=z.span=ticks;
-          z.x+=ticks*7;
+          const pace=z.def.pace*(style==='rush'||style==='close'?1.62:1)/hz;
+          z.arrival=min(['shot','howl','spit'].includes(z.def.form)?2:8,pace);
+          z.remaining=ticks*6;
+          z.x+=z.remaining;
         }
         if(style==='rush'||style==='close')z.charge=style==='rush'?69:36;
         at+=(big?118:s.info.wave===1&&!i?257:style==='close'&&j===0?221:style==='tight'?105:113+(s.serial*13%65))+(z.def.height>=180?25:0);
       }
       if(scene)patrol(s,z,scene,j);
+      if(!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
+          ['dash','dog','leap'].includes(z.def.form)){
+        // A fast hunter takes the near lane, passing a single slower partner.
+        z.flank=last;z.depth=1;last.depth=-1;bypass=true;
+      }
+      last=z;
     }
     s.sentAt=s.tick;s.beat=R.formation(s.info,s.next,s.farming,s.sweepIndex).beat;
   }
@@ -22375,7 +22418,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     if(!s.pulse)return;
     if(s.tick>s.pulse.end){s.pulse=null;return;}
-    const nodes=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)&&z.x-p.x<=638).sort(order).slice(0,3);
+    const nodes=s.zombies.filter(z=>!z.dead&&!z.enter&&!z.rise&&z.x-p.x<=638).sort(order).slice(0,3);
     if(!nodes.length)return;
     const x=s.pulse.x;
     s.pulse=null;
@@ -22399,7 +22442,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     s.stageKills=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
-    s.p.swing=null;s.p.advance=0;s.p.legReady=0;s.p.rearmX=s.p.x;
+    s.p.swing=null;s.p.brace=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
     const boss=s.info.isBoss&&!farm;
     if(boss){s.book.attempts++;s.book.blocked=s.book.hold=0;}
     F.deploy(s.book,boss?'boss':'road');
@@ -22420,7 +22463,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const mass=call&&pack&&boss.x-p.x>=329?2:1;
     const id=guard?'riot':zone.pool[pack||last?2:0];
     for(let i=0;i<mass;i++){
-      const z=add(s,!i&&mass===2?zone.pool[3]:id,max(p.x+117,boss.x-124-104*(mass-i-1)),false,true);
+      const z=add(s,!i&&mass===2?zone.pool[3]:id,max(p.x+103,min(p.x+117,boss.x-114-96*(mass-i-1)),boss.x-124-104*(mass-i-1)),false,true);
       z.hp=z.def.hp=max(36,round(z.hp*(pack?3.76+.13*s.info.index:guard?1.35:last?1.58:.73)));
       if(pack){z.charge=104;z.rage=123;}
       if(guard){z.patrol='guard';z.armor=z.def.armor=round(z.armor*1.4);}
@@ -22445,6 +22488,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const note={wave:out.wave,gun:book.held,mods:book.active.slice(),...(bound?{bound}:{}),damage:out.damage,best:out.prev,
       time:s.tick-s.stageAt,hp:s.p.hp,reason:out.reason,shield:s.shieldAt,evades:s.evades,
       hits:{...s.bossHits},...(s.leech?{leech:s.leech}:{}),wounds:s.wounds,left:z.armor>0?Math.ceil(100*z.armor/z.def.armor):0};
+    if(out.perfect)note.perfect=true;
+    if(bound&&book.guns[book.held].perfect)note.bonus=true;
     const log=prior&&prior.wave===note.wave?prior:null;
     book.previous=log?{...log}:null;book.report=note;
     const stats={};
@@ -22468,11 +22513,18 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   function victory(s){
     const p=s.book,b=s.boss;
     s.p.echo=0;s.hazards=[];
-    state(s,'walk');s.walkTicks=b?198:s.farming?83:111;
+    state(s,'walk');s.walkTicks=b?198:s.farming?83:R.courier(s.info,false)?111:74;
     s.last={wave:p.wave,boss:!!b,title:b?.def.title||'',reason:'clear',damage:progress(s),prev:p.best,
       hp:s.p.hp,seconds:(s.tick-s.stageAt)/hz,evades:s.evades,farm:s.farming};
     if(!s.farming){
       if(b){
+        // Healing, a vest swap and lifesteal cannot undo a hit. Count all
+        // damage sources in this attempt, including the boss's escort.
+        if(s.wounds===0){
+          s.last.perfect=true;
+          const mark=s.info.zone.i;
+          if(!p.medals.includes(mark))p.medals.push(mark);
+        }
         report(s);s.bossResult=s.last;
         F.deploy(p,'road');
         for(const a of p.queue){if(a.counter)delete a.counter;}
@@ -22492,8 +22544,20 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   }
   function down(s,z,kind){
     if(z.dead)return;
-    z.dead=true;z.hp=0;z.fall=0;z.attack=0;z.rise=0;
-    z.kick=max(z.kick,z.def.boss?141:kind==='ram'?385:z.def.form==='dog'?289:225);
+    z.dead=true;z.hp=0;z.fall=0;z.attack=0;
+    if(z.pass)z.pass.giveWay=min(4,z.pass.giveWay);
+    const gun=s.p.gun,heavy=z.def.boss||z.def.height>=180;
+    const thrown=kind==='boot'||kind==='ram'||kind==='counter'||kind==='drum';
+    const force=thrown||kind==='precision'||gun==='spas12'||gun==='deagle';
+    // A runner can trip over his planted foot. A heavy impact instead
+    // transfers the projectile's momentum to the body.
+    if(!heavy&&!force&&z.closing>66&&z.x-s.p.x>178&&z.kick<62&&
+       (kind==='bullet'||kind==='echo')&&(z.closing>142||z.depth<0)){
+      z.trip=true;z.slide=min(128,z.closing*.61);
+    }
+    z.fallLength=heavy?43:thrown?39:z.trip?32:force?35:36+z.serial%4;
+    z.loft=heavy?2.8:thrown?12.5:z.trip?1.4:force?8:4.7;
+    z.kick=max(z.kick,z.def.boss?141:kind==='ram'?385:z.def.form==='dog'?289:force?312:218);
     s.kills++;s.book.kills++;s.stageKills++;
     if(s.farming)s.book.cacheKills++;
     s.book.xp+=z.def.boss?16:z.def.armor?2:1;
@@ -22529,7 +22593,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       absorbed=min(z.armor,max(1,round(damage*ratio)));
       z.armor-=absorbed;z.plate=8;
       if(z.armor<=0){
-        damage=max(0,round(damage-absorbed/ratio));
+        // The portion spent on the plate still leaks the same 27% as a
+        // hit that leaves the last point of armour intact.
+        damage=max(0,round(damage-(punch?.73:1)*absorbed/ratio));
         z.stagger=16;
         if(z.def.boss)s.shieldAt=s.tick-s.stageAt;
         notify(s,'break',{z});
@@ -22544,11 +22610,11 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       if(z===s.boss)s.bossHits[kind]=(s.bossHits[kind]||0)+delta;
     }
     z.hp=max(0,z.hp-damage);
-    z.hit=10;
+    z.hit=10;z.hitAt=s.tick;
     if(traits.frost&&kind!=='burn'){z.slow=99;count(s,'frost');}
     if(impulse&&!z.def.boss){
       z.kick=max(z.kick,impulse*(z.def.height>=184?.43:1));
-      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.zone=null;z.spring=0;}
+      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.grab=0;z.zone=null;z.spring=0;}
     }
     if(!z.hp)down(s,z,kind);
     return z.dead;
@@ -22595,6 +22661,12 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const live=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)).sort(order);
     const target=live[0];
     if(!target||target.x-p.x>g.reach)return false;
+    if(!s.boss&&s.phase==='battle'&&!s.farming&&!again&&!target.commit&&p.counterUntil<=s.tick){
+      const lane=min(g.reach,206+.23*g.reach);
+      const racing=s.beacon?.side===1&&p.advance>0;
+      if(!racing&&target.x-p.x>lane&&!target.attack&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used))return false;
+      target.commit=true;
+    }
     const shatter=again&&traits.frost&&target.slow>0;
     const raw=s.cfg.hit*(again?(.62+.08*(traits.echo||0)):1);
     let at=raw;
@@ -22620,6 +22692,12 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     // A volley that breaks the forward screen still spends its pellets on
     // the plate. The following round, an armor-piercing loadout, explosions,
     // a countershot and electrical arcs can all reach the protected shooter.
+    const press=!again&&p.advance>=4&&!p.back&&!target.def.boss&&!target.zone&&
+      !target.armor&&target.x-p.x<161&&(!p.brakeAt||s.tick-p.brakeAt>52);
+    if(press){
+      p.brakeAt=s.tick;
+      at*=1.25;
+    }
     const wall=target.patrol==='cover'&&target.armor>0&&!traits.pierce;
     const spread=wall?1:scatter||bow?3:1;
     const pack=live.filter(z=>z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
@@ -22630,7 +22708,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     // The bonus travels with an actual round. It never resets a reload, spends
     // extra ammo or duplicates an echo. All hits are recorded before overkill.
     const counter=!again&&p.counterUntil>s.tick;
-    notify(s,'shot',{z:target,victims:pack,again,gun,counter,precise});
+    notify(s,'shot',{z:target,victims:pack,again,gun,counter,precise,press});
     if(counter){
       p.counterUntil=0;
       count(s,'counter');
@@ -22643,7 +22721,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       const z=pack[i];
       let amt=(i===0?at:raw)*(1-i*(bow?.18:.12));
       if(scatter&&z.x-p.x<236)amt*=1.24;
-      impact(s,z,amt,again?'echo':precise?'precision':'bullet',scatter?103:gun==='deagle'?61:0);
+      impact(s,z,amt,again?'echo':precise?'precision':'bullet',press&&!i?213:scatter?103:gun==='deagle'?61:0);
+      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.grab=0;z.spring=0;}
     }
     if(shatter){
       // A lonely frozen target takes the fragments in the same crack.
@@ -22761,6 +22840,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       z.zone={lo:player-117,hi:z.x+14,label:'Рывок',type:'charge'};
     }
     if(d.boss&&kind==='drum')rollDrum(s,z,true);
+    if(z.skill==='charge')z.startX=z.x;
     if(z.zone)notify(s,'danger',{z});
   }
   function hazard(s,z,ticks,kind,lo,hi,lifetime=0){
@@ -22931,7 +23011,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     let front=Infinity,nearest=Infinity;
     for(const z of s.zombies)if(!z.dead){
       front=min(front,z.x-(z.def.form==='dog'?93:101));
-      if(!z.enter&&z.rise<=(z.hatch?0:10))nearest=min(nearest,z.x);
+      if(!z.enter&&!z.rise)nearest=min(nearest,z.x);
     }
     function side(lo,hi){
       const back=lo-lastStep(s,lo),room=front-hi;
@@ -22953,6 +23033,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       s.hazards.some(h=>!h.dead&&(h.band||h)===band);
   }
   function corpse(s,z){
+    if(z.rise>0)z.rise--;
     const target=z.into;
     if(target&&z.fall<21){
       z.x+=min(16,max(3,(target.x-z.x)*.14));
@@ -22969,14 +23050,19 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }else{
       z.into=null;
       if(z.payload)detonate(s,z,z.payload);
-      if(z.kick>.5){z.x+=z.kick/hz;z.kick*=.917;}
+      if(z.trip&&!z.ramPower){z.x-=z.slide/hz;z.slide*=.945;}
+      else if(z.kick>.5){z.x+=z.kick/hz;z.kick*=.917;}
     }
     if(z.hit)z.hit--;z.fall++;
+    if(z.fallLength&&z.fall===round(z.fallLength*(z.def.height>=180?.77:.71)))notify(s,'touchdown',{z});
   }
   function actor(s,z,front){
     if(z.hit)z.hit--;if(z.plate)z.plate--;
     if(z.enter>0){
-      z.x-=7;z.step+=7/z.def.stride;z.motion=1.5;z.clock++;z.enter--;
+      const left=z.enter-1,tail=left*(6-(6-z.arrival)*(1-left/z.span)**2);
+      const dx=z.remaining-tail;
+      z.x-=dx;z.remaining=tail;z.step+=dx/z.def.stride;z.motion=min(1.46,dx*hz/z.def.pace);
+      z.clock++;z.enter--;
       return;
     }
     if(z.rise>0){
@@ -23008,22 +23094,39 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(z.attack){
       z.attack+=flow;
       if(z.skill==='charge'&&!z.used){
-        if(z.attack>=z.strike*.29)speed=cap((z.x-max(z.goal,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
-      }else if((dash||z.spring)&&!z.used)speed=cap((dist-104)*hz,0,(kind==='dog'?636:kind==='leap'?565:486)*flow);
+        const u=cap((z.attack/z.strike-.12)/.88,0,1);
+        const point=z.startX+(z.goal-z.startX)*(3-2*u)*u*u;
+        speed=cap((z.x-max(point,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
+      }else if(z.grab&&!z.used){
+        const u=cap(z.attack/z.strike,0,1),point=z.grab+(z.aim-z.grab)*u*(.42+u*(2.16-1.58*u));
+        speed=cap((z.x-max(point,p.x+104))*hz,0,372*flow);
+      }else if((dash||z.spring)&&!z.used){
+        const peak=kind==='dog'?636:kind==='leap'?565:486;
+        const remaining=max(0,dist-104),accel=138*flow;
+        speed=min(remaining*hz,peak*flow,(z.closing||0)+accel,max(0,Math.sqrt(2*accel*hz*remaining+.25*accel*accel)-.5*accel-max(0,p.vx)));
+      }else if(dash&&z.used&&z.closing>0){
+        speed=cap((dist-104)*hz,0,max(0,z.closing-149*flow));
+      }
       if(z.attack>=z.strike&&!z.used){strike(s,z);z.spring=0;}
       if(z.attack>=def.wind){
-        z.attack=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
+        z.attack=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
       }
+    }else if(z.giveWay>0){
+      z.giveWay--;
+      speed=cap((dist-stop)*hz,0,(z.closing||0)*.79);
     }else if(!z.stagger&&z.kick<62){
+      const reachIn=!front&&!def.boss&&!s.boss&&!s.farming&&!z.patrol&&kind==='walk'&&!z.turn;
       const runningStart=z.id==='tank'&&z.turn%2===1||z.id==='warden'&&!(z.turn%2)&&!z.armor;
-      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:z.hatch?stop+69:stop+4;
+      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?235:z.hatch?stop+69:stop+4;
       // An escort is a solid obstacle. Keep the charge in reserve until
       // the lane is open, otherwise the red zone promises an impossible hit.
       const blocked=front&&(def.boss?threat(s,z,(z.turn||0)+1)==='charge':
-        !z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
+        dash||!z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
       const ranging=z.id==='general_z'&&def.boss&&(z.retarget||s.hazards.some(h=>h.refocus&&h.z===z));
-      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(z.hatch&&!dash&&def.range<200)z.spring=1;}
-      else speed=cap((dist-stop)*hz,0,def.pace*flow*(z.charge?1.62:1));
+      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
+        else if(z.hatch&&!dash&&def.range<200)z.spring=1;
+        if(dash&&z.skill!=='charge')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
+      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.charge?1.46:1)));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
     z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
@@ -23035,13 +23138,17 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(dir>0)p.advance=min(p.advance+1,4);
     else {p.advance=0;p.rearmX=p.x;}
     if(p.swing&&s.tick-p.swing.tick>=24)p.swing=null;
-    if(p.swing||p.advance<4||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
-    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>112)return;
-    if(p.x<p.rearmX)return;
+    if(p.swing||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
+    const close=z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
+    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=7;
+    if(!brace&&p.advance<4)return;
+    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(close?151:112))return;
+    if(!brace&&p.x<p.rearmX)return;
     if(z.attack&&!z.used&&z.zone)return;
-    p.swing={tick:s.tick,serial:z.serial,x:p.x,low:z.def.form==='dog',landed:false};
+    if(brace)p.brace=s.tick+230;
+    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,low:z.def.form==='dog',landed:false};
     p.legReady=s.tick+92;p.rearmX=p.x+135;
-    notify(s,'wind',{z});
+    notify(s,'wind',{z,brace});
   }
   function boot(s,z){
     const p=s.p,m=p.swing;
@@ -23049,8 +23156,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>116)return;
     m.landed=true;
     const plate=z.armor>0;
-    count(s,'boot');notify(s,'boot',{z,low:m.low,plate});
-    impact(s,z,s.cfg.base*1.7,'boot',518);
+    count(s,'boot');notify(s,'boot',{z,low:m.low,plate,brace:m.brace});
+    impact(s,z,s.cfg.base*(m.brace?1.22:1.7),'boot',m.brace?450:518);
   }
   function travel(s,dir){
     const p=s.p,live=s.zombies.filter(z=>!z.dead).sort(order),z=live[0];
@@ -23076,15 +23183,20 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }
     }else if(p.dodge)brake=(p.x-p.dodge.edge)*p.dodge.side>0;
     pushOff(s,dir,z);
-    let speed=force?dir*284:dist>418?222:dist>290?161:dist>190?99:dist>153?39:dist>127?-18:-77;
+    let speed=force?dir*284:dist>448?222:dist>307?161+.433*(dist-307):dist>208?99+.626*(dist-208):
+      dist>156?39+1.15*(dist-156):cap(39+2.25*(dist-156),-77,39);
     if(!force){
       if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
-      else if(dist<260&&p.reload>0)speed=-99;
+      else if(dist<315&&p.reload>0){
+        const retreat=cap((315-dist)/94,0,1);
+        speed+=(-102-speed)*retreat*retreat*(3-2*retreat);
+      }
     }
     if(p.back){speed=-165;p.back--;}
     else if(p.swing&&s.tick-p.swing.tick<11&&dir>=0&&!p.dodge){
       // Settle into reach, hold the planted leg for contact. Never lock a retreat.
-      speed=s.tick-p.swing.tick<=4?cap((dist-103)*hz,0,165):0;p.vx=speed;
+      speed=s.tick-p.swing.tick<=5?cap((dist-103)*hz,0,183):0;
+      p.vx+=(speed-p.vx)*.44;
     }
     if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.origin,s.top-1.6);
     if(brake)p.vx=abs(p.vx)<1?0:p.vx*.57;
@@ -23093,15 +23205,36 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     p.vx=(p.x-start)*hz;s.top=max(s.top,p.x);
     for(const a of s.zombies)if(a.dead)corpse(s,a);
     let front=null;
-    for(const a of live){
+    for(let j=0;j<live.length;j++){
+      const a=live[j],next=live[j+1];
       if(a.dead)continue;
-      const before=a.x,step=a.step;
-      actor(s,a,front);
-      const low=front?front.x+96+(a.def.height>=180?18:0)+(front.def.height>=180?20:0):-Infinity;
-      if(a.x<low){
-        a.x=low;a.step=step+max(0,before-a.x)/a.def.stride;
-        a.motion+=(cap((before-a.x)*hz/a.def.pace,0,1)-a.motion)*.23;
+      const before=a.x,step=a.step,moving=a.motion;
+      // Commit to the pass only when both lanes ahead are empty.
+      if(j===1&&front&&a.flank===front&&!front.enter&&!a.enter&&!front.attack&&!a.stagger&&front.x-p.x<384){
+        a.pass=front;a.flank=null;front.giveWay=38;
       }
+      if(a.pass&&(a.pass.dead||a.pass.x-a.x>99))a.pass=null;
+      const crossing=front&&(front===a.pass||front.pass===a);
+      let leader=front;
+      if(crossing){
+        let k=j-1;
+        while(k>=0&&(live[k].dead||live[k]===front))k--;
+        leader=k>=0?live[k]:null;
+      }
+      actor(s,a,leader);
+      if(next&&!next.dead&&a.x>before&&a.pass!==next&&next.pass!==a){
+        const room=next.x-before-96-(next.def.height>=180?18:0)-(a.def.height>=180?20:0);
+        a.x=min(a.x,before+max(0,room)+2.4);
+      }
+      const low=leader?leader.x+96+(a.def.height>=180?18:0)+(leader.def.height>=180?20:0):-Infinity;
+      if(a.x<low){
+        const yieldStep=max(0,min(2.5,(low-before)*.56));
+        a.x=max(a.x,low-11,min(low,before+yieldStep));
+        const forward=max(0,before-a.x);
+        a.step=step+forward/a.def.stride;
+        a.motion=moving+(cap(forward*hz/a.def.pace,0,1.46)-moving)*.22;
+      }
+      a.closing=max(0,(before-a.x)*hz);
       if(!a.dead)front=a;
     }
     if(p.swing)boot(s,z);
@@ -23249,6 +23382,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     travel(s,sign(dir)||0);
     chains(s);updateHazards(s);
+    if(!p.hp&&s.boss?.dead)p.hp=1; // The finishing blow wins a simultaneous exchange.
     if(!p.hp){recoverCache(s);lost(s,'health');return;}
     if(s.beacon||s.pulse)transmitter(s);
     fire(s);
@@ -23282,7 +23416,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         const racing=isolated&&s.beacon?.side===1;
         // Clear the last puddle before a barrel forces a retreat across it.
         const poison=isolated&&s.hazards.length&&s.hazards.some(h=>h.stay>0&&!h.left&&(h.type==='spit'||h.type==='acid'))&&R.incident(s.info,false).scene==='drum';
-        if(!racing&&!poison&&(!enemies.length&&age>beat*.79||!isolated&&enemies.length===1&&age>beat+16))send(s);
+        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61))send(s);
       }else if(!enemies.length){
         victory(s);
       }
@@ -24253,10 +24387,15 @@ function desired(session){
  const active=R.modelList(i,session.farming);
  let next=R.modelList(following,false);
  if(i.isBoss){
-   active.push(...R.modelList(i,!session.farming));
-   // A retry can happen at any instant. Keep both lineups and only the opening
-   // groups from the next street. The rest arrive while Alex crosses the boundary.
-   next=session.farming?[]:R.groups(following,false).slice(0,2).flat();
+   if(session.farming){
+     // A retry from the sweep is immediate. Its next boss must be ready.
+     active.push(...R.modelList(i,false));next=[];
+   }else{
+     // Load the sweep and the next street in the background. The active
+     // fight has first choice of the ten resident atlases.
+     const now=new Set(active),soon=new Set([...R.modelList(i,true),...next]);
+     next=[...soon].filter(id=>!now.has(id)).slice(0,Math.max(0,10-now.size));
+   }
  }
  return [new Set(active),new Set(next)];
 }
@@ -24447,9 +24586,15 @@ function make(canvas,view=1){
  const env={shore:{start:0},cameraX:0,groundY:0,time:0,player:{},plate:{},dayConfig:{},run:{shot:-100,blast:-100,alarm:-100,trip:-100}};
  let p,baseX=0,swing=0,push=0,shoe=0,fx,particles,layers,W,H,ground,X,zoom,ratio,farScale,cam=0,clock=0,random,bump,flash,snip,floorSun=0,labels=[],textScale=1,hitGlow=0;
  const Z=global.AlexMotion.scale;
+ let shake=0,shockSpeed=0;
  let pivot=450,formation=0,march=-1,squeeze=0,reach=648,focusSpeed=0,prizeTop=0,layoutId=0;
  function frameGroup(s){
-   const target=s.cfg.def.reach;
+   const {def,traits,gun}=s.cfg;
+   const chain=traits.ram||traits.fuse||traits.arc||traits.pierce;
+   const spread=gun==='spas12'||gun==='crossbow';
+   // Leave the next two bodies in view when a single hit can carry
+   // into them. Only the distant part of the street is compressed.
+   const target=s.boss?def.reach:max(def.reach,spread||chain?674:586);
    if(view){
      // A ranged windup can start outside a short gun's reach. Frame that lane
      // before the throw, then ease back when the last projectile is spent.
@@ -24457,7 +24602,7 @@ function make(canvas,view=1){
      // A short gun and a backward step otherwise leave him beyond the edge.
      let sight=s.coverAt===s.next?max(target,661):target;
      for(const z of s.zombies)if(!z.dead){
-       const d=z.x-s.p.x-(z.enter||0)*7,form=z.def.form;
+       const d=z.x-s.p.x-(z.remaining||0),form=z.def.form;
        if(z.attack&&!z.used)sight=max(sight,d+40);
        else if((form==='shot'||form==='spit'||form==='howl')&&d<754&&z.cool<40)
          sight=max(sight,min(d+35,596));
@@ -24468,7 +24613,7 @@ function make(canvas,view=1){
      }else{
        const goal=clip((sight-reach)*.14,-2.5,6);
        focusSpeed+=clip(goal-focusSpeed,-.62,.75);
-       reach=max(target,reach+focusSpeed);
+       reach=max(min(reach,target),reach+focusSpeed);
      }
    }else reach=march===s.round?reach+clip(target-reach,-19,19):target;
    if(!view&&W>=950){formation=0;return;}
@@ -24479,7 +24624,7 @@ function make(canvas,view=1){
    }
    let first=Infinity,n=0;
    for(const z of s.zombies)if(!z.dead){
-     first=min(first,z.x-s.p.x-(z.enter||0)*7);
+     first=min(first,z.x-s.p.x-(z.remaining||0));
      n++;
    }
    const focus=n?clip(first-6,169,665):pivot,weight=min(1,max(0,n-1)*.52);
@@ -24521,16 +24666,17 @@ function make(canvas,view=1){
      X=baseX+clip(swing*(.28+.47*n),max(88-baseX,-baseX*.28),baseX*(.175+.16*n));
      squeeze=clip((1170-W)/565);
      knee=clip(97+.075*W,128,169);
-     const budget=W-X-knee*zoom-clip(W*.092,61,83);
+     const pin=baseX*(1.096+.072*n);
+     const budget=W-max(X-2,pin+.18*(X-pin))-knee*zoom-clip(W*.092,61,83);
      const opener=pivot>900;
      const limit=opener?722:reach;
      lensStop=opener?limit:clip(pivot,knee,limit);
      const length=max(1,limit-knee);
      farScale=clip(budget/length,.11,zoom);
-     const focus=opener?0:formation*squeeze;
+     const focus=opener?0:formation*squeeze*clip((740-W)/230,.3,1);
      frontSlope=farScale*(1-.29*focus);
      const reserve=budget-frontSlope*(lensStop-knee);
-     beyondSlope=max(farScale,.79);
+     beyondSlope=max(farScale,.79-.19*squeeze);
      nearSlope=lensStop<limit?min(beyondSlope,reserve/(limit-lensStop)):beyondSlope;
      return;
    }
@@ -24540,7 +24686,7 @@ function make(canvas,view=1){
  }
  function reset(weapon='pistol'){
    p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:1,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
-   fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;flash=0;snip=null;cam=0;
+   fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
    pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
  function rnd(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;}
@@ -24579,14 +24725,17 @@ function make(canvas,view=1){
    shoe+=abs(stride)/60;
    if(shoe>71){shoe%=71;burst(v.x-(stride>0?24:-11),0,3,'#d99776',47,3);}
    frameGroup(s);project();
+   for(const z of s.zombies)poseState(z,s.tick);
+   if(s.chase)poseState(s.chase.z,s.tick);
    p._moveBlend+=(clip(abs(p.vx)/92)-p._moveBlend)*.13;
-   p._leanBlend=p.animDir;
+   const lean=p._leanBlend??1;
+   p._leanBlend=lean+((p.vx<-26?-1:p.vx>26?1:lean)-lean)*.18;
    p.reloading=v.reload>0;p.reloadTimer=v.reload/60;
    p.shotKickAnim=max(0,(p.shotKickAnim||0)-1/12);
    p.muzzleFlash=max(0,(p.muzzleFlash||0)-1/60);
    if(p.struck&&clock-p.struck.t>.45)p.struck=null;
    p.downPose=s.phase==='fall'&&!v.hp?clip((s.tick-s.phaseAt)/28):0;
-   flash*=.86;bump*=.83;hitGlow*=.86;
+   flash*=.86;bump=0;hitGlow*=.86;
    for(const e of s.events){
      const z=e.z;
      if(e.type==='grate'){
@@ -24604,7 +24753,11 @@ function make(canvas,view=1){
          if(!a.plate)burst(at+3,y+1,broad?6:3,'#bd4148',80,1);
          return [at,y];
        });
-       snip={hits,broad,echo:e.again,t:clock,gun:e.gun,counter:e.counter,precise:e.precise};
+       snip={hits,broad,press:e.press,echo:e.again,t:clock,gun:e.gun,counter:e.counter,precise:e.precise};
+       if(e.press){
+         p.bashAt=clock;bump=max(bump,2.38);p.shotKickAnim=1.18;
+         spark('press',{x:hits[0][0],y:hits[0][1]},.18);
+       }
        if(e.precise&&!e.counter){
          spark('precision',{x:hits[0][0],y:hits[0][1]},.18);
          burst(hits[0][0],hits[0][1],5,'#fff78b',199);bump=max(1.48,bump);
@@ -24623,6 +24776,12 @@ function make(canvas,view=1){
      }else if(e.type==='down'){
        burst(z.x,dy(z)-z.def.height*.56,6,e.kind==='ram'?'#ffcd58':'#d64449',162,1);
        if(z.def.boss){bump=6;hitGlow=1;burst(z.x,-105,25,'#ffbf6a',251);}
+     }else if(e.type==='touchdown'){
+       const large=z.def.height>=180,big=large||z.ramPower||z.loft>10;
+       const side=z.trip&&!z.ramPower?-1:1;
+       burst(z.x+side*22,floorAt(z),big?8:4,'#db9862',big?153:98,3);
+       if(big)burst(z.x-side*22,floorAt(z),4,'#e1ba7d',93,3);
+       if(large)bump=max(bump,z.def.boss?2.8:1.55);
      }else if(e.type==='fuel'){
        spark('blast',{x:e.x,y:-28,r:e.range,spin:rnd()*.75,thrown:false},.55);
        env.run.blast=clock;env.run.blastX=e.x;
@@ -24688,7 +24847,7 @@ function make(canvas,view=1){
        if(e.kind==='boss'&&!low){
          const start=s.boss?clip(pos(s.boss)/W,.38,.76):.6;
          spark('prize',{start,col:color,model:e.item.model,rare:e.item.rare},1.34);
-       }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color},low?.46:.93);
+       }else if(!e.skip&&!s.chase)spark('loot',{x:e.x+122,col:color,field:s.phase==='battle'},low?.46:.83);
        if(!s.chase)burst(e.x+85,-51,9,color,143);
      }else if(e.type==='wound'){
        p.struck={t:clock,side:-1,strength:1,slide:.27};
@@ -24702,6 +24861,13 @@ function make(canvas,view=1){
      }
    }
    AlexMotion.advance(p,p.vx/60,1/60,{time:clock,zombies:s.zombies});
+   // Give a hit a direction and a short recovery. Repeated bullets
+   // share the impulse instead of inverting the whole view each frame.
+   if(!low){
+     shockSpeed=.64*shockSpeed-.253*shake;
+     if(bump>0)shockSpeed+=(s.p.hit===19?1:-1)*bump*.49;
+     shake=clip(shake+shockSpeed,-4.2,4.2);
+   }
    animate();
  }
  function animate(){
@@ -24712,8 +24878,9 @@ function make(canvas,view=1){
    if(fx.length)fx=fx.filter(f=>clock-f.t<f.life);
    if(labels.length)labels=labels.filter(f=>clock-f.time<.69);
  }
- const dy=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
+ const floorAt=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
  // Keep melee reach in actor units. Compress the far part of the pier on narrow screens.
+ const dy=z=>floorAt(z)-(layers.get(z)?.hop||0)*clip(1-z.fall/14);
  function sx(world){
    const d=world-cam;
    if(d<0)return X+d*min(zoom,max(.15,(X-44)/178));
@@ -24772,7 +24939,8 @@ function make(canvas,view=1){
    if(!z.enter)return 0;
    // At extra-wide ratios, the vanishing point lies further to the right.
    const t=z.enter/z.span;
-   return max(0,W+90-posBase(z))*t*t;
+   const end=sx(z.x-z.remaining),u=(t<.15?t*t/.3:t-.075)/.925;
+   return max(0,end+max(0,W+90-end)*u-posBase(z));
  }
  function posBase(z){return sx(z.x);}
  function pos(z){return posBase(z)+approach(z);}
@@ -24781,7 +24949,7 @@ function make(canvas,view=1){
    c.save();c.translate(X,ground);
    const k=Z*1.12*clip(zoom,.93,1.09);
    c.scale(k,k);
-   const pose=Alex2D.illustration(c,{player:p,time,moving:abs(p.vx)>15,height:237,moveBlend:p._moveBlend,leanBlend:p.animDir,coverArt:rack[p.activeWeaponId]});
+   const pose=Alex2D.illustration(c,{player:p,time,moving:abs(p.vx)>15,height:237,moveBlend:p._moveBlend,leanBlend:p._leanBlend,coverArt:rack[p.activeWeaponId]});
    c.restore();
    return [X+pose.muzzle[0]*k,ground+pose.muzzle[1]*k];
  }
@@ -24819,22 +24987,84 @@ function make(canvas,view=1){
    const hit=z.strike||z.def.wind*.6;
    return z.attack<=hit?.58*z.attack/hit:.58+.42*(z.attack-hit)/(z.def.wind-hit);
  }
+ // Pose state belongs to a simulation step. A 30 Hz display and a 60 Hz
+ // display therefore keep the same takeoff, interruption and release.
+ function poseState(z,tick){
+   let a=layers.get(z);
+   if(!a){
+     a={f:null,stamp:-1,hit:0,velocity:0,release:0,action:'',u:0,move:clip(z.motion),air:0};
+     layers.set(z,a);
+   }
+   if(a.stamp===tick)return a;
+   a.stamp=tick;
+   // Kick the current motion instead of restarting a sine at each bullet.
+   if(z.hitAt===tick)a.velocity=max(a.velocity,0)+(.32-.21*a.hit)*(z.plate&&z.armor?.51:1);
+   a.velocity=.708*a.velocity-.123*a.hit;
+   a.hit=clip(a.hit+a.velocity,0,.84);
+   if(!a.hit)a.velocity=0;
+   if(z.armor)a.release=0;
+   else if(z.id==='bucket'||z.id==='riot')a.release=min(1,a.release+.082);
+   // On a lethal shot keep the actual point of the swing and stride.
+   // The fall solver then folds the same bones around that pose.
+   if(!z.dead){
+     const u=contactTime(z),swinging=z.attack>0;
+     const data=bank[z.id]?.s,gait=M.gaits?.[data?.num];
+     if(swinging&&(!a.action||a.turn!==z.turn)){
+       a.action=clipFor(z);a.turn=z.turn;
+     }
+     if(swinging)a.u=u;
+     else if(a.action){
+       if(!z.stagger||a.u>.96){a.action='';a.u=0;}
+       else if(a.u<.21)a.u=max(0,a.u-.023);
+       else a.u=min(.99,a.u+.044);
+     }
+     const kind=z.def.form,lunge=kind==='leap'||kind==='dog'||z.id==='runner';
+     // Sink into the windup, then leave the road and land at the impact.
+     const flight=lunge&&a.action?clip((a.u-.157)/.518):0;
+     const lift=4*flight*(1-flight);
+     a.air=(kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
+     const height=kind==='leap'?38:kind==='dog'?24:12;
+     a.hop=height*lift;
+     if(a.offGround&&lift===0&&!z.rise)burst(z.x-21,floorAt(z),4,'#deb379',103,3);
+     a.offGround=!!lift;
+     const dx=max(0,(z.step-(a.step??z.step))*z.def.stride);
+     const unit=z.def.height*.01*(1+z.depth*.038);
+     // Advance in units of the actual boot travel in the drawing. A
+     // speeding runner stretches out instead of cycling the arms faster.
+     const stride=(gait?.stride||z.def.stride/unit)*unit;
+     const limit=kind==='dog'?2.51:z.id==='runner'?1.91:kind==='dash'||kind==='leap'?1.94:z.def.boss?1.36:1.55;
+     a.phase=(a.phase??z.step)+min(limit/60,dx/stride);
+     a.step=z.step;
+     a.at=z.clock/60;
+     const pace=clip(z.motion);
+     a.move+=clip(pace-a.move,-.105,.102);
+   }else if(a.phase==null){
+     a.at=z.clock/60;a.phase=z.step;
+   }
+   return a;
+ }
  function zombie(z,post=0,boss=null){
    if(!bank[z.id])return;
    const {s,tex}=bank[z.id],x=pos(z),y=ground+dy(z);
    if(x>W+163||x<-160)return;
-   let rec=layers.get(z);
-   if(!rec){
-     rec={f:M.create(s)};
-     layers.set(z,rec);
-   }
-   const f=rec.f,k=z.def.height*.01*(1+z.depth*.038)*clip(zoom,.9,1.08)*actorDepth(z)*(z.enter?1-.19*z.enter/z.span:1);
+   const rec=poseState(z,round(clock*60));
+   const f=rec.f||(rec.f=M.create(s)),k=z.def.height*.01*(1+z.depth*.038)*clip(zoom,.9,1.08)*actorDepth(z)*(z.enter?1-.19*z.enter/z.span:1);
    const fall=(z.fall+(z.dead?post:0))/(46+z.serial%4*2);
-   const opt={time:z.clock/60,seed:z.serial*.7,phase:z.step,move:z.motion,action:clipFor(z),u:contactTime(z),
-      bare:!z.armor&&(z.id==='bucket'||z.id==='riot'),hatGrip:0,shieldGrip:0,
-      hit:z.hit?sin(Math.PI*(1-z.hit/11))*.75:0,hitHeight:.71,fall:clip(fall*1.38),fallDir:z.courier?-1:1,lift:z.dead?(z.into?19:5):0};
-   if(z.def.form==='leap'&&z.attack)opt.air=Math.sin(Math.PI*opt.u);
+   const grip=1-rec.release*rec.release*(3-2*rec.release);
+   const tumble=clip((z.fall+(z.dead?post:0))/(z.fallLength||38));
+   const opt={time:rec.at,seed:z.serial*.7,phase:rec.phase,move:rec.move,action:rec.action,u:rec.u,
+      bare:!z.armor&&(z.id==='bucket'||z.id==='riot'),hatGrip:grip,shieldGrip:0,
+      hit:rec.hit,hitHeight:.71,fall:tumble,
+      fallDir:z.courier||z.trip&&!z.ramPower?-1:1,lift:z.dead?(z.ramPower?16:z.loft||4.7):0};
+   if(rec.air)opt.air=rec.air*clip(1-fall*3);
+   if(z.id==='riot'&&opt.bare&&grip&&rec.shield){
+     Object.assign(opt,rec.shield);opt.shieldGrip=grip;
+   }
    M.sample(f,opt);
+   if(z.id==='riot'&&!opt.bare&&!z.dead){
+     const a=f.p.upper0,b=f.p.hand0,h=rec.shield||(rec.shield={});
+     h.shoulderX=a.x;h.shoulderY=a.y;h.shieldX=b.x;h.shieldY=b.y;
+   }
    if(z.id==='warden'&&!z.armor){
     // sample() has already built this frame's paint order from the rig.
     const index=f.nodes.findIndex(n=>n[0]==='shield');
@@ -24966,7 +25196,7 @@ function make(canvas,view=1){
      }
    }
    c.translate(x,y);
-   const k=snip.counter?1.32:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
+   const k=snip.counter?1.32:snip.press?1.2:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
    c.scale(k,k);gleam(c,4,0,66,accent,.68);
    poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
    poly(c,[[-3,-3],[22,-4],[17,-12],[35,-4],[52,0],[20,5],[16,10],[9,4],[-3,3]],'#fffada');
@@ -25143,12 +25373,19 @@ function make(canvas,view=1){
      }else if(f.kind==='prize'){
        reveal(f,r);
      }else if(f.kind==='loot'){
-       const u=clip((r-.55)/.45),mx=x+(W*.695-x)*u*u,my=ground-43-sin(Math.PI*min(1,r*2))*102+u*u*(H-ground+91);
+       const u=clip((r-.38)/.62),mx=x+(W*.695-x)*u*u,
+          hop=f.field?23:82,my=ground-(f.field?14:43)-sin(Math.PI*min(1,r*2))*hop+u*u*(H-ground+91);
        c.globalAlpha=clip((1-r)*8);
-       const k=.64*(1-u*.52);
+       const k=(f.field?.4:.61)*(1-u*.52);
        gleam(c,mx,my,118*k,f.col,.69);
        stamp(c,'case',mx,my+32*k,k);
        line(c,[[mx-33*k,my+7*k],[mx+32*k,my+7*k]],f.col,4);
+     }else if(f.kind==='press'){
+       const d=42*(1-(1-r)**2);c.globalAlpha=1-r;
+       for(let j=-2;j<3;j++){
+         const sn=sin(j*.32),cs=cos(j*.32),h=d+(j?19:31)*(1-r);
+         line(c,[[x+cs*d,y+sn*d],[x+cs*h,y+sn*h]],j?'#ffae46':'#fff4aa',4*(1-r)+1);
+       }
      }else if(f.kind==='boot'){
        const a=1-r,u=1-a*a;
        c.globalAlpha=a;
@@ -25425,9 +25662,9 @@ function make(canvas,view=1){
      rack[id]={image:gun,level,aspect:gun.width/gun.height};
    }
    cam=s.p.x;if(march!==s.round&&(view||W<950))frameGroup(s);project();
-   const shock=low?0:bump;
+   const shock=low?0:shake;
    c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
-   c.save();c.translate(sin(211*t)*shock,cos(178*t)*shock*.57);
+   c.save();c.translate(shock,low?0:shockSpeed*.48);
    env.cameraX=p.x-(X-baseX);env.time=t;env.player.x=p.x;
    floorSun=drawMap(c,env,W,H,t,s);
    for(const f of fx)if(f.kind==='grate')grate(f);
@@ -25435,7 +25672,7 @@ function make(canvas,view=1){
    zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
-   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+dy(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
+   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.
@@ -25535,10 +25772,15 @@ function event(s,e){
   case 'slam':fx('mech_land',e.miss?.44:.62,.89);break;
   case 'down':
     fx(e.z.serial%2?'zombie_kill_1':'zombie_kill_0',.26,.94+e.z.serial%5*.05,0,.22);
-    fx('body_land',e.z.def.boss?.53:.28,e.z.def.boss?.77:.91,.3,.2);break;
+    break;
+  case 'touchdown':{
+    const z=e.z,heavy=z.def.height>=180,hard=z.ramPower||z.loft>10;
+    fx('body_land',z.def.boss?.56:heavy?.4:hard?.33:.215,heavy?.78:z.trip?1.12:.9+(z.serial%5)*.032,0,heavy?.068:.14);
+    break;
+  }
   case 'boot':
     fx(e.plate?'armor_hit':'hit_flesh_2',.56,e.plate?.78:.87,0,.13);
-    fx('body_land',.37,1.08,.041,.09);break;
+    break;
   case 'ram':fx('armor_hit',.55,1.21);break;
   case 'arc':fx('gun_tesla',.47,1.12);break;
   case 'blast':fx('explosion_0',.38,1.25,0,.13);break;
@@ -25730,6 +25972,7 @@ function bossPrize(){
 function nextLoot(){
  const move=s.phase==='walk',big=!!s.boss&&!move,first=s.info.wave===1&&!book.draws;
  const prize=(big||!move&&!s.farming&&s.info.step===4)?F.trophy(s.info.wave):null;
+ if(big&&!s.wounds)prize.rare=3;
  prizeArt(prize);
  let total=s.total,n=s.stageKills,prefix='Следующая находка',task='',description='',unit='врагов',score='';
  if(big){
@@ -25749,7 +25992,7 @@ function nextLoot(){
  }else if(prize){
    const name=R.byID[s.info.zone.boss].title;
    prefix='За босса · '+slotLabel(prize.mod);task=label(prize);
-   description=name+' на волне '+prize.wave+'. '+(prize.wave===10?'Откроется третье место для свойства.':'Врагов до боя — '+(s.total-n)+'.');
+   description=name+' на волне '+prize.wave+'. '+(prize.wave===10?'Откроется третье место для свойства.':'Без ран получишь легендарный трофей.');
  }else{
    if(!s.midDrop)total=Math.floor(s.total*.5);
    const left=total-n;
@@ -25829,7 +26072,8 @@ function offer(a,fresh){
  if(s.farming&&hud.rematch&&gun&&after&&!prefer&&(!book.other||role==='boss')&&F.test(forSet,after,hud.rematch.scene)>hud.rematch.after)hud.betterOffer=a.id;
  const inherited=gift&&forSet.active.includes(gift);
  const firstAK=isNew&&a.model==='ak47'&&book.wave<=5&&book.held==='pistol'&&!a.mod;
- const detail=firstAK?'Третья пуля в ту же цель +62%':gift?t.title+(inherited?' · ранг +1':' · встроено'):
+ const rankNow=gift?F.rank(forSet,gift):0;
+ const detail=firstAK?'Третья пуля в ту же цель +62%':gift&&a.perfect?slotLabel(gift)+' · ранг '+(after?.traits[gift]||(inherited?rankNow+2:Math.max(1,rankNow)+1)):gift?t.title+(inherited?' · ранг +1':' · встроено'):
    pair?(F.pairFor(a.mod).id==='shell'?'Взрыв при столкновении':F.pairFor(a.mod).id==='coil'?'Разряд бьёт по метке':'Дуплет расколет лёд'):t?t.verb:gun?F.guns[a.model].role:!usable?'Текущая вещь лучше':
    ({vest:'Повышает запас здоровья',gloves:'Сильнее каждый выстрел',boots:'Снижает входящий урон',pack:'Меньше времени на перезарядку'})[a.slot];
  const total=book.queue.length;
@@ -25842,7 +26086,7 @@ function offer(a,fresh){
     firstAK?'Стрелять очередями':role?'Обновить набор':gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
  const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
    usable?statsFor(a,after,before):gun?label(F.gear(forSet,'gun'))+' остаётся':'Снаряжение лучше';
- const name=a.from==='courier'?'Перехват':a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
+ const name=a.from==='courier'?'Перехват':a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?(a.perfect?'★ Трофей':'Трофей'):F.rarities[a.rare].word;
  return '<article class="find'+(fresh?' new':'')+'" style="--rar:'+col(a)+';--mod:'+(t?.col||'#fcdb86')+'"><div class="thumbnail">'+box(a,'wide')+'</div>'+
   '<div class="desc"><div class="quality"><span>'+name+' · ур. '+a.level+'</span>'+more+'</div><h3>'+label(a)+'</h3>'+
   '<span class="stat">'+stats+'</span><span class="detail"'+(t?' style="color:'+t.col+'"':'')+'>'+detail+'</span></div>'+
@@ -26009,9 +26253,11 @@ function hud(force=false){
    game.dataset.elite=bossVisible?'1':'0';hud.bossVisible=bossVisible;
  }
  if(b&&active){
+   const clean=!s.wounds;
+   $('elite').classList.toggle('clean',clean);
    put('bossWave',s.info.wave);
    put('bossName',b.def.title+(b.armor?' · Щит '+Math.ceil(100*b.armor/b.def.armor)+'%':' · '+Math.ceil(100*b.hp/b.def.hp)+'%'));
-   show('bossPrev',!!book.best);if(book.best)put('bossPrev','Рекорд '+book.best+'%');
+   show('bossPrev',!!book.best||clean);if(clean||book.best)put('bossPrev',book.best?'Рекорд '+book.best+'%':'★ Без ран');
    put('countdown',Math.max(0,Math.ceil(s.left/60))+' с');$('countdown').classList.toggle('last',s.left<=300);
    bar('bossHP',b.hp/b.def.hp);show('armorBar',!!b.armor);
    if(b.armor)bar('armor',b.armor/b.def.armor);
@@ -26152,14 +26398,14 @@ function kitPage(){
       menuAct('strip','Разобрать','soft warn','data-key="'+id+'"')+menuAct('cancel','Оставить')+'</div></section>';
    return '<div class="box row gunRow" data-model="'+id+'" style="--rar:'+col(a)+'">'+box(a)+
     '<div class="meta"><b>'+label(a)+' <span class="tag">ур. '+a.level+'</span>'+(reserved?' <span class="planCombo">'+planTitle(book.other.role)+'</span>':'')+'</b><small>'+shortCount(cfg.rate)+' урона/с · '+F.guns[id].role.toLowerCase()+'</small>'+trial+
-    (t?'<small style="color:'+t.col+'">'+(built?'Встроено · '+t.title+' '+cfg.traits[built]:'При разборе · '+t.title)+'</small>':'')+'</div><div class="util">'+
+    (t?'<small style="color:'+t.col+'">'+(built?(a.perfect?'★ Встроено · ':'Встроено · ')+t.title+' '+cfg.traits[built]:'При разборе · '+t.title)+'</small>':'')+'</div><div class="util">'+
     (active?'<b class="has">'+icon('check')+' В руках</b>':menuAct('gun','Взять','soft','data-key="'+id+'"')+menuAct('strip',t?'Снять':'Разобрать','soft','data-key="'+id+'"'))+'</div></div>';
  }).join('');
  return '<div class="stack"><div class="progress"><div class="row"><h3>Алекс · ур. '+level+'</h3><span class="rowTitle">'+(book.xp-lo)+' / '+(go-lo)+' опыта</span></div>'+
    meter((book.xp-lo)/(go-lo))+'<div class="info"><span>'+icon('hp')+' '+Math.ceil(s.p.hp)+' / '+s.cfg.max+'</span><span>'+icon('shield')+' '+s.cfg.armor+'% защиты</span><span>'+icon('attack')+' '+dps()+'</span></div></div>'+
    '<div class="carry">'+slots+'</div>'+wearDetail()+'<p class="hint">За уровень Алекс получает здоровье и урон. '+(book.armory>1?'Рация подняла уровень всего оружия минимум до '+book.armory+'. ':'')+'Нажми на вещь для осмотра.</p>'+
    planCard()+currentDamage()+'<div class="row" id="weapons"><h3>Оружие</h3><span class="rowTitle">'+Object.keys(own).length+' из '+F.gunKeys.length+'</span></div>'+guns+
-   '<p class="hint">Трофей даёт свойство без занятия места. Если оно уже установлено, получишь ещё один ранг, пока держишь трофей. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
+   '<p class="hint">У трофея свойство работает без установки. Совпадение с установленным свойством и победа без ран дают по +1 к рангу в этой пушке. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
    '<p class="hint">База учитывает экипировку, точные серии и перезарядку. Тир показывает результат со свойствами. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. В строке «Босс» учтён щит следующего главаря. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
 }
 function modsPage(){
@@ -26405,8 +26651,11 @@ function reportView(){
  const previous=book.previous?.wave===last.wave?book.previous:null;
  const attempt=(a,earlier)=>{
    const line=a.mods.filter(k=>k!==a.bound).map(k=>mod(k).title);
-   if(a.bound)line.push(mod(a.bound).title+(a.mods.includes(a.bound)?' (+1 от оружия)':' (от оружия)'));
-   const status=a.reason==='clear'?'Победа':a.reason==='time'?'Время вышло':'Ранение';
+   if(a.bound){
+      const extra=Number(a.mods.includes(a.bound))+Number(!!a.bonus);
+      line.push(mod(a.bound).title+(extra?' (+'+extra+' от оружия)':' (от оружия)'));
+    }
+   const status=a.perfect?'Без ран':a.reason==='clear'?'Победа':a.reason==='time'?'Время вышло':'Ранение';
    const gear=F.guns[a.gun].title;
    const shield=a.shield?'Щит разбит за '+secs(a.shield):a.left?'Осталось щита '+a.left+'%':'';
    const perf='Пропущено '+a.wounds+' · Уклонений '+a.evades;
@@ -26433,6 +26682,19 @@ function cameraMenu(){
    menuAct('lens',name,'lensButton','data-key="'+i+'" aria-pressed="'+(i===camera)+'"')
  ).join('')+'</div>';
 }
+function cleanPanel(){
+ if(book.wave<5&&!book.medals.length)return '';
+ const counts=book.medals,number=R.districts.length;
+ const items=R.districts.map(z=>{
+   const done=counts.includes(z.i),first=5*(z.i+1);
+   const visit=first+Math.max(0,Math.ceil((book.wave-first)/R.span))*R.span;
+   return '<div class="seal'+(done?' won':'')+'">'+icon(done?'star':'skull')+
+     '<span><b>'+R.byID[z.boss].title+'</b><small>'+(done?'Без ран':'Волна '+visit)+'</small></span></div>';
+ }).join('');
+ return '<details class="box cleanPanel"><summary>Без ран · '+counts.length+' из '+number+' боссов</summary>'+
+   '<p>Победи босса, не пропустив ни одного удара за весь бой. Урон от свиты и ловушек тоже считается. За каждую такую победу получишь легендарное оружие с дополнительным рангом встроенного свойства.</p>'+
+   '<div class="seals">'+items+'</div></details>';
+}
 function pausePage(){
  const at=s.info;
  const record=book.blocked?'Лучший урон по боссу '+book.best+'%. '+at.zone.hint:at.pursuit&&!at.isBoss?at.pursuit.name+'. '+at.pursuit.line:at.zone.line;
@@ -26441,12 +26703,12 @@ function pausePage(){
  return '<div class="stack"><div class="row"><h3>'+at.zone.title+' · волна '+at.wave+'</h3><span class="rowTitle">Круг '+(at.lap+1)+'</span></div>'+
   '<p class="story">'+record+'</p><div class="info"><span>'+icon('skull')+' Побеждено '+count(book.kills)+'</span><span>Боссы '+count(book.bosses)+'</span><span>Находки '+count(book.opened)+'</span></div>'+
   '<div class="actions">'+menuAct('kit',icon('bag')+' Рюкзак')+menuAct('sound','Звук')+'</div>'+
-  cameraMenu()+
+  cameraMenu()+cleanPanel()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если удерживать движение вперёд, Алекс ударит ближайшего зомби ногой даже во время перезарядки. Поверженный враг может сбить соседа. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
-  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
+  '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. За победу без ран трофей станет легендарным и получит +1 к рангу встроенного свойства. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
   '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+
   (stale?'Загрузи прогресс из другой вкладки. Изменения в этой копии не сохраняются.':canSave?'Продолжишь с начала текущей волны в этом браузере.':'Закрытие вкладки может удалить прогресс.')+'</small></span>'+
   (stale?menuAct('restore','Загрузить','strong compact'):menuAct('reset','Сначала','soft compact warn'))+'</div></div>';
@@ -26673,6 +26935,7 @@ function announce(e){
    if(e.boss){
      feedUntil=0;
      if(book.other)feedback('Боссы · '+label(book.guns[book.held]),104,'ok');
+     else if(e.info.wave===5||e.info.wave===10)feedback('Без ран → легендарный трофей',144,'gold');
      else if(pending||book.queue.length)feedback(s.info.zone.hint,221,'gold');
    }else if(!e.farm&&e.info.wave===16)tell('Эстакада · стрелок за щитом','Пробой достанет до заднего ряда.',167);
    else if(!e.farm&&e.info.step===1)districtIntro(e.info);
@@ -26695,7 +26958,10 @@ function announce(e){
    if(!s.chase)release();
    if(o.boss){
      ZScene.ensure(s).catch(fail);
-     tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
+     if(o.perfect){
+       const a=F.trophy(o.wave);
+       tell('Победа без ран · '+book.medals.length+'/'+R.districts.length,label(a)+' · '+slotLabel(a.mod)+' +1',193,'gold');
+     }else tell(o.title+' побеждён',o.wave%R.span===0?'Круг '+(s.info.lap+1)+' пройден · новый сигнал с причала':o.prev?'Было '+o.prev+'% → 100% · дальше '+R.location(book.wave).zone.title:'Впереди '+R.location(book.wave).zone.title,193,'ok');
      if(o.wave===5)feedback('В рюкзаке открылись наборы для волн и боссов',181,'gold');
       else if(o.wave===10)feedback('Открылось третье место для свойства',193,'gold');
    }else if(s.chase){
@@ -26726,6 +26992,8 @@ function announce(e){
    feedback('Маяк · +1 совпадение по рации',122,'ok');
    A.fx('radio_in',.38,1.26,0,.33);
    dirty=2;
+ }else if(e.type==='wound'&&s.boss&&s.wounds===1){
+   if($('feed').textContent.startsWith('Без ран'))feedUntil=0;
  }else if(e.type==='down')dirty=Math.max(1,dirty);
  else if(e.type==='fuel'&&e.miss&&e.amount>0)feedback('Бочка · '+count(e.amount)+' урона',88,'ok');
  else if(e.type==='counter'&&e.amount>0)feedback('Контрвыстрел · '+count(e.amount)+' урона',88,'gold');
@@ -26860,7 +27128,7 @@ async function boot(){
  world=ZScene.make(arena,camera);world.reset(book.held);world.render(s);
  hud(true);
  put('startTitle',s.info.zone.title+' · Волна '+book.wave);
- put('startNote',hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс бежит и стреляет сам. Ты выбираешь добычу.');
+ put('startNote',hasHistory?(book.blocked?'Повтори бой с боссом или собери ещё добычу.':'Ур. '+s.level+' · '+label(F.gear(book,'gun'))+' · '+dps()):'Алекс стреляет сам. Вперёд — удар ногой, назад — отход.');
  put('saveNote',!canSave?'Браузер запретил сохранения. Игра доступна до закрытия вкладки.':recoveryMessage||leftBehind(away));
  if(away||recoveryMessage)write();away=null;
  setHTML('go',(hasHistory?'Продолжить':'В путь')+icon('next'));
