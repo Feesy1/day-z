@@ -726,7 +726,7 @@
   // Calibrated against the leading hand, muzzle or blade at the contact
   // pose. Approach range is a separate decision from the physical hit.
   const touch={worker0:116,worker1:119,worker2:129,worker3:126,worker4:136,bucket:128,
-    runner:136,hound_z:141,leaper:147,climber:133,raider:174,riot:147,firefighter:141};
+    runner:136,hound_z:141,leaper:135,climber:133,raider:174,riot:147,firefighter:141};
   const plant={runner:118,hound_z:116,leaper:122,climber:110,raider:154};
   function cutback(s,dir,z){
     const p=s.p;

@@ -12385,10 +12385,10 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
   take(7,'attack','Прыжок и укус','Pounce and bite',[]);
   take(7,'pounce','Бросок через преграду','Long pounce',[]);
   take(8,'attack','Подсечка когтями','Low swipe',[
-    [.25,[3,2,39,-6,-2,0],[52,73,53],[-99,-56,-19]],
-    [.415,[0,-1,33,-8,-7,2],[54,59,48],[-48,1,7]],
-    [.58,[1,-3,25,0,-9,8],[24,42,19],[38,68,72]],
-    [.643,[2,-4,20,1,-7,8],[29,40,26],[43,77,64]],
+    [.25,[3,2,39,-6,-2,0],[13,42,19],[-89,-48,-19]],
+    [.425,[2,-1,33,-8,-7,2],[3,28,8],[-28,13,16]],
+    [.58,[1,-3,25,0,-9,8],[26,45,19],[44,75,63]],
+    [.652,[1,-4,22,1,-7,8],[28,43,22],[49,81,62]],
     [.751,[-3,-3,27,-4,-5,4],[33,38,19],[3,52,48]],
     [.866,[-1,0,34,-8,-4,2],[23,31,9],[-75,7,9]]
   ]);
@@ -22963,7 +22963,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   // Calibrated against the leading hand, muzzle or blade at the contact
   // pose. Approach range is a separate decision from the physical hit.
   const touch={worker0:116,worker1:119,worker2:129,worker3:126,worker4:136,bucket:128,
-    runner:136,hound_z:141,leaper:147,climber:133,raider:174,riot:147,firefighter:141};
+    runner:136,hound_z:141,leaper:135,climber:133,raider:174,riot:147,firefighter:141};
   const plant={runner:118,hound_z:116,leaper:122,climber:110,raider:154};
   function cutback(s,dir,z){
     const p=s.p;
@@ -24856,7 +24856,7 @@ function make(canvas,view=1){
  const c=canvas.getContext('2d',{alpha:false,desynchronized:false});
  const env={shore:{start:0},cameraX:0,groundY:0,time:0,player:{},plate:{},dayConfig:{},run:{shot:-100,blast:-100,alarm:-100,trip:-100}};
  let p,baseX=0,swing=0,drift=0,guide=0,push=0,shoe=0,fx,particles,layers,W,H,ground,X,zoom,ratio,farScale,cam=0,clock=0,random,bump,flash,snip,floorSun=0,labels=[],textScale=1,hitGlow=0;
- const Z=global.AlexMotion.scale;
+ const Z=global.AlexMotion.scale,cases=[];
  let shake=0,shockSpeed=0;
  let pivot=450,formation=0,march=-1,squeeze=0,reach=648,focusSpeed=0,prizeTop=0,layoutId=0;
  function frameGroup(s){
@@ -24960,7 +24960,7 @@ function make(canvas,view=1){
  }
  function reset(weapon='pistol'){
    p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:0,raise:0,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
-   fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
+   fx=[];particles=[];cases.length=0;layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
    pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;drift=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
  function rnd(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;}
@@ -25097,7 +25097,7 @@ function make(canvas,view=1){
          spark('precision',{x:hits[0][0],y:hits[0][1]},.18);
          burst(hits[0][0],hits[0][1],5,'#fff78b',199);bump=max(1.48,bump);
        }
-       if(e.gun!=='crossbow')burst(v.x+34,-89,1,'#ffb747',172,2);
+       snip.sequence=s.shots;
        bump=max(broad?2.45:e.gun==='pistol'?.87:e.gun==='deagle'?1.64:.61,bump);
      }else if(e.type==='cut'){
        burst(v.x-21,0,6,'#dd9b69',106,3);
@@ -25112,7 +25112,10 @@ function make(canvas,view=1){
        for(const [x,y] of points)burst(x,y,low?5:12,'#ffec81',286);
        bump=max(3.12,bump);p.shotKickAnim=1.13;
      }else if(e.type==='through'){
-       spark('ray',{from:e.a.x-24,x:z.x,y:dy(z)-z.def.height*.60*zoom*actorDepth(z)},.145);
+       // Exit wound and entry point are separate; an automatic weapon
+       // should not leave a continuous beam across the next two faces.
+       const rapid=v.gun==='uzi'||v.gun==='ak47';
+       spark('ray',{from:e.a.x,h:chest(e.a),x:z.x-9,y:chest(z),rapid},rapid?.044:.077);
      }else if(e.type==='down'){
        burst(z.x,dy(z)-z.def.height*.56,6,e.kind==='ram'?'#ffcd58':'#d64449',162,1);
        if(z.def.boss){bump=6;hitGlow=1;burst(z.x,-105,25,'#ffbf6a',251);}
@@ -25317,7 +25320,12 @@ function make(canvas,view=1){
    c.scale(k,k);
    const pose=Alex2D.illustration(c,{player:p,time,moving:abs(p.vx)>15,height:237,moveBlend:p._moveBlend,leanBlend:p._leanBlend,coverArt:rack[p.activeWeaponId]});
    c.restore();
-   return [X+pose.muzzle[0]*k,ground+pose.muzzle[1]*k];
+   const gun=pose.second&&pose.muzzle===pose.second.tip?pose.second:pose.gun;
+   const tip=pose.muzzle,grip=gun?.grip||tip;
+   const port=gun?.port;
+   const ox=port?port[0]:grip[0]+(tip[0]-grip[0])*.28;
+   const oy=port?port[1]:grip[1]+(tip[1]-grip[1])*.28-26;
+   return [X+tip[0]*k,ground+tip[1]*k,ox*k,oy*k,gun?.angle??pose.muzzlePitch??0];
  }
  // Use the authored actions in the existing rigs. The impact pose is at
  // 58% of most clips. Interpolation follows attack progress, including frost,
@@ -25643,11 +25651,86 @@ function make(canvas,view=1){
      }
    }
  }
+ // The casing is a small projectile of its own. Its origin comes from
+ // the ejection port on the weapon's actual pose, even during a retreat.
+ function emptyCase(muzzle,age){
+   if(low||snip.brass||snip.gun==='crossbow')return;
+   if(snip.broad&&age<.097)return;
+   snip.brass=true;
+   const i=snip.sequence,k=snip.broad,small=snip.gun==='uzi',heavy=snip.gun==='deagle';
+   const dx=muzzle[2],dy=muzzle[3],vx=-138+((i*71)%39)-14*k,vy=-132-(i*41)%59;
+   const x=cam+dx/zoom,y=dy-1;
+   if(cases.length>=12)cases.shift();
+   const land=(-vy+Math.sqrt(max(0,vy*vy-1780*y)))/890;
+   cases.push({x,y,vx,vy,t:clock,angle:i*2.35,w:k?11:small?5:heavy?8:6.5,k,land});
+ }
+ function brass(){
+   for(let j=cases.length-1;j>=0;j--){
+     const f=cases[j],age=clock-f.t,b=max(0,age-f.land),u=min(age,f.land);
+     if(b>.239){cases.splice(j,1);continue;}
+     const x=sx(f.x+f.vx*(u+.41*b));
+     if(x<-10||x>W+12)continue;
+     const y=ground-2+(b>0?min(0,b*(445*b-88)):f.y+u*(f.vy+445*u));
+     c.save();c.translate(x,y);
+     c.rotate(f.angle+u*19-b*10);
+     c.globalAlpha=clip(1-b*4.2);
+     c.fillStyle='#422126';c.fillRect(-f.w*.5-1,-2.14,f.w+2,4.28);
+     c.fillStyle=f.k?'#e0482e':'#f6ae45';c.fillRect(-f.w*.5,-1.45,f.w,2.9);
+     c.fillStyle='#ffe793';c.fillRect(-f.w*.5,-1.4,f.k?2.3:f.w,.98);
+     c.fillRect(f.w*.5-1,-1.8,1.3,3.6);c.restore();
+   }
+ }
+ function particlesOfShot(x,y,elapsed,accent){
+   const f=snip;
+   const auto=f.gun==='uzi'||f.gun==='ak47',heavy=f.gun==='deagle';
+   const span=f.broad?.089:heavy?.088:f.gun==='uzi'?.035:auto?.054:.069;
+   if(elapsed>span)return;
+   const r=clip(elapsed/span);
+   const v=f.sequence%3;
+   const startX=X+f.from[0]+(f.from[2]-cam)*zoom,startY=ground+f.from[1];
+   // A fired trace stays in the scene as the muzzle rises. Let some of
+   // the automatic rounds read from their recoil and impact sparks alone.
+   const trace=!f.counter&&(!auto||f.precise||f.echo||v===1);
+   c.globalAlpha=clip(1.11-1.42*r);
+   if(trace){
+     const n=f.hits.length;
+     for(let j=0;j<n;j++){
+       const [a,b]=f.hits[j],u=sx(a),end=ground+b;
+       if(u<=startX+14)continue;
+       const spread=f.broad&&!low?(n===1?2:j===n-1?1:0):0;
+       for(let i=-spread;i<=spread;i++){
+         const target=end+i*(n===1?11:18);
+         const at=clip((auto?.39:.18)+.93*r+(i===0?0:.1*sin(6.6*i+v)));
+         const from=startX+(u-startX)*at;
+         const base=startY+(target-startY)*at;
+         const points=[[from,base],[u,target]];
+         if(!low&&!i)line(c,points,accent+'5b',heavy?4.7:3.3);
+         line(c,points,i?accent+'c0':'#fff6b8',i?1.06:auto?1.24:heavy?2.16:1.55);
+       }
+     }
+   }
+   const gap=f.hits[0]?sx(f.hits[0][0])-x:83;
+   const z=clip((gap+9)/53,.42,1);
+   const force=f.counter?1.26:f.broad?1.19:heavy?1.22:f.press?1.08:f.precise?.92:f.gun==='uzi'?.62:auto?.79:.68;
+   const k=force*(1-r*r*.65);
+   c.translate(x,y);c.rotate(f.from[3]);
+   c.scale(k*z,k*(.71+.29*z));
+   c.globalAlpha=clip(1.28-1.39*r)*(low?.56:1);
+   gleam(c,4,0,f.broad||heavy?66:44,accent,auto?.59:.70);
+   const wide=f.broad?1.48:heavy?1.31:auto?.83:1;
+   c.scale((.97+.08*v)*(1-.18*r),wide*(1+.11*r)*(v===2?-1:1));
+   poly(c,[[-3,-4],[14,-7],[10,-16],[27,-7],[41,-10],[34,-3],[57,1],[32,5],[38,12],[23,9],[17,15],[11,7],[-2,4]],accent);
+   poly(c,[[-2,-3],[12,-4],[16,-9],[25,-3],[43,0],[20,5],[16,8],[9,4],[-3,3]],'#fffbe0');
+ }
  function shot(muzzle){
    if(!snip)return;
    const elapsed=clock-snip.t;
+   if(elapsed>.192||p.activeWeaponId!==snip.gun)return;
+   emptyCase(muzzle,elapsed);
    if(elapsed>.112)return;
    const [x,y]=muzzle;
+   const first=!snip.from;
+   if(first)snip.from=[x-X,y-ground,cam,muzzle[4]];
    c.save();c.lineCap='round';
    c.globalAlpha=clip(1-elapsed/.118);
    const accent=snip.counter?'#fff169':snip.precise?'#ff785f':snip.echo?'#59ffec':'#ffaf31';
@@ -25668,22 +25751,9 @@ function make(canvas,view=1){
      }
      c.restore();return;
    }
-   for(const [a,b] of snip.hits){
-     const u=sx(a),v=ground+b;
-     if(u<=x+2)continue;
-     const l=elapsed*7.1,from=x+(u-x)*l;
-     for(let i=snip.broad?-1:0;i<=(snip.broad?1:0);i++){
-       const end=v+i*23,base=y+(end-y)*l;
-       line(c,[[from,base],[u,end]],accent+'68',i?2.8:5.2);
-       line(c,[[from,base],[u,end]],i?accent:'#fffac7',i?1.27:1.75);
-     }
-   }
-   c.translate(x,y);
-   if(snip.hits[0])c.rotate(clip(Math.atan2(ground+snip.hits[0][1]-y,max(52,sx(snip.hits[0][0])-x)),-.43,.43));
-   const k=snip.counter?1.32:snip.press?1.2:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
-   c.scale(k,k);gleam(c,4,0,66,accent,.68);
-   poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
-   poly(c,[[-3,-3],[22,-4],[17,-12],[35,-4],[52,0],[20,5],[16,10],[9,4],[-3,3]],'#fffada');
+   // Preserve the first visible frame when a phone presents only
+   // every third or fourth simulation step.
+   particlesOfShot(x,y,first&&elapsed<.079?min(elapsed,snip.gun==='uzi'?.017:.028):elapsed,accent);
    c.restore();
  }
  function blink(origin,end,t){
@@ -25868,18 +25938,18 @@ function make(canvas,view=1){
          poly(c,[[a,b-4],[a-f.dir*w,b+2],[a-f.dir*9,b+3]],j?'#ffd060':'#fffad1');
        }
      }else if(f.kind==='counter'){
-       if(!f.start)f.start=[...muzzle];
+       if(!f.start)f.start=[muzzle[0]-X,muzzle[1]-ground,cam];
        const targets=f.points.map(([x0,y0])=>[sx(x0),ground+y0]);
-       const end=targets[targets.length-1],slope=(end[1]-f.start[1])/max(25,end[0]-f.start[0]);
-       const tx=end[0]+54,ty=end[1]+clip(54*slope,-29,29);
-       const a=f.start[0],b=f.start[1];
+       const a=X+f.start[0]+(f.start[2]-cam)*zoom,b=ground+f.start[1];
+       const end=targets[targets.length-1],slope=(end[1]-b)/max(25,end[0]-a);
+       const tx=end[0]+42,ty=end[1]+clip(42*slope,-29,29);
        c.globalAlpha=clip(1.37-1.6*r);
-       if(tx>a+1){
-         const u=r*r;
+       if(tx>a+1&&r<.6){
+         const u=(r/.6)**1.39;
          const source=[a+(tx-a)*u,b+(ty-b)*u],tail=[tx,ty];
-         line(c,[source,tail],'#ff8b2880',19*(1-r)+3);
-         line(c,[source,tail],'#ffce38',8*(1-r)+1);
-         line(c,[source,tail],'#fffed0',4*(1-r)+1);
+         line(c,[source,tail],'#ff8b2880',13*(1-u)+2);
+         line(c,[source,tail],'#ffce38',6*(1-u)+1);
+         line(c,[source,tail],'#fffed0',2.87*(1-u)+.76);
        }
        for(const [ax,ay] of targets){
          const v=(1-(1-r)**3);
@@ -25892,10 +25962,19 @@ function make(canvas,view=1){
          }
        }
      }else if(f.kind==='ray'){
-       const a=sx(f.from),u=x+38;
-       c.globalAlpha=1-r;
-       line(c,[[a,y],[u,y]],'#309affaa',10);line(c,[[a,y],[u,y]],'#84f9ff',4);
-       line(c,[[a,y],[u,y]],'#f6ffff',1.8);
+       const a=sx(f.from),b=ground+f.h,dx=x-a,dy=y-b;
+       const t=clip(.13+.76*r),w=f.rapid?1.18:1.75;
+       c.globalAlpha=(1-r)*.89;
+       if(dx>9){
+         const start=[a+dx*t,b+dy*t],end=[x,y];
+         if(!low&&!f.rapid)line(c,[start,end],'#318fff78',4.2);
+         line(c,[start,end],'#9feefb',w);
+       }
+       if(!low){
+         const n=7+13*r;
+         line(c,[[x+2,y-2],[x+n,y-5-n*.21]],'#b2f3ff',1.75);
+         line(c,[[x+2,y+2],[x+n*.76,y+4+n*.26]],'#f2fffc',1.25);
+       }
      }else if(f.kind==='pickup'){
        c.globalAlpha=1-r;
        c.beginPath();c.ellipse(x,ground+7,36+86*r,11+29*r,0,0,Math.PI*2);
@@ -26216,6 +26295,7 @@ function make(canvas,view=1){
    for(const z of draw)if(!z.dead&&!nearLane(z))zombie(z,post,s.boss);
    if(s.chase)courier(s,post);
    for(const f of fx)if(f.kind==='metal'&&f.d&&f.flung==null)metal(f,s,post);
+   if(cases.length)brass();
    const muzzle=renderHero(t);
    for(const z of draw)if(!z.dead&&nearLane(z))zombie(z,post,s.boss);
    if(s.phase==='battle'&&s.p.counterUntil>s.tick){
