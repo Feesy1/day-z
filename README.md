@@ -1,6 +1,6 @@
 # День Z · v107
 
-**[Играть в «Прорыв»](https://feesy1.github.io/day-z/proryv/?v=trophy-5)** · У 12 боссов разные атаки. Трофеи дают встроенные свойства, а перед реваншем можно сменить оружие по подсказке.
+**[Играть в «Прорыв»](https://feesy1.github.io/day-z/proryv/?v=beacon-6)** · Беги к маяку на 2-й волне. Электрический удар заденет до трёх врагов. На радиосбросе после 3-й волны маяк подстроит один знак под твой выбор.
 
 **[Играть в v107](https://feesy1.github.io/day-z/?v=v107)** · [Скачать веб-сборку v107 (ZIP)](https://github.com/Feesy1/day-z/releases/download/v107/dead-journal-web.zip) · [Экран телефона](https://feesy1.github.io/day-z/tools/phone.html?v=v107)
 

@@ -881,6 +881,11 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
 #page .engravedLine .icon{width:1.2em;height:1.2em}
 .find .stat{font-variant-numeric:tabular-nums}
 .find .desc .quality button{flex:none}
+
+#controlHint.beacon{background:#05353cf7;color:#9fffe0;border:1px solid #6affca99}
+#receiver.charged:before{content:'';position:absolute;top:7px;left:5px;width:.48em;height:.48em;border-radius:20%;transform:rotate(45deg);background:#fff49e;border:1px solid #715e22;box-shadow:0 0 7px #ffcd67;pointer-events:none}
+.dial.ignited{background:linear-gradient(180deg,#155851,#14383a);border-color:#72ffcb;box-shadow:inset 0 0 13px #40ffaf38}
+.dial.ignited small{color:#a7ffcc}
 </style>
 </head>
 <body>
@@ -21312,7 +21317,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   const paired=(p,k)=>{const a=pairFor(k);return a&&equipped(p,a.a)&&equipped(p,a.b)?a:null;};
   const linkWith=k=>{const a=pairFor(k);return a?(a.a===k?a.b:a.a):'';};
   const sockets=p=>p.wave>10?3:2;
-  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision'];
+  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse'];
   const slotKeys=Object.keys(names),traitKeys=Object.keys(mods),gunKeys=Object.keys(guns);
   const charges=[1,3,7,14,24],forgeCosts=[0,12,32,64,115,190,299,460,706,1050,1560,2340];
   const rank=(p,k)=>charges.filter(t=>(p.mods[k]||0)>=t).length;
@@ -21399,7 +21404,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return {id:++p.id,slot,model:slot==='gun'?model:'',rare,mod,level:Math.max(1,slot==='gun'?p.armory:1,Math.floor(lv))};
   }
   function create(seed=325) {
-    const p={format:1,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
+    const p={format:1,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
       held:'pistol',guns:{},wear:{},mods:{},active:[],queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
@@ -21431,6 +21436,11 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     p.report=battleNote(raw.report);p.previous=battleNote(raw.previous);
     p.id=Math.max(1,integer(raw.id,1e12));
     p.last=integer(raw.last,9e15);p.wave=cap(integer(raw.wave),1,1000000);
+    const lastBeacon=integer(raw.beaconWave);
+    if(lastBeacon<=p.wave&&lastBeacon%5===2){
+      p.beaconWave=lastBeacon;
+      p.boosts=integer(raw.boosts,Math.min(3,Math.floor((lastBeacon+3)/5)));
+    }
     p.radioSeed=integer(raw.radioSeed,4294967295,p.seed);
     // Existing players can try the receiver straight away without having to
     // unpack dozens of historical awards from a long run.
@@ -21498,6 +21508,17 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(scene.width===3&&after.rate<current.rate*.90)return null;
     return {scene,before:test(p,current,scene),after:test(p,after,scene)};
   }
+  function focus(p,a,current,after,group=comparison(p,current,after)){
+    if(a.from!=='boss'||group?.scene?.width!==3||p.wave<=10||
+       group.after>group.before*1.045||group.after<=group.before*.36)return group;
+    // The first pack after a trophy is usually a column of three. A shot
+    // through all three dummies understates the value of a focused weapon.
+    // Highlight a clear advantage against the next boss when it exists.
+    const wave=5*Math.ceil(p.wave/5),scene=root.DayForge.range({...p,wave});
+    const before=test(p,current,scene),next=test(p,after,scene);
+    if(next<=before*1.30)return group;
+    return {scene:{...scene,name:'Босс '+wave},before,after:next,group};
+  }
   function advice(p,a,current=config(p),after=preview(p,a),table){
     if(!useful(p,a))return 'extract';
     // An unlearned counter can stay on a trophy. A field donor must be
@@ -21505,7 +21526,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const mod=a.mod,link=linkWith(mod);
     if(mod&&!native(a)&&!p.mods[mod]&&(a.counter||link&&equipped(p,link)||mod===counterFor(trophy(p.wave))))return 'extract';
     if(a.slot==='gun'){
-      const rangeTest=table===undefined?comparison(p,current,after):table;
+      const rangeTest=focus(p,a,current,after,table);
       if(rangeTest&&(a.model!==p.held||native(a)!==native(p.guns[p.held]))){
         return rangeTest.after>rangeTest.before*1.045?'equip':'extract';
       }
@@ -21773,7 +21794,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(p.offline<=0||p.queue.length>=8)return;
     p.offline--;return award(p,'reserve');
   }
-  root.DayForge={forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
+  root.DayForge={focus,forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
     forgeCosts,level,shopLevel,threshold,quality,costs,gear,title,stat,score,unit,config,preview,removeGear,
     create,make,normalize,tuned,calibrate,calls,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,rematch,trophy,source};
 })(typeof window==='undefined'?module.exports:window);
@@ -22164,9 +22185,48 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     s.sentAt=s.tick;s.beat=R.formation(s.info,s.next,s.farming,s.book.sweeps).beat;
   }
+  // A recoverable transmitter stands on the road, in world coordinates.
+  // Advancing at the usual pace keeps the basic route and drops unchanged.
+  function beaconFor(s){
+    const p=s.book,i=s.info;
+    if(s.farming||i.step!==2||p.beaconWave>=i.wave||p.boosts>=3)return null;
+    // Rotate six possible recoveries per circuit. No forced legendary
+    // on every call, even when the player reaches every transmitter.
+    if(![0,1,3,6,8,10].includes((i.zone.i+5*i.lap)%12))return null;
+    const ahead=[0,2,4,6,7,10].includes(i.zone.i);
+    const reach=45,side=ahead?1:-1,span=ahead?92:183;
+    return {side,reach,span,x:s.p.x+(ahead?402:-136),end:s.tick+span};
+  }
+  function transmitter(s){
+    const b=s.beacon,p=s.p,book=s.book;
+    if(b){
+      if(s.tick>b.end||b.x+b.reach<rearLimit(s)){
+        s.beacon=null;
+      }else if(abs(b.x-p.x)<=b.reach){
+        s.beacon=null;book.beaconWave=book.wave;book.boosts++;
+        s.pulse={x:b.x,end:s.tick+210};
+        notify(s,'beacon',{x:b.x});
+        s.changed++;
+      }
+    }
+    if(!s.pulse)return;
+    if(s.tick>s.pulse.end){s.pulse=null;return;}
+    const nodes=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)&&z.x-p.x<=638).sort(order).slice(0,3);
+    if(!nodes.length)return;
+    const x=s.pulse.x;
+    s.pulse=null;
+    const strength=s.cfg.base;
+    count(s,'pulse');
+    const before=s.hits.pulse||0;
+    for(const z of nodes){
+      impact(s,z,strength*.88,'pulse',204);
+      if(!z.dead){z.stagger=max(z.stagger,18);z.attack=0;z.zone=null;}
+    }
+    notify(s,'pulse',{x,nodes,amount:s.hits.pulse-before});
+  }
   function enter(s,farm,reset=false){
     s.round++;s.farming=farm;s.info=R.location(s.book.wave);
-    state(s,'battle');s.stageAt=s.tick;s.top=s.p.x;
+    state(s,'battle');s.stageAt=s.tick;s.top=s.p.x;s.origin=s.p.x;
     s.groups=R.groups(s.info,farm,s.book.sweeps);s.next=0;
     const incident=R.incident(s.info,farm);
     s.incidentAt=incident?.beat;s.coverAt=incident?.scene==='cover'?incident.beat:-1;
@@ -22179,6 +22239,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     configure(s,reset||boss||farm||s.p.hp<=0);
     if(!boss&&!farm&&!reset)s.p.hp=min(s.cfg.max,s.p.hp+round(s.cfg.max*.28));
     s.hits={};s.bossHits={};s.leech=0;s.bossBase={...s.special};s.shieldAt=0;s.wounds=0;
+    s.beacon=beaconFor(s);s.pulse=null;
     send(s);notify(s,'begin',{farm,boss,info:s.info});
   }
   // A howl opens the grates in front of the Matriarch. Room for a second
@@ -22291,9 +22352,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       damage=round(damage*.70);
     }
     if(z.armor>0){
-      const special=kind==='ram'||kind==='fuse'||kind==='arc'||kind==='burn'||kind==='drum'||kind==='counter';
+      const special=kind==='ram'||kind==='fuse'||kind==='arc'||kind==='burn'||kind==='drum'||kind==='pulse'||kind==='counter';
       const punch=traits.pierce||s.p.gun==='deagle'||kind==='pierce';
-      const ratio=special?(kind==='arc'?1.28:kind==='counter'?1.57:2.65):punch?(traits.pierce?1.7+.17*traits.pierce:1.04):z.def.boss?.105:.58;
+      const ratio=special?(kind==='arc'||kind==='pulse'?1.28:kind==='counter'?1.57:2.65):punch?(traits.pierce?1.7+.17*traits.pierce:1.04):z.def.boss?.105:.58;
       absorbed=min(z.armor,max(1,round(damage*ratio)));
       z.armor-=absorbed;z.plate=8;
       if(z.armor<=0){
@@ -22469,19 +22530,19 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     notify(s,'wound',{z:origin,damage,heavy});
   }
-  function threat(s,z){
+  function threat(s,z,turn=z.turn){
     const d=z.def,role=d.role;
     if(d.boss){
-      if(role==='swarm')return z.turn%2===1?'howl':'slam';
+      if(role==='swarm')return turn%2===1?'howl':'slam';
       if(role==='volley')return 'shot';
       if(role==='acid')return 'acid';
-      if(role==='flame')return z.turn%2===0?'drum':'fire';
+      if(role==='flame')return turn%2===0?'drum':'fire';
       if(role==='final'&&z.armor<=0){
-        if(z.second)return ['charge','shot','fire'][z.turn%3];
-        return z.turn%2===0?'fire':'slam';
+        if(z.second)return ['charge','shot','fire'][turn%3];
+        return turn%2===0?'fire':'slam';
       }
-      if(z.id==='tank'&&z.turn%2===0||z.id==='warden'&&!z.armor&&z.turn%2===1||
-        role==='leech'&&z.second&&z.turn%2===0)return 'charge';
+      if(z.id==='tank'&&turn%2===0||z.id==='warden'&&!z.armor&&turn%2===1||
+        role==='leech'&&z.second&&turn%2===0)return 'charge';
       return 'slam';
     }
     if(d.form==='slam')return 'slam';
@@ -22634,9 +22695,13 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   const lastStep=(s,edge)=>min(rearLimit(s),max(rearLimit(s)-185,edge-8));
   function danger(s){
     if(s.phase!=='battle')return null;
-    let chosen=null,best=Infinity,loExit=Infinity,hiExit=-Infinity;
+    let chosen=null,best=Infinity,loExit=Infinity,hiExit=-Infinity,overlap=null;
     const p=s.p;
     function rank(lo,hi,kind,label,u,who,ticks,band){
+      if(chosen&&(lo!==chosen.lo||hi!==chosen.hi)){
+        if(!overlap)overlap=[chosen.lo,chosen.hi];
+        overlap.push(lo,hi);
+      }
       const inside=p.x>=lo&&p.x<=hi;
       if(inside){
         loExit=min(loExit,lo);
@@ -22653,7 +22718,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       const following=z.skill==='toxic'&&!a.locked;
       const lo=following?z.x-204:a.lo,hi=following?z.x-43:a.hi;
       const under=z.patrol==='ambush'&&z.turn===1?32:0;
-      rank(lo,hi,a.type,a.label,(z.attack+under-z.rise)/(z.strike+flight+under),z,windTicks(s,z)+flight+z.rise,a);
+      rank(lo,hi,a.type,a.label,(z.attack+under-z.rise)/(z.strike+flight+under),z,windTicks(s,z)+flight+max(0,z.rise-(z.hatch?1:0)),a);
     }
     for(const h of s.hazards)if(!h.dead&&(h.left>0||h.stay>0)){
       const label=h.refocus?'Повторный прицел':h.type==='drum'?'Бочка':h.type==='fire'?'Огонь':h.type==='shot'?h.z.id==='general_z'?'Залп':h.z.id==='overlord'?'Луч':'Очередь':h.type==='shock'?'Вторая волна':'Яд';
@@ -22668,6 +22733,20 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(loExit===Infinity){
       chosen.side=p.x<chosen.lo?-1:1;
       return chosen;
+    }
+    // Touching warnings form one corridor. Exiting just one of them
+    // must not immediately point back into the previous danger area.
+    if(overlap){
+      let changed=true;
+      while(changed){
+        changed=false;
+        for(let i=0;i<overlap.length;i+=2){
+          const lo=overlap[i],hi=overlap[i+1];
+          if(lo>hiExit||hi<loExit)continue;
+          if(lo<loExit){loExit=lo;changed=true;}
+          if(hi>hiExit){hiExit=hi;changed=true;}
+        }
+      }
     }
     let front=Infinity,nearest=Infinity;
     for(const z of s.zombies)if(!z.dead){
@@ -22712,7 +22791,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     if(z.hit)z.hit--;z.fall++;
   }
-  function actor(s,z){
+  function actor(s,z,front){
     if(z.hit)z.hit--;if(z.plate)z.plate--;
     if(z.enter>0){
       z.x-=7;z.step+=7/z.def.stride;z.motion=1.5;z.clock++;z.enter--;
@@ -22756,7 +22835,12 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }else if(!z.stagger&&z.kick<62){
       const runningStart=z.id==='tank'&&z.turn%2===1||z.id==='warden'&&!(z.turn%2)&&!z.armor;
       const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:z.hatch?stop+69:stop+4;
-      if(dist<=reach&&z.cool<=0){prime(s,z);if(z.hatch&&!dash&&def.range<200)z.spring=1;}
+      // An escort is a solid obstacle. Keep the charge in reserve until
+      // the lane is open, otherwise the red zone promises an impossible hit.
+      const blocked=front&&(def.boss?threat(s,z,(z.turn||0)+1)==='charge':
+        !z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
+      const ranging=z.id==='general_z'&&def.boss&&(z.retarget||s.hazards.some(h=>h.refocus&&h.z===z));
+      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(z.hatch&&!dash&&def.range<200)z.spring=1;}
       else speed=cap((dist-stop)*hz,0,def.pace*flow*(z.charge?1.62:1));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
@@ -22791,7 +22875,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       else if(dist<260&&p.reload>0)speed=-99;
     }
     if(p.back){speed=-165;p.back--;}
-    if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.top-1.6);
+    if(!force&&s.boss&&s.top>p.x)s.top=max(p.x,s.origin,s.top-1.6);
     if(brake)p.vx=abs(p.vx)<1?0:p.vx*.57;
     else p.vx+=(speed-p.vx)*(force?.27:.16);
     p.x=cap(p.x+p.vx/hz,min(floor,rearLimit(s)),limit);
@@ -22801,7 +22885,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     for(const a of live){
       if(a.dead)continue;
       const before=a.x,step=a.step;
-      actor(s,a);
+      actor(s,a,front);
       const low=front?front.x+96+(a.def.height>=180?18:0)+(front.def.height>=180?20:0):-Infinity;
       if(a.x<low){
         a.x=low;a.step=step+max(0,before-a.x)/a.def.stride;
@@ -22848,7 +22932,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(s.phase!=='battle'){passage(s);return;}
     if(s.boss){
       s.left--;
-      if(--s.bossDelay<=0){
+      // Keep the promised impact lane clear until the dash lands.
+      if(s.bossDelay<=1&&s.boss.attack&&s.boss.skill==='charge'&&!s.boss.used)s.bossDelay=1;
+      else if(--s.bossDelay<=0){
         if(s.boss.def.role!=='swarm')summon(s);
         s.bossDelay=s.boss.def.role==='final'?172:s.boss.id==='warden'?213:343;
       }
@@ -22856,6 +22942,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     travel(s,sign(dir)||0);
     chains(s);updateHazards(s);
     if(!p.hp){lost(s,'health');return;}
+    if(s.beacon||s.pulse)transmitter(s);
     fire(s);
     if(s.boss){
       if(s.boss.dead){
@@ -22881,7 +22968,10 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         const beat=s.beat;
         const age=s.tick-s.sentAt;
         const isolated=s.incidentAt===s.next;
-        if(!enemies.length&&age>beat*.79||!isolated&&enemies.length===1&&age>beat+16)send(s);
+        // Never tell the player to sprint at a beacon and retreat from
+        // a new ambush in the same moment.
+        const racing=isolated&&s.beacon?.side===1;
+        if(!racing&&(!enemies.length&&age>beat*.79||!isolated&&enemies.length===1&&age>beat+16))send(s);
       }else if(!enemies.length){
         victory(s);
       }
@@ -23022,10 +23112,14 @@ global.ZParts={badge,paintLevel,icon,paint,image,apply,symbols};
     const at=deck[serial%9];
     return [kinds[floor(at/3)],kinds[at%3]];
   }
-  function grade(p,kind){
+  function natural(p,kind){
     if(!kinds.includes(kind))return 0;
     const a=marks(p);
     return 1+Number(a[0]===kind)+Number(a[1]===kind);
+  }
+  function grade(p,kind){
+    const base=natural(p,kind);
+    return base&&p.boosts?min(3,base+1):base;
   }
   function need(p){
     return F.counterFor(F.trophy(p.wave));
@@ -23067,7 +23161,7 @@ global.ZParts={badge,paintLevel,icon,paint,image,apply,symbols};
   function preview(p,kind,target=''){
     if(!available(p)||!kinds.includes(kind))return null;
     const index=p.relayed+1,rare=grade(p,kind);
-    const base={index,kind,rare};
+    const base={index,kind,rare,boosted:rare>natural(p,kind)};
     if(kind!=='trait')return {...base,...piece(p,kind==='kit'?kit(p,rare):'gun',rare)};
     const list=targets(p);
     if(!list.length){
@@ -23097,10 +23191,11 @@ global.ZParts={badge,paintLevel,icon,paint,image,apply,symbols};
       if(kind==='gun'){p.guns[p.held]=a.item;F.calibrate(p,a.item.level);}
       else p.wear[a.slot]=a.item;
     }
+    if(a.boosted)p.boosts--;
     p.relayed++;
     return a;
   }
-  root.ZRadio={available,nextWave,marks,grade,need,targets,preview,claim,kinds};
+  root.ZRadio={available,nextWave,marks,natural,grade,need,targets,preview,claim,kinds};
 })(typeof window==='undefined'?module.exports:window);
 
 ;
@@ -23586,6 +23681,154 @@ global.ZDrum={draw};
 })(window);
 
 ;
+// Field radio. The front telescoping feet sit on the origin's ground line.
+(function(global){
+'use strict';
+const {min,max,sin,PI}=Math;
+const ink='#140f28',steel='#727899',sun='#ffb749',glint='#fff1aa';
+const mint='#58ffc7',hot='#dcffbb',plain=[];
+function paint(c,fill,stroke,w){
+  if(fill){c.fillStyle=fill;c.fill();}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke();}
+}
+function line(c,x,y,u,v,col,w){
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);paint(c,null,col,w);
+}
+function disk(c,x,y,r,fill,stroke,w){
+  c.beginPath();c.arc(x,y,r,0,PI*2);paint(c,fill,stroke,w);
+}
+function oval(c,x,y,w,h,fill){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,PI*2);paint(c,fill);
+}
+function shape(c,p,fill,stroke,w){
+  c.beginPath();c.moveTo(p[0],p[1]);
+  for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
+  c.closePath();paint(c,fill,stroke,w);
+}
+
+function legs(c){
+  oval(c,1,-.4,22,3.8,'#100d2e76');
+  oval(c,-1,-.6,17,2.25,'#0e0a25ad');
+  // Shorter central foot recedes away from the viewer.
+  line(c,1,-12,1,-6.8,ink,6.6);
+  line(c,.5,-12,.5,-7.2,'#73647d',2.45);
+  line(c,-1.7,-6.7,3.8,-6.7,ink,4.7);
+  line(c,0,-7.2,3.5,-7.2,'#6e4a51',1.45);
+  for(let s=-1;s<=1;s+=2){
+    line(c,8*s,-14,17*s,-2.8,ink,6.6);
+    line(c,8*s,-14,17*s,-2.8,s<0?'#ec8550':steel,2.8);
+    line(c,9*s,-13,15*s,-5.5,s<0?glint:'#b3b0c6',1.45);
+    line(c,9*s,-13,11.3*s,-10.65,ink,9.3);
+    line(c,9*s,-13,11.3*s,-10.65,'#253552',5);
+    line(c,8.2*s,-12,10.6*s,-10.2,s<0?sun:'#5b708f',1.8);
+    line(c,14.4*s,-2.4,19.5*s,-2.4,ink,4.8);
+    line(c,15*s,-3,19*s,-3,s<0?sun:'#997979',1.75);
+  }
+}
+
+// The lens sits on a short telescoping aerial. Its signal radiates to the right.
+function aerial(c,light,pulse){
+  line(c,-9,-38,-14.5,-54.5,ink,5.6);
+  line(c,-9.5,-39,-14.5,-54.5,sun,2.35);
+  line(c,-12.7,-48.3,-14.8,-54.3,glint,1.3);
+  line(c,-9,-38,-10.65,-43,ink,8);
+  line(c,-9,-38,-10.65,-43,steel,4);
+  line(c,-10.6,-40,-11.55,-43,sun,1.65);
+  disk(c,-14.5,-54.5,4.65,ink);
+  disk(c,-14.5,-54.5,2.65,'#387577');
+  if(light<=0)return;
+  const a=c.globalAlpha;
+  c.globalAlpha=a*light*.23;disk(c,-14.5,-54.5,6.8,mint);
+  c.globalAlpha=a*light;disk(c,-14.5,-54.5,2.95,mint);
+  disk(c,-15.1,-55.15,1.65,hot);
+  for(let i=0;i<2;i++){
+    const r=9+i*6.7;
+    c.globalAlpha=a*light*(i ? .68+.32*pulse : 1);
+    c.beginPath();c.arc(-14.5,-54.5,r,-.38,.63);
+    paint(c,null,ink,5.4);paint(c,null,i?mint:hot,2.7);
+  }
+  c.globalAlpha=a;
+}
+
+const cover=[-5,-38,-4,-43,4,-43,6,-41,6,-38];
+const leftPad=[-18.1,-29,-18.1,-35,-14,-39,-8,-39,-8,-35,-13.1,-34.4,-14,-29];
+const rightPad=[6,-38.7,12.7,-38.7,16,-35.3,16,-30.4,12.3,-30.4,11,-34.1,6,-34.5];
+const lowerPad=[-15,-22,-11.5,-22,-10,-16.3,-6,-16.3,-6,-12.1,-11.4,-12.1,-14.2,-15];
+const darkPad=[6,-12.1,10.7,-12.1,14.2,-15,15,-22,11.3,-22,9.8,-16.4,6,-16.3];
+function body(c){
+  shape(c,cover,'#364c6e',ink,2.4);
+  line(c,-3,-42,2.4,-42,'#e1a36c',1.6);
+  // A folded edge catches violet fill light from the road.
+  c.beginPath();c.moveTo(-14,-37);
+  c.quadraticCurveTo(-13,-40,9,-40);c.quadraticCurveTo(19,-40,18.6,-32);
+  c.lineTo(16.7,-19);c.quadraticCurveTo(15.6,-11.7,8,-11.7);
+  c.lineTo(-9,-12);c.closePath();paint(c,'#22203e',ink,2.6);
+  line(c,17,-32,15.2,-20,'#36516f',2.2);
+  line(c,10,-39,14.4,-38.1,'#ae88a0',1.3);
+  line(c,16.9,-36.4,17.4,-33,'#907793',1.6);
+  c.beginPath();c.moveTo(-17.7,-31);
+  c.quadraticCurveTo(-19.1,-38.7,-11,-38.7);
+  c.lineTo(8.5,-38.7);c.quadraticCurveTo(16.4,-38.7,15,-30.6);
+  c.lineTo(12.8,-17.5);c.quadraticCurveTo(12.2,-11.9,6.4,-11.9);
+  c.lineTo(-9,-11.9);c.quadraticCurveTo(-14,-11.9,-15.3,-17.6);
+  c.closePath();paint(c,'#14617a',ink,2.8);
+  line(c,-11,-37,10,-37,'#4096b4',2.1);
+  line(c,-8,-37.4,-2,-37.4,'#b3dcb9',1.05);
+  line(c,-16.5,-31,-14.6,-21,sun,1.6);
+  line(c,-12.7,-19.3,-10.2,-14.4,'#308299',2.7);
+  line(c,-8,-14.5,4,-14.5,'#235477',2.15);
+  shape(c,leftPad,sun,ink,1.8);
+  line(c,-16.4,-34.1,-13.2,-37.4,glint,1.8);
+  line(c,-13.2,-37.4,-10,-37.4,glint,1.8);
+  shape(c,rightPad,'#e8822c',ink,1.8);
+  line(c,7.7,-37.1,12,-37.1,sun,1.8);
+  line(c,13.2,-36,14.55,-34.2,'#ffd165',1.4);
+  shape(c,lowerPad,'#f89d35',ink,1.8);
+  shape(c,darkPad,'#be5d2f',ink,1.8);
+  line(c,-13,-20,-12,-16.8,glint,1.5);
+  line(c,8,-14,10.45,-14,'#ffc34a',1.75);
+  line(c,11.8,-15.6,13,-20,'#dc8233',1.6);
+  // Speaker grille and a single knurled tuning wheel below the scale.
+  line(c,-8,-20.3,1,-20.3,ink,2.15);
+  line(c,-7.2,-16.9,.7,-16.9,ink,2.15);
+  disk(c,6.2,-18.3,3.45,steel,ink,2.1);
+  disk(c,6.7,-17.8,1.92,'#43446c');
+  line(c,5.2,-19.5,6.6,-18.2,glint,1.45);
+}
+function meter(c,energy,light){
+  line(c,-9,-28.3,6.6,-28.3,'#48889c',12.1);
+  line(c,-9,-29,6.6,-29,ink,11.9);
+  line(c,-9,-29,6.6,-29,'#093a3e',8.4);
+  const a=c.globalAlpha;
+  if(light>0){
+    c.globalAlpha=a*light*.28;line(c,-9,-29,6.6,-29,mint,9.5);
+    c.globalAlpha=a;
+  }
+  for(let i=0;i<5;i++){
+    const x=-10.4+i*4.57,y=-29-i*.8;
+    line(c,x,-26.9,x,y,'#26665c',2.93);
+    const f=min(1,max(0,energy*5-i));
+    if(f>0){
+      c.globalAlpha=a*f*light;
+      line(c,x,-26.9,x,y,i<2?hot:mint,3.05);
+      c.globalAlpha=a;
+    }
+  }
+}
+function draw(c,{x=0,y=0,scale=1,t=0,low=false,energy=1}){
+  if(!(scale>0))return;
+  const e=min(1,max(0,energy));
+  const pulse=low ? 1 : .5+.5*sin(t*PI*2.1);
+  const light=min(1,e*3.1)*(.78+.22*pulse);
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.lineCap='round';c.lineJoin='round';c.setLineDash(plain);
+  legs(c);aerial(c,light,pulse);body(c);meter(c,e,light);
+  c.restore();
+}
+global.ZBeacon={draw};
+})(window);
+
+;
 // The scene borrows v107's separate, original 2D actors and docks. No campaign or SDK is loaded.
 (function(global){
 'use strict';
@@ -23628,7 +23871,30 @@ function staging(width,height){
  page.getContext('2d',{willReadFrequently:true});
  return page;
 }
-function prepare(id){
+// Between packs, yield at tile boundaries so the GPU upload never has
+// to wait for a whole rig to be rasterised in one foreground task.
+function idleSlot(){
+ return new Promise(resolve=>{
+   if(global.requestIdleCallback)global.requestIdleCallback(resolve,{timeout:32});
+   else setTimeout(resolve,4);
+ });
+}
+async function bakeAhead(id,r,img){
+ const list=r.tiles;
+ let index=0,tex=null,start=0;
+ const partial={...r,tiles:{*[Symbol.iterator](){
+   do{yield list[index++];}while(index<list.length&&performance.now()-start<2.8);
+ }}};
+ const reuse=()=>{tex.getContext('2d').resetTransform();return tex;};
+ while(index<list.length){
+   if(!needed.has(id)){if(tex)tex.width=1;return null;}
+   start=performance.now();
+   tex=M.page(partial,img,tex?reuse:staging,1024);
+   if(index<list.length)await idleSlot();
+ }
+ return tex;
+}
+function prepare(id,background=false){
  if(bank[id])return Promise.resolve();
  if(tasks.has(id))return tasks.get(id);
  const work=async()=>{
@@ -23636,7 +23902,9 @@ function prepare(id){
    if(!s)throw Error('Unknown figure '+id);
    const img=await M.readArt(s,image);
    if(!needed.has(id))return;
-   const tex=M.page(M.prepare(s),img,hand?staging:null,hand?1024:1440);
+   const rig=M.prepare(s);
+   const tex=background&&hand?await bakeAhead(id,rig,img):M.page(rig,img,hand?staging:null,hand?1024:1440);
+   if(!tex||!needed.has(id))return;
    bank[id]={s,tex};
  };
  const job=work().finally(()=>tasks.delete(id));
@@ -23689,7 +23957,7 @@ async function ensure(session,initial=false){
    for(const id of after){
      if(!needed.has(id)||bank[id])continue;
      await new Promise(resolve=>setTimeout(resolve,22));
-     if(needed.has(id))await prepare(id);
+     if(needed.has(id))await prepare(id,true);
    }
  }
 }
@@ -24042,6 +24310,12 @@ function make(canvas,view=1){
        spark('coil',{x:z.x,y:dy(z)-113},.38);
        burst(z.x,dy(z)-123,12,'#fc96ff',260);
        bump=max(3.2,bump);
+     }else if(e.type==='beacon'){
+       burst(e.x,-38,11,'#64ffd1',180,4);
+       spark('pickup',{x:e.x},.36);
+     }else if(e.type==='pulse'){
+       spark('pulse',{x:e.x,points:e.nodes.map(a=>[a.x,dy(a)-.54*a.def.height*zoom*actorDepth(a)])},.31);
+       for(const a of e.nodes)burst(a.x,-83,5,'#70ffee',165);
      }else if(e.type==='arc'){
        spark('arc',{points:e.nodes.map(a=>[a.x,dy(a)-.56*a.def.height*zoom*actorDepth(a)])},.24);
        for(const a of e.nodes)burst(a.x,-83,5,'#81e8ff',181);
@@ -24476,8 +24750,12 @@ function make(canvas,view=1){
        c.globalAlpha=1-r;
        line(c,[[a,y],[u,y]],'#309affaa',10);line(c,[[a,y],[u,y]],'#84f9ff',4);
        line(c,[[a,y],[u,y]],'#f6ffff',1.8);
-     }else if(f.kind==='arc'){
-       c.globalAlpha=clip(1.44-r*1.44);let prev=muzzle;
+     }else if(f.kind==='pickup'){
+       c.globalAlpha=1-r;
+       c.beginPath();c.ellipse(x,ground+7,36+86*r,11+29*r,0,0,Math.PI*2);
+       c.strokeStyle='#8fffd0';c.lineWidth=4*(1-r)+1;c.stroke();
+     }else if(f.kind==='arc'||f.kind==='pulse'){
+       c.globalAlpha=clip(1.44-r*1.44);let prev=f.kind==='pulse'?[sx(f.x),ground-49]:muzzle;
        for(const [a,b] of f.points){
          const end=[sx(a),ground+b];blink(prev,end,age);
          gleam(c,...end,66,'#78dafe',.89);prev=end;
@@ -24660,6 +24938,37 @@ function make(canvas,view=1){
    g.addColorStop(0,'#ff3635');g.addColorStop(1,'#ff292800');
    cx.fillStyle=g;cx.fillRect(0,0,1024,4);return injury;
  }
+ function beacon(s,post){
+   const b=s.beacon;
+   const energy=clip((b.end-s.tick-post)/b.span),u=clock;
+   const scale=clip(textScale*.92,.9,1.28);
+   const cx=sx(b.x),left=cx<31*scale;
+   const x=clip(cx,31*scale,W-31*scale),y=ground+13;
+   c.save();
+   if(left){
+     // During a retreat the transmitter itself stays anchored to the road.
+     // Point to it from the edge while it is outside the optical field.
+     c.translate(25,y-48);const w=low?0:4*sin(11*u);
+     for(const a of [0,12]){
+       line(c,[[a+w,-13],[a+w-10,0],[a+w,13]],'#113d43',10);
+       line(c,[[a+w,-13],[a+w-10,0],[a+w,13]],'#7effd3',5);
+     }
+     c.restore();return;
+   }
+   c.globalAlpha=clip(energy*8,.58,1);
+   c.save();c.translate(x,y);c.scale(scale,scale*.32);
+   c.fillStyle='#22ffb852';c.beginPath();c.arc(0,0,40,0,Math.PI*2);c.fill();
+   c.strokeStyle='#0c2438';c.lineWidth=7;c.stroke();
+   c.beginPath();c.arc(0,0,40,-Math.PI*.5,Math.PI*(energy*2-.5));
+   c.strokeStyle=energy<.22?'#ffcd72':'#83ffcf';c.lineWidth=4;c.stroke();
+   c.restore();
+   gleam(c,x,y-28,59*scale,'#37f8b1',.36);
+   ZBeacon.draw(c,{x,y,scale,t:u,low,energy});
+   const h=y-scale*(76+(low?0:4*sin(u*9)));
+   line(c,[[x-9,h-7],[x,h],[x+9,h-7]],'#102030',8);
+   line(c,[[x-9,h-7],[x,h],[x+9,h-7]],'#a9ffdb',4);
+   c.restore();
+ }
  function delivery(s,post){
    const q=s.delivery;
    if(!q)return;
@@ -24705,6 +25014,7 @@ function make(canvas,view=1){
      pop(muzzle[0],muzzle[1],10*u,t*6,'#fff6a6',5);
    }
    if(s.hazards.length)drums(s,post);
+    if(s.beacon&&s.phase==='battle')beacon(s,post);
    shot(muzzle);effects(muzzle);floating(s);
    if(flash>.02&&!low){
      c.globalAlpha=.6*flash;c.drawImage(injuryStrip(),0,0,W*.4,H);c.globalAlpha=1;
@@ -25073,7 +25383,7 @@ function offer(a,fresh){
  // Kills can push the equipment preview over a level threshold before Alex
  // himself levels. Cache the exact next crossing, including hidden salvage.
  repriceAt=usable?book.xp+F.threshold(F.level(projected)+1)-projected.xp:Infinity;
- const compare=gun&&after?F.comparison(book,s.cfg,after):null;
+ const compare=gun&&after?F.focus(book,a,s.cfg,after):null;
  const prefer=F.advice(book,a,s.cfg,after,compare)==='extract';
  const inherited=gift&&book.active.includes(gift);
  const detail=gift?t.title+(inherited?' · ранг +1':' · встроено'):
@@ -25087,7 +25397,7 @@ function offer(a,fresh){
    gift&&rank<5?'Снять свойство':'Разобрать',gain,t&&rank<5?a.mod:'parts');
  const use=usable?choice(a,'equip',prefer?'soft':'strong',gun?(isNew?'Взять '+label(a):book.held===a.model?'Заменить':'Взять'):'Надеть',
     gift?'Со свойством':t?'Без свойства':'',isNew||prefer?'':'up'):'';
- const stats=compare?compare.scene.name+' '+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
+ const stats=compare?compare.scene.name+(compare.group?' · ':' ')+shortCount(compare.before)+' → <em'+(compare.after>compare.before?'':' class="space"')+'>'+shortCount(compare.after)+'/с</em>':
    usable?statsFor(a,after):gun?label(F.gear(book,'gun'))+' остаётся':'Снаряжение лучше';
  const name=a.counter?'Для босса':a.from==='cache'?'За зачистку':gift?'Трофей':F.rarities[a.rare].word;
  return '<article class="find'+(fresh?' new':'')+'" style="--rar:'+col(a)+';--mod:'+(t?.col||'#fcdb86')+'"><div class="thumbnail">'+box(a,'wide')+'</div>'+
@@ -25205,9 +25515,16 @@ function hud(force=false){
    const aimed=okay&&p.dodge?.band===danger.band&&!danger.band.escaped;
    put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':(danger.side<0?'← Отойди влево':'Шаг вправо →')+' · '+danger.label);
  }
- const message=s.tick<feedUntil;
+ const beacon=s.phase==='battle'&&s.beacon;
+ const message=s.tick<feedUntil&&!beacon;
  show('feed',message&&!danger);
- show('controlHint',!message&&!danger&&s.info.wave===1&&s.tick>20&&s.tick<263&&s.manual<4);
+ if(beacon){
+   const right=beacon.side>0;
+   put('controlHint',coarse?(right?'К маяку · удерживай справа →':'← К маяку · удерживай слева'):
+     (right?'К маяку · держи D →':'← К маяку · держи A'));
+ }
+ $('controlHint').classList.toggle('beacon',!!beacon);
+ show('controlHint',!message&&!danger&&(!!beacon||s.info.wave===1&&s.tick>20&&s.tick<263&&s.manual<4));
  if(!force&&s.tick-hud.last<3&&s.stageKills===hud.kills&&p.hp===hud.hp)return;
  hud.kills=s.stageKills;hud.last=s.tick;hud.hp=p.hp;
  put('level',lv);
@@ -25279,7 +25596,7 @@ function kitPage(){
    '<div class="carry">'+slots+'</div>'+wearDetail()+'<p class="hint">За уровень Алекс получает здоровье и урон. '+(book.armory>1?'Рация подняла уровень всего оружия минимум до '+book.armory+'. ':'')+'Нажми на вещь для осмотра.</p>'+
    currentDamage()+'<div class="row" id="weapons"><h3>Оружие</h3><span class="rowTitle">'+Object.keys(own).length+' из '+F.gunKeys.length+'</span></div>'+guns+
    '<p class="hint">Трофей даёт свойство без занятия места. Если оно уже установлено, получишь ещё один ранг, пока держишь трофей. Разбор повышает постоянный ранг до следующего, максимум до пяти. Чтобы разобрать оружие в руках, возьми другое.</p>'+
-   '<p class="hint">Урон/с учитывает экипировку, точные серии и перезарядку. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
+   '<p class="hint">Урон/с учитывает экипировку, точные серии и перезарядку. '+(book.wave>10?'Для сравнения в тире Алекс стреляет шесть секунд по одной цели, по трём в ряд или по щиту. Числа показывают урон в секунду со свойствами. В строке «Босс» учтён щит следующего главаря. Эффекты за убийства и уклонения в тире не работают.':'Точные серии прерываются при смене цели.')+'</p></div>';
 }
 function modsPage(){
  const known=F.traitKeys.filter(k=>book.mods[k]),limit=F.sockets(book),built=F.native(book.guns[book.held]);
@@ -25321,18 +25638,18 @@ const broadcast={gun:'#ffb958',kit:'#79dfff',trait:'#be9fff'};
 let tune=null;
 function receiver(){
  const n=G.available(book),step=n?3:Math.max(0,3-(G.nextWave(book)-book.record));
- const key=n+':'+step+':'+G.nextWave(book),el=$('receiver');
+ const key=n+':'+step+':'+G.nextWave(book)+':'+book.boosts,el=$('receiver');
  if(el.$status===key)return;
  el.$status=key;el.dataset.power=step;
- el.classList.toggle('ready',n>0);
+ el.classList.toggle('ready',n>0);el.classList.toggle('charged',book.boosts>0);
  const what=n?'Радиосброс готов · '+n:'Следующий сигнал после волны '+G.nextWave(book);
- el.title=what;el.setAttribute('aria-label',what);
+ el.title=what+(book.boosts?' · маяки '+book.boosts:'');el.setAttribute('aria-label',el.title);
  show('callCount',n>0);put('callCount',n>9?'9+':n);
 }
-function dial(kind,last=false){
+function dial(kind,last=false,boosted=false){
  const name=kind?station[kind]:'Твой знак';
  const art=kind?'<canvas width="184" height="152" data-station="'+kind+'" aria-hidden="true"></canvas>':'<b>?</b>';
- return '<div class="dial'+(last?' tune':'')+(kind&&tune?.pick===kind?' match':'')+'" style="--freq:'+(broadcast[kind]||'#fff2cc')+'">'+art+'<small>'+name+'</small></div>';
+ return '<div class="dial'+(boosted?' ignited':'')+(last?' tune':'')+(kind&&tune?.pick===kind?' match':'')+'" style="--freq:'+(broadcast[kind]||'#fff2cc')+'">'+art+'<small>'+(boosted?'Маяк':name)+'</small></div>';
 }
 function paintDials(){
  for(const el of $('page').querySelectorAll('canvas[data-station]')){
@@ -25389,7 +25706,7 @@ function signalPage(){
    const z=R.location(next),boss=R.byID[z.zone.boss].title;
    return '<div class="quietRadio"><div class="dialBoard">'+dial('gun')+dial('kit')+dial('trait')+'</div>'+
     '<h3>Сигнал после волны '+next+'</h3>'+meter(Math.max(0,3-(next-book.record))/3)+
-    '<p>Пройди первые три волны района. По рации можно усилить оружие, улучшить экипировку или вызвать нужное свойство.</p>'+
+    (book.boosts?'<p>Маяки в запасе · '+book.boosts+'. Маяк подстроит один знак под твой выбор.</p>':'<p>Пройди первые три волны района. По рации можно усилить оружие, экипировку или вызвать нужное свойство.</p>')+
     '<p class="hint">Два знака приходят по рации. Третьим ты выбираешь посылку. Чем больше знаков совпало, тем сильнее награда.</p>'+
     '<p class="forBoss">'+boss+' · волна '+(next+2)+' · пригодится «'+slotLabel(F.counterFor({wave:next+2}))+'».</p></div>';
  }
@@ -25399,9 +25716,10 @@ function signalPage(){
  const help=k?G.preview(book,k,tune.target):null;
  const detail=help?(k==='trait'&&!help.training?mod(help.key).verb+' · '+(book.active.includes(help.key)||book.active.length<F.sockets(book)?'В оружии':'Выбор замены в бою'):help.training?'Даст Алексу '+help.xp+' опыта':
     (help.old?'Ур. '+help.old.level+' → '+help.item.level:'Ур. '+help.item.level)+' · '+(k==='gun'?'Все стволы получат минимум ур. '+help.item.level+'.':help.old?.mod?'Свойство на вещи сохранится.':'Усиление сразу вступит в силу.')):
-    'Выбери третий знак. Он определит, что сбросят. Совпадения усилят награду.';
- const marks='<div class="dialBoard">'+dial(a)+dial(b)+'<span class="dialAdd">+</span>'+dial(k,true)+'</div>';
- return '<div class="signalPanel"><div class="tuner"><div class="stationHead"><b>Рация</b><span>В запасе · '+n+'</span></div>'+marks+
+    book.boosts?'Маяк подстроит один знак под твой выбор. Если все три совпадут сами, маяк останется.':'Выбери третий знак. Он определит, что сбросят. Совпадения усилят награду.';
+ const replaceA=help?.boosted&&a!==k,replaceB=help?.boosted&&!replaceA;
+ const marks='<div class="dialBoard">'+dial(replaceA?k:a,false,replaceA)+dial(replaceB?k:b,false,replaceB)+'<span class="dialAdd">+</span>'+dial(k,true)+'</div>';
+ return '<div class="signalPanel"><div class="tuner"><div class="stationHead"><b>Рация</b><span>'+(book.boosts?'Маяки '+book.boosts+' · ':'')+'Сигналы '+n+'</span></div>'+marks+
   '<p>'+detail+'</p></div><div class="channels">'+G.kinds.map(stationRow).join('')+'</div></div>';
 }
 function radioFooter(id){
@@ -25469,7 +25787,7 @@ function supplyPage(){
 // armor multiplier are included in their impacts, never added a second time.
 const sources={
  bullet:['Выстрелы','#7bd8ff'],echo:['Дуплет','#75ffc1'],ram:['Удары тел','#ffc156'],
- fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b']
+ fuse:['Взрывы','#ff8855'],pierce:['Навылет','#82ffe3'],arc:['Разряд','#b79bff'],shard:['Осколки','#c6edff'],counter:['Контрвыстрел','#ffdf61'],drum:['Бочка','#ff733c'],precision:['Точные серии','#ffcc7b'],pulse:['Маяк','#78ffca']
 };
 const totalHits=h=>Object.values(h||{}).reduce((a,b)=>a+b,0);
 function splitView(h,share,shade){
@@ -25756,6 +26074,10 @@ function announce(e){
  }else if(e.type==='loot'){
    if(e.skip&&s.tick>=feedUntil)feedback('Разбор · +'+e.auto.parts+' дет. · +'+e.auto.xp+' опыта',92);
    else if(e.kind==='cache'&&s.tick>=feedUntil)feedback('За зачистку · '+label(e.item)+' ур. '+e.item.level,119,'gold');
+   dirty=2;
+ }else if(e.type==='beacon'){
+   feedback('Маяк · +1 совпадение по рации',122,'ok');
+   A.fx('radio_in',.38,1.26,0,.33);
    dirty=2;
  }else if(e.type==='down')dirty=Math.max(1,dirty);
  else if(e.type==='fuel'&&e.miss&&e.amount>0)feedback('Бочка · '+count(e.amount)+' урона',88,'ok');
