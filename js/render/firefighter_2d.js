@@ -83,15 +83,29 @@
       return [x0/unit,x1/unit,offset,v+i*h/24];
     });
   }
-  // Two rigid bones and a shared knee. Envelope rotation about the joint
-  // preserves thickness on the outside and gathers the inside cloth.
+  // The knee plate stays rigid on the angle bisector. Blend only the
+  // fabric between its upper/lower edges and the thigh and shin, so the
+  // rivet keeps its shape and the cuff still meets the boot at full stride.
   function skin(item,l) {
-    const {kx,ky,a,b}=l, spread=Math.min(157,50+51*Math.abs(a-b));
+    const {kx,ky,a,b}=l, delta=b-a, spread=min(153,80+59*Math.abs(delta));
+    const ax=sin(a),ay=cos(a),bx=sin(b),by=cos(b);
+    const mid=(a+b)/2,mx=sin(mid),my=cos(mid);
     const vertices=[];
     for(const [x0,x1,offset,v] of item.rows) {
-      const angle=lerp(a,b,smooth(-spread,spread,offset));
-      const c=cos(angle),s=sin(angle);
-      const x=kx-s*offset,y=ky+c*offset;
+      let x,y,c,s;
+      if(offset<=-spread || offset>=spread){
+        c=offset<0?ay:by;s=offset<0?ax:bx;
+        x=kx-offset*s;y=ky+offset*c;
+      }else{
+        const above=offset<0, radius=above?-56:28;
+        const bend=sat((offset-radius)/((above?-spread:spread)-radius));
+        const shift=spread*.245*(1-bend);
+        const fixed=above?max(offset,radius):min(offset,radius);
+        x=kx+(ax-bx)*shift-lerp(mx*fixed,above?-ax*spread:bx*spread,bend);
+        y=ky+(by-ay)*shift+lerp(my*fixed,above?-ay*spread:by*spread,bend);
+        c=lerp(my,above?ay:by,bend);
+        s=lerp(mx,above?ax:bx,bend);
+      }
       vertices.push([(x+x0*c)*unit,(y+x0*s)*unit,item.u,v],
                     [(x+x1*c)*unit,(y+x1*s)*unit,item.u+item.w,v]);
     }
@@ -171,38 +185,43 @@
   function drawCloth(ctx,img,v,cutout=false) {
     const sx=1,sy=1;
     const m=ctx.getTransform(), pad=.71/max(.1,hypot(m.a,m.b));
-    function corner(p,cx,cy) {
-      const dx=p[0]-cx,dy=p[1]-cy,f=1+pad/max(.001,sqrt(dx*dx+dy*dy));
-      ctx.lineTo(cx+dx*f,cy+dy*f);
-    }
     function triangle(i,j,k) {
       const a=v[i],b=v[j],c=v[k],x=a[0],y=a[1],u=a[2],t=a[3];
       const dw=b[2]-u,dh=c[3]-t;
       const a0=(b[0]-x)/dw,a1=(b[1]-y)/dw;
       const b0=(c[0]-x)/dh,b1=(c[1]-y)/dh;
-      if(Math.abs(a0*b1-a1*b0)<1e-8)return;
-      const cx=(x+b[0]+c[0])/3,cy=(y+b[1]+c[1])/3;
+      const area=Math.abs(a0*b1-a1*b0);
+      if(area<1e-8)return;
+      // Grow across the horizontal edge and diagonal in texture space.
+      // Moving vertices radially leaves a hairline through long, thin cells.
+      const bleed=min(2.8,pad*hypot(a0,a1)/area)*(dh<0?-1:1);
       ctx.save();
-      ctx.beginPath();
-      corner(a,cx,cy);corner(b,cx,cy);corner(c,cx,cy);
-      ctx.closePath();ctx.clip();
       ctx.transform(a0,a1,b0,b1,x,y);
-      const ox=Math.min(dw,0),oy=Math.min(dh,0),w=Math.abs(dw),h=Math.abs(dh);
+      ctx.beginPath();
+      ctx.moveTo(0,-bleed);ctx.lineTo(dw,-bleed);
+      ctx.lineTo(dw,bleed);ctx.lineTo(0,dh+bleed);
+      ctx.closePath();ctx.clip();
+      const ox=min(dw,0),oy=min(dh,0),w=Math.abs(dw),h=Math.abs(dh);
       ctx.drawImage(img,(u+ox)*sx,(t+oy-3)*sy,w*sx,(h+6)*sy,ox,oy-3,w,h+6);
       ctx.restore();
     }
     for(let i=0;i<v.length-2;i+=2){
       const a=v[i],b=v[i+1],c=v[i+2],d=v[i+3];
       const dx=b[0]-a[0],dy=b[1]-a[1];
-      // On a straight section both triangles have the same affine mapping.
-      // Keep every row, but sample it once without a diagonal clip. Retain
-      // the original triangles at the bend and for the static cutout.
+      // Combine contiguous straight rows with the same UV scale. The
+      // curved bands still share their vertices with the mesh renderer.
       if(!cutout && Math.abs(dx-d[0]+c[0])<1e-8 && Math.abs(dy-d[1]+c[1])<1e-8) {
-        const w=b[2]-a[2],h=c[3]-a[3];
-        const overlap=min(3,pad*h/max(.001,sqrt(dx*dx+dy*dy)));
+        const w=b[2]-a[2],h=c[3]-a[3],tx=(c[0]-a[0])/h,ty=(c[1]-a[1])/h;
+        while(i+4<v.length){
+          const e=v[i+4],f=v[i+5],t=e[3]-a[3];
+          if(Math.abs(e[0]-a[0]-t*tx)+Math.abs(e[1]-a[1]-t*ty)>1e-6 ||
+             Math.abs(dx-f[0]+e[0])+Math.abs(dy-f[1]+e[1])>1e-6)break;
+          i+=2;
+        }
+        const span=v[i+2][3]-a[3],overlap=min(2.8,pad/max(.001,hypot(tx,ty)));
         ctx.save();
-        ctx.transform(dx/w,dy/w,(c[0]-a[0])/h,(c[1]-a[1])/h,a[0],a[1]);
-        ctx.drawImage(img,a[2]*sx,(a[3]-overlap)*sy,w*sx,(h+2*overlap)*sy,0,-overlap,w,h+2*overlap);
+        ctx.transform(dx/w,dy/w,tx,ty,a[0],a[1]);
+        ctx.drawImage(img,a[2]*sx,(a[3]-overlap)*sy,w*sx,(span+2*overlap)*sy,0,-overlap,w,span+2*overlap);
         ctx.restore();
       }else{
         triangle(i,i+1,i+2);triangle(i+3,i+2,i+1);

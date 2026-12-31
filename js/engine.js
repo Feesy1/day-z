@@ -222,9 +222,12 @@
       this.range=null;
       this.journey=global.Journey?.begin(this,options)||null;
       if(this.journey)global.TrailKit.rank(this);
-      // Prepare only the pages that can be used by the next crowd.
-      global.Walker2D?.prefetch(this.dayConfig?.pool ||
-        (this.mode === 'prologue' ? ['walker','runner'] : Object.keys(global.InkFrames || {})));
+      // prepareMission below already requests the skinned cast. Only
+      // classic mode needs the older painted sheets on mission entry.
+      if (!global.DayZBattle?.enabled()) {
+        global.Walker2D?.prefetch(this.dayConfig?.pool ||
+          (this.mode === 'prologue' ? ['walker','runner'] : Object.keys(global.InkFrames || {})));
+      }
 
       if (this.mode === 'prologue') {
         this.biomeKey = 'overpass';

@@ -779,7 +779,8 @@
 
       // Painted humans share the same baseline. Keep occlusion tight under
       // their soles and let the penumbra soften as the leaper leaves the road.
-      const painted = z.type==='climber' || z.type === 'walker' || global.InkFrames?.[z.type];
+      const painted = z.type==='climber' || z.type === 'walker' || global.InkFrames?.[z.type] ||
+        global.DayZBattle?.ready(z.bossId||z.type,z.uniform);
       const shRx = z.type === 'hound_z' ? 42 : painted ? 45 : z.width * .52;
       const roof=z.railJump ? z.railJump.car.lift*(1-z.railJump.progress) :
         z.perch ? 155 : z.vaultAt!=null ? z.jumpZ*Math.max(0,1-(time-z.vaultAt)*4.3) : 0;
@@ -845,7 +846,7 @@
           time: time
         });
         if(painted&&wake>=1&&!roof)global.GroundContact.undead(ctx,z,time,flipX);
-        if(z.driveFeet)global.PoweredGait.contact(ctx,z,time);
+        if(z.driveFeet&&!z._paintedPose?.cast)global.PoweredGait.contact(ctx,z,time);
       }
     },
 

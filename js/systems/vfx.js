@@ -328,7 +328,7 @@
     spawnFlyingArm(opts) {
       if (this.reduced) return;
       this.flyingArms.push({
-        rigKey: opts.rigKey, uniform:opts.uniform,
+        rigKey: opts.rigKey, uniform:opts.uniform, castPiece:opts.castPiece,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (115 + Math.random() * 145),
         vy: -210 - Math.random() * 115,
@@ -347,7 +347,7 @@
     spawnFlyingLeg(opts) {
       if (this.reduced) return;
       this.flyingLegs.push({
-        rigKey: opts.rigKey, uniform:opts.uniform,
+        rigKey: opts.rigKey, uniform:opts.uniform, castPiece:opts.castPiece,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (100 + Math.random() * 135) + (Math.random() - 0.5) * 60,
         vy: -195 - Math.random() * 105,
@@ -410,7 +410,7 @@
       if (this.reduced) return;
       // Natural heavy head drop: short arc, 1 single heavy thud, zero endless spinning!
       this.flyingHeads.push({
-        rigKey: opts.rigKey, uniform:opts.uniform,
+        rigKey: opts.rigKey, uniform:opts.uniform, castPiece:opts.castPiece,
         x: opts.x, y: opts.y, groundY: opts.groundY,
         vx: (opts.dir || 1) * (125 + Math.random() * 135),
         vy: -225 - Math.random() * 110,

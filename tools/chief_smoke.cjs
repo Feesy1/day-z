@@ -1,6 +1,6 @@
 // node tools/smoke.cjs --chief
-// Follow the real meshes through each pose. A transparent corner of
-// the source canvas is not a valid contact point.
+// Exercise the reserve costumes under an actual atlas download failure.
+// cast_smoke.cjs covers the normal campaign skeletons.
 'use strict';
 const assert=require('node:assert/strict');
 
@@ -13,6 +13,11 @@ module.exports=async function(browser,url){
       for(const k of ['AudioContext','webkitAudioContext'])
         Object.defineProperty(window,k,{value:undefined});
       HTMLMediaElement.prototype.play=async function(){this.muted=true};
+    });
+    let failedSheets=0;
+    await page.route('**/assets/cast/*.webp*',route=>{
+      failedSheets++;
+      return route.abort('failed');
     });
     await page.goto(url+'?mobile=1&silent=1');
     await page.waitForFunction(()=>window.GameUI?.currentScreen==='menu');
@@ -495,7 +500,8 @@ module.exports=async function(browser,url){
       gpu.setRenderTarget=select;
       return {models:models.length,mirrors,jumps,waves,beams,brews,liveSteps,flips,devices,jams,cuts,launch,spit,throws,front,rear,poses,falls,steps,tools,rift,slip:+slip.toFixed(5),contact:+contact.toFixed(5)};
     });
-    console.log(info);
+    assert.ok(failedSheets>=info.models,'Boss backup path was never exercised');
+    console.log('Reserve costumes',info);
     assert.deepEqual(faults,[]);
   }finally{await page.close()}
 };

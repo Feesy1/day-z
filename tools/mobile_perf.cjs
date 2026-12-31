@@ -33,7 +33,7 @@ module.exports = async function mobilePerf(browser, url) {
     await page.waitForFunction(() => window.GameUI?.currentScreen === 'menu');
     const info = await page.evaluate(async () => {
       await WeaponGallery.preload('ak47',5).ready;
-      await Walker2D.prefetch(['walker', ...Object.keys(InkFrames)]);
+      await Promise.all(['walker', ...Object.keys(InkFrames)].map(id=>ZDPuppet.prepareRig(id)));
       const gl = SpineWebGL.renderer.getContext?.();
       const ext = gl?.getExtension('WEBGL_debug_renderer_info');
       return {
@@ -72,10 +72,11 @@ module.exports = async function mobilePerf(browser, url) {
         const frames = [], cpuTime = [];
         const perSecond = new Array(Math.floor(seconds)).fill(0);
         let timer, first, last, start, began, minimumWidth = Infinity, minimumHeight = Infinity;
-        let minEnemies = cast.length, maxEnemies = 0;
+        let minEnemies = cast.length, maxEnemies = 0, peakSkinned = 0;
         try {
           GameUI.launchMission({mode:'endless', biome:'suburbs'});
           enemies.reset();
+          DayZBattle.chapter(new Set(cast));
           eng.firstRun = false;
           const p = eng.player;
           p.maxHp = p.hp = 1000000;
@@ -117,6 +118,9 @@ module.exports = async function mobilePerf(browser, url) {
               if (first === undefined) { first = last = now; return; }
               minEnemies = Math.min(minEnemies,eng.zombies.length);
               maxEnemies = Math.max(maxEnemies,eng.zombies.length);
+              let visible=0;
+              for (const z of eng.zombies) if (z._paintedPose?.cast && z._paintedPose.source.time===eng.time) visible++;
+              peakSkinned = Math.max(peakSkinned,visible);
               const second = Math.ceil((now-first)/1000)-1;
               if (second>=0 && second<perSecond.length) perSecond[second]++;
               frames.push(now-last);
@@ -129,7 +133,7 @@ module.exports = async function mobilePerf(browser, url) {
                 slowestSecondFps:Math.min(...perSecond),
                 secondsAt60:perSecond.filter(n=>n>=60).length, fullSeconds:perSecond.length,
                 p95FrameMs:p95(frames), p95WorkMs:p95(cpuTime), gapsOver25ms:frames.filter(t=>t>25).length,
-                minEnemies, maxEnemies, fired:9999-p.mags.ak47, minimumWidth, minimumHeight,
+                minEnemies, maxEnemies, peakSkinned, fired:9999-p.mags.ak47, minimumWidth, minimumHeight,
                 quality:ArtQuality.level, scale:window.__DYN_RES_SCALE__
               });
             };
@@ -145,6 +149,7 @@ module.exports = async function mobilePerf(browser, url) {
       }, {scene,seconds});
       console.log(JSON.stringify(result));
       assert.ok(result.fired > 0 && result.frames > 0);
+      assert.ok(result.peakSkinned>0,'Missing live skeletal actors');
       if (scene !== 'wave') assert.equal(result.minEnemies, scene === 'street' ? 8 : 16);
       assert.equal(result.quality, 'high');
       assert.deepEqual([result.minimumWidth,result.minimumHeight,result.scale],[2532,1170,1]);

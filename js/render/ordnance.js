@@ -73,10 +73,30 @@
     return true;
   }
   function cleaver(c,p){
+    if(p.castFrom){
+      const pose=p.owner?._paintedPose;
+      if(pose?.cast===p.castFrom.number&&pose.source?.time===global.GameEngine?.time&&
+        pose.some(row=>row[0]===p.castFrom.key))return;
+    }
     const boom=p.isBoomerangCleaver,back=p.returned;
     const flash=boom&&closing(p);
     const color=back?fx.frost:flash?'#ffcf32':boom?'#ff3e22':'#ff912e';
     release(c,p,color);
+    const weapon=global.DayZBattle?.thrown(p);
+    if(weapon){
+      c.save();c.globalCompositeOperation='lighter';
+      fx.glow(c,weapon.x,weapon.y,87,68,color,flash?.71:.37);
+      if(!low()){
+        c.translate(weapon.x,weapon.y);
+        c.scale(weapon.flip,1);c.rotate(weapon.angle);
+        draw(c,'M16 -26 C-34 -43 -52 28 -3 32 Q-31 13 -15 -9 Q-5 -19 16 -14Z',color+'95');
+        draw(c,'M15 -28 C-8 -36 -32 -19 -32 5 Q-31 -26 15 -23Z',color);
+      }
+      c.restore();
+      global.DayZBattle.paintThrown(c,p,weapon);
+      shineAt(c,weapon.x,weapon.y-11,color,flash?.93:.42);
+      return;
+    }
     c.translate(p.x,p.y);
     const dir=p.vx<0?-1:1, k=boom?1.18:1;
     const turn=boom&&!p.returning&&!back?sat((p.age-.52)*5):0;
@@ -110,6 +130,18 @@
   }
 
   function hook(c,p){
+    const weapon=global.DayZBattle?.thrown(p);
+    if(weapon){
+      const hand=p.owner?.deviceHand;
+      if(hand&&!p.owner._dead){
+        const x=weapon.x-weapon.flip*weapon.k*p.castFrom.axisX*Math.cos(weapon.angle);
+        const y=weapon.y-weapon.k*p.castFrom.axisX*Math.sin(weapon.angle);
+        fx.cable(c,hand.x,hand.y,x,y);
+      }
+      global.DayZBattle.paintThrown(c,p,weapon);
+      shineAt(c,weapon.x,weapon.y-7,fx.amber,.51);
+      return;
+    }
     const hand=p.owner?.toolTip||{x:p.owner?.x,y:p.owner?.y-106};
     if(p.owner&&!p.owner._dead)fx.cable(c,hand.x,hand.y,p.x,p.y);
     c.translate(p.x,p.y);c.scale(p.vx<0?-1:1,1);

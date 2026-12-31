@@ -116,3 +116,38 @@
   #hud #btn-range-swap {top:calc(var(--edge-t,8px) + 77px); left:calc(50% - 39px); right:auto}
   #screen-menu #btn-open-dev {bottom:max(15px,env(safe-area-inset-bottom))}
 }
+
+/* Optional model inspector, launched from the same paused range. */
+#modal-dev .wt-models {
+  display:flex; gap:7px; align-items:center; justify-content:center;
+  height:calc(100% - 8px); min-width:90px; padding:0 12px; margin-left:auto;
+  color:#ffc04a; font:700 16px/1 var(--press); text-transform:uppercase;
+  background:#242333; border:1px solid #ffc04a66; border-bottom:2px solid #ffc04a;
+}
+#modal-dev .wt-models:hover {background:#433442}
+#modal-dev .wt-models svg {width:19px;height:19px}
+#modal-dev .wt-models + .wt-exit {margin-left:4px}
+#modal-cast {
+  position:fixed; inset:0; margin:0; width:100%; height:100%;
+  max-width:none; max-height:none; overflow:hidden; padding:0; border:0;
+  color:#ffeed3; background:#0f1120; box-sizing:border-box;
+}
+#modal-cast::backdrop {background:#0f1120}
+#modal-cast .wt-host {width:100%;height:100%;overflow:hidden}
+#modal-cast .wt-wait {
+  position:absolute; inset:0; z-index:2; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:20px; gap:12px;
+  background:#111223; color:#f7edd9; font:600 16px var(--font-ui); text-align:center;
+}
+#modal-cast .wt-wait button {
+  min-height:44px; padding:0 20px; border:0; background:#ffc04a; color:#111223;
+  font:700 18px var(--press); touch-action:manipulation; cursor:pointer;
+}
+@media (max-width:575px) {
+  #modal-dev header {gap:8px; padding-inline:9px}
+  #modal-dev header span {display:none}
+  #modal-dev .wt-models {gap:4px; padding:0 6px; min-width:73px; font-size:14px}
+  #modal-dev .wt-models svg {width:16px;height:16px}
+  #wt-title {font-size:18px}
+  #modal-dev .wt-exit {font-size:13px}
+}

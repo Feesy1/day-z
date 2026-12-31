@@ -6,22 +6,22 @@
   const {min,max,sin,cos,hypot,atan2,acos,PI}=Math;
   // The plates are inked once in drawing units. The same paint is used in
   // the fight, at a frozen death pose and in the dossier close-up.
-  const tone='#180f25',chrome='#e6edff',hot='#ff8239',ice='#89e0ff';
+  const tone='#110d1c',chrome='#e6edff',hot='#ff8239',ice='#89e0ff';
   const steel=['#a6c2ee','#526896','#353b67','#231931'];
   const grey=['#ffe2a6','#bf7860','#733c4e','#362039'];
   const amber=['#fff2a1','#ffb22d','#e96522','#943238'];
   const pitch=['#c79597','#795272','#44324f','#261831'];
   const gold='#ffb440',sun='#ffdf82',wine='#461d42';
-  // Wide bands of local colour stay legible on a small display. A one
-  // texel transition keeps the edges smooth when rotating a limb.
+  // Rounded planes under a sharp ink line. Hold a little of the midtone
+  // so the lit side stays separate from the core shadow at phone scale.
   function bands(c,x,y,u,v,...colors){
     const g=c.createLinearGradient(x,y,u,v);
     const n=colors.length;
-    const inset=min(.026,.6/max(1,hypot(u-x,v-y)));
-    for(let i=1;i<n;i++){
-      const t=n===4?[0,.16,.53,.85][i]:n===3?(i===1?.26:.72):(i-.5)/(n-1);
-      g.addColorStop(t-inset,colors[i-1]);
-      g.addColorStop(t+inset,colors[i]);
+    for(let i=0;i<n;i++){
+      const t=n===4?[0,.30,.69,1][i]:i/max(1,n-1);
+      const hold=i>0&&i<n-1?.068:0;
+      g.addColorStop(t-hold,colors[i]);
+      if(hold)g.addColorStop(t+hold,colors[i]);
     }
     return g;
   }
@@ -47,18 +47,18 @@
   function bolt(c,x,y,r=3.6,lit=chrome,base=steel[2]){
     const {spot}=pens(c);
     spot(x,y,r+1.6,r+1.6,tone);
-    spot(x,y,r,r,base);
+    spot(x,y,r,r,bands(c,x-r*.4,y-r,x+r*.4,y+r,lit,base,base,tone));
     spot(x-r*.28,y-r*.35,r*.47,r*.39,lit);
   }
   function chain(c,x,y,a,b,w,lit,metal,dark){
     const len=hypot(a-x,b-y),count=max(1,Math.round(len/(w*1.52))),step=len/count;
-    const {paint,line}=pens(c);
+    const {paint,line,wash}=pens(c);
     c.save();c.translate(x,y);c.rotate(atan2(b-y,a-x));
     c.scale(step/24,w/21);
     for(let i=0;i<count;i++){
       c.save();c.translate((i+.5)*24,0);
       if(i%2===0){
-        paint('M-16 0 Q-16 -10 -6 -10 L7 -10 Q17 -10 17 0 Q17 10 7 10 L-6 10 Q-16 10 -16 0Z',metal,4);
+        paint('M-16 0 Q-16 -10 -6 -10 L7 -10 Q17 -10 17 0 Q17 10 7 10 L-6 10 Q-16 10 -16 0Z',wash(-4,-9,4,9,lit,metal,dark),4);
         paint('M-9 0 Q-9 -4 -6 -4 L6 -4 Q11 0 6 4 L-6 4 Q-9 4 -9 0Z',dark,2);
         line('M-11 -5 Q-11 -8 -4 -8 L4 -8',lit,3);
       }else{
@@ -74,16 +74,17 @@
   // Both eyelids and the arc of bounced light follow the eyebrow.
   function glare(c,x,y,w,h,far=false,rage=false,hue){
     c.save();c.translate(x,y);c.scale((far?-1:1)*w/31,h/24);
-    const {paint,line,spot}=pens(c);
+    const {paint,line,spot,wash}=pens(c);
     const glow=hue?.[0]||(rage?'#fd5417':'#ffa02e');
     const sclera=hue?.[1]||(rage?'#ffc42f':'#ffe896');
     const light=hue?.[2]||'#fff9cd';
     paint('M-37 -2 Q-34 25 -10 28 C21 35 41 13 31 -15 L23 -25 Q13 -18 -4 -10Z',wine,4);
-    paint('M-30 -2 Q-28 19 -8 21 C20 25 36 2 22 -18 L16 -21 Q-3 -8 -30 -2Z',glow,4.2);
-    paint('M-25 0 C-20 23 14 22 20 4 Q25 -6 15 -14Z',sclera);
-    paint('M-23 0 Q-22 13 -7 13 Q13 12 11 -10Z',light);
+    paint('M-30 -2 Q-28 19 -8 21 C20 25 36 2 22 -18 L16 -21 Q-3 -8 -30 -2Z',wash(-16,-16,11,23,wine,glow,glow),4.2);
+    paint('M-25 0 C-20 23 14 22 20 4 Q25 -6 15 -14Z',wash(-3,-10,5,21,glow,sclera,sclera,glow));
+    paint('M-23 0 Q-22 13 -7 13 Q13 12 11 -10Z',wash(-21,4,10,3,light,light,sclera));
+    line('M-16 12 Q-9 17 2 14',light,1.8);
     const px=far?-.6:-10;
-    spot(px,2,6.1,7.15,tone);
+    spot(px,2.4,5.75,7.15,tone);
     spot(px-1.6,-.3,1.9,1.85,'#fffdf3');
     line('M-34 -2 Q-4 -5 26 -26',tone,8);
     c.restore();

@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest?v=v87" />
   <!-- End standalone web app -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f18'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='%23f97316'%3EZ%3C/text%3E%3C/svg%3E" />
-  <title>День Z · v103</title>
+  <title>День Z · v106</title>
   <!-- Platform SDK Bootstrap (VK Games auto-detect via vk_app_id; Yandex Games SDK v2 inside Yandex iframe; standalone on GitHub Pages / localhost) -->
   <script>
     (function () {
@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="./css/pier.css?v=v103" />
   <link rel="stylesheet" href="./css/field_journal.css?v=v97" />
   <link rel="stylesheet" href="./css/trophies.css?v=v100" />
-  <link rel="stylesheet" href="./css/weapon_test.css?v=v100" />
+  <link rel="stylesheet" href="./css/weapon_test.css?v=v106" />
   <link rel="stylesheet" href="./css/title.css?v=v101" />
   <link rel="preload" as="image" media="(orientation:landscape)" href="./assets/pier-cover99.webp?v=v101"/>
   <link rel="preload" as="image" media="(orientation:portrait)" href="./assets/pier-phone99.webp?v=v101"/>
@@ -147,7 +147,7 @@
       <div class="cover-plate" aria-hidden="true"></div>
       <canvas id="pier-cover" aria-hidden="true" hidden></canvas>
       <main class="cover-copy">
-        <div class="issue"><i></i><span id="issue-label"></span><span id="build-version">v103</span></div>
+        <div class="issue"><i></i><span id="issue-label"></span><span id="build-version">v106</span></div>
         <h1 class="ink-logo" aria-label="День Z">
           <svg viewBox="0 0 441 158" aria-hidden="true" focusable="false">
             <defs>
@@ -880,7 +880,7 @@
   <script src="./js/data.js?v=v101"></script>
   <script src="./js/save.js?v=v97"></script>
   <script src="./js/audio.js?v=v100"></script>
-  <script src="./js/systems/vfx.js?v=v98"></script>
+  <script src="./js/systems/vfx.js?v=v106"></script>
   <script src="./js/systems/record.js?v=v97"></script>
   <script src="./js/systems/field_ammo.js?v=v96"></script>
   <script src="./js/systems/crowd.js?v=v100"></script>
@@ -888,14 +888,14 @@
   <script src="./js/systems/hurdle.js?v=v98"></script>
   <script src="./js/systems/rail.js?v=v97"></script>
   <script src="./js/systems/roof_run.js?v=v97"></script>
-  <script src="./js/systems/heavy_steps.js?v=v99"></script>
+  <script src="./js/systems/heavy_steps.js?v=v106"></script>
   <script src="./js/systems/duel.js?v=v99"></script>
-  <script src="./js/systems/boss_attacks.js?v=v99"></script>
+  <script src="./js/systems/boss_attacks.js?v=v106"></script>
   <script src="./js/systems/blitz.js?v=v97"></script>
-  <script src="./js/systems/hunt_devices.js?v=v99"></script>
+  <script src="./js/systems/hunt_devices.js?v=v106"></script>
   <script src="./js/systems/intercept.js?v=v98"></script>
   <script src="./js/systems/hunt.js?v=v98"></script>
-  <script src="./js/systems/climber.js?v=v99"></script>
+  <script src="./js/systems/climber.js?v=v106"></script>
   <script src="./js/systems/night.js?v=v98"></script>
   <script src="./js/systems/survival.js?v=v96"></script>
   <script src="./js/systems/dynamo.js?v=v98"></script>
@@ -911,10 +911,10 @@
   <script src="./js/systems/props.js?v=v100"></script>
   <script src="./js/systems/loose_armor.js?v=v99"></script>
   <script src="./js/systems/rubble.js?v=v97"></script>
-  <script src="./js/systems/combat.js?v=v100"></script>
+  <script src="./js/systems/combat.js?v=v106"></script>
   <script src="./js/systems/weapons.js?v=v99"></script>
   <script src="./js/systems/spitter.js?v=v99"></script>
-  <script src="./js/systems/enemies.js?v=v100"></script>
+  <script src="./js/systems/enemies.js?v=v106"></script>
   <script src="./js/systems/player.js?v=v100"></script>
   <script src="./js/vendor/three.min.js?v=v66"></script>
   <script src="./js/art/art_quality.js?v=v94"></script>
@@ -922,57 +922,77 @@
   <script src="./js/art/cast_art.js?v=v66"></script>
   <script src="./js/art/art_char_materials.js?v=v100"></script>
   <script src="./js/art/art_lighting_shader.js?v=v101"></script>
-  <script src="./js/art/art_remaster.js?v=v98"></script>
+  <script src="./js/art/art_remaster.js?v=v106"></script>
   <script src="./js/art/art_test_location.js?v=v73"></script>
-  <script src="./js/render/canvas_stage.js?v=v101"></script>
+  <script src="./js/render/canvas_stage.js?v=v106"></script>
   <script src="./js/render/spine_webgl.js?v=v100"></script>
-  <script src="./js/render/firefighter_2d.js?v=v99"></script>
+  <script src="./js/render/firefighter_2d.js?v=v106"></script>
   <script src="./js/render/helmet_bash.js?v=v82"></script>
   <script src="./js/render/ink_binding.js?v=v100"></script>
   <script src="./js/render/ink_motion.js?v=v103"></script>
-  <script src="./js/render/dock_faces.js?v=v103"></script>
-  <script src="./js/render/dock_suit.js?v=v103"></script>
-  <script src="./js/render/street_heads.js?v=v103"></script>
-  <script src="./js/render/street_suits.js?v=v103"></script>
-  <script src="./js/render/patrol_gear.js?v=v100"></script>
-  <script src="./js/render/vanguard.js?v=v100"></script>
-  <script src="./js/render/hazard_crew.js?v=v100"></script>
-  <script src="./js/render/spitter_suit.js?v=v100"></script>
-  <script src="./js/render/firefighter_suit.js?v=v100"></script>
-  <script src="./js/render/worker_variants.js?v=v103"></script>
-  <script src="./js/render/climber_suit.js?v=v100"></script>
+  <script src="./js/render/dock_faces.js?v=v106"></script>
+  <script src="./js/render/dock_suit.js?v=v106"></script>
+  <script src="./js/render/street_heads.js?v=v106"></script>
+  <script src="./js/render/street_suits.js?v=v106"></script>
+  <script src="./js/render/patrol_gear.js?v=v106"></script>
+  <script src="./js/render/vanguard.js?v=v106"></script>
+  <script src="./js/render/hazard_crew.js?v=v106"></script>
+  <script src="./js/render/spitter_suit.js?v=v106"></script>
+  <script src="./js/render/firefighter_suit.js?v=v106"></script>
+  <script src="./js/render/worker_variants.js?v=v106"></script>
+  <script src="./js/render/climber_suit.js?v=v106"></script>
   <script src="./js/render/climber_rig.js?v=v99"></script>
-  <script src="./js/render/walker_2d.js?v=v101"></script>
+  <script src="./js/render/walker_2d.js?v=v106"></script>
   <script src="./js/render/alex_motion.js?v=v101"></script>
-  <script src="./js/render/alex_sculpt.js?v=v103"></script>
-  <script src="./js/render/alex_gear.js?v=v103"></script>
+  <script src="./js/render/alex_sculpt.js?v=v106"></script>
+  <script src="./js/render/alex_gear.js?v=v106"></script>
   <script src="./js/render/alex_2d.js?v=v101"></script>
   <script src="./js/render/canine_motion.js?v=v99"></script>
-  <script src="./js/render/canine_2d.js?v=v100"></script>
-  <script src="./js/render/boss_ink.js?v=v100"></script>
-  <script src="./js/render/boss_hammer.js?v=v100"></script>
-  <script src="./js/render/boss_cleaver.js?v=v100"></script>
-  <script src="./js/render/boss_nozzle.js?v=v100"></script>
-  <script src="./js/render/boss_brood.js?v=v100"></script>
-  <script src="./js/render/boss_warden.js?v=v100"></script>
-  <script src="./js/render/boss_general.js?v=v100"></script>
-  <script src="./js/render/boss_saw.js?v=v100"></script>
-  <script src="./js/render/boss_commando.js?v=v100"></script>
-  <script src="./js/render/boss_surgeon.js?v=v100"></script>
-  <script src="./js/render/boss_titan.js?v=v100"></script>
+  <script src="./js/render/canine_2d.js?v=v106"></script>
+  <script src="./js/render/boss_ink.js?v=v106"></script>
+  <script src="./js/render/boss_hammer.js?v=v106"></script>
+  <script src="./js/render/boss_cleaver.js?v=v106"></script>
+  <script src="./js/render/boss_nozzle.js?v=v106"></script>
+  <script src="./js/render/boss_brood.js?v=v106"></script>
+  <script src="./js/render/boss_warden.js?v=v106"></script>
+  <script src="./js/render/boss_general.js?v=v106"></script>
+  <script src="./js/render/boss_saw.js?v=v106"></script>
+  <script src="./js/render/boss_commando.js?v=v106"></script>
+  <script src="./js/render/boss_surgeon.js?v=v106"></script>
+  <script src="./js/render/boss_titan.js?v=v106"></script>
   <script src="./js/render/boss_gear.js?v=v100"></script>
   <script src="./js/render/powered_gait.js?v=v100"></script>
   <script src="./js/render/foe_motion.js?v=v99"></script>
   <script src="./js/render/rail_pass.js?v=v97"></script>
   <script src="./js/render/duel_pass.js?v=v99"></script>
   <script src="./js/render/elite_pass.js?v=v99"></script>
-  <script src="./js/render/zd_puppet.js?v=v99"></script>
+  <script src="./js/render/cast_layout.js?v=v106"></script>
+  <script src="./js/render/cast_sheets.js?v=v106"></script>
+  <script src="./js/render/cast_contacts.js?v=v106"></script>
+  <script src="./js/render/cast_steps.js?v=v106"></script>
+  <script src="./js/render/cast_cels.js?v=v106"></script>
+  <script src="./js/render/cast_walk.js?v=v106"></script>
+  <script src="./js/render/cast_attack.js?v=v106"></script>
+  <script src="./js/render/cast_hands.js?v=v106"></script>
+  <script src="./js/render/cast_hound.js?v=v106"></script>
+  <script src="./js/render/cast_finish.js?v=v106"></script>
+  <script src="./js/render/cast_trial.js?v=v106"></script>
+  <script src="./js/render/cast_actions.js?v=v106"></script>
+  <script src="./js/render/cast_skin.js?v=v106"></script>
+  <script src="./js/render/cast_tailoring.js?v=v106"></script>
+  <script src="./js/render/cast_bind.js?v=v106"></script>
+  <script src="./js/render/cast_runner.js?v=v106"></script>
+  <script src="./js/render/cast_bones.js?v=v106"></script>
+  <script src="./js/render/cast_buffer.js?v=v106"></script>
+  <script src="./js/render/cast_links.js?v=v106"></script>
+  <script src="./js/render/cast_battle.js?v=v106"></script>
+  <script src="./js/render/zd_puppet.js?v=v106"></script>
   <script src="./js/render/weapon_gallery.js?v=v100"></script>
   <script src="./js/render/weapons_art.js?v=v85"></script>
   <script src="./js/render/old_town.js?v=v66"></script>
   <script src="./js/render/world_map.js?v=v87"></script>
   <script src="./js/render/panorama.js?v=v96"></script>
-  <script src="./js/render/assets_loader.js?v=v101"></script>
+  <script src="./js/render/assets_loader.js?v=v106"></script>
   <script src="./js/render/district.js?v=v101"></script>
   <script src="./js/render/set_piece.js?v=v101"></script>
   <script src="./js/render/hardware.js?v=v99"></script>
@@ -1009,7 +1029,7 @@
   <script src="./js/render/road_sill.js?v=v96"></script>
   <script src="./js/render/road_cone.js?v=v100"></script>
   <script src="./js/render/road_scatter.js?v=v99"></script>
-  <script src="./js/render/ground_contact.js?v=v103"></script>
+  <script src="./js/render/ground_contact.js?v=v106"></script>
   <script src="./js/render/van_frame.js?v=v97"></script>
   <script src="./js/render/cruiser.js?v=v96"></script>
   <script src="./js/render/pressure_vessel.js?v=v100"></script>
@@ -1019,21 +1039,21 @@
   <script src="./js/render/hunt_pass.js?v=v99"></script>
   <script src="./js/render/wire_pass.js?v=v97"></script>
   <script src="./js/render/runaway_pass.js?v=v97"></script>
-  <script src="./js/render/rubble_pass.js?v=v99"></script>
+  <script src="./js/render/rubble_pass.js?v=v106"></script>
   <script src="./js/render/roof_pass.js?v=v97"></script>
   <script src="./js/render/intercept_pass.js?v=v98"></script>
   <script src="./js/render/hurdle_pass.js?v=v98"></script>
-  <script src="./js/render/climber_pass.js?v=v99"></script>
+  <script src="./js/render/climber_pass.js?v=v106"></script>
   <script src="./js/render/roadside_pass.js?v=v99"></script>
   <script src="./js/render/stage_bg.js?v=v101"></script>
   <script src="./js/render/combat_signals.js?v=v99"></script>
   <script src="./js/render/detonation.js?v=v96"></script>
   <script src="./js/render/landing.js?v=v103"></script>
-  <script src="./js/render/ordnance.js?v=v99"></script>
+  <script src="./js/render/ordnance.js?v=v106"></script>
   <script src="./js/render/spit_fx.js?v=v95"></script>
   <script src="./js/render/fuel_drum.js?v=v100"></script>
   <script src="./js/render/prop_light.js?v=v101"></script>
-  <script src="./js/render/entities_pass.js?v=v100"></script>
+  <script src="./js/render/entities_pass.js?v=v106"></script>
   <script src="./js/render/energy_pass.js?v=v96"></script>
   <script src="./js/render/combat_vfx_pass.js?v=v101"></script>
   <script src="./js/render/harbor.js?v=v99"></script>
@@ -1058,7 +1078,7 @@
   <script src="./js/render/checkpoint_pass.js?v=v97"></script>
   <script src="./js/render/route_pass.js?v=v96"></script>
   <script src="./js/render/road_deck.js?v=v100"></script>
-  <script src="./js/render/wet_stage.js?v=v101"></script>
+  <script src="./js/render/wet_stage.js?v=v106"></script>
   <script src="./js/render/road_cast.js?v=v99"></script>
   <script src="./js/render/road_surface.js?v=v99"></script>
   <script src="./js/render/road_mesh.js?v=v99"></script>
@@ -1070,7 +1090,7 @@
   <script src="./js/render/breakthrough_pass.js?v=v97"></script>
   <script src="./js/render/district_gate.js?v=v99"></script>
   <script src="./js/render/passage.js?v=v100"></script>
-  <script src="./js/renderer.js?v=v100"></script>
+  <script src="./js/renderer.js?v=v106"></script>
   <script src="./js/systems/transmissions.js?v=v98"></script>
   <script src="./js/systems/mooring.js?v=v98"></script>
   <script src="./js/systems/shore.js?v=v99"></script>
@@ -1091,10 +1111,10 @@
   <script src="./js/systems/patrol.js?v=v97"></script>
   <script src="./js/systems/waypoints.js?v=v98"></script>
   <script src="./js/systems/crossing.js?v=v100"></script>
-  <script src="./js/systems/journey.js?v=v100"></script>
-  <script src="./js/engine.js?v=v100"></script>
+  <script src="./js/systems/journey.js?v=v106"></script>
+  <script src="./js/engine.js?v=v106"></script>
   <script src="./js/render/pier_cover.js?v=v100"></script>
-  <script src="./js/render/title_screen.js?v=v100"></script>
+  <script src="./js/render/title_screen.js?v=v106"></script>
   <script src="./js/ui.js?v=v99"></script>
   <script src="./js/ui/ui_hud.js?v=v100"></script>
   <script src="./js/ui/trail_map.js?v=v99"></script>
@@ -1105,10 +1125,15 @@
   <script src="./js/mobile.js?v=v100"></script>
   <script src="./js/offline.js?v=v96"></script>
   <script src="./js/render/weapon_fx.js?v=v93"></script>
-  <script src="./js/render/weapon_skins.js?v=v103"></script>
+  <script src="./js/render/weapon_skins.js?v=v106"></script>
   <script src="./js/render/cel_weapons.js?v=v100"></script>
   <script src="./js/ui/weapon_previews.js?v=v93"></script>
-  <script src="./js/ui/weapon_test.js?v=v100"></script>
+  <template id="cast-files">
+    <link rel="stylesheet" href="./css/cast_view.css?v=v106" />
+    <script src="./js/ui/cast_player.js?v=v106"></script>
+    <script src="./js/ui/cast_view.js?v=v106"></script>
+  </template>
+  <script src="./js/ui/weapon_test.js?v=v106"></script>
   <script src="./js/main.js?v=v99"></script>
 </body>
 </html>

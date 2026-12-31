@@ -15,18 +15,18 @@
   }
   function chain(c,x,y,a,b,w,lit,metal,dark){
     const len=Math.hypot(a-x,b-y),count=Math.round(len/(w*1.04)),step=len/count;
-    const {paint,line,wash}=pens(c);
+    const {paint,line,g}=pens(c);
     c.save();c.translate(x,y);c.rotate(Math.atan2(b-y,a-x));
     for(let i=0;i<count;i++){
       c.save();c.translate((i+.5)*step,0);c.rotate(.068*Math.sin(i*3.71));
       c.scale(step/20,w/20);
       if(i%2===0){
         paint('M-16 -2 Q-15 -11 -7 -11 L8 -11 Q16 -9 16 -1 Q17 11 7 11 L-5 11 Q-17 10 -16 -2Z',
-          wash(0,-11,0,11,lit,metal,dark),3.3);
+          g(0,-11,0,11,lit,metal,dark),3.3);
         paint('M-9 0 Q-8 -4 -5 -4 L6 -4 Q10 -4 10 0 Q10 4 5 4 L-5 4 Q-10 4 -9 0Z',deep,1.9);
         line('M-11 -6 L-8 -8 L2 -8 M-12 5 L-7 8',lit,2.1);
       }else{
-        paint('M-15 -1 L-12 -5 L8 -5 Q16 -6 15 1 L11 5 L-12 5Z',wash(-9,-5,-11,4,lit,metal,dark),2.6);
+        paint('M-15 -1 L-12 -5 L8 -5 Q16 -6 15 1 L11 5 L-12 5Z',g(-9,-5,-11,4,lit,metal,dark),2.6);
         line('M-10 -2 L-2 -2',lit,1.8);
       }
       c.restore();
@@ -35,10 +35,10 @@
   }
 
   function panel(c,colors,outer,face,low,key,shadow,detail){
-    const {paint,line,wash}=pens(c);
+    const {paint,line,g}=pens(c);
     const [rim,tone,shade,dark]=colors;
-    paint(outer,wash(-25,13,25,24,tone,shade,dark),5.7);
-    if(face)paint(face,tone);
+    paint(outer,g(-25,13,25,24,tone,shade,dark),5.7);
+    if(face)paint(face,g(-23,2,12,23,rim,tone,tone,shade));
     if(low)paint(low,dark);
     if(key)line(key,rim,4.2);
     if(shadow)line(shadow,dark,3.8);
@@ -50,12 +50,13 @@
     // support function used for gait and hard landings on either foot.
     global.StreetSuits.shoe(c,{boot:p.shoe});
     if(!p.cap)return;
-    const {paint}=pens(c);
+    const {paint,g}=pens(c);
     const [rim,tone,shade]=p.steel;
-    paint('M-76 21 Q-72 0 -41 2 L-27 12 L-25 26 L-72 25Z',tone,4.7);
-    paint('M-63 20 Q-56 7 -36 9 L-30 16 L-27 23 L-56 23Z',shade);
+    paint('M-76 21 Q-72 0 -41 2 Q-25 8 -25 26 L-72 25Z',g(-61,4,-47,26,rim,tone,shade,p.steel[3]),4.7);
+    paint('M-61 20 Q-52 11 -36 9 L-30 16 L-27 23 L-56 23Z',g(-47,8,-40,24,tone,shade,p.steel[3]));
     paint('M-73 21 Q-68 5 -46 5 L-53 11 L-62 13 L-66 23Z',sand);
     paint('M-47 15 L-35 13 L-36 17 L-55 20Z',rim);
+    paint('M-65 12 Q-55 3 -44 6 L-55 8Z M-62 15 L-59 13 L-62 18Z','#fff2c4');
   }
 
   function register(key,p){

@@ -41,7 +41,7 @@
       if(b.passed)continue;
       const h=sleeper(e,b);
       if(h.x>e.cameraX+e.viewWidth+137)break;
-      if(h.x>=e.cameraX-142&&global.Walker2D.ready('climber'))actor(c,e,h);
+      if(h.x>=e.cameraX-142&&(global.DayZBattle?.ready('climber')||global.Walker2D.ready('climber')))actor(c,e,h);
     }
   }
   function cables(c,e,q){
@@ -59,8 +59,13 @@
       c.lineWidth=2.3;c.strokeStyle='#121b25';c.stroke();
       const start=max(lo,b.left),end=min(b.right,hi);
       c.beginPath();
+      // Add an exact vertex at the load, where the direction of the
+      // sag changes. Avoid interpolating across a planted steel hook.
       for(let x=start;x<end+51;x+=51){
         const xx=min(x,end);
+        if(load&&x!==start&&load.x>x-51&&load.x<xx){
+          c.lineTo(load.x,global.Climber.lineY(e,b,load.x,load));
+        }
         c.lineTo(xx,global.Climber.lineY(e,b,xx,load));
       }
       c.lineWidth=6;c.strokeStyle=dark;c.stroke();
@@ -95,7 +100,7 @@
     const air=y-h.y;
     const k=1-min(1,air/145);
     oval(c,h.x,y+2,29+k*23,6+3*k,'rgba(2,8,14,'+(.18+k*.32)+')');
-    const name=global.Walker2D.ready('climber')?'climber':'runner';
+    const name=global.DayZBattle?.ready('climber')||global.Walker2D.ready('climber')?'climber':'runner';
     global.ZDPuppet.queueZombie(name,{
       x:h.x,y:h.y,actor:h,time:e.time,cling:h,flipX:-h.dir,
       height:146,jumpZ:air,moving:false,moveBlend:0,walkDistance:0,phaseSeed:0,
@@ -104,7 +109,7 @@
     if(h.sleep)return;
     const row=h._paintedPose?.find(p=>p[0]==='head');
     // Eye socket in the painted head's local coordinate frame.
-    const [ex,ey]=global.ClimberRig.eye;
+    const [ex,ey]=h._paintedPose?.cast===9?[-4.73,-17.63]:global.ClimberRig.eye;
     h.eyeX=h.x-h.dir*(row?row[1]+ex*cos(row[3])-ey*sin(row[3]):-20);
     h.eyeY=h.y+(row?row[2]+ex*sin(row[3])+ey*cos(row[3]):-119);
   }

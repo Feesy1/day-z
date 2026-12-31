@@ -377,7 +377,7 @@
     clearCaptions(e);
     mark(e,false,true);
     global.GameRenderer.prepareMission(t.next,t.next.biome,'campaign');
-    global.Walker2D?.prefetch(t.next.pool);
+    if(!global.DayZBattle?.enabled())global.Walker2D?.prefetch(t.next.pool);
     global.EventBus.emit('journey:clear',{post:t.post,next:t.after});
   }
   function cross(e){

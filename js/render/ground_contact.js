@@ -165,7 +165,8 @@
       const rise=q0.hidden?q1.lift:q1.hidden?q0.lift:min(q0.lift,q1.lift);
       // A lost limb has no second projection and cannot pin the shadow
       // to the ground during the hop on the surviving leg.
-      cast(c,e,z.x,z.y,31*s,146*s,q0.hidden?x1:x0,q1.hidden?x0:x1,
+      const size=pose.cast?min(1.86,max(.92,pose.unit/1.46)):1;
+      cast(c,e,z.x,z.y,31*s*size,146*s*size,q0.hidden?x1:x0,q1.hidden?x0:x1,
         q0.hidden?y1:y0,q1.hidden?y0:y1,(z.jumpZ||0)+rise*s,true,flipX*(pose.hip?.[0]||0)*s*.36,opacity);
     }
   }
@@ -187,8 +188,20 @@
   }
   function undead(c,z,t,flipX){
     const pose=z._paintedPose;
-    if(!pose?.legs||z.railJump||z.perch||z.jumpZ>10||z.trainLaunched||z.backflipRot)return;
+    if(!pose||z.railJump||z.perch||z.jumpZ>10||z.trainLaunched||z.backflipRot)return;
     const e=global.GameEngine;
+    if(pose.pads){
+      const size=z.raidDrop?.scale||z.roadScale||1;
+      c.save();
+      for(const pad of pose.pads){
+        const lift=pad.lift*size+(z.jumpZ||0);
+        if(lift>=12)continue;
+        const x=z.x+flipX*pad.x*size;
+        shadow(c,x,z.y,pad.width*size,lift,x);
+      }
+      c.restore();
+    }
+    if(!pose.legs)return;
     const water=wet(e)&&global.ArtQuality?.level!=='low';
     let prev=steps.get(z);
     if(water&&!prev){prev={cycle:pose.phase,at:-1,stamp:t};steps.set(z,prev);}

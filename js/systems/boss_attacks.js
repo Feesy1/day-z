@@ -14,11 +14,18 @@
   const beamTime=.92;
   const jumpTime=.91;
   const clamp=(a,b,x)=>Math.min(b,Math.max(a,x));
-  const shot=(z,data)=>global.CombatSystem.enemyProjectiles.push({
-    owner:z,serial:z.duel.serial,flight:0,x:z.x+z.facing*76,y:z.y-115,
-    vx:z.facing*540,vy:0,groundY:z.y+82,radius:20,noGravity:true,life:1.55,
-    damage:Math.round(z.damage*.90),...data
-  });
+  function shot(z,data){
+    const ep={
+      owner:z,serial:z.duel.serial,flight:0,x:z.x+z.facing*76,y:z.y-115,
+      vx:z.facing*540,vy:0,groundY:z.y+82,radius:20,noGravity:true,life:1.55,
+      damage:Math.round(z.damage*.90),...data
+    };
+    if(ep.isSpinningCleaver||ep.isBoomerangCleaver||ep.isButcherHook){
+      ep.castFrom=global.DayZBattle?.release(z,z.duel.action);
+      ep.startX=ep.x;ep.startY=ep.y;
+    }
+    global.CombatSystem.enemyProjectiles.push(ep);
+  }
   const sky=(z,kind,x,radius,power,timer)=>global.CombatSystem.skyStrikes.push({
     kind,x,radius,timer,maxTimer:timer,owner:z,damage:Math.round(z.damage*power)
   });
@@ -74,6 +81,7 @@
     z.whirlSpin=0;
     z.abilityCd=cooldown;
     d.energy=0;
+    d.recoveryStarted=eng.time;
     d.recoverUntil=eng.time+hold;
     z.attackTimer=Math.max(z.attackTimer,.44+hold);
     z.attackDur=.8;z.attackAnim=Math.min(.325,hold);
@@ -84,10 +92,14 @@
   function hammerOffset(z){
     const d=z.duel;
     const span=(d.reach||range(z,'rift'))/(d.day===21?4:3);
+    const contact=global.DayZBattle?.release(z,'rift');
+    if(contact)return Math.min(Math.abs(contact.x-z.x),span*.92);
     return Math.min((z.height||310)*.0108*32.5,span*.92);
   }
   // Shared by the Warden's two physical shells and the visible muzzle.
   function launchPoint(z){
+    const palm=global.DayZBattle?.release(z,'mortar');
+    if(palm)return palm;
     const k=(z.height||310)*.0108,forward=45.4,rise=47.1;
     return {forward,rise,x:z.x+(z.chargeDir||z.facing)*k*forward,y:z.y-k*rise};
   }
@@ -128,7 +140,8 @@
       z.stateTimer=d.active=.165*d.pieces;
       z.attackAnim=.36;
       eng.addShake(7.5,.20);
-      const contact=z.x+dir*(move==='rift'?hammerOffset(z):68);
+      const contact=move==='rift'?z.x+dir*hammerOffset(z):
+        (global.DayZBattle?.release(z,'flame')?.x??z.x+dir*68);
       global.EventBus.emit('combat:explosion',{x:contact,y:z.y});
       return;
     }
@@ -157,11 +170,14 @@
         // Spaced droplets have separate visible trajectories and a shared
         // parry. Their origins all stay at the mouth, even on a short screen.
         for(let i=0;i<4;i++) {
-          const y=z.y-z.height*.64, target=Math.abs(d.markX-z.x);
+          const delay=i*.092;
+          const mouth=global.DayZBattle?.release(z,'acid',delay);
+          const y=mouth?.y??z.y-z.height*.64, target=Math.abs(d.markX-z.x);
+          const start=mouth?(mouth.x-z.x)*dir:54;
           const range=clamp(128,785,target+(i-1.5)*105);
           const life=.68+i*.105;
-          shot(z,{x:z.x+dir*54,y,groundY:z.y,delay:i*.092,noGravity:false,
-            vx:dir*(range-54)/life,vy:(z.y-y)/life-404*life,gravity:808,
+          shot(z,{x:z.x+dir*start,y,groundY:z.y,delay,noGravity:false,
+            vx:dir*(range-start)/life,vy:(z.y-y)/life-404*life,gravity:808,
             damage:Math.round(z.damage*(z.type==='overlord'?.42:.68)),radius:11,life:life+.12});
         }
         global.EventBus.emit('enemy:attack',{type:'spitter'});

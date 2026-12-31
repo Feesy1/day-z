@@ -151,6 +151,88 @@
     global.Trophies.practice(eng,moduleId);
     eng.onHudUpdate?.(true);
   }
+  // No texture, stylesheet or model data is requested at game startup.
+  // The range dialog stays open underneath, keeping its pause and return state.
+  let modelPanel = null, modelNumber = 1;
+  const modules = new Map();
+  function requirePanelFile(file) {
+    const url = file.src || file.href;
+    if (modules.has(url)) return modules.get(url);
+    const task = new Promise((ok, fail) => {
+      const node = document.createElement(file.localName);
+      node.onload = ok;
+      node.onerror = () => {
+        modules.delete(url);
+        node.remove();
+        fail(new Error(url));
+      };
+      if (file.src) node.src = url;
+      else {
+        node.rel = 'stylesheet';
+        node.href = url;
+      }
+      document.head.appendChild(node);
+    });
+    modules.set(url, task);
+    return task;
+  }
+  async function inspectModels() {
+    if (modelPanel?.open || !dialog.open) return;
+    pendingFight = null;
+    const panel = document.createElement('dialog');
+    const host = document.createElement('div');
+    const wait = document.createElement('div');
+    const status = document.createElement('span');
+    const exit = document.createElement('button');
+    modelPanel = panel;
+    panel.id = 'modal-cast';
+    panel.lang = global.I18n.getLang();
+    panel.setAttribute('aria-label', t('Модели заражённых', 'Infected models'));
+    host.className = 'wt-host';
+    wait.className = 'wt-wait';
+    status.textContent = t('Загружаем модели…', 'Loading models…');
+    status.setAttribute('role','status');
+    exit.type = 'button';
+    exit.textContent = t('Назад', 'Back');
+    exit.onclick = () => panel.close();
+    wait.append(status, exit);
+    panel.append(wait, host);
+    let controls;
+    panel.addEventListener('keydown', e => e.stopPropagation());
+    panel.addEventListener('cancel', e => {
+      if (controls?.dismiss()) e.preventDefault();
+    });
+    panel.onclose = () => {
+      controls?.destroy();
+      panel.remove();
+      if (modelPanel !== panel) return;
+      modelPanel = null;
+      if (dialog.open) {
+        $('.wt-models').focus({preventScroll:true});
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(paint);
+      }
+    };
+    document.body.appendChild(panel);
+    panel.showModal();
+    cancelAnimationFrame(frame);
+    try {
+      const files = document.getElementById('cast-files').content;
+      await Promise.all([...files.querySelectorAll('script,link')].map(requirePanelFile));
+      if (!panel.open || modelPanel !== panel) return;
+      controls = global.DayZCastView.mount(host, {
+        number: modelNumber, battle: true,
+        lang: panel.lang,
+        onSelect(n) { modelNumber = n; },
+        close() { panel.close(); },
+      });
+      wait.remove();
+      controls.focus();
+    } catch (e) {
+      host.replaceChildren();
+      status.textContent = t('Не удалось открыть модели. Проверь соединение и зайди ещё раз.', 'Could not load models. Check your connection and reopen this screen.');
+    }
+  }
   function build() {
     if (dialog) dialog.remove();
     dialog = document.createElement('dialog');
@@ -163,7 +245,9 @@
       t('ПОЛИГОН', 'RANGE') +
       '</b><span>' +
       t('Без сохранения', 'Progress off') +
-      '</span><button class="wt-exit"></button></header>' +
+      '</span><button class="wt-models" type="button" aria-haspopup="dialog">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6l9-4 9 4v11l-9 5-9-5zM3 6l9 5 9-5M12 11v11M7 4l10 5"/></svg>' +
+      t('Модели','Models') + '</button><button class="wt-exit"></button></header>' +
       '<div class="wt-list"></div><section><div class="wt-info"><b class="wt-name"></b><span class="wt-skin"></span></div>' +
       '<canvas aria-hidden="true"></canvas><div class="wt-hint" aria-live="polite"></div>' +
       '<div class="wt-kits" role="group" aria-label="'+t('Трофеи','Field modules')+'"></div>' +
@@ -216,6 +300,7 @@
       btn.onclick=()=>kitChoice(kind);
       $('.wt-kits').appendChild(btn);
     }
+    $('.wt-models').onclick = inspectModels;
     $('.wt-fight').onclick = fight;
     $('.wt-exit').onclick = leave;
     dialog.addEventListener('keydown', (e) => e.stopPropagation());
@@ -228,6 +313,7 @@
     dialog.onclose = (e) => {
       // The close event can arrive after this dialog was already reopened.
       if (e.target !== dialog || dialog.open) return;
+      if (modelPanel?.open) modelPanel.close();
       dialog.classList.add('hidden');
       cancelAnimationFrame(frame);
       if (resume) global.GameEngine.setPaused(false);

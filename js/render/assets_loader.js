@@ -269,6 +269,14 @@
           global.WeaponGallery.preload(id,level,true);
         }
       }
+      if(global.DayZBattle?.enabled()){
+        const coming=this._routeCast(m,post);
+        if(m.type==='blackout_hold')coming.add('climber');
+        if(mode!=='campaign')for(const id of ['runner','hound_z','screamer','hazmat','riot','tank'])coming.add(id);
+        global.DayZBattle.chapter(coming);
+        if(save.hasCyberDog)global.ZDPuppet.prepareRig('dog');
+        return;
+      }
       if(mode==='campaign'&&m.type==='blackout_hold')global.Walker2D.prefetch(['climber']);
       const rigs = global.ZDPuppet;
       if (!global.__IS_MOBILE_DEVICE__) {

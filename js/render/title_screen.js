@@ -149,7 +149,7 @@
     const step=mobile?(global.MobileControls?.rate==='eco'?100:50):1000/30;
     next=max(now+step*.67,next+step);
     if(scene&&scene.w===w&&scene.h===h&&scene.day===day&&scene.ratio===ratio&&still&&scene.still)return;
-    if(global.YandexSDK?.adActive||document.querySelector('.modal-backdrop:not(.hidden)')){
+    if(global.YandexSDK?.adActive||global.WeaponTest?.visible||document.querySelector('.modal-backdrop:not(.hidden)')){
       next=now+142;return;
     }
     if(!global.Walker2D.ready('walker')||!global.ZDPuppet?._templates?.ref_alex){

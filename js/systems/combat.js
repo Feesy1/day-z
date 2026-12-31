@@ -231,6 +231,8 @@
     // The projected pose and the mortar solver use the same local muzzle.
     // Firing remains deterministic when the owner is off screen.
     mortarBore(z,rack=false){
+      const painted=global.DayZBattle?.mortar(z,rack);
+      if(painted)return painted;
       const k=(z.height||278)*.0108;
       const reach=rack?-16.6:43.1,rise=rack?52.4:46.8;
       return {x:z.x+z.facing*k*reach,y:z.y-(z.jumpZ||0)-rise*k,reach,rise};

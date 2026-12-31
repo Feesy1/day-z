@@ -951,7 +951,7 @@
     // retain their original world units.
     visualHeight(z) {
       if (z.type === 'hound_z') return 70*(z.roadScale||1);
-      if (z.type==='tank'&&this._isArtRemasterOn()&&global.Walker2D?.ready('tank'))
+      if (z.type==='tank'&&this._isArtRemasterOn()&&(global.DayZBattle?.ready('tank')||global.Walker2D?.ready('tank')))
         return 159*(z.raidDrop?.scale||z.roadScale||1);
       const h=!z.isBoss && !z.isMiniBoss && paintedHeight[z.type] ? STATURE : z.height*1.08;
       return h*(z.raidDrop?.scale||z.roadScale||1);
@@ -1116,6 +1116,13 @@
     // fetch a second drawing only when the preferred one couldn't be built.
     // Keep a walker on hand while a new cast arrives over a slow connection.
     prepareRig(cid, tick) {
+      if(global.DayZBattle?.has(cid)){
+        return global.DayZBattle.prime(cid).then(art=>art?undefined:this._reserveRig(cid,tick));
+      }
+      return this._reserveRig(cid,tick);
+    },
+
+    _reserveRig(cid,tick){
       if(global.BossInk.has(cid)&&this._isArtRemasterOn())return this._loadCharRig(cid,tick);
       if (!IS_MOB_PUPPET || !this._isArtRemasterOn())
         return this._loadCharRig(cid, tick);
@@ -1234,7 +1241,7 @@
       }
       const critIds = opening ? Object.keys(critSet) : allIds.filter((cid) => !!critSet[cid]);
       // A late boss prepares when the route actually enters that area.
-      this._deferredCharIds = allIds.filter((cid) => !critSet[cid]&&!(illustrated&&global.BossInk.has(cid)));
+      this._deferredCharIds = allIds.filter((cid) => !critSet[cid]&&!global.DayZBattle?.has(cid)&&!(illustrated&&global.BossInk.has(cid)));
 
       let total = 0;
       let done = 0;
@@ -1311,6 +1318,7 @@
     hasZombie(typeKey) {
       if (!this.ready) return false;
       const k = this._resolveZombieKey(typeKey);
+      if (global.DayZBattle?.ready(k)) return true;
       if (this._isArtRemasterOn() && global.Walker2D.ready(k)) return true;
       return !!(this._templates[k] && (this._templates[k].rig.role === 'zombie' || this._templates[k].rig.role === 'hound_z'));
     },
@@ -2454,6 +2462,7 @@
       const sp = global.SpineWebGL;
       if (!sp || !sp._activeFrame || !this.ready) return;
       const k = this._resolveZombieKey(typeKey);
+      if (global.DayZBattle?.queue(this,sp,k,opts)) return;
       const stature=STATURE*(opts.actor?.raidDrop?.scale||opts.actor?.roadScale||opts.fallen?.roadScale||1);
       if (k === 'ref_hound_z' || k === 'hound_z') return global.Canine2D.queue(this,sp,opts);
       if ((k==='climber'||k.startsWith('ref_') || this._isArtRemasterOn()) &&

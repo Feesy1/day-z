@@ -336,6 +336,7 @@
           ctx.globalAlpha = Math.min(1, fh.life);
           this._drawShadow(ctx, fh.x, fh.groundY + 2, 18);
           ctx.restore();
+          if(global.DayZBattle?.fragment(fh,'head'))continue;
           global.ZDPuppet.queueSeveredHead(fh.rigKey || fh.type || 'walker', fh.x, fh.y, fh.height, fh.flipX, fh.rot, fh.groundY, fh.uniform);
         }
       }

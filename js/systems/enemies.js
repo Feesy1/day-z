@@ -582,7 +582,7 @@
         damage: v.dmg,
         attackRange: 118, attackCd: 1.32,
         attackTimer: 0.45, attackAnim: 0, attackDur: 0.74, strikePending: false,
-        width: v.w, height: v.h,
+        width: v.w, height: global.DayZBattle?.eliteHeight(v.type,v.h) ?? v.h,
         gaitSpeed: 0.92, phaseOffset: 0,
         reward: Math.round(150 + dayNum * 10),
         animTime: 0, hitFlash: 0, flinchTimer: 0, stagger: 0,
@@ -971,6 +971,7 @@
           // of the van or generator. A retreat can cool the core again.
           const left=absDx-(z.attackRange-4);
           z._heat=left<95?2:left<225?1:0;
+          z._blastMargin=left;
         }
         const dir = dx >= 0 ? 1 : -1;
         const langU = (global.I18n && global.I18n.getLang) ? global.I18n.getLang() : 'ru';
@@ -1533,6 +1534,7 @@
             }
             z.eliteState = null;
             z.eliteCd = z.sawOverheat ? 4.0 : 4.6;
+            z.eliteRecovery = 'rush';
             z.attackAnim = 0.22;
           }
           return;
@@ -1605,6 +1607,7 @@
           if (z.eliteTimer <= 0) {
             z.eliteState = null;
             z.eliteCd = 4.6;
+            z.eliteRecovery = 'brew';
             z.attackAnim = 0.28;
             z.firedAt=eng.time;
             global.EventBus.emit('enemy:attack', { type: 'spitter' });
@@ -1688,6 +1691,7 @@
             global.EventBus.emit('combat:explosion', { x: startX, y: startY });
             z.eliteState = null;
             z.eliteCd = 4.8;
+            z.eliteRecovery = 'aim';
             z.attackAnim = 0.25;
           }
           return;
@@ -1734,6 +1738,7 @@
         z.animTime += dt * slowFactor * 0.65;
       }
       if (absDx <= z.attackRange + 8 && z.attackTimer <= 0 && z.attackAnim <= 0) {
+        z.eliteRecovery = null;
         z.attackDur = 0.72;
         z.attackAnim = 0.72;
         z.attackTimer = z.attackCd / slowFactor;

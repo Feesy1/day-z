@@ -382,9 +382,27 @@ async function check(browser, url, canvas) {
     const walker = EnemySystem.zombies.at(-1), before = p.hp;
     GameRenderer.renderWorld(ctx,e.viewWidth,e.viewHeight,e,fx);
     const worker = ZDPuppet._pools.worker?.find(r => r.root.visible);
-    if (!worker?.root.geometry.userData.paint?.length ||
-        worker.root.geometry.drawRange.count!==worker.root.geometry.userData.paint.length*6)
-      throw Error('Walker art unavailable');
+    const body = worker?.root.geometry;
+    if (!body?.userData.fitted || !body.userData.paint?.length || !walker._paintedPose?.cast)
+      throw Error('Walker skin unavailable');
+    const checkSkin = geo => {
+      let spans=0, limbs=0;
+      for (const node of geo.userData.paint) {
+        const m=node.mesh;
+        if (!m) { spans+=node.sole?4:1; continue; }
+        limbs++;
+        if (m.first>=m.bind.hinge || m.last<=m.bind.hinge ||
+            !m.points.every(Number.isFinite) || !m.bands.every(Number.isFinite))
+          throw Error('Broken skin at '+node[0]);
+        spans+=(m.last-m.first)*6;
+        for (const mark of m.marks) spans+=mark.xy.length/4-1;
+      }
+      if (limbs!==4) throw Error('Walker lost a limb');
+      if (!SpineWebGL.renderer.isCanvasStage &&
+          (geo.drawRange.count!==spans*6 || geo.drawRange.count>geo.index.count))
+        throw Error('Wrong walker triangle range');
+    };
+    checkSkin(body);
     const actor = ZDPuppet._pools.zdp_hero_ref_alex?.find(r => r.root.visible);
     if (!actor?.pose || actor.root.material.map !== actor.active.texture ||
         Math.abs(actor.root.scale.y * 857 - 142) > .01) throw Error('Incorrect Alex height or texture');
@@ -430,8 +448,28 @@ async function check(browser, url, canvas) {
     if (Math.hypot(shot.worldX-rendered.worldX,shot.worldY-rendered.worldY)>.01)
       throw Error('Muzzle not registered to hero');
 
-    // Inspect the same pool record the game uses. The walk must stay on the
-    // ground in either direction and must never fall back to the old limbs.
+    // Inspect the live draw path in both directions. Use a separate actor
+    // so the test cannot change the enemy's next combat sample.
+    const subject={uniform:walker.uniform}, strideFrames=new Set();
+    const stage={_acquire:()=>worker};
+    for (let i=0; i<106; i++) {
+      const flipX=i%2?-1:1;
+      const o={actor:subject,x:walker.x,y:walker.y,flipX,time:1+i/60,
+        moving:true,walkDistance:i*1.28,height:146,zOrder:1};
+      if (!DayZBattle.queue(stage,SpineWebGL,'walker',o)) throw Error('Missing walker material');
+      const pose=subject._paintedPose;
+      strideFrames.add(pose.phase);
+      checkSkin(worker.root.geometry);
+      if (Math.abs(worker.root.scale.x-1.46*flipX)>.001 ||
+          worker.root.position.y!==SpineWebGL.viewH-walker.y ||
+          worker.root.material!==DayZBattle.pages.get(pose.cast).mat ||
+          // The rear shoe is 1.55 model units farther up the road.
+          !pose.legs.some((l,j)=>l.ankle.planted&&Math.abs(l.ankle.lift-(j?0:1.55*pose.unit))<.03))
+        throw Error('Skinned walker foot pivot or facing '+i);
+    }
+    if (strideFrames.size!==106) throw Error('Skinned walker gait incomplete');
+    // Switch the very same pool slot to reserve art and test its original
+    // quad layout even while the normal campaign uses the deformed skin.
     const film = new Set(), art = ZDPuppet._worker;
     for (let i=0; i<106; i++) {
       const o = {x:walker.x, y:walker.y, moving:true, walkDistance:i*1.28, flipX:i%2 ? -1 : 1};
@@ -440,7 +478,8 @@ async function check(browser, url, canvas) {
       Walker2D.queue(probe,SpineWebGL,o,146);
       const pose=root.geometry.userData.paint;
       film.add(pose.phase);
-      if (root.scale.x !== o.flipX || root.position.y !== SpineWebGL.viewH-walker.y ||
+      if (root.geometry.userData.fitted || root.geometry.drawRange.count!==pose.length*6 ||
+          root.scale.x !== o.flipX || root.position.y !== SpineWebGL.viewH-walker.y ||
           !pose.some(q=>q[0]==='coat') || root.material!==art.mat)
         throw Error('Walker foot pivot or facing');
     }
@@ -754,7 +793,9 @@ async function main() {
       await require('./worker_smoke.cjs')(browser, url);
       return;
     }
-    if (process.argv.includes('--chief')) {
+    if (process.argv.includes('--cast') || process.argv.includes('--chief')) {
+      await require('./cast_smoke.cjs')(browser, url);
+      if (!process.argv.includes('--chief')) return;
       await require('./chief_smoke.cjs')(browser, url);
       return;
     }

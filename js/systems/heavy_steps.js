@@ -84,6 +84,9 @@
     return state;
   }
   // Contact belongs to the dock, so losing a render frame cannot move it.
-  function sawOffset(z){return (z.height||282)*.0108*31.5;}
+  function sawOffset(z){
+    const x=global.DayZBattle?.ready('executioner')?global.DayZMotion.sawPin:31.5;
+    return (z.height||282)*.0108*x;
+  }
   global.HeavySteps={sawOffset,active,scale,advance,stance,period,calf,heel,solve,support,stride};
 })(window);

@@ -268,8 +268,8 @@
       const firstDay = global.SaveManager.state.unlockedDay === 1 && !/[?&]art_test=1/.test(location.search);
       const essential = opening ? refIds.filter(id=>id==='ref_alex'||opening.cast.has(id.slice(4))) :
         firstDay ? refIds.slice(0,3) : refIds;
-      this._laterRigs = refIds.filter(id=>!essential.includes(id));
-      const tasks = essential.map((id) => {
+      this._laterRigs = refIds.filter(id=>!essential.includes(id)&&!global.DayZBattle?.has(id));
+      const tasks = essential.filter(id=>!global.DayZBattle?.has(id)).map((id) => {
         try { return global.ZDPuppet.prepareRig(id); } catch (_) { return Promise.resolve(); }
       });
       if (global.ArtCharMaterials && global.ArtCharMaterials.preloadHdParts) {

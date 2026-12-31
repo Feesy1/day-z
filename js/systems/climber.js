@@ -39,17 +39,23 @@
     }
     return e.groundY-b.height+73*u*(1-u)+load;
   }
+  // Shared by the overhead line and the model viewer. Supporting hands
+  // advance at the same speed as the actor, keeping a fixed world point.
+  function gripStep(hand,travel,i){
+    const n=travel/96+i*.5;
+    const p=n-Math.floor(n);
+    const swing=unit((p-.57)/.43),high=sin(PI*swing)**2;
+    hand.x=96*(p-.285-smooth(swing));
+    hand.lift=16*high;
+    hand.twist=high*(i?.54:-.4);
+  }
   function hang(e,h){
     const y=lineY(e,h.line,h.x,h);
     h.y=y+148;
     for(let i=0;i<2;i++){
-      const n=h.travel/96+i*.5;
-      const p=n-Math.floor(n);
-      const swing=unit((p-.57)/.43),high=sin(PI*swing)**2;
       const hand=h.hands[i];
-      hand.x=96*(p-.285-smooth(swing));
-      hand.y=lineY(e,h.line,h.x-h.dir*hand.x,h)-h.y+16*high;
-      hand.twist=high*(i?.54:-.4);
+      gripStep(hand,h.travel,i);
+      hand.y=lineY(e,h.line,h.x-h.dir*hand.x,h)-h.y+hand.lift;
     }
   }
   // The handhold belongs to the street, independent of screen width.
@@ -198,5 +204,5 @@
     release(e,h,true);
     return true;
   }
-  global.Climber={install,perch,update,lineY,dislodge};
+  global.Climber={install,perch,update,lineY,dislodge,gripStep};
 })(window);

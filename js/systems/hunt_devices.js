@@ -47,7 +47,7 @@
     z.facing=a.dir;z.eliteState=a.kind;
     event('deploy',z);
   }
-  // The same palm position feeds the attack solver and the flight.
+  // Socket for the original reserve sprites when the new atlas is offline.
   // The device travels above a 35-unit pedestal at the destination.
   function palm(z){
     const scale=(z.height||278)*.0108;
@@ -56,7 +56,11 @@
   }
   function send(e,z,a,offset,other){
     const kind=a.kind,dir=a.dir;
-    const hand=palm(z),x0=z.x+dir*hand.x;
+    // Resolve the release at the animation cue even when simulation
+    // and rendering have different frame rates. Keep the mark and fuse.
+    const release=global.DayZBattle?.release(z,kind);
+    const hand=release?{x:release.forward*release.k,h:e.groundY-release.y-35}:palm(z);
+    const x0=z.x+dir*hand.x;
     const x=max((e.worldLeft||0)+68,min(e.worldWidth-68,a.player-dir*offset));
     const duration=kind==='anchor'?.395:other?.84:.535;
     const fuse=kind==='serum'?1.66:kind==='beacon'?(e.dayConfig.day===8?1.83:1.35):offset<0?.65:.91;
@@ -72,7 +76,8 @@
   }
   function deploy(e,z,a){
     a.stage='recover';
-    z.eliteState=null;z.firedAt=e.time;
+    // A hand throw must not also flash the injector or the mortar.
+    z.eliteState=null;
     send(e,z,a,a.row[0],false);
     if(a.row[2])send(e,z,a,a.row[2],true);
     z.eliteCd=a.kind==='beacon'?2.7:1.75;

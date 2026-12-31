@@ -90,6 +90,7 @@
     return {geo:new T.PlaneGeometry(w,h),mat:paintedMaterial(textureFactory(c,192)),node:p0.name,cx,cy,edge};
   }
   function fragmentPose(z,part){
+    if(z._paintedPose?.cast)return global.DayZBattle.fragmentPose(z,part)||undefined;
     const art=z.type==='walker'?workerOutfit(z.uniform):atlases[z.type];
     if(art&&z.type==='firefighter'&&part!=='head')return global.Firefighter2D.fragmentPose(art.rig,z,part);
     const piece=art?.[part];
@@ -127,6 +128,7 @@
     return queueFragment(puppet,sp,'ink_head_'+key,art?.head,x,y,flip,rot,floorY);
   }
   function queueLimb(item,part) {
+    if(global.DayZBattle?.fragment(item,part))return true;
     const key = item.rigKey || item.type;
     if (key !== 'walker' && !global.InkFrames[key]) return false;
     if (key !== 'spitter' && !global.ZDPuppet._isArtRemasterOn()) return false;
@@ -233,7 +235,9 @@
     // for the prologue. The map and post-mission report warm the next roster.
     const starter = global.__IS_MOBILE_DEVICE__ && global.SaveManager.state.unlockedDay === 1 &&
       !/[?&]art_test=1/.test(location.search);
-    await prefetch(opening ? opening.cast : starter ? ['worker', 'runner'] : ['worker', ...Object.keys(global.InkFrames)]);
+    // The title illustration and the first fallback use only two legacy sheets.
+    if(global.DayZBattle?.enabled())await prefetch(['worker','runner']);
+    else await prefetch(opening ? opening.cast : starter ? ['worker', 'runner'] : ['worker', ...Object.keys(global.InkFrames)]);
     return atlases.worker;
   }
 
@@ -324,6 +328,14 @@
     });
     if (!rec) return false;
     const root = rec.root;
+    // The reserve atlas uses a quad layout. A slot last occupied by a
+    // skinned worker cannot reuse its variable-width index buffer.
+    if (rec.blade) rec.blade.visible = false;
+    if (root.geometry.userData.fitted) {
+      root.geometry.dispose();
+      root.geometry = geometry(art.rig.capacity);
+      rec.body = rec.part = null;
+    }
     const scale = height / 146 * (o.actor?.railJump?.scale||o.boardScale||1);
     // A settled body can still slide. Reuse its exact local pose until the
     // pool slot changes owner, and keep applying the world transform below.
@@ -361,6 +373,7 @@
   // Simulation and rendering share the same mouth location, including on
   // the first frame after a spawn or a change of direction.
   function spitterPose(actor, time) {
+    if(global.DayZBattle?.ready('spitter'))return global.DayZBattle.spitter(actor,time);
     const rig = atlases.spitter?.rig;
     if (!rig) return null;
     return global.InkMotion.sample(rig, {
@@ -371,7 +384,7 @@
     });
   }
   function braceSpitter(z,time) {
-    if (z.brace || !(z._moveBlend>.12)) return;
+    if (z.brace || !(z._moveBlend>.12)||global.DayZBattle?.ready('spitter')) return;
     const rig=atlases.spitter?.rig, pose=spitterPose(z,time);
     if (!pose) return;
     const feet=pose.legs.map(({ankle:f},i)=>({
@@ -385,6 +398,7 @@
   // The aperture has to clip each limb at the road surface in both renderers.
   // Use the same articulated pose, artwork and atlas coordinates as queue().
   function climb(ctx,z,time) {
+    if(global.DayZBattle?.clipped(ctx,z,time,Math.max(0,Math.min(1,(time-z.climbAt)/.56)),false))return true;
     const art=z.type==='walker'?workerOutfit(z.uniform):atlases[z.type];
     const rig=art?.rig || global.ZDPuppet._worker?.rig;
     if(!rig)return false;
@@ -417,6 +431,7 @@
     }
   }
   function immersed(ctx,v,time,wake){
+    if(global.DayZBattle?.clipped(ctx,v,time,wake,true))return;
     const rig=workerOutfit(v.uniform)?.rig||global.ZDPuppet._worker?.rig;
     if(!rig)return;
     const pose=global.InkMotion.sample(rig,{

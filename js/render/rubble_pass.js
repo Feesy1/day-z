@@ -113,7 +113,7 @@
     if(!palm||z.rockWindup<=0||z._dead)return;
     const d=z.facing,k=z.roadScale||1;
     const u=clamp(1-z.rockWindup/.52);
-    const [x,y,lift,cast]=held(z,u,z.x-palm[0]*k,z.y+palm[1]*k,
+    const [x,y,lift,cast]=held(z,u,z.x-d*palm[0]*k,z.y-(z.jumpZ||0)+palm[1]*k,
       z.x+d*42,z.y-z.height*.62,d,false);
     pickup(c,z,x,u,false);
     c.save();
