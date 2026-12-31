@@ -4,6 +4,9 @@
   'use strict';
   const F=root.DayForge||require('./items.js').DayForge;
   const R=root.DayRoad||require('./route.js').DayRoad;
+  // Limit follow-through in deep ranks so that a shot and its impact
+  // fit the same stretch of road on both narrow and wide displays.
+  const horizon=679;
   const hz=60,{round,min,max,sign,abs}=Math;
   const cap=(n,lo,hi)=>max(lo,min(hi,n));
   const order=(x,y)=>x.x-y.x||x.serial-y.serial;
@@ -124,17 +127,39 @@
     chains(s);
   }
   function send(s){
-    const i=s.next++,pack=s.groups[i];
+    const i=s.next++;
+    let pack=s.groups[i];
     const big=s.info.isBoss&&!s.farming;
     const {style,lead,scene}=R.formation(s.info,i,s.farming,s.sweepIndex);
     const live=s.zombies.filter(z=>!z.dead);
+    const cutter=!big&&!s.farming&&!scene&&!s.beacon&&style!=='grate'&&s.info.wave>=3&&
+      i>0&&i!==s.incidentAt&&(!s.pounceAt||i>=s.pounceAt+4)&&
+      (!s.pounceAt||s.info.index>=1)?pack.find(id=>['runner','leaper','hound_z','climber'].includes(id)):null;
+    if(cutter){
+      const j=pack.indexOf(cutter);s.pounceAt=i;
+      if(j>0)pack=[cutter,...pack.slice(0,j),...pack.slice(j+1)];
+    }
     const upcoming=live.reduce((x,z)=>max(x,z.x+119),-Infinity);
-    let at=max(upcoming,s.p.x+(big?455:lead));
+    let at=max(upcoming,s.p.x+(big?455:cutter?max(lead,610):lead));
     const grate=style==='grate'&&(!live.length||live.every(z=>z.x>s.p.x+lead+137));
+    // Leave some tight groups for a full blast. A second line approaches
+    // through the gap on the road and can arrive while a magazine is empty.
+    const split=!big&&!s.farming&&!scene&&!cutter&&!s.beacon&&s.info.wave>=6&&
+      (style==='road'||style==='rush'||style==='close'&&pack.length>2)&&pack.length>1;
+    const breakAt=split?(pack.length>2&&(i+s.info.wave)%2?2:1):-1;
     let last=null,bypass=false;
     for(let j=0;j<pack.length;j++){
       const boss=big&&j===pack.length-1,trap=grate&&!j;
+      if(j===breakAt)at=max(at,last.x-(last.remaining||0)+(style==='rush'?151:style==='close'?160:310)+(13*s.serial)%51);
       const z=add(s,pack[j],trap?s.p.x+lead:at,boss,trap);
+      if(cutter&&!j){
+        z.pounce=true;z.depth=1;z.normalWind=z.def.wind;
+        z.def.wind=z.id==='hound_z'?84:z.id==='leaper'?93:87;
+      }
+      if(split&&j===breakAt&&['dash','dog','leap','walk'].includes(z.def.form)){
+        z.pressure=true;
+        z.depth=-1;last.depth=1;
+      }
       if(big&&!boss&&s.info.index>0){z.hp=z.def.hp=round(z.hp*(1.15+.076*s.info.index));}
       if(trap){
         z.hatch=1;z.rise=32;z.depth=1;
@@ -143,7 +168,7 @@
       }else{
         if(s.tick!==0){
           // Groups enter from the distant edge. The lead actor is never shot before arriving on the road.
-          const ticks=big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33;
+          const ticks=(big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33)+(split&&j>=breakAt?(style==='road'?11:31):0);
           z.enter=z.span=ticks;
           const pace=z.def.pace*(style==='rush'||style==='close'?1.62:1)/hz;
           z.arrival=min(['shot','howl','spit'].includes(z.def.form)?2:8,pace);
@@ -153,8 +178,9 @@
         if(style==='rush'||style==='close')z.charge=style==='rush'?69:36;
         at+=(big?118:s.info.wave===1&&!i?257:style==='close'&&j===0?221:style==='tight'?105:113+(s.serial*13%65))+(z.def.height>=180?25:0);
       }
+      if(z.pressure)z.charge=84;
       if(scene)patrol(s,z,scene,j);
-      if(!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
+      if(j!==breakAt&&!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
           ['dash','dog','leap'].includes(z.def.form)){
         // A fast hunter takes the near lane, passing a single slower partner.
         z.flank=last;z.depth=1;last.depth=-1;bypass=true;
@@ -198,7 +224,7 @@
     const before=s.hits.pulse||0;
     for(const z of nodes){
       impact(s,z,strength*.88,'pulse',204);
-      if(!z.dead){z.stagger=max(z.stagger,18);z.attack=0;z.zone=null;}
+      if(!z.dead){z.stagger=max(z.stagger,18);z.attack=0;z.air=0;z.zone=null;}
     }
     notify(s,'pulse',{x,nodes,amount:s.hits.pulse-before});
   }
@@ -210,7 +236,7 @@
     const incident=R.incident(s.info,farm);
     s.incidentAt=incident?.beat;s.coverAt=incident?.scene==='cover'?incident.beat:-1;
     s.total=s.groups.reduce((n,g)=>n+g.length,0);
-    s.stageKills=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
+    s.stageKills=0;s.pounceAt=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
     s.p.swing=null;s.p.brace=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
@@ -385,7 +411,7 @@
     if(traits.frost&&kind!=='burn'){z.slow=99;count(s,'frost');}
     if(impulse&&!z.def.boss){
       z.kick=max(z.kick,impulse*(z.def.height>=184?.43:1));
-      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.grab=0;z.zone=null;z.spring=0;}
+      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.air=0;z.grab=0;z.zone=null;z.spring=0;}
     }
     if(!z.hp)down(s,z,kind);
     return z.dead;
@@ -399,7 +425,7 @@
     if(thrown)count(s,'shell');
     for(const target of s.zombies){
       const cover=target.x>=z.x?range:Math.min(204,range);
-      if(!target.dead&&abs(target.x-z.x)<cover)impact(s,target,amount,'fuse',59);
+      if(!target.dead&&!target.enter&&(target.x-s.p.x<horizon||!fromGun)&&abs(target.x-z.x)<cover)impact(s,target,amount,'fuse',59);
     }
   }
   function chains(s){
@@ -411,7 +437,7 @@
       // ram extends the throw and supplies the full collision damage.
       const close=kind==='boot'&&!traits.ram;
       if(close||traits.ram&&kind!=='self'){
-        const b=live.filter(o=>!o.dead&&!o.enter&&o.rise<=(o.hatch?0:10)&&o.x-z.x>10&&o.x-z.x<(close?178:304)).sort(order)[0];
+        const b=live.filter(o=>!o.dead&&!o.enter&&!(o.air&&o.air*o.clearance>53)&&o.rise<=(o.hatch?0:10)&&o.x-s.p.x<horizon&&o.x-z.x>10&&o.x-z.x<(close?178:304)).sort(order)[0];
         if(b){
           z.into=b;
           z.kick=833;
@@ -427,15 +453,23 @@
       }
     }
   }
+  function above(z,gun){
+    return z.air>0&&z.air*z.clearance>(gun==='spas12'?79:72);
+  }
   function shoot(s,again){
     const p=s.p,{def:g,traits,gun}=s.cfg,scatter=gun==='spas12',bow=gun==='crossbow';
-    const live=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)).sort(order);
+    let sky=false;
+    const live=s.zombies.filter(z=>{
+      if(z.dead||z.enter||z.rise>(z.hatch?0:10))return false;
+      if(above(z,gun)){sky=true;return false;}
+      return true;
+    }).sort(order);
     const target=live[0];
     if(!target||target.x-p.x>g.reach)return false;
     if(!s.boss&&s.phase==='battle'&&!s.farming&&!again&&!target.commit&&p.counterUntil<=s.tick){
-      const lane=min(g.reach,206+.23*g.reach);
+      const lane=min(g.reach,sky?408:206+.23*g.reach);
       const racing=s.beacon?.side===1&&p.advance>0;
-      if(!racing&&target.x-p.x>lane&&!target.attack&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used))return false;
+      if(!racing&&target.x-p.x>lane&&(!target.attack||target.skill==='vault')&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used&&a.skill!=='vault'))return false;
       target.commit=true;
     }
     const shatter=again&&traits.frost&&target.slow>0;
@@ -471,7 +505,7 @@
     }
     const wall=target.patrol==='cover'&&target.armor>0&&!traits.pierce;
     const spread=wall?1:scatter||bow?3:1;
-    const pack=live.filter(z=>z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
+    const pack=live.filter(z=>z.x-p.x<=horizon&&z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
     if(wall&&(scatter||bow)&&live[1]&&live[1].sentry)notify(s,'block',{z:target});
     const follow=live[pack.length];
     s.shots++;p.held++;
@@ -493,7 +527,7 @@
       let amt=(i===0?at:raw)*(1-i*(bow?.18:.12));
       if(scatter&&z.x-p.x<236)amt*=1.24;
       impact(s,z,amt,again?'echo':precise?'precision':'bullet',press&&!i?213:scatter?103:gun==='deagle'?61:0);
-      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.grab=0;z.spring=0;}
+      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.air=0;z.grab=0;z.spring=0;}
     }
     if(shatter){
       // A lonely frozen target takes the fragments in the same crack.
@@ -507,7 +541,7 @@
         if(!spread)impact(s,target,s.cfg.hit*(0.4+0.085*traits.frost),'shard');
       }
     }
-    if(traits.pierce&&follow&&follow.x-pack[pack.length-1].x<314&&follow.x-p.x<804){
+    if(traits.pierce&&follow&&follow.x-pack[pack.length-1].x<314&&follow.x-p.x<horizon){
       impact(s,follow,raw*(.54+.07*traits.pierce),'pierce');
       count(s,'pierce');notify(s,'through',{a:pack[pack.length-1],z:follow});
     }
@@ -517,7 +551,7 @@
       p.shot=max(3,round((g.pause&&p.round%3===0?g.pause:g.space)/speed));
       if(traits.echo&&p.sequence%3===0)p.echo=cap(p.shot-1,2,10);
       if(traits.arc&&p.sequence%4===0){
-        const nodes=live.filter(z=>!z.dead&&z.x-target.x<=480).slice(0,3);
+        const nodes=live.filter(z=>!z.dead&&z.x-target.x<=480&&z.x-p.x<=horizon).slice(0,3);
         if(nodes.length){
           count(s,'arc');notify(s,'arc',{nodes});
           const pulse=(s.cfg.base*.36+min(s.cfg.base,s.cfg.hit)*.81)*(.4+.06*traits.arc);
@@ -581,6 +615,7 @@
   function prime(s,z){
     const d=z.def;
     z.turn=(z.turn||0)+1;
+    if(z.normalWind&&z.turn>1)z.def.wind=z.normalWind;
     z.attack=1;z.skill=threat(s,z);z.strike=round(d.wind*.60);z.used=false;
     const kind=z.skill,player=s.p.x;
     z.zone=null;
@@ -612,6 +647,14 @@
     }
     if(d.boss&&kind==='drum')rollDrum(s,z,true);
     if(z.skill==='charge')z.startX=z.x;
+    if(z.pounce&&z.turn===1){
+      z.skill='vault';z.startX=z.x;z.goal=player+108;
+      const tall=z.id==='runner'&&s.info.wave>5&&s.info.step%2===0;
+      const dog=z.id==='hound_z',high=tall||z.id==='leaper'||z.id==='climber'||(dog&&s.info.step>=2);
+      z.sail=tall?1.054:high?1.05:.969;
+      z.clearance=z.id==='leaper'?114:z.id==='climber'?108:dog?94:tall?117:96;
+      z.zone={lo:player-26,hi:player+250,type:'vault',label:'Прыжок'};
+    }
     if(z.zone)notify(s,'danger',{z});
   }
   function hazard(s,z,ticks,kind,lo,hi,lifetime=0){
@@ -659,8 +702,8 @@
       }
       return;
     }
-    if(k==='charge'){
-      const miss=safe(p,zone)||z.x-p.x>235;
+    if(k==='vault'||k==='charge'){
+      const miss=safe(p,zone)||z.x-p.x>(k==='vault'?163:235);
       notify(s,'slam',{z,miss,zone});
       if(!miss)wound(s,z,d.hit,z.patrol==='drive'||d.boss);
       else{ s.evades++;outplay(s,zone); }
@@ -704,7 +747,9 @@
   // the next floor pulse. Attack speed can change while a status wears off.
   function attackRate(s,z,rage,slow){
     const d=z.def;
-    const fury=rage?1.32:(d.role==='rage'&&z.hp<d.hp*.55||d.role==='final'&&z.armor<=0)?1.24:1;
+    // A scream accelerates the run-up. The airborne interval stays
+    // readable even if a fresh scream lands halfway through the leap.
+    const fury=rage&&!(z.skill==='vault'&&z.attack)?1.32:(d.role==='rage'&&z.hp<d.hp*.55||d.role==='final'&&z.armor<=0)?1.24:1;
     return fury*(slow?1-(.3+.04*(s.cfg.traits.frost||1))*(d.boss?.53:1):1);
   }
   function windTicks(s,z){
@@ -864,13 +909,21 @@
     let speed=0;
     if(z.attack){
       z.attack+=flow;
-      if(z.skill==='charge'&&!z.used){
+      if(z.skill==='vault'){
+        const arc=cap((z.attack/z.strike-.19)/z.sail,0,1);
+        z.air=4*arc*(1-arc);
+      }
+      if(z.skill==='vault'&&!z.used){
+        const u=cap((z.attack/z.strike-.13)/.87,0,1);
+        const r=u*u*(3-2*u),point=z.startX+(max(z.goal,p.x+104)-z.startX)*r;
+        speed=cap((z.x-max(point,p.x+103))*hz,0,1440*flow);
+      }else if(z.skill==='charge'&&!z.used){
         const u=cap((z.attack/z.strike-.12)/.88,0,1);
         const point=z.startX+(z.goal-z.startX)*(3-2*u)*u*u;
         speed=cap((z.x-max(point,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
       }else if(z.grab&&!z.used){
         const u=cap(z.attack/z.strike,0,1),point=z.grab+(z.aim-z.grab)*u*(.42+u*(2.16-1.58*u));
-        speed=cap((z.x-max(point,p.x+104))*hz,0,372*flow);
+        speed=cap((z.x-max(point,p.x+104))*hz,0,(z.pressure?615:372)*flow);
       }else if((dash||z.spring)&&!z.used){
         const peak=kind==='dog'?636:kind==='leap'?565:486;
         const remaining=max(0,dist-104),accel=138*flow;
@@ -880,7 +933,7 @@
       }
       if(z.attack>=z.strike&&!z.used){strike(s,z);z.spring=0;}
       if(z.attack>=def.wind){
-        z.attack=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
+        z.attack=0;z.air=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
       }
     }else if(z.giveWay>0){
       z.giveWay--;
@@ -888,43 +941,58 @@
     }else if(!z.stagger&&z.kick<62){
       const reachIn=!front&&!def.boss&&!s.boss&&!s.farming&&!z.patrol&&kind==='walk'&&!z.turn;
       const runningStart=z.id==='tank'&&z.turn%2===1||z.id==='warden'&&!(z.turn%2)&&!z.armor;
-      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?235:z.hatch?stop+69:stop+4;
+      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:z.pounce&&!z.turn?525:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?(z.pressure?334:235):z.hatch?stop+69:stop+4;
       // An escort is a solid obstacle. Keep the charge in reserve until
       // the lane is open, otherwise the red zone promises an impossible hit.
       const blocked=front&&(def.boss?threat(s,z,(z.turn||0)+1)==='charge':
         dash||!z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
       const ranging=z.id==='general_z'&&def.boss&&(z.retarget||s.hazards.some(h=>h.refocus&&h.z===z));
-      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
+      const opening=!blocked&&!ranging&&dist<=reach&&z.cool<=0;
+      // A hunter only takes off from an open lane. Do not lose the
+      // first half of a takeoff behind a different warning.
+      if(opening&&!z.turn&&z.pounce&&dist<303){z.pounce=false;z.def.wind=z.normalWind;}
+      const wait=opening&&!z.turn&&z.pounce&&danger(s);
+      if(opening&&!wait){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
         else if(z.hatch&&!dash&&def.range<200)z.spring=1;
-        if(dash&&z.skill!=='charge')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
-      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.charge?1.46:1)));
+        if(dash&&z.skill!=='charge'&&z.skill!=='vault')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
+      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.pressure&&z.charge?1.91:z.charge?1.46:1)));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
     z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
   }
-  // A forward press commits a single kick. If held, another one requires
-  // a fresh run-up. The player can still step out of a telegraphed attack.
+  // Match the instruction to the time needed to plant and extend the foot.
+  function canMeet(s,d){
+    const p=s.p;
+    return d?.type==='vault'&&!d.blocked&&!p.dodge&&!p.back&&!p.swing&&
+      d.ticks>=(p.advance?10:11)&&p.legReady<=s.tick+d.ticks-10&&p.counterUntil<=s.tick;
+  }
+  // A held press needs a new run-up for the next ground strike.
+  // Interceptions can use that time to plant the supporting foot instead.
   function pushOff(s,dir,z){
     const p=s.p;
     if(dir>0)p.advance=min(p.advance+1,4);
     else {p.advance=0;p.rearmX=p.x;}
     if(p.swing&&s.tick-p.swing.tick>=24)p.swing=null;
-    if(p.swing||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
-    const close=z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
-    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=7;
-    if(!brace&&p.advance<4)return;
-    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(close?151:112))return;
-    if(!brace&&p.x<p.rearmX)return;
-    if(z.attack&&!z.used&&z.zone)return;
+    if(p.swing||p.legReady>s.tick||p.back||p.dodge||p.counterUntil>s.tick)return;
+    const ticks=z&&z.attack&&!z.used&&z.skill==='vault'?windTicks(s,z):0;
+    const catchable=ticks>=10&&ticks<=11;
+    // A held interception can defer an echo until the foot is down.
+    if(p.echo&&!(catchable&&dir>0))return;
+    const close=catchable||z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
+    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=8;
+    if(!brace&&p.advance<(catchable?2:4))return;
+    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(catchable?192:close?151:112))return;
+    if(!brace&&p.x<p.rearmX&&!catchable)return;
+    if(z.attack&&!z.used&&z.zone&&!catchable)return;
     if(brace)p.brace=s.tick+230;
-    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,low:z.def.form==='dog',landed:false};
+    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,catchable,low:z.def.form==='dog'&&!catchable,landed:false};
     p.legReady=s.tick+92;p.rearmX=p.x+135;
     notify(s,'wind',{z,brace});
   }
   function boot(s,z){
     const p=s.p,m=p.swing;
     if(!m||m.landed||s.tick-m.tick!==8)return;
-    if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>116)return;
+    if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>(m.catchable?124:116))return;
     m.landed=true;
     const plate=z.armor>0;
     count(s,'boot');notify(s,'boot',{z,low:m.low,plate,brace:m.brace});
@@ -948,7 +1016,7 @@
         Object.assign(a.zone,{lo:a.x-204,hi:a.x-43,locked:true});
       }
       const d=!p.back&&danger(s);
-      if(d&&!safe(p,d)){
+      if(d&&!safe(p,d)&&!(dir>0&&d.type==='vault')){
         p.dodge={band:d.band,side:dir,edge:dir<0?d.lo:d.hi};
         if(dir<0&&d.side<0)floor=min(floor,lastStep(s,d.exitLo));
       }
@@ -957,7 +1025,8 @@
     let speed=force?dir*284:dist>448?222:dist>307?161+.433*(dist-307):dist>208?99+.626*(dist-208):
       dist>156?39+1.15*(dist-156):cap(39+2.25*(dist-156),-77,39);
     if(!force){
-      if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
+      if(z?.skill==='vault'&&!z.used&&z.attack&&dist>224)speed=min(speed,84);
+      else if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
       else if(dist<315&&p.reload>0){
         const retreat=cap((315-dist)/94,0,1);
         speed+=(-102-speed)*retreat*retreat*(3-2*retreat);
@@ -1116,7 +1185,7 @@
     }
     if(s.phase==='fall'){
       p.vx=p.hp>0?-112:0;p.x+=p.vx/hz;
-      for(const z of s.zombies){if(z.dead)corpse(s,z);else{z.clock++;z.motion*=.91;z.attack=0;z.zone=null;}}
+      for(const z of s.zombies){if(z.dead)corpse(s,z);else{z.clock++;z.motion*=.91;z.attack=0;z.air=0;z.zone=null;}}
       if(age>=124){
         const blocked=!!s.book.blocked;
         if(blocked&&s.book.clue!==s.book.wave){
@@ -1187,7 +1256,9 @@
         const racing=isolated&&s.beacon?.side===1;
         // Clear the last puddle before a barrel forces a retreat across it.
         const poison=isolated&&s.hazards.length&&s.hazards.some(h=>h.stay>0&&!h.left&&(h.type==='spit'||h.type==='acid'))&&R.incident(s.info,false).scene==='drum';
-        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61))send(s);
+        const joining=!s.farming&&!s.beacon&&!isolated&&s.info.wave>=6&&enemies.length===2&&
+          age>beat*0.92&&enemies.every(z=>!z.patrol&&!z.pounce&&!z.enter&&z.x-p.x<366);
+        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61||joining))send(s);
       }else if(!enemies.length){
         victory(s);
       }
@@ -1229,5 +1300,5 @@
     return Object.values(s.hits).reduce((a,b)=>a+b,0);
   }
   F.drill=drill;F.range=range;
-  root.Breakthrough={rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
+  root.Breakthrough={above,canMeet,rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
 })(typeof window==='undefined'?module.exports:window);

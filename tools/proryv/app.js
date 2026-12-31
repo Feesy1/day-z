@@ -398,12 +398,22 @@ function hud(force=false){
  const danger=D.danger(s);
  show('hurry',!!danger);
  if(danger){
+   if(danger.type==='vault'&&callUntil>s.tick){callUntil=0;show('callout',false);}
    const okay=D.safe(p,danger);
    $('hurry').classList.toggle('ok',okay);
    const aimed=okay&&p.dodge?.band===danger.band&&!danger.band.escaped;
    const teach=!s.special.counter&&s.boss?.id==='riot'&&s.boss.zone===danger.band&&!danger.band.escaped;
+   const meet=D.canMeet(s,danger);
    const move=danger.side<0?'← Отойди влево':'Шаг вправо →';
-   put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':teach?move+' для контрвыстрела':move+' · '+danger.label);
+   let prompt=teach?move+' для контрвыстрела':move+' · '+danger.label;
+   if(danger.type==='vault'){
+     if(p.swing?.catchable)prompt='Встречный удар →';
+     else if(meet)prompt='← Отход · Удар ногой →';
+     else if(danger.ticks<11)prompt='Прыжок';
+   }
+   if(danger.blocked)prompt='Нет места для шага';
+   if(okay)prompt=aimed?'Вне удара · отпусти':'Вне удара';
+   put('hurry',prompt);
  }
  const beacon=s.phase==='battle'&&s.beacon;
  const chase=s.chase?.state==='run';
@@ -885,7 +895,7 @@ function pausePage(){
   cameraMenu()+cleanPanel()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Врага в прыжке можно встретить ногой или отойти под контрвыстрел. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
   '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. За победу без ран трофей станет легендарным и получит +1 к рангу встроенного свойства. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
   '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+

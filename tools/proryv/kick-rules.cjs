@@ -11,7 +11,7 @@ function opening(policy,seed=325) {
    for(const e of s.events){
      if(e.type==='wind'){
        assert(!e.z.def.boss);assert(!e.z.dead);
-       if(e.brace){assert.equal(input,0);assert(e.z.attack&&!e.z.zone);assert(old>=8||p.shot>=7);}
+       if(e.brace){assert.equal(input,0);assert(e.z.attack&&(!e.z.zone||e.z.skill==='vault'&&p.swing.catchable));assert(old>=8||p.shot>=7);}
        else assert.equal(input,1);
        if(last===s.round)assert(s.tick-start>=92);
        start=s.tick;last=s.round;stats.attacks++;
@@ -20,7 +20,7 @@ function opening(policy,seed=325) {
        assert.equal(s.tick-start,8);
        assert(!e.z.def.boss);
        const gap=e.z.x-p.x;
-       assert(gap<=116&&gap>80,'contact '+gap);
+       assert(gap<=(p.swing.catchable?124:116)&&gap>80,'contact '+gap);
        assert(!e.z.attack);
        stats.hit++;if(e.z.dead)stats.dead++;if(old>0)stats.reload++;stats.lowest=Math.min(stats.lowest,gap);
      }

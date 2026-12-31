@@ -7577,7 +7577,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
       let pole=[1,0,.065*side];
       if(near&&heel>.001){
         const low=boot.low;
-        const farX=low?283:296,farY=low?83:-23;
+        const farX=low?283:296,farY=boot.high?-123:low?83:-23;
         sole.point=at(sole.point,[hip[0]+mix(94,farX,extend),
           hip[1]+mix(70,farY,extend),hip[2]+9],heel);
         const delta=sub(sole.point,hip),r=hypot(...delta);
@@ -7848,7 +7848,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     if(s&&age>=0&&age<.395&&s.dir===p.facing&&!down&&!dash){
       const rise=smooth(age/.082)*(1-smooth((age-.255)/.14));
       const extend=smooth((age-.042)/.084)*(1-smooth((age-.162)/.11));
-      boot={rise,extend,low:s.low,plant:clip(93+(s.x0-p.x)*s.dir/scale,-155,132)};
+      boot={rise,extend,low:s.low,high:s.high,plant:clip(93+(s.x0-p.x)*s.dir/scale,-155,132)};
     }
     if(aligned&&arc>.36&&arc<.972){
       // A scissor kick clears the top bar. Draw and test the heel in
@@ -8290,6 +8290,11 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
         const tuckGun=(M.shove+M.shoulder+.48*M.race)*(1-reload)*(1-aim)*(1-kick);
         u+=.26*tuckGun+M.boot*.32*(1-aim)+M.braceRail*.47*(1-aim);
         b-=.61*tuckGun+M.boot*.47*(1-aim);
+        const guard=M.boot*smooth((p.frontKick?.at==null?0:.26-(t-p.frontKick.at))/.116)*(1-down)*(1-lift)*(1-reload);
+        if(guard>0){
+          u=mix(u,sidearm?0.8:1.04,guard);
+          b=mix(b,(sidearm?-0.71:-0.479)-dip,guard);
+        }
         u+=.49*pickup;
         b+=.58*pickup;
         u+=swap*(breech?.54:sidearm?.37:.43)-.18*rack;
@@ -12207,8 +12212,8 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
           arm[2]=mix(arm[2],60+70*reach-5.8*trail-(i?10*max(0,reach):0),k);
           const pump=k*(1-reach*reach);
           arm[0]+=pump*(i?-6.34:17.2)-k*(i?9.47*max(0,-reach):0);
-          arm[1]+=pump*(i?8.82:56.2)-k*(i?9.13*max(0,-reach):5*max(0,reach));
-          arm[2]+=pump*(i?4.71:42.9)-k*(i?5.5*max(0,-reach):11.62*max(0,reach));
+          arm[1]+=pump*(i?8.82:21)-k*(i?9.13*max(0,-reach):5*max(0,reach));
+          arm[2]+=pump*(i?4.71:18.9)-k*(i?5.5*max(0,-reach):11.62*max(0,reach));
           // As the runner drives off the ground his near elbow comes
           // level with the shoulder. The far hand tucks under the chin.
           const extension=gate(-drive,.05,.98)*k;
@@ -12220,8 +12225,8 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
             const lift=gate(-drive,.18,.98)*k;
             arm[1]+=5.55*lift;arm[2]+=1.53*lift;
             arm[0]-=13.7*tucked;
-            arm[1]-=36.8*tucked;
-            arm[2]-=36.1*tucked;
+            arm[1]-=13.7*tucked;
+            arm[2]-=16.1*tucked;
           }
         }
         f.sink+=k*(3.74*f.impact-3.2);
@@ -12342,10 +12347,10 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
   ]);
   take(2,'attack','Удар с разбега','Running cross',[
     [.24,[3,4,15,-11,-4,-1],[38,125,124],[-98,-19,4]],
-    [.394,[-.12,5,21,-4,-8,2],[13,87,83],[-28,66,79]],
+    [.368,[-.12,5,21,-4,-8,2],[2,81,75],[-26,62,69]],
     [.58,[-9,1,32,1,-7,7.8],[-115,-35,-5],[68,90,93]],
-    [.681,[-8.3,4,36,-6,-6,7.5],[-109,-38,-9],[62,69,67]],
-    [.81,[-1,3,25,-5,-3,3],[7,96,72],[2,87,96]]
+    [.65,[-8.3,4,36,-6,-6,7.5],[-91,-18,6],[62,69,67]],
+    [.84,[-1,3,25,-5,-3,3],[-13,78,71],[2,87,96]]
   ]);
   take(3,'attack','Подхват снизу','Scooping blow',[
     [.31,[4,4,14,-20,-2,1],[-28,-5,-8],[-82,-31,0]],
@@ -13869,7 +13874,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
         if(id.startsWith('calf')){foldTo(b,pr,from,ref,axis['calf'+j].dir,axis['hock'+j].dir,near?-125:-128,leg);}
         if(id.startsWith('hock')){foldTo(b,pr,from,ref,axis['hock'+j].dir,axis['shoe'+j].dir,near?116:92,leg);}
         if(id.startsWith('shoe')){aim=near?-2:-8;damp=leg;}
-        if(id==='head'){b.y-=settle*.42;aim=-8;}
+        if(id==='head'){b.y+=settle*2.35;aim=-16;}
       }
       if(damp)b.a=rotation+from.a+delta(aim*D-from.a)*damp;
       if(back&&!beast){
@@ -13919,7 +13924,7 @@ window.DayZContactShapes=[null,{"dim":[1012,992],"head":[-23.4,-16.15,-23.3,-16.
     const land=gate(t,0,hit),skip=pulse(t,hit,hit+.07,hit+.18);
     const settle=gate(t,.12,.87);
     const rot=n===7?.018*side:side*(PI*.5+(n%3-1)*.056);
-    const total=rot*land-side*skip*.078;
+    const total=rot*land-side*skip*.078+(n===7?side*.318*pulse(t,0,.32,.76)-.094*gate(t,.12,.87):0);
     bend(f,from,total,side===1,settle,t);
     const rollAngle=n===7?0:settle*D*roll[side>0?1:0][n];
     if(rollAngle)globalPose(f,rollAngle,0);
@@ -22233,6 +22238,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   'use strict';
   const F=root.DayForge||require('./items.js').DayForge;
   const R=root.DayRoad||require('./route.js').DayRoad;
+  // Limit follow-through in deep ranks so that a shot and its impact
+  // fit the same stretch of road on both narrow and wide displays.
+  const horizon=679;
   const hz=60,{round,min,max,sign,abs}=Math;
   const cap=(n,lo,hi)=>max(lo,min(hi,n));
   const order=(x,y)=>x.x-y.x||x.serial-y.serial;
@@ -22353,17 +22361,39 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     chains(s);
   }
   function send(s){
-    const i=s.next++,pack=s.groups[i];
+    const i=s.next++;
+    let pack=s.groups[i];
     const big=s.info.isBoss&&!s.farming;
     const {style,lead,scene}=R.formation(s.info,i,s.farming,s.sweepIndex);
     const live=s.zombies.filter(z=>!z.dead);
+    const cutter=!big&&!s.farming&&!scene&&!s.beacon&&style!=='grate'&&s.info.wave>=3&&
+      i>0&&i!==s.incidentAt&&(!s.pounceAt||i>=s.pounceAt+4)&&
+      (!s.pounceAt||s.info.index>=1)?pack.find(id=>['runner','leaper','hound_z','climber'].includes(id)):null;
+    if(cutter){
+      const j=pack.indexOf(cutter);s.pounceAt=i;
+      if(j>0)pack=[cutter,...pack.slice(0,j),...pack.slice(j+1)];
+    }
     const upcoming=live.reduce((x,z)=>max(x,z.x+119),-Infinity);
-    let at=max(upcoming,s.p.x+(big?455:lead));
+    let at=max(upcoming,s.p.x+(big?455:cutter?max(lead,610):lead));
     const grate=style==='grate'&&(!live.length||live.every(z=>z.x>s.p.x+lead+137));
+    // Leave some tight groups for a full blast. A second line approaches
+    // through the gap on the road and can arrive while a magazine is empty.
+    const split=!big&&!s.farming&&!scene&&!cutter&&!s.beacon&&s.info.wave>=6&&
+      (style==='road'||style==='rush'||style==='close'&&pack.length>2)&&pack.length>1;
+    const breakAt=split?(pack.length>2&&(i+s.info.wave)%2?2:1):-1;
     let last=null,bypass=false;
     for(let j=0;j<pack.length;j++){
       const boss=big&&j===pack.length-1,trap=grate&&!j;
+      if(j===breakAt)at=max(at,last.x-(last.remaining||0)+(style==='rush'?151:style==='close'?160:310)+(13*s.serial)%51);
       const z=add(s,pack[j],trap?s.p.x+lead:at,boss,trap);
+      if(cutter&&!j){
+        z.pounce=true;z.depth=1;z.normalWind=z.def.wind;
+        z.def.wind=z.id==='hound_z'?84:z.id==='leaper'?93:87;
+      }
+      if(split&&j===breakAt&&['dash','dog','leap','walk'].includes(z.def.form)){
+        z.pressure=true;
+        z.depth=-1;last.depth=1;
+      }
       if(big&&!boss&&s.info.index>0){z.hp=z.def.hp=round(z.hp*(1.15+.076*s.info.index));}
       if(trap){
         z.hatch=1;z.rise=32;z.depth=1;
@@ -22372,7 +22402,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }else{
         if(s.tick!==0){
           // Groups enter from the distant edge. The lead actor is never shot before arriving on the road.
-          const ticks=big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33;
+          const ticks=(big?27:style==='close'?39:style==='rush'?31:style==='tight'?35:33)+(split&&j>=breakAt?(style==='road'?11:31):0);
           z.enter=z.span=ticks;
           const pace=z.def.pace*(style==='rush'||style==='close'?1.62:1)/hz;
           z.arrival=min(['shot','howl','spit'].includes(z.def.form)?2:8,pace);
@@ -22382,8 +22412,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         if(style==='rush'||style==='close')z.charge=style==='rush'?69:36;
         at+=(big?118:s.info.wave===1&&!i?257:style==='close'&&j===0?221:style==='tight'?105:113+(s.serial*13%65))+(z.def.height>=180?25:0);
       }
+      if(z.pressure)z.charge=84;
       if(scene)patrol(s,z,scene,j);
-      if(!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
+      if(j!==breakAt&&!big&&!scene&&!bypass&&last&&!last.hatch&&(last.def.form==='walk'||last.def.form==='guard')&&
           ['dash','dog','leap'].includes(z.def.form)){
         // A fast hunter takes the near lane, passing a single slower partner.
         z.flank=last;z.depth=1;last.depth=-1;bypass=true;
@@ -22427,7 +22458,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const before=s.hits.pulse||0;
     for(const z of nodes){
       impact(s,z,strength*.88,'pulse',204);
-      if(!z.dead){z.stagger=max(z.stagger,18);z.attack=0;z.zone=null;}
+      if(!z.dead){z.stagger=max(z.stagger,18);z.attack=0;z.air=0;z.zone=null;}
     }
     notify(s,'pulse',{x,nodes,amount:s.hits.pulse-before});
   }
@@ -22439,7 +22470,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     const incident=R.incident(s.info,farm);
     s.incidentAt=incident?.beat;s.coverAt=incident?.scene==='cover'?incident.beat:-1;
     s.total=s.groups.reduce((n,g)=>n+g.length,0);
-    s.stageKills=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
+    s.stageKills=0;s.pounceAt=0;s.stageDrops=0;s.midDrop=false;s.boss=null;s.left=0;s.maxTime=0;
     s.zombies=[];s.hazards=[];s.chain=[];s.evades=0;s.streakAt=0;s.combo=0;
     s.lastHp=s.p.hp;s.p.dodge=null;s.p.burstTarget=null;s.p.counterUntil=0;s.p.counterReady=0;
     s.p.swing=null;s.p.brace=0;s.p.advance=0;s.p.legReady=0;s.p.brakeAt=0;s.p.rearmX=s.p.x;
@@ -22614,7 +22645,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(traits.frost&&kind!=='burn'){z.slow=99;count(s,'frost');}
     if(impulse&&!z.def.boss){
       z.kick=max(z.kick,impulse*(z.def.height>=184?.43:1));
-      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.grab=0;z.zone=null;z.spring=0;}
+      if(kind==='ram'||kind==='counter'||kind==='boot'){z.stagger=19;z.attack=0;z.air=0;z.grab=0;z.zone=null;z.spring=0;}
     }
     if(!z.hp)down(s,z,kind);
     return z.dead;
@@ -22628,7 +22659,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     if(thrown)count(s,'shell');
     for(const target of s.zombies){
       const cover=target.x>=z.x?range:Math.min(204,range);
-      if(!target.dead&&abs(target.x-z.x)<cover)impact(s,target,amount,'fuse',59);
+      if(!target.dead&&!target.enter&&(target.x-s.p.x<horizon||!fromGun)&&abs(target.x-z.x)<cover)impact(s,target,amount,'fuse',59);
     }
   }
   function chains(s){
@@ -22640,7 +22671,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       // ram extends the throw and supplies the full collision damage.
       const close=kind==='boot'&&!traits.ram;
       if(close||traits.ram&&kind!=='self'){
-        const b=live.filter(o=>!o.dead&&!o.enter&&o.rise<=(o.hatch?0:10)&&o.x-z.x>10&&o.x-z.x<(close?178:304)).sort(order)[0];
+        const b=live.filter(o=>!o.dead&&!o.enter&&!(o.air&&o.air*o.clearance>53)&&o.rise<=(o.hatch?0:10)&&o.x-s.p.x<horizon&&o.x-z.x>10&&o.x-z.x<(close?178:304)).sort(order)[0];
         if(b){
           z.into=b;
           z.kick=833;
@@ -22656,15 +22687,23 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }
     }
   }
+  function above(z,gun){
+    return z.air>0&&z.air*z.clearance>(gun==='spas12'?79:72);
+  }
   function shoot(s,again){
     const p=s.p,{def:g,traits,gun}=s.cfg,scatter=gun==='spas12',bow=gun==='crossbow';
-    const live=s.zombies.filter(z=>!z.dead&&!z.enter&&z.rise<=(z.hatch?0:10)).sort(order);
+    let sky=false;
+    const live=s.zombies.filter(z=>{
+      if(z.dead||z.enter||z.rise>(z.hatch?0:10))return false;
+      if(above(z,gun)){sky=true;return false;}
+      return true;
+    }).sort(order);
     const target=live[0];
     if(!target||target.x-p.x>g.reach)return false;
     if(!s.boss&&s.phase==='battle'&&!s.farming&&!again&&!target.commit&&p.counterUntil<=s.tick){
-      const lane=min(g.reach,206+.23*g.reach);
+      const lane=min(g.reach,sky?408:206+.23*g.reach);
       const racing=s.beacon?.side===1&&p.advance>0;
-      if(!racing&&target.x-p.x>lane&&!target.attack&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used))return false;
+      if(!racing&&target.x-p.x>lane&&(!target.attack||target.skill==='vault')&&!target.patrol&&!live.some(a=>a.sentry||a.attack&&!a.used&&a.skill!=='vault'))return false;
       target.commit=true;
     }
     const shatter=again&&traits.frost&&target.slow>0;
@@ -22700,7 +22739,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     const wall=target.patrol==='cover'&&target.armor>0&&!traits.pierce;
     const spread=wall?1:scatter||bow?3:1;
-    const pack=live.filter(z=>z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
+    const pack=live.filter(z=>z.x-p.x<=horizon&&z.x-target.x<=(scatter?302:bow?388:1)).slice(0,spread);
     if(wall&&(scatter||bow)&&live[1]&&live[1].sentry)notify(s,'block',{z:target});
     const follow=live[pack.length];
     s.shots++;p.held++;
@@ -22722,7 +22761,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       let amt=(i===0?at:raw)*(1-i*(bow?.18:.12));
       if(scatter&&z.x-p.x<236)amt*=1.24;
       impact(s,z,amt,again?'echo':precise?'precision':'bullet',press&&!i?213:scatter?103:gun==='deagle'?61:0);
-      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.grab=0;z.spring=0;}
+      if(press&&!i&&!z.dead){z.stagger=18;z.attack=0;z.air=0;z.grab=0;z.spring=0;}
     }
     if(shatter){
       // A lonely frozen target takes the fragments in the same crack.
@@ -22736,7 +22775,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         if(!spread)impact(s,target,s.cfg.hit*(0.4+0.085*traits.frost),'shard');
       }
     }
-    if(traits.pierce&&follow&&follow.x-pack[pack.length-1].x<314&&follow.x-p.x<804){
+    if(traits.pierce&&follow&&follow.x-pack[pack.length-1].x<314&&follow.x-p.x<horizon){
       impact(s,follow,raw*(.54+.07*traits.pierce),'pierce');
       count(s,'pierce');notify(s,'through',{a:pack[pack.length-1],z:follow});
     }
@@ -22746,7 +22785,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       p.shot=max(3,round((g.pause&&p.round%3===0?g.pause:g.space)/speed));
       if(traits.echo&&p.sequence%3===0)p.echo=cap(p.shot-1,2,10);
       if(traits.arc&&p.sequence%4===0){
-        const nodes=live.filter(z=>!z.dead&&z.x-target.x<=480).slice(0,3);
+        const nodes=live.filter(z=>!z.dead&&z.x-target.x<=480&&z.x-p.x<=horizon).slice(0,3);
         if(nodes.length){
           count(s,'arc');notify(s,'arc',{nodes});
           const pulse=(s.cfg.base*.36+min(s.cfg.base,s.cfg.hit)*.81)*(.4+.06*traits.arc);
@@ -22810,6 +22849,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   function prime(s,z){
     const d=z.def;
     z.turn=(z.turn||0)+1;
+    if(z.normalWind&&z.turn>1)z.def.wind=z.normalWind;
     z.attack=1;z.skill=threat(s,z);z.strike=round(d.wind*.60);z.used=false;
     const kind=z.skill,player=s.p.x;
     z.zone=null;
@@ -22841,6 +22881,14 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     if(d.boss&&kind==='drum')rollDrum(s,z,true);
     if(z.skill==='charge')z.startX=z.x;
+    if(z.pounce&&z.turn===1){
+      z.skill='vault';z.startX=z.x;z.goal=player+108;
+      const tall=z.id==='runner'&&s.info.wave>5&&s.info.step%2===0;
+      const dog=z.id==='hound_z',high=tall||z.id==='leaper'||z.id==='climber'||(dog&&s.info.step>=2);
+      z.sail=tall?1.054:high?1.05:.969;
+      z.clearance=z.id==='leaper'?114:z.id==='climber'?108:dog?94:tall?117:96;
+      z.zone={lo:player-26,hi:player+250,type:'vault',label:'Прыжок'};
+    }
     if(z.zone)notify(s,'danger',{z});
   }
   function hazard(s,z,ticks,kind,lo,hi,lifetime=0){
@@ -22888,8 +22936,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }
       return;
     }
-    if(k==='charge'){
-      const miss=safe(p,zone)||z.x-p.x>235;
+    if(k==='vault'||k==='charge'){
+      const miss=safe(p,zone)||z.x-p.x>(k==='vault'?163:235);
       notify(s,'slam',{z,miss,zone});
       if(!miss)wound(s,z,d.hit,z.patrol==='drive'||d.boss);
       else{ s.evades++;outplay(s,zone); }
@@ -22933,7 +22981,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
   // the next floor pulse. Attack speed can change while a status wears off.
   function attackRate(s,z,rage,slow){
     const d=z.def;
-    const fury=rage?1.32:(d.role==='rage'&&z.hp<d.hp*.55||d.role==='final'&&z.armor<=0)?1.24:1;
+    // A scream accelerates the run-up. The airborne interval stays
+    // readable even if a fresh scream lands halfway through the leap.
+    const fury=rage&&!(z.skill==='vault'&&z.attack)?1.32:(d.role==='rage'&&z.hp<d.hp*.55||d.role==='final'&&z.armor<=0)?1.24:1;
     return fury*(slow?1-(.3+.04*(s.cfg.traits.frost||1))*(d.boss?.53:1):1);
   }
   function windTicks(s,z){
@@ -23093,13 +23143,21 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     let speed=0;
     if(z.attack){
       z.attack+=flow;
-      if(z.skill==='charge'&&!z.used){
+      if(z.skill==='vault'){
+        const arc=cap((z.attack/z.strike-.19)/z.sail,0,1);
+        z.air=4*arc*(1-arc);
+      }
+      if(z.skill==='vault'&&!z.used){
+        const u=cap((z.attack/z.strike-.13)/.87,0,1);
+        const r=u*u*(3-2*u),point=z.startX+(max(z.goal,p.x+104)-z.startX)*r;
+        speed=cap((z.x-max(point,p.x+103))*hz,0,1440*flow);
+      }else if(z.skill==='charge'&&!z.used){
         const u=cap((z.attack/z.strike-.12)/.88,0,1);
         const point=z.startX+(z.goal-z.startX)*(3-2*u)*u*u;
         speed=cap((z.x-max(point,p.x+103))*hz,0,(z.patrol==='drive'?553:591)*flow);
       }else if(z.grab&&!z.used){
         const u=cap(z.attack/z.strike,0,1),point=z.grab+(z.aim-z.grab)*u*(.42+u*(2.16-1.58*u));
-        speed=cap((z.x-max(point,p.x+104))*hz,0,372*flow);
+        speed=cap((z.x-max(point,p.x+104))*hz,0,(z.pressure?615:372)*flow);
       }else if((dash||z.spring)&&!z.used){
         const peak=kind==='dog'?636:kind==='leap'?565:486;
         const remaining=max(0,dist-104),accel=138*flow;
@@ -23109,7 +23167,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
       }
       if(z.attack>=z.strike&&!z.used){strike(s,z);z.spring=0;}
       if(z.attack>=def.wind){
-        z.attack=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
+        z.attack=0;z.air=0;z.grab=0;z.zone=null;z.cool=def.boss?(def.role==='rage'?31:def.role==='final'?34:49):kind==='slam'?40:27;
       }
     }else if(z.giveWay>0){
       z.giveWay--;
@@ -23117,43 +23175,58 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }else if(!z.stagger&&z.kick<62){
       const reachIn=!front&&!def.boss&&!s.boss&&!s.farming&&!z.patrol&&kind==='walk'&&!z.turn;
       const runningStart=z.id==='tank'&&z.turn%2===1||z.id==='warden'&&!(z.turn%2)&&!z.armor;
-      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?235:z.hatch?stop+69:stop+4;
+      const reach=def.boss?stop+(runningStart?140:4):z.patrol==='drive'&&!z.turn?441:z.sentry?631:z.pounce&&!z.turn?525:dash?(kind==='leap'?409:z.charge?405:337):['shot','spit','howl'].includes(kind)?562:kind==='slam'?312:reachIn?(z.pressure?334:235):z.hatch?stop+69:stop+4;
       // An escort is a solid obstacle. Keep the charge in reserve until
       // the lane is open, otherwise the red zone promises an impossible hit.
       const blocked=front&&(def.boss?threat(s,z,(z.turn||0)+1)==='charge':
         dash||!z.turn&&(z.patrol==='drive'||z.patrol==='ambush'&&z.hatch));
       const ranging=z.id==='general_z'&&def.boss&&(z.retarget||s.hazards.some(h=>h.refocus&&h.z===z));
-      if(!blocked&&!ranging&&dist<=reach&&z.cool<=0){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
+      const opening=!blocked&&!ranging&&dist<=reach&&z.cool<=0;
+      // A hunter only takes off from an open lane. Do not lose the
+      // first half of a takeoff behind a different warning.
+      if(opening&&!z.turn&&z.pounce&&dist<303){z.pounce=false;z.def.wind=z.normalWind;}
+      const wait=opening&&!z.turn&&z.pounce&&danger(s);
+      if(opening&&!wait){prime(s,z);if(reachIn){z.grab=z.x;z.aim=p.x+106;}
         else if(z.hatch&&!dash&&def.range<200)z.spring=1;
-        if(dash&&z.skill!=='charge')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
-      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.charge?1.46:1)));
+        if(dash&&z.skill!=='charge'&&z.skill!=='vault')speed=cap((dist-104)*hz,0,max(z.closing||0,def.pace*flow));}
+      else speed=cap((dist-stop)*hz,0,min((z.closing||0)+138,def.pace*flow*(z.pass&&z.x>z.pass.x-80&&!z.pass.dead?1.49:z.pressure&&z.charge?1.91:z.charge?1.46:1)));
     }
     z.x-=speed/hz;z.step+=speed/def.stride/hz;
     z.motion+=(min(1.46,speed/def.pace)-z.motion)*.22;
   }
-  // A forward press commits a single kick. If held, another one requires
-  // a fresh run-up. The player can still step out of a telegraphed attack.
+  // Match the instruction to the time needed to plant and extend the foot.
+  function canMeet(s,d){
+    const p=s.p;
+    return d?.type==='vault'&&!d.blocked&&!p.dodge&&!p.back&&!p.swing&&
+      d.ticks>=(p.advance?10:11)&&p.legReady<=s.tick+d.ticks-10&&p.counterUntil<=s.tick;
+  }
+  // A held press needs a new run-up for the next ground strike.
+  // Interceptions can use that time to plant the supporting foot instead.
   function pushOff(s,dir,z){
     const p=s.p;
     if(dir>0)p.advance=min(p.advance+1,4);
     else {p.advance=0;p.rearmX=p.x;}
     if(p.swing&&s.tick-p.swing.tick>=24)p.swing=null;
-    if(p.swing||p.legReady>s.tick||p.back||p.echo||p.dodge||p.counterUntil>s.tick)return;
-    const close=z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
-    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=7;
-    if(!brace&&p.advance<4)return;
-    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(close?151:112))return;
-    if(!brace&&p.x<p.rearmX)return;
-    if(z.attack&&!z.used&&z.zone)return;
+    if(p.swing||p.legReady>s.tick||p.back||p.dodge||p.counterUntil>s.tick)return;
+    const ticks=z&&z.attack&&!z.used&&z.skill==='vault'?windTicks(s,z):0;
+    const catchable=ticks>=10&&ticks<=11;
+    // A held interception can defer an echo until the foot is down.
+    if(p.echo&&!(catchable&&dir>0))return;
+    const close=catchable||z&&z.attack&&!z.used&&!z.zone&&z.x-p.x<=151;
+    const brace=!dir&&!s.farming&&!s.boss&&close&&s.tick>=p.brace&&(p.reload>=8||p.shot>=8)&&z.strike-z.attack>=8;
+    if(!brace&&p.advance<(catchable?2:4))return;
+    if(!z||z.dead||z.enter||z.rise||z.def.boss||z.kick>=99||z.x-p.x>(catchable?192:close?151:112))return;
+    if(!brace&&p.x<p.rearmX&&!catchable)return;
+    if(z.attack&&!z.used&&z.zone&&!catchable)return;
     if(brace)p.brace=s.tick+230;
-    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,low:z.def.form==='dog',landed:false};
+    p.swing={tick:s.tick,serial:z.serial,x:p.x,brace,catchable,low:z.def.form==='dog'&&!catchable,landed:false};
     p.legReady=s.tick+92;p.rearmX=p.x+135;
     notify(s,'wind',{z,brace});
   }
   function boot(s,z){
     const p=s.p,m=p.swing;
     if(!m||m.landed||s.tick-m.tick!==8)return;
-    if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>116)return;
+    if(!z||z.serial!==m.serial||z.dead||z.enter||z.rise||z.def.boss||p.hp<=0||z.x-p.x>(m.catchable?124:116))return;
     m.landed=true;
     const plate=z.armor>0;
     count(s,'boot');notify(s,'boot',{z,low:m.low,plate,brace:m.brace});
@@ -23177,7 +23250,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         Object.assign(a.zone,{lo:a.x-204,hi:a.x-43,locked:true});
       }
       const d=!p.back&&danger(s);
-      if(d&&!safe(p,d)){
+      if(d&&!safe(p,d)&&!(dir>0&&d.type==='vault')){
         p.dodge={band:d.band,side:dir,edge:dir<0?d.lo:d.hi};
         if(dir<0&&d.side<0)floor=min(floor,lastStep(s,d.exitLo));
       }
@@ -23186,7 +23259,8 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     let speed=force?dir*284:dist>448?222:dist>307?161+.433*(dist-307):dist>208?99+.626*(dist-208):
       dist>156?39+1.15*(dist-156):cap(39+2.25*(dist-156),-77,39);
     if(!force){
-      if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
+      if(z?.skill==='vault'&&!z.used&&z.attack&&dist>224)speed=min(speed,84);
+      else if(big&&dist<z.def.range+38)speed=z.attack&&z.attack<z.strike?-43:0;
       else if(dist<315&&p.reload>0){
         const retreat=cap((315-dist)/94,0,1);
         speed+=(-102-speed)*retreat*retreat*(3-2*retreat);
@@ -23345,7 +23419,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     }
     if(s.phase==='fall'){
       p.vx=p.hp>0?-112:0;p.x+=p.vx/hz;
-      for(const z of s.zombies){if(z.dead)corpse(s,z);else{z.clock++;z.motion*=.91;z.attack=0;z.zone=null;}}
+      for(const z of s.zombies){if(z.dead)corpse(s,z);else{z.clock++;z.motion*=.91;z.attack=0;z.air=0;z.zone=null;}}
       if(age>=124){
         const blocked=!!s.book.blocked;
         if(blocked&&s.book.clue!==s.book.wave){
@@ -23416,7 +23490,9 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
         const racing=isolated&&s.beacon?.side===1;
         // Clear the last puddle before a barrel forces a retreat across it.
         const poison=isolated&&s.hazards.length&&s.hazards.some(h=>h.stay>0&&!h.left&&(h.type==='spit'||h.type==='acid'))&&R.incident(s.info,false).scene==='drum';
-        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61))send(s);
+        const joining=!s.farming&&!s.beacon&&!isolated&&s.info.wave>=6&&enemies.length===2&&
+          age>beat*0.92&&enemies.every(z=>!z.patrol&&!z.pounce&&!z.enter&&z.x-p.x<366);
+        if(!racing&&!poison&&(!enemies.length&&age>beat*.56||!isolated&&enemies.length===1&&age>beat*.61||joining))send(s);
       }else if(!enemies.length){
         victory(s);
       }
@@ -23458,7 +23534,7 @@ const ART={"worker1":"data:image/webp;base64,UklGRtIpAwBXRUJQVlA4WAoAAAAQAAAA8wM
     return Object.values(s.hits).reduce((a,b)=>a+b,0);
   }
   F.drill=drill;F.range=range;
-  root.Breakthrough={rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
+  root.Breakthrough={above,canMeet,rangeNow,drill,create,tick,change,retry,defer,canRetry,configure,progress,danger,safe,hz};
 })(typeof window==='undefined'?module.exports:window);
 
 ;
@@ -24449,9 +24525,13 @@ function gleam(c,x,y,r,color,strength=1){
  c.globalAlpha=alpha*strength;
  c.drawImage(light,x-r,y-r,2*r,2*r);c.globalAlpha=alpha;
 }
-function shadow(c,x,y,h,sun,fall=0){
+function shadow(c,x,y,h,sun,fall=0,air=0){
  const k=h/154,dx=clip((x-sun)/340,-1,1);
  c.save();c.translate(x,y);c.scale(k,k);
+ if(air>0){
+   const u=clip(air/98);
+   c.translate(dx*25*u,0);c.globalAlpha*=1-.62*u;c.scale(1-.17*u,1+.29*u);
+ }
  poly(c,[[-31,1],[32,0],[44+dx*62,19],[15+dx*98,31],[-34+dx*66,25]],'#0a092b6e');
  oval(c,dx*7,1,63+fall*13,8,'#0e0a299c');
  oval(c,0,1.5,49,4,'#0f0b20b5');
@@ -24685,7 +24765,7 @@ function make(canvas,view=1){
    squeeze=clip((950-W)/320);
  }
  function reset(weapon='pistol'){
-   p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:1,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
+   p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:0,raise:0,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
    fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
    pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
@@ -24708,13 +24788,54 @@ function make(canvas,view=1){
    if(fx.length>33)fx.shift();
    fx.push({kind,...fields,t:clock,life});
  }
+ // Point both arms and the muzzle along one line. The selected socket is
+ // also the one used for impact sparks, even when the target dies that tick.
+ function chest(z){
+   const h=z.def.height*(1+.038*z.depth)*clip(zoom,.9,1.08)*actorDepth(z);
+   const gap=clip((230-(z.x-cam))/137);
+   const low=z.def.form==='dog';
+   // At contact the target nearest the muzzle is the upper jaw on
+   // a hound, or the abdomen and raised knee of a descending attacker.
+   const base=low?.63+.087*gap:z.def.boss?.575:.645;
+   const high=low?0:clip((layers.get(z)?.hop||0)/71)*(.108+0.111*gap);
+   return dy(z)-h*(base-high);
+ }
+ function sightLine(s,shot){
+   const v=s.p;
+   let target=shot?.z,d=Infinity,leap=null;
+   if(!target)for(const z of s.zombies){
+     if(z.dead||z.rise>13||z.enter>19)continue;
+     const dist=z.x-v.x;
+     if(dist>=d)continue;
+     if(z.skill==='vault'&&!z.used&&(D.above(z,v.gun)||z.attack<z.strike*.65&&z.air>.46)){leap=z;continue;}
+     d=dist;target=z;
+   }
+   // Keep following a jumper through the apex. Drop underneath only
+   // for another foe already close enough to draw a shot.
+   if(leap&&(!target||d>461&&!target.commit||v.shot>8||v.reload>8||leap.attack>.83*leap.strike&&leap.air<.81))target=leap;
+   const ready=!!target||clock-env.run.shot<.27||v.reload>0;
+   p.raise=clip((p.raise||0)+(ready?.083:-.045));
+   // The base pose uses the first 0.2 s for the lift and the next 0.68 s
+   // for barrel tracking. Give the lift a real share of the transition.
+   p.shotIdleTimer=.2*clip(p.raise/.63)+.8*clip((p.raise-.63)/.37);
+   const shoulder=104*clip(zoom,.93,1.09);
+   const pitch=target?Math.atan2(chest(target)+shoulder,max(79,pos(target)-X-20)):0;
+   const want=clip(pitch,-.431,.455);
+   const last=p._lowAim?.angle||0;
+   const angle=last+clip((want-last)*(shot?0.69:.32),-(shot?.124:.078),shot?.124:.078);
+   p._lowAim={angle,id:v.gun,dir:1};
+   if(v.gun==='spas12'&&!v.reload){
+     if(shot&&!shot.again)p.slideAt=clock;
+     p.pumpCycleAnim=clip((clock-(p.slideAt??-1))/.46);
+   }else{p.slideAt=null;p.pumpCycleAnim=0;}
+ }
  function update(s){
    clock=s.tick/60;
    const v=s.p;
    cam=v.x;
    const stride=v.vx;
    if(v.swing&&p.frontKick?.at!==v.swing.tick/60){
-      p.frontKick={at:v.swing.tick/60,x0:v.swing.x,dir:1,low:v.swing.low};
+      p.frontKick={at:v.swing.tick/60,x0:v.swing.x,dir:1,low:v.swing.low,high:v.swing.catchable};
     }
     if(!v.swing)p.frontKick=null;
     p.x=v.x;p.vx=stride;p.animDir=p.vx<-7?-1:1;
@@ -24727,6 +24848,7 @@ function make(canvas,view=1){
    frameGroup(s);project();
    for(const z of s.zombies)poseState(z,s.tick);
    if(s.chase)poseState(s.chase.z,s.tick);
+   sightLine(s,s.events.find(e=>e.type==='shot'));
    p._moveBlend+=(clip(abs(p.vx)/92)-p._moveBlend)*.13;
    const lean=p._leanBlend??1;
    p._leanBlend=lean+((p.vx<-26?-1:p.vx>26?1:lean)-lean)*.18;
@@ -24748,7 +24870,7 @@ function make(canvas,view=1){
        const broad=e.gun==='spas12';
        p.shotKickAnim=1;p.muzzleFlash=.07;p.kickPhase++;
        const hits=e.victims.map(a=>{
-         const at=a.x-9,y=dy(a)-a.def.height*(.56+rnd()*.13)*zoom*actorDepth(a);
+         const at=a.x-9,y=chest(a)+(rnd()-.5)*8;
          burst(at,y,broad?8:4,a.plate?'#92e2ff':e.again?'#59ffec':'#ffb342',broad?164:128);
          if(!a.plate)burst(at+3,y+1,broad?6:3,'#bd4148',80,1);
          return [at,y];
@@ -24789,7 +24911,7 @@ function make(canvas,view=1){
        for(let j=0;j<6;j++)burst(e.x,-49,2,j%2?'#5e3032':'#df4933',214,2);
        bump=max(e.miss?3.5:5.2,bump);
      }else if(e.type==='boot'){
-       const x=v.x+(e.low?69:75),y=e.low?-47:-71;
+       const x=v.x+(e.low?69:75),y=v.swing?.catchable?-90:e.low?-47:-71;
        spark('boot',{x,y,low:e.low},.223);
        burst(x,y,low?5:12,e.plate?'#89ffff':'#ffd051',221);
        burst(x,-5,5,'#ffb068',112,3);
@@ -24831,6 +24953,11 @@ function make(canvas,view=1){
      }else if(e.type==='break'){
        spark('ring',{x:z.x-24,y:dy(z)-91,c:'#8adfff'},.41);
        burst(z.x-30,dy(z)-88,17,'#a1f0ff',265);bump=max(3.6,bump);
+     }else if(e.type==='slam'&&e.zone.type==='vault'){
+       if(!e.miss){
+         const y=-86;burst(z.x-68,y,5,'#ffb972',105);
+         bump=max(1.63,bump);
+       }
      }else if(e.type==='slam'){
        spark('slam',{x:(e.zone.lo+e.zone.hi)*.5,y:0,miss:e.miss});
        for(let i=0;i<4;i++)burst(z.x-89-68*i,2,7,'#ffba52',215,3);
@@ -24880,7 +25007,10 @@ function make(canvas,view=1){
  }
  const floorAt=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
  // Keep melee reach in actor units. Compress the far part of the pier on narrow screens.
- const dy=z=>floorAt(z)-(layers.get(z)?.hop||0)*clip(1-z.fall/14);
+ const dy=z=>{
+   const a=layers.get(z),drop=z.fall/(a?.vault?20:14);
+   return floorAt(z)-(a?.hop||0)*clip(1-drop*drop);
+ };
  function sx(world){
    const d=world-cam;
    if(d<0)return X+d*min(zoom,max(.15,(X-44)/178));
@@ -24960,7 +25090,8 @@ function make(canvas,view=1){
    if(!z.attack)return '';
    const k=z.skill;
    switch(z.id){
-     case 'hound_z':return z.hatch?'pounce':'attack';
+     case 'hound_z':return z.hatch||k==='vault'?'pounce':'attack';
+     case 'leaper':return k==='vault'?'vault':'attack';
      case 'bucket':return z.armor?'attack':'bare';
      case 'riot':return !z.armor?'unarmed':k==='charge'?'ram':'attack';
      case 'tank':return k==='slam'?'slam':'attack';
@@ -25019,25 +25150,37 @@ function make(canvas,view=1){
        else a.u=min(.99,a.u+.044);
      }
      const kind=z.def.form,lunge=kind==='leap'||kind==='dog'||z.id==='runner';
-     // Sink into the windup, then leave the road and land at the impact.
+     // The takeoff and clearance come from the collision step, including
+     // a slow or an interruption. Only headroom is screen dependent.
+     const vault=z.skill==='vault'&&swinging;
      const flight=lunge&&a.action?clip((a.u-.157)/.518):0;
-     const lift=4*flight*(1-flight);
-     a.air=(kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
-     const height=kind==='leap'?38:kind==='dog'?24:12;
-     a.hop=height*lift;
-     if(a.offGround&&lift===0&&!z.rise)burst(z.x-21,floorAt(z),4,'#deb379',103,3);
-     a.offGround=!!lift;
+     const lift=vault?z.air||0:4*flight*(1-flight);
+     const height=vault?min(z.clearance,max(56,ground+floorAt(z)-z.def.height*1.08-45)):
+       kind==='leap'?38:kind==='dog'?24:12;
+     if(a.vault&&!vault&&a.hop>0){
+       a.speed=min(15,(a.speed||0)+1.62);
+       a.hop=max(0,a.hop-a.speed);a.air*=.81;
+       if(!a.hop){a.vault=false;a.air=0;}
+     }else{
+       a.vault=vault;a.speed=0;
+       a.air=(vault?(kind==='dog'?.83:kind==='leap'?.96:.61):kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
+       a.hop=height*lift;
+     }
+     if(a.offGround&&!a.hop&&!z.rise)burst(z.x-21,floorAt(z),a.vault?7:4,'#deb379',a.vault?146:103,3);
+     a.offGround=a.hop>0;
      const dx=max(0,(z.step-(a.step??z.step))*z.def.stride);
      const unit=z.def.height*.01*(1+z.depth*.038);
      // Advance in units of the actual boot travel in the drawing. A
      // speeding runner stretches out instead of cycling the arms faster.
      const stride=(gait?.stride||z.def.stride/unit)*unit;
      const limit=kind==='dog'?2.51:z.id==='runner'?1.91:kind==='dash'||kind==='leap'?1.94:z.def.boss?1.36:1.55;
-     a.phase=(a.phase??z.step)+min(limit/60,dx/stride);
+     const free=clip(a.air*(kind==='dog'?1.7:1.35));
+     const travel=1-free*free*(3-2*free);
+     a.phase=(a.phase??z.step)+min(limit/60,dx/stride)*travel;
      a.step=z.step;
      a.at=z.clock/60;
-     const pace=clip(z.motion);
-     a.move+=clip(pace-a.move,-.105,.102);
+     const pace=clip(z.motion)*(1-(kind==='dog'?0.94:.59)*free);
+     a.move+=clip(pace-a.move,-0.119,.089);
    }else if(a.phase==null){
      a.at=z.clock/60;a.phase=z.step;
    }
@@ -25062,7 +25205,9 @@ function make(canvas,view=1){
    }
    M.sample(f,opt);
    if(z.id==='riot'&&!opt.bare&&!z.dead){
-     const a=f.p.upper0,b=f.p.hand0,h=rec.shield||(rec.shield={});
+     // reach() solves to the palm on the grip. Substituting the wrist
+     // shortens the chain and can flip the elbow as the shield breaks.
+     const a=f.p.upper0,b=f.palm[0],h=rec.shield||(rec.shield={});
      h.shoulderX=a.x;h.shoulderY=a.y;h.shieldX=b.x;h.shieldY=b.y;
    }
    if(z.id==='warden'&&!z.armor){
@@ -25196,6 +25341,7 @@ function make(canvas,view=1){
      }
    }
    c.translate(x,y);
+   if(snip.hits[0])c.rotate(clip(Math.atan2(ground+snip.hits[0][1]-y,max(52,sx(snip.hits[0][0])-x)),-.43,.43));
    const k=snip.counter?1.32:snip.press?1.2:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
    c.scale(k,k);gleam(c,4,0,66,accent,.68);
    poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
@@ -25672,7 +25818,7 @@ function make(canvas,view=1){
    zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
-   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
+   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49,floorAt(z)-dy(z));
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.
@@ -25769,7 +25915,10 @@ function event(s,e){
   case 'danger':fx('armor_hit',.4,.72,0,.4);break;
   case 'wound':fx('hero_hit',e.heavy?.62:.44,.94,0,.22);break;
   case 'break':fx('armor_break',.55,.91);break;
-  case 'slam':fx('mech_land',e.miss?.44:.62,.89);break;
+  case 'slam':
+    if(e.zone.type==='vault')fx('body_land',e.miss?.27:.34,1.14,.085,.12);
+    else fx('mech_land',e.miss?.44:.62,.89);
+    break;
   case 'down':
     fx(e.z.serial%2?'zombie_kill_1':'zombie_kill_0',.26,.94+e.z.serial%5*.05,0,.22);
     break;
@@ -26219,12 +26368,22 @@ function hud(force=false){
  const danger=D.danger(s);
  show('hurry',!!danger);
  if(danger){
+   if(danger.type==='vault'&&callUntil>s.tick){callUntil=0;show('callout',false);}
    const okay=D.safe(p,danger);
    $('hurry').classList.toggle('ok',okay);
    const aimed=okay&&p.dodge?.band===danger.band&&!danger.band.escaped;
    const teach=!s.special.counter&&s.boss?.id==='riot'&&s.boss.zone===danger.band&&!danger.band.escaped;
+   const meet=D.canMeet(s,danger);
    const move=danger.side<0?'← Отойди влево':'Шаг вправо →';
-   put('hurry',okay?(aimed?'Вне удара · отпусти':'Вне удара'):danger.blocked?'Нет места для шага':teach?move+' для контрвыстрела':move+' · '+danger.label);
+   let prompt=teach?move+' для контрвыстрела':move+' · '+danger.label;
+   if(danger.type==='vault'){
+     if(p.swing?.catchable)prompt='Встречный удар →';
+     else if(meet)prompt='← Отход · Удар ногой →';
+     else if(danger.ticks<11)prompt='Прыжок';
+   }
+   if(danger.blocked)prompt='Нет места для шага';
+   if(okay)prompt=aimed?'Вне удара · отпусти':'Вне удара';
+   put('hurry',prompt);
  }
  const beacon=s.phase==='battle'&&s.beacon;
  const chase=s.chase?.state==='run';
@@ -26706,7 +26865,7 @@ function pausePage(){
   cameraMenu()+cleanPanel()+
   '<div class="row box"><div class="meta"><b>Помощь после поражения</b><small>Во время зачистки Алекс займёт пустые места вещами из авторазбора и вернётся к боссу, когда сможет победить. Оружие выбираешь ты.</small></div>'+
   menuAct('assist',book.assist?'Вкл.':'Выкл.','soft compact'+(book.assist?' yes':''),'aria-label="Помощь после поражения" aria-pressed="'+book.assist+'"')+'</div>'+
-  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
+  (s.boss&&s.phase==='battle'||!book.report?currentDamage():'')+reportView()+'<hr><h3>Как пробиться дальше</h3><p><b class="accent">Движение.</b> Алекс сам идёт и стреляет. '+ctrl+' Если враг замахнулся в упор, между выстрелами Алекс иногда отбивается ногой. Держи вперёд, чтобы ударить первым даже на перезарядке. Врага в прыжке можно встретить ногой или отойти под контрвыстрел. Ближний выстрел на ходу отбрасывает врага без брони. На самого босса приём не действует.</p><p><b class="accent">Контрвыстрел.</b> Выведи Алекса за край красной полосы и отпусти. Если враг промахнётся, следующий выстрел пробьёт до трёх целей и сильнее ударит по щиту.</p>'+
   '<p><b class="accent">Выбор.</b> Возьми вещь для себя или разбери её ради свойства, опыта и деталей. Первые два свойства устанавливаются сразу. Меняй их в рюкзаке.</p>'+
   '<p><b class="accent">Каждая пятая волна.</b> Победи босса до конца отсчёта. За победу без ран трофей станет легендарным и получит +1 к рангу встроенного свойства. Если не вышло, Алекс вернётся за добычей. На зачистке можно нажать «К боссу» в любой момент. Если включена помощь, Алекс сам вернётся, когда будет готов.</p>'+
   '<hr><div class="row"><span class="meta"><b>'+(stale?'Открыта другая копия':canSave?'Локальное сохранение':'Запись недоступна')+'</b><small>'+

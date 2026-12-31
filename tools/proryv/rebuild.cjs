@@ -33,7 +33,8 @@ try{
       "chaos.cjs",
       "honor-rules.cjs",
       "armor-step.cjs",
-      "contact-rules.cjs"
+      "contact-rules.cjs",
+      "vault-rules.cjs"
     ];
     for(const test of tests){run(test,true);console.log('PASS',test);}
   }

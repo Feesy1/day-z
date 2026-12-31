@@ -59,7 +59,10 @@ function event(s,e){
   case 'danger':fx('armor_hit',.4,.72,0,.4);break;
   case 'wound':fx('hero_hit',e.heavy?.62:.44,.94,0,.22);break;
   case 'break':fx('armor_break',.55,.91);break;
-  case 'slam':fx('mech_land',e.miss?.44:.62,.89);break;
+  case 'slam':
+    if(e.zone.type==='vault')fx('body_land',e.miss?.27:.34,1.14,.085,.12);
+    else fx('mech_land',e.miss?.44:.62,.89);
+    break;
   case 'down':
     fx(e.z.serial%2?'zombie_kill_1':'zombie_kill_0',.26,.94+e.z.serial%5*.05,0,.22);
     break;

@@ -166,9 +166,13 @@ function gleam(c,x,y,r,color,strength=1){
  c.globalAlpha=alpha*strength;
  c.drawImage(light,x-r,y-r,2*r,2*r);c.globalAlpha=alpha;
 }
-function shadow(c,x,y,h,sun,fall=0){
+function shadow(c,x,y,h,sun,fall=0,air=0){
  const k=h/154,dx=clip((x-sun)/340,-1,1);
  c.save();c.translate(x,y);c.scale(k,k);
+ if(air>0){
+   const u=clip(air/98);
+   c.translate(dx*25*u,0);c.globalAlpha*=1-.62*u;c.scale(1-.17*u,1+.29*u);
+ }
  poly(c,[[-31,1],[32,0],[44+dx*62,19],[15+dx*98,31],[-34+dx*66,25]],'#0a092b6e');
  oval(c,dx*7,1,63+fall*13,8,'#0e0a299c');
  oval(c,0,1.5,49,4,'#0f0b20b5');
@@ -402,7 +406,7 @@ function make(canvas,view=1){
    squeeze=clip((950-W)/320);
  }
  function reset(weapon='pistol'){
-   p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:1,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
+   p={x:0,vx:0,facing:1,animDir:1,activeWeaponId:weapon,shotIdleTimer:0,raise:0,reloadTotal:76/60,_moveBlend:0,kickPhase:0};
    fx=[];particles=[];layers=new WeakMap();clock=0;bump=0;shockSpeed=shake=0;flash=0;snip=null;cam=0;
    pivot=450;formation=0;march=-1;random=112233;env.leg=null;env.current=null;swing=0;push=0;shoe=0;hitGlow=0;labels=[];env.run={shot:-100,blast:-100,alarm:-100,trip:-100};
  }
@@ -425,13 +429,54 @@ function make(canvas,view=1){
    if(fx.length>33)fx.shift();
    fx.push({kind,...fields,t:clock,life});
  }
+ // Point both arms and the muzzle along one line. The selected socket is
+ // also the one used for impact sparks, even when the target dies that tick.
+ function chest(z){
+   const h=z.def.height*(1+.038*z.depth)*clip(zoom,.9,1.08)*actorDepth(z);
+   const gap=clip((230-(z.x-cam))/137);
+   const low=z.def.form==='dog';
+   // At contact the target nearest the muzzle is the upper jaw on
+   // a hound, or the abdomen and raised knee of a descending attacker.
+   const base=low?.63+.087*gap:z.def.boss?.575:.645;
+   const high=low?0:clip((layers.get(z)?.hop||0)/71)*(.108+0.111*gap);
+   return dy(z)-h*(base-high);
+ }
+ function sightLine(s,shot){
+   const v=s.p;
+   let target=shot?.z,d=Infinity,leap=null;
+   if(!target)for(const z of s.zombies){
+     if(z.dead||z.rise>13||z.enter>19)continue;
+     const dist=z.x-v.x;
+     if(dist>=d)continue;
+     if(z.skill==='vault'&&!z.used&&(D.above(z,v.gun)||z.attack<z.strike*.65&&z.air>.46)){leap=z;continue;}
+     d=dist;target=z;
+   }
+   // Keep following a jumper through the apex. Drop underneath only
+   // for another foe already close enough to draw a shot.
+   if(leap&&(!target||d>461&&!target.commit||v.shot>8||v.reload>8||leap.attack>.83*leap.strike&&leap.air<.81))target=leap;
+   const ready=!!target||clock-env.run.shot<.27||v.reload>0;
+   p.raise=clip((p.raise||0)+(ready?.083:-.045));
+   // The base pose uses the first 0.2 s for the lift and the next 0.68 s
+   // for barrel tracking. Give the lift a real share of the transition.
+   p.shotIdleTimer=.2*clip(p.raise/.63)+.8*clip((p.raise-.63)/.37);
+   const shoulder=104*clip(zoom,.93,1.09);
+   const pitch=target?Math.atan2(chest(target)+shoulder,max(79,pos(target)-X-20)):0;
+   const want=clip(pitch,-.431,.455);
+   const last=p._lowAim?.angle||0;
+   const angle=last+clip((want-last)*(shot?0.69:.32),-(shot?.124:.078),shot?.124:.078);
+   p._lowAim={angle,id:v.gun,dir:1};
+   if(v.gun==='spas12'&&!v.reload){
+     if(shot&&!shot.again)p.slideAt=clock;
+     p.pumpCycleAnim=clip((clock-(p.slideAt??-1))/.46);
+   }else{p.slideAt=null;p.pumpCycleAnim=0;}
+ }
  function update(s){
    clock=s.tick/60;
    const v=s.p;
    cam=v.x;
    const stride=v.vx;
    if(v.swing&&p.frontKick?.at!==v.swing.tick/60){
-      p.frontKick={at:v.swing.tick/60,x0:v.swing.x,dir:1,low:v.swing.low};
+      p.frontKick={at:v.swing.tick/60,x0:v.swing.x,dir:1,low:v.swing.low,high:v.swing.catchable};
     }
     if(!v.swing)p.frontKick=null;
     p.x=v.x;p.vx=stride;p.animDir=p.vx<-7?-1:1;
@@ -444,6 +489,7 @@ function make(canvas,view=1){
    frameGroup(s);project();
    for(const z of s.zombies)poseState(z,s.tick);
    if(s.chase)poseState(s.chase.z,s.tick);
+   sightLine(s,s.events.find(e=>e.type==='shot'));
    p._moveBlend+=(clip(abs(p.vx)/92)-p._moveBlend)*.13;
    const lean=p._leanBlend??1;
    p._leanBlend=lean+((p.vx<-26?-1:p.vx>26?1:lean)-lean)*.18;
@@ -465,7 +511,7 @@ function make(canvas,view=1){
        const broad=e.gun==='spas12';
        p.shotKickAnim=1;p.muzzleFlash=.07;p.kickPhase++;
        const hits=e.victims.map(a=>{
-         const at=a.x-9,y=dy(a)-a.def.height*(.56+rnd()*.13)*zoom*actorDepth(a);
+         const at=a.x-9,y=chest(a)+(rnd()-.5)*8;
          burst(at,y,broad?8:4,a.plate?'#92e2ff':e.again?'#59ffec':'#ffb342',broad?164:128);
          if(!a.plate)burst(at+3,y+1,broad?6:3,'#bd4148',80,1);
          return [at,y];
@@ -506,7 +552,7 @@ function make(canvas,view=1){
        for(let j=0;j<6;j++)burst(e.x,-49,2,j%2?'#5e3032':'#df4933',214,2);
        bump=max(e.miss?3.5:5.2,bump);
      }else if(e.type==='boot'){
-       const x=v.x+(e.low?69:75),y=e.low?-47:-71;
+       const x=v.x+(e.low?69:75),y=v.swing?.catchable?-90:e.low?-47:-71;
        spark('boot',{x,y,low:e.low},.223);
        burst(x,y,low?5:12,e.plate?'#89ffff':'#ffd051',221);
        burst(x,-5,5,'#ffb068',112,3);
@@ -548,6 +594,11 @@ function make(canvas,view=1){
      }else if(e.type==='break'){
        spark('ring',{x:z.x-24,y:dy(z)-91,c:'#8adfff'},.41);
        burst(z.x-30,dy(z)-88,17,'#a1f0ff',265);bump=max(3.6,bump);
+     }else if(e.type==='slam'&&e.zone.type==='vault'){
+       if(!e.miss){
+         const y=-86;burst(z.x-68,y,5,'#ffb972',105);
+         bump=max(1.63,bump);
+       }
      }else if(e.type==='slam'){
        spark('slam',{x:(e.zone.lo+e.zone.hi)*.5,y:0,miss:e.miss});
        for(let i=0;i<4;i++)burst(z.x-89-68*i,2,7,'#ffba52',215,3);
@@ -597,7 +648,10 @@ function make(canvas,view=1){
  }
  const floorAt=z=>z.depth*(13+5*squeeze)+1-(z.enter?Math.pow(z.enter/z.span,1.5)*35:0)-(1-actorDepth(z))*91;
  // Keep melee reach in actor units. Compress the far part of the pier on narrow screens.
- const dy=z=>floorAt(z)-(layers.get(z)?.hop||0)*clip(1-z.fall/14);
+ const dy=z=>{
+   const a=layers.get(z),drop=z.fall/(a?.vault?20:14);
+   return floorAt(z)-(a?.hop||0)*clip(1-drop*drop);
+ };
  function sx(world){
    const d=world-cam;
    if(d<0)return X+d*min(zoom,max(.15,(X-44)/178));
@@ -677,7 +731,8 @@ function make(canvas,view=1){
    if(!z.attack)return '';
    const k=z.skill;
    switch(z.id){
-     case 'hound_z':return z.hatch?'pounce':'attack';
+     case 'hound_z':return z.hatch||k==='vault'?'pounce':'attack';
+     case 'leaper':return k==='vault'?'vault':'attack';
      case 'bucket':return z.armor?'attack':'bare';
      case 'riot':return !z.armor?'unarmed':k==='charge'?'ram':'attack';
      case 'tank':return k==='slam'?'slam':'attack';
@@ -736,25 +791,37 @@ function make(canvas,view=1){
        else a.u=min(.99,a.u+.044);
      }
      const kind=z.def.form,lunge=kind==='leap'||kind==='dog'||z.id==='runner';
-     // Sink into the windup, then leave the road and land at the impact.
+     // The takeoff and clearance come from the collision step, including
+     // a slow or an interruption. Only headroom is screen dependent.
+     const vault=z.skill==='vault'&&swinging;
      const flight=lunge&&a.action?clip((a.u-.157)/.518):0;
-     const lift=4*flight*(1-flight);
-     a.air=(kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
-     const height=kind==='leap'?38:kind==='dog'?24:12;
-     a.hop=height*lift;
-     if(a.offGround&&lift===0&&!z.rise)burst(z.x-21,floorAt(z),4,'#deb379',103,3);
-     a.offGround=!!lift;
+     const lift=vault?z.air||0:4*flight*(1-flight);
+     const height=vault?min(z.clearance,max(56,ground+floorAt(z)-z.def.height*1.08-45)):
+       kind==='leap'?38:kind==='dog'?24:12;
+     if(a.vault&&!vault&&a.hop>0){
+       a.speed=min(15,(a.speed||0)+1.62);
+       a.hop=max(0,a.hop-a.speed);a.air*=.81;
+       if(!a.hop){a.vault=false;a.air=0;}
+     }else{
+       a.vault=vault;a.speed=0;
+       a.air=(vault?(kind==='dog'?.83:kind==='leap'?.96:.61):kind==='leap'?.92:kind==='dog'?.62:.27)*lift;
+       a.hop=height*lift;
+     }
+     if(a.offGround&&!a.hop&&!z.rise)burst(z.x-21,floorAt(z),a.vault?7:4,'#deb379',a.vault?146:103,3);
+     a.offGround=a.hop>0;
      const dx=max(0,(z.step-(a.step??z.step))*z.def.stride);
      const unit=z.def.height*.01*(1+z.depth*.038);
      // Advance in units of the actual boot travel in the drawing. A
      // speeding runner stretches out instead of cycling the arms faster.
      const stride=(gait?.stride||z.def.stride/unit)*unit;
      const limit=kind==='dog'?2.51:z.id==='runner'?1.91:kind==='dash'||kind==='leap'?1.94:z.def.boss?1.36:1.55;
-     a.phase=(a.phase??z.step)+min(limit/60,dx/stride);
+     const free=clip(a.air*(kind==='dog'?1.7:1.35));
+     const travel=1-free*free*(3-2*free);
+     a.phase=(a.phase??z.step)+min(limit/60,dx/stride)*travel;
      a.step=z.step;
      a.at=z.clock/60;
-     const pace=clip(z.motion);
-     a.move+=clip(pace-a.move,-.105,.102);
+     const pace=clip(z.motion)*(1-(kind==='dog'?0.94:.59)*free);
+     a.move+=clip(pace-a.move,-0.119,.089);
    }else if(a.phase==null){
      a.at=z.clock/60;a.phase=z.step;
    }
@@ -779,7 +846,9 @@ function make(canvas,view=1){
    }
    M.sample(f,opt);
    if(z.id==='riot'&&!opt.bare&&!z.dead){
-     const a=f.p.upper0,b=f.p.hand0,h=rec.shield||(rec.shield={});
+     // reach() solves to the palm on the grip. Substituting the wrist
+     // shortens the chain and can flip the elbow as the shield breaks.
+     const a=f.p.upper0,b=f.palm[0],h=rec.shield||(rec.shield={});
      h.shoulderX=a.x;h.shoulderY=a.y;h.shieldX=b.x;h.shieldY=b.y;
    }
    if(z.id==='warden'&&!z.armor){
@@ -913,6 +982,7 @@ function make(canvas,view=1){
      }
    }
    c.translate(x,y);
+   if(snip.hits[0])c.rotate(clip(Math.atan2(ground+snip.hits[0][1]-y,max(52,sx(snip.hits[0][0])-x)),-.43,.43));
    const k=snip.counter?1.32:snip.press?1.2:snip.precise?1.01:snip.broad?1.12:snip.gun==='pistol'?.77:.84;
    c.scale(k,k);gleam(c,4,0,66,accent,.68);
    poly(c,[[-3,-4],[17,-7],[12,-21],[34,-8],[61,-9],[40,0],[52,11],[26,7],[20,17],[12,7],[-3,5]],accent);
@@ -1389,7 +1459,7 @@ function make(canvas,view=1){
    zones(s);
    const draw=s.zombies.filter(z=>pos(z)<W+170&&(!z.dead||z.fall+post<56)).sort((a,b)=>a.depth-b.depth||Number(b.dead)-Number(a.dead)||b.x-a.x);
    shadow(c,X,ground,162,floorSun);
-   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49);
+   for(const z of draw)if(!z.rise&&(!z.dead||z.fall+post<41))shadow(c,pos(z),ground+floorAt(z),z.def.height*actorDepth(z),floorSun,z.fall/49,floorAt(z)-dy(z));
    for(const z of draw)if(z.dead)zombie(z,post,s.boss);
    // Alex keeps the near edge of his lane. A heavy's extended arm would
    // otherwise hide his entire face, gun and planted leg at contact.
