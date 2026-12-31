@@ -31,7 +31,7 @@
     for(let i=0;i<nodes.length;i++){
       const row=nodes[i],m=row.mesh,b=r.pieces[row[0]];
       const first=m?m.first:0,last=m?m.last:1;
-      const key=m?first*64+last:row.sole?-1:0;
+      const key=m?first*64+last:row.bend?-1:0;
       if(slots[i]!==b||key!==layers[i]){
         slots[i]=b;layers[i]=key;changed=true;
       }
@@ -45,17 +45,17 @@
         j[ix++]=k+2;j[ix++]=k+3;j[ix++]=k+1;
       }
     }
-    function reflect(start,rows,step){
+    function reflect(start,rows,step,stride=2){
       for(let k=0;k<rows-1;k+=step){
-        const a=start+k*2,b=start+min(k+step,rows-1)*2;
-        mirror[ref++]=a;mirror[ref++]=a+1;mirror[ref++]=b;mirror[ref++]=b+1;
+        const a=start+k*stride,b=start+min(k+step,rows-1)*stride;
+        mirror[ref++]=a;mirror[ref++]=a+stride-1;mirror[ref++]=b;mirror[ref++]=b+stride-1;
       }
     }
     for(let i=0;i<nodes.length;i++){
       const row=nodes[i],m=row.mesh,b=slots[i],rect=b.uv;
-      if(row.sole){
-        const {cut,shape,st}=b.ball;
-        const {amount,shift}=row.sole;
+      if(row.bend){
+        const {cut,shape,st}=b.strip;
+        const {amount,shift}=row.bend;
         const x=row[1],y=-row[2],a=row[3],c=cos(a),s=sin(a);
         // Texture and shape share the same column at each hinge.
         // The middle two columns distribute the fold across the leather.
@@ -103,11 +103,37 @@
         rect[0]+(rect[2]-rect[0])*(k+.5)/bind.colors.length,(rect[1]+rect[3])*.5
       ]);
       const count=last-first+1;
-      for(let layer=0;layer<6;layer++){
+      const material=bind.material;
+      for(let layer=0;layer<(material?2:6);layer++){
+        if(material&&layer===1){
+          // A narrow inner crease and a broad outer arc can exchange
+          // places on a climbing arm. Intermediate lines across the
+          // fabric keep a stripe from sawtoothing on the diagonal.
+          const cuts=material.cuts,step=cuts+1,uv=material.cell.uv,map=material.uv;
+          const du=uv[2]-uv[0],dv=uv[3]-uv[1];
+          if(changed)reflect(n,count,3,step);
+          for(let l=first;l<=last;l++){
+            const a=l*4,h=l*16+2;
+            const x=points[a],y=points[a+1],dx=points[a+2]-x,dy=points[a+3]-y;
+            const left=bands[h],diff=bands[h+1]-left;
+            for(let u=0;u<=cuts;u++){
+              const s=u/cuts,t=left+s*diff;
+              v[n*3]=x+dx*t;v[n*3+1]=-y-dy*t;
+              if(changed){
+                q[n*2]=uv[0]+du*(map[a]+s*(map[a+2]-map[a]));
+                q[n*2+1]=uv[1]+dv*(map[a+1]+s*(map[a+3]-map[a+1]));
+                if(l!==last&&u<cuts){
+                  j[ix++]=n;j[ix++]=n+step;j[ix++]=n+1;
+                  j[ix++]=n+step;j[ix++]=n+step+1;j[ix++]=n+1;
+                }
+              }
+              n++;
+            }
+          }
+          continue;
+        }
         if(changed){
           strip(n,count,bind.swatches[layer]);
-          // The mirror is only 66–77 pixels high. It needs the outline,
-          // midtone and highlight, but no subpixel seams or stitches.
           if(layer===0||layer===3||layer===4)reflect(n,count,3);
         }
         for(let l=first;l<=last;l++){

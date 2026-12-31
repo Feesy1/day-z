@@ -293,8 +293,8 @@
       if(this.gibs.length>MAX_GIBS)this.gibs.shift();
     },
 
-    spawnFlyingPot(x, y, groundY, dir) {
-      this.gibs.push({
+    spawnFlyingPot(x, y, groundY, dir, owner) {
+      const g = {
         x: x, y: y, groundY: (groundY || 600) + 6,
         vx: (dir || 1) * (145 + Math.random() * 195),
         vy: -299 - Math.random() * 107,
@@ -305,12 +305,14 @@
         color: '#cbd5e1',
         bounced: false,
         life: 11.5
-      });
+      };
+      if (owner) global.DayZBattle?.releaseGear?.(owner,g);
+      this.gibs.push(g);
       if (this.gibs.length > MAX_GIBS) this.gibs.shift();
     },
 
-    spawnFlyingShield(x, y, groundY, dir) {
-      this.gibs.push({
+    spawnFlyingShield(x, y, groundY, dir, owner) {
+      const g = {
         x: x, y: y, groundY: (groundY || 600) + 6,
         vx: (dir || 1) * (175 + Math.random() * 165),
         vy: -205 - Math.random() * 125,
@@ -321,7 +323,9 @@
         color: '#334155',
         bounced: false,
         life: 9.5
-      });
+      };
+      if (owner) global.DayZBattle?.releaseGear?.(owner,g);
+      this.gibs.push(g);
       if (this.gibs.length > MAX_GIBS) this.gibs.shift();
     },
 
@@ -676,14 +680,16 @@
     },
 
     spawnRing(x, y, radius, color) {
-      this.particles.push({
+      const ring = {
         x: x, y: y, vx: 0, vy: 0,
         size: radius, color: color, ring: true, additive: true,
         life: 0.26, maxLife: 0.26
-      });
+      };
+      this.particles.push(ring);
       if (this.particles.length > MAX_PARTICLES) {
         this.particles.splice(0, this.particles.length - MAX_PARTICLES);
       }
+      return ring;
     },
 
     // Distinct fuel, shell and energy impacts. The source is not retained:

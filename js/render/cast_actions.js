@@ -19,7 +19,11 @@
     const wind=d.duration||1,phase=clamp(1-z.stateTimer/wind);
     const released=t-(d.releaseAt??-20);
     const ready=rush[id]??(id==='leap'?.383:.58);
+    if(d.follow===id){
+      at(o,id,exit[id]);o.move=0;return;
+    }
     if(z.state==='windup'||z.state==='beam_charge'&&z.stateTimer>0){
+      o.follow=!!d.repeat&&(id==='double'||id==='command');
       at(o,id,phase*ready);o.move*=1-gate(phase,0,.32);return;
     }
     const u=d.active?clamp(1-z.stateTimer/d.active):0;
@@ -144,30 +148,32 @@
         at(o,'ram',.76-.33*z.shieldBashRush/.42);o.move=gate(o.u,.43,.509);
       }
     }else if(n===12){
-      if(z.castSlab)at(o,'throw',.58*z.castSlab.age/z.castSlab.span);
-      else if(o.time-z.slabRelease<.36)at(o,'throw',.58+.42*(o.time-z.slabRelease)/.36);
+      if(z.castSlab)at(o,'slab',.58*z.castSlab.age/z.castSlab.span);
+      else if(o.time-z.slabRelease<.36)at(o,'slab',.58+.42*(o.time-z.slabRelease)/.36);
       else if(z.rockWindup>0)at(o,'throw',.58*(1-z.rockWindup/.52));
       else if(z.slamWindup>0)at(o,'slam',.58*(1-z.slamWindup/.48));
       else if(z.attackDur===.56&&z.attackAnim>0)at(o,'throw',1-.42*z.attackAnim/.28);
       else if(z.attackDur===.54&&z.attackAnim>0)at(o,'slam',1-.42*z.attackAnim/.26);
-    }else if(n===13&&z._skillCd>6.14&&z.attackAnim>0)at(o,'mutagen',1-z.attackAnim/.36);
+      if(o.action==='slab'||o.action==='throw')o.move*=1-gate(o.u,.03,.146)*(1-gate(o.u,.734,.97));
+    }else if(n===13&&z._castingMutagen&&!z.guardStrikePending&&z.attackAnim>0)at(o,'mutagen',1-z.attackAnim/(z.attackDur||.36));
     else if(n===15&&(z.spit||z.releasePose)){
       const a=z.spit||z.releasePose;
-      at(o,a.lob?'lob':'spit',keyed(a.elapsed,a.wind,a.wind+a.recovery));
+      o.dry=!z.spit;
+      // Preserve the launch pose for the same tick as the new projectile.
+      at(o,a.lob?'lob':'spit',a.releaseElapsed===a.elapsed?.58:keyed(a.elapsed,a.wind,a.wind+a.recovery));
       if(!z.spit)o.u=mix(1,o.u,gate(z.vent||0,.76,.92));
       o.move*=1-gate(a.elapsed,0,.25);
     }else if(n===16){
       let cadence=0;
       if(z._screechCd<.47)cadence=.58*clamp(1-z._screechCd/.47);
-      else if(z._screechCd>1.47)cadence=.58+.42*clamp((1.85-z._screechCd)/.38);
-      if(z._voice>0){
-        const open=1.5-z._voice,k=gate(open,0,.178);
-        const quiet=mix(.705-.26*z._voice/1.5,1,1-gate(z._voice,0,.17));
-        // Enter from the current breath, even if a pulse was in progress.
-        cadence=mix(cadence,quiet,k);
-      }
+      else if(z._screechCd>1.47&&z._screechCd<=1.85)cadence=.58+.42*clamp((1.85-z._screechCd)/.38);
+      // The sustained pull and the short cry use independent clocks.
+      // Blend the poses, never a playhead crossing the whole wind-up.
+      const left=clamp(z._voice||0,0,1.5);
+      o.sustain=gate(1.5-left,0,.305)*gate(left,0,.32);
+      o.vibrato=.58+.038*sin(12.4*(1.5-left))+.061*(.75-left);
       o.siren=cadence;
-      if(cadence>0&&!(raw.attackLunge>0))at(o,'scream',cadence);
+      if((cadence||o.sustain)&&!(raw.attackLunge>0))at(o,'scream',cadence);
     }else if(n===17&&z._heat>0){
       const left=z._blastMargin??(z._heat===2?52:155);
       at(o,'attack',.58*clamp(1-left/210));
@@ -184,21 +190,28 @@
       at(o,'attack',keyed(z.helmetBash.elapsed,a.hit,a.end));o.move*=1-gate(o.u,0,.25);
     }
   }
-  const linger={ram:.19,lunge:.193,raise:.2,rush:.16,backflip:.337,pounce:.314,scream:.22};
+  const linger={ram:.19,lunge:.193,raise:.2,rush:.16,backflip:.337,pounce:.314};
   function options(n,z,raw,state,scale){
     const o=state.input||(state.input={}),time=raw.time||0;
     const prev=o.action,last=o.u,priorTime=o.time??-1,elapsed=time-priorTime;
-    const wasMoving=o.move,dx=abs(raw.x-state.x);
+    const wasMoving=o.move,hadHat=n===10&&o.time!=null&&!o.bare,dx=abs(raw.x-state.x);
+    const heldShield=n===11&&o.time!=null&&!o.bare&&state.f?.gear?.[0]?.key==='shield';
+    const priorStep=o.stepping,priorPhase=o.phase,lastRush=o.surge;
+    o.surge=false;o.follow=false;
     // Crowd.stage has already divided stepDistance by the perspective
     // scale. A second division would make the boots skate in rear lanes.
     const road=z.stepDistance==null?1:z.roadScale||1;
     const step=M.gaits[n].stride*scale/road;
     const moving=raw.moveBlend??(raw.moving?1:0);
     const distance=z.stepDistance??raw.walkDistance??z.walkDistance??0;
+    const covered=distance>state.distance;
     const seed=raw.phaseSeed||0;
     const fallen=raw.fallen;
     if(fallen&&raw.previous?.source){
       Object.assign(o,raw.previous.source);
+      if((n===10||n===11)&&raw.hasArmor===false)o.bare=true;
+      if(n===10&&o.bare)o.hatGrip=0;
+      if(n===11&&o.bare&&raw.hasArmor===false&&!raw.previous.source.bare)o.shieldGrip=0;
       o.rot=0;o.liftPose=0;
     }else{
       o.time=time;o.seed=seed;
@@ -206,15 +219,28 @@
       if(o.phase==null||elapsed<0||elapsed>.35||distance<state.distance){
         o.phase=wrap(distance/step+seed/TAU);
       }else if(elapsed>0){
-        const surge=z.shieldBashRush>0||z.lungeRush>0;
-        const x=surge?dx/road:distance-state.distance;
-        // A fast charge is longer than a natural stride. Let its leading
-        // foot skid, rather than replaying a march ten times a second.
-        o.phase=wrap(o.phase+clamp(x/step,0,(n===7?4.1:3.1)*elapsed));
+        o.phase=wrap(o.phase+clamp((distance-state.distance)/step,0,(n===7?4.1:3.1)*elapsed));
       }
       state.x=raw.x;state.distance=distance;
       o.action='';o.u=0;o.rot=0;o.fall=0;o.liftPose=0;
       o.bare=(n===10||n===11)&&(raw.hasArmor===false||z.potLost||z.shieldLost)||n===19&&!!raw.armLost;
+      if(n===10){
+        if(!o.bare)state.helmetOff=undefined;
+        else if(hadHat&&elapsed>=0&&elapsed<.16)state.helmetOff=time;
+        o.hatGrip=o.bare?state.helmetOff==null?0:1-gate(time-state.helmetOff,0,.298):1;
+      }
+      if(n===11){
+        // A shield can break at any point in the charge. Save the actual
+        // closed fist, including its position during a stagger.
+        if(!o.bare||elapsed<0||elapsed>.35)state.shieldOff=undefined;
+        else if(heldShield&&elapsed<.16){
+          state.shieldOff=time;
+          const {p,palm}=state.f;
+          o.shieldX=palm[0].x;o.shieldY=palm[0].y;
+          o.shoulderX=p.upper0.x;o.shoulderY=p.upper0.y;
+        }
+        o.shieldGrip=state.shieldOff==null?0:1-gate(time-state.shieldOff,0,.248);
+      }
       o.air=raw.cling?1:clamp(raw.airBlend||gate(raw.jumpZ||0,5,n===7?32:78));
       o.hit=raw.flinch||0;o.hitDir=raw.hitDir&&raw.hitDir!==raw.flipX?-1:1;
       o.hitHeight=z.hitHeight;
@@ -244,11 +270,17 @@
       }
       if(n===7){
         if(raw.jumpZ!=null)o.air=gate(raw.jumpZ,0,39);
-        if(o.action==='pounce')o.move*=1-gate(o.u,0,.302)*(1-gate(o.u,.812,.987));
+        if(o.action==='pounce'){
+          if(o.u===0&&!o.air&&wasMoving!=null)o.move=wasMoving;
+          else o.move*=1-gate(o.u,0,.302)*(1-gate(o.u,.812,.987));
+        }
       }
       if(!o.action&&raw.attackLunge>0&&!raw.exhausted&&!(z.duel&&time<z.duel.recoverUntil)){
         const base=1-raw.attackLunge;
-        const id=o.bare?n===11?'unarmed':'bare':'attack';
+        // A hit can take the helmet off halfway through a headbutt.
+        // Complete the body movement that has already started.
+        const finishSwing=(n===10||n===11)&&prev==='attack'&&base>=last&&elapsed<.16;
+        const id=o.bare&&!finishSwing?n===11?'unarmed':'bare':'attack';
         at(o,id,z.isBoss||z.isMiniBoss?keyed(base,.56,1):base);
       }
       // A flying weapon must not remain in the fist at the same time.
@@ -266,7 +298,7 @@
       // Some skills hold the last walking blend while x is locked.
       // Do not resume a stale airborne foot when the action releases.
       if(wasMoving!=null&&elapsed>0&&elapsed<.16){
-        if(!raw.moving&&dx<.01)o.move=min(o.move,wasMoving*Math.exp(-12*elapsed));
+        if(!raw.moving&&dx<.01&&!(n===7&&o.action==='pounce'&&o.u===0))o.move=min(o.move,wasMoving*Math.exp(-12*elapsed));
         o.move=clamp(o.move,wasMoving-10*elapsed,wasMoving+10*elapsed);
       }
       if(raw.waking!=null){
@@ -278,6 +310,30 @@
     if(fallen){
       o.fall=clamp(raw.progress??raw.fall??0);o.fallDir=(raw.fallDir||1)*(raw.flipX||1);
     }
+    // Keep absolute coordinates out of the deterministic model viewer.
+    // Jumps, dashes and knockback have their own physical trajectories.
+    const contact=!fallen&&!o.air&&!o.fall&&!o.legCrippled&&!raw.cling&&
+      raw.waking==null&&typeof raw.moving==='boolean'&&!z.railJump&&!z.ride&&!z.wire&&
+      !z.raidDrop&&!(z.stagger>0);
+    const grounded=n!==7&&contact;
+    const launch=n===7&&o.action==='pounce'&&o.u===0&&!fallen&&!o.air;
+    o.pawUnit=launch||n===7&&contact&&o.action!=='pounce'?scale*(raw.flipX||1):0;
+    o.strideUnit=grounded?scale*(raw.flipX||1):0;
+    o.strideX=raw.x;
+    // Boss recovery can move at half speed with the upper body still
+    // held in the strike. The legs follow the actual lane displacement.
+    const rushing=M.gaits[n].surge;
+    if(grounded&&rushing){
+      o.surge=!!(z.shieldBashRush>0||z.lungeRush>0||z.eliteState==='rush'||
+        z.duel&&rush[o.action]&&z.state!=='chase'&&z.state!=='windup'||
+        lastRush&&elapsed>0&&dx>scale*elapsed*M.gaits[n].stride*2.7);
+      if(o.surge&&priorPhase!=null&&elapsed>0&&elapsed<.16)
+        o.phase=wrap(priorPhase+min(dx/(scale*rushing.stride),elapsed*7.2));
+    }
+    // A charge can stop against the player while its attack clock runs.
+    // Use real motion here so planted boots do not keep marching in place.
+    o.stepping=elapsed===0||launch?priorStep:!Number.isFinite(dx)||elapsed<0||elapsed>.16?
+      !!raw.moving:dx>.01&&!!(raw.moving||covered||moving>.001||o.surge);
     return o;
   }
   Object.assign(M,{intent:options,duel,elite,special});

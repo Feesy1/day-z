@@ -33,10 +33,22 @@ module.exports=async function checkCast(browser,url){
         const layer=document.createElement('canvas');
         layer.width=layer.height=356;
         const c=layer.getContext('2d',{willReadFrequently:true});
-        const weapons={18:'pitchfork',19:'axe',20:'injector',21:'saw',22:'launcher',23:'hammer',
+        const weapons={11:'shield',18:'pitchfork',19:'axe',20:'injector',21:'saw',22:'launcher',23:'hammer',
           25:'saber',26:'cleaver',27:'battleaxe',28:'nozzle'};
         const lead=[1,3,5,6,9,13,14,15,24,29,31],cross=[2,8,12,16,30];
         let layers=0,bridges=0,contacts=0,poses=0,clips=0,triangles=0,actors=0,mirrors=0,grips=0,worst=0;
+        let strides=0,supports=0,drops=0;
+        {
+          const z={attackAnim:.18,attackDur:.36,_skillCd:7};
+          const state={},raw={x:100,time:2,flipX:-1,moving:false,attackLunge:.5};
+          check(M.intent(13,z,raw,state,1).action==='attack','cooldown replaced a jab');
+          z._castingMutagen=true;
+          raw.time+=.02;
+          check(M.intent(13,z,raw,state,1).action==='mutagen','pulse missing');
+          z.guardStrikePending=true;
+          raw.time+=.02;
+          check(M.intent(13,z,raw,state,1).action==='attack','pulse interrupted a jab');
+        }
         function topology(g,where){
           if(software)return;
           const v=g.attributes.position.array,k=g.index.array,uv=g.attributes.uv.array;
@@ -108,7 +120,7 @@ module.exports=async function checkCast(browser,url){
                 if(uid){
                   check(tip.length<=(blade.geometry.attributes.position.count/4),s.id+' weapon capacity');
                   check(tip.some(q=>q[0]===uid)&&tip.every(q=>!q.mesh),s.id+' tool missing');
-                  check(tip.some(q=>q[0]===(n===25?'knuckle0':'knuckle1')),s.id+' missing grip');
+                  check(tip.some(q=>q[0]===(n===11||n===25?'knuckle0':'knuckle1')),s.id+' missing grip');
                   check(!body.some(q=>q[0]===uid),s.id+' double tool');
                   check(z._paintedPose.filter(q=>q[0]===uid).length===1,s.id+' split combat pose');
                 }else{
@@ -118,6 +130,19 @@ module.exports=async function checkCast(browser,url){
                   const upper=body.find(q=>q[0]===arm)?.mesh;
                   const palm=q=>q[0]==='hand'+side||r.skin.pivots[q[0]]==='hand'+side;
                   check(tip.some(palm)&&!body.some(palm),s.id+' loose grip');
+                  if(n===14){
+                    const near=q=>q[0]==='hand1'||r.skin.pivots[q[0]]==='hand1';
+                    const arm1=q=>q[0]==='upper1';
+                    const sleeve=body.find(arm1)?.mesh,glove=tip.find(arm1)?.mesh;
+                    check(sleeve&&glove&&sleeve.last===glove.first&&sleeve.points===glove.points,
+                      'hazmat torn near sleeve');
+                    check(tip.findIndex(near)>tip.findIndex(palm)&&!body.some(near),
+                      'hazmat glove order');
+                    for(const mark of ['mark_fore0','mark_fore1']){
+                      check(tip.filter(q=>q[0]===mark).length===1&&!body.some(q=>q[0]===mark),
+                        'hazmat cuff '+mark);
+                    }
+                  }
                   check(fore&&fore.last===fore.bind.rows.length-1,s.id+' short forearm');
                   if(side)check(!upper,s.id+' double shoulder');
                   else{
@@ -141,6 +166,34 @@ module.exports=async function checkCast(browser,url){
             mirrors++;
           }
           if(actors++>=roster.length){geo.dispose();continue;}
+          if(n===11){
+            // Losing the shield must keep the wrist in place even during
+            // a charge. Begin with the hand in a real, reachable pose.
+            for(const facing of [-1,1])for(const id of ['move','attack','wind','rush']){
+              for(const t of [.09,.4,.58,.84]){
+                const f=M.create(s),state={f},scale=1.46;
+                const z={attackRange:86,stepDistance:t*M.gaits[11].stride*scale};
+                const o={time:2,x:211,phaseSeed:.72,hasArmor:true,flipX:facing,
+                  moving:id==='move'||id==='rush',attackLunge:id==='attack'?1-t:0};
+                if(id==='rush')z.shieldBashRush=(1-t)*.42;
+                if(id==='wind')z.shieldBashWindup=(1-t)*.48;
+                M.sample(f,M.intent(11,z,o,state,scale));
+                const {x,y}=f.palm[0];
+                check(f.gear[0]?.key==='shield','Missing shield before hit');
+                o.hasArmor=false;o.flinch=.75;z.stagger=.08;z.shieldLost=true;
+                z.shieldBashRush=z.shieldBashWindup=0;
+                for(let j=0;j<=16;j++){
+                  o.time=2+j/60;
+                  const input=M.intent(11,z,o,state,scale),row=M.sample(f,input);
+                  if(j===0)check(Math.hypot(f.palm[0].x-x,f.palm[0].y-y)<.01,'Shield release snap');
+                  if(j===16)check(input.shieldGrip===0,'Fist held after shield loss');
+                  check(!row.some(q=>['shield','under0','knuckle0'].includes(q[0])),'Lost shield redrawn');
+                  check(row.some(q=>q[0]==='hand0'),'Missing free fist');
+                }
+                drops++;
+              }
+            }
+          }
           if(n>=23){
             // Check the damaging part itself against a narrow strip at
             // Alex's torso, legs or face, at each end of the camera zoom.
@@ -166,11 +219,90 @@ module.exports=async function checkCast(browser,url){
               contacts++;
             }
           }
+          if(n!==7){
+            const bootX=i=>{
+              const a=frame.p['shoe'+i].a,sole=r.legs[i].sole;
+              // The ankle rolls around the support patch as the heel lifts.
+              const u=M.support(sole,a*.1127),v=M.support(sole,a*.5),w=M.support(sole,a*.8873);
+              return frame.p['shoe'+i].x-a*(5*u+8*v+5*w)/18;
+            };
+            for(const [id,clip] of Object.entries(M.catalogue[n])){
+              const step=clip.step;
+              if(!step)continue;
+              let start,landings=0,aloft=false;
+              for(let i=0;i<=64;i++){
+                const u=i/64;
+                M.sample(frame,{action:id,u,phase:0,move:0,time:u,bare:id==='bare'||id==='unarmed'});
+                const where=s.id+' '+id+' step '+i;
+                if(i===0)start=[bootX(0),bootX(1)];
+                check(frame.foot[1].lock&&abs(bootX(1)-start[1])<.001,where+' sliding support');
+                if(frame.foot[0].lock){
+                  const extension=u>=step.land&&u<=step.back?step.travel:0;
+                  check(abs(bootX(0)+extension-start[0])<.001,where+' sliding lead');
+                  if(aloft)landings++;
+                }
+                aloft=!frame.foot[0].lock;
+              }
+              check(landings===2,s.id+' '+id+' step count');
+              strides++;
+            }
+            if([2,25,29].includes(n)){
+              // Replay a walk, brake, strike and restart on both sides.
+              // Use the simulation clocks so a regression in the phase
+              // conversion cannot pass by supplying ideal animation input.
+              for(const dir of [-1,1])for(const rate of [30,60,120]){
+                const z={isBoss:n>22,roadScale:.86},state={},last=[null,null];
+                const k=(n===2?1.32:2.41),speed=M.gaits[n].stride*k*(n===2?1.41:.61);
+                const span=n===2?.36:.8,restart=n===2?.4:.47;
+                frame.road=null;
+                for(let j=0;j<=rate*1.63;j++){
+                  const t=j/rate-.24;
+                  const distance=(min(0,t)+.24+max(0,t-restart))*speed;
+                  const x=380-dir*distance,moving=t<0||t>=restart;
+                  z.stepDistance=distance/z.roadScale;
+                  const raw={time:4+t,x,flipX:dir,phaseSeed:dir>0?.43:3.56,moving,
+                    attackLunge:t>=0&&t<span?1-t/span:0};
+                  const input=M.intent(n,z,raw,state,k);
+                  M.sample(frame,input);
+                  for(let i=0;i<2;i++){
+                    if(!frame.foot[i].lock){last[i]=null;continue;}
+                    const wx=x+dir*k*bootX(i);
+                    if(last[i]!=null){
+                      check(abs(last[i]-wx)<.15,s.id+' drift '+[dir,rate,j,i,wx-last[i]]);
+                      supports++;
+                    }
+                    last[i]=wx;
+                  }
+                }
+              }
+            }
+          }
           for(const clip of M.cards[n]){
             clips++;
             for(let i=0;i<=24;i++){
               const o=M.trial(n,clip.id,i/24),nodes=M.sample(frame,o);
               const where=s.id+' '+clip.id+' '+i;
+              if(n!==7&&!frame.air&&clip.id!=='trip'&&clip.id!=='fall'&&o.fade>.55){
+                for(let k=0;k<2;k++){
+                  const foot=frame.foot[k],b=frame.p['shoe'+k];
+                  const y=b.y+M.support(r.legs[k].sole,b.a)+r.legs[k].plane;
+                  check(y<.01,where+' sole below road');
+                  if(foot.height>.4)check(y<-.003,where+' toe catches during swing');
+                }
+              }
+              if(n===11){
+                const mount=r.links.find(q=>q.id==='visor'),a=frame.p.head,v=frame.p.visor;
+                check(abs(Math.hypot(v.x-a.x,v.y-a.y)-Math.hypot(mount.x,mount.y))<.001,where+' visor hinge');
+              }
+              if(n===12){
+                let joint=frame.p.chest;
+                check(r.skin.strand.length===9,where+' chain count');
+                for(const link of r.skin.strand){
+                  const next=frame.p[link.id];
+                  check(abs(Math.hypot(next.x-joint.x,next.y-joint.y)-Math.hypot(link.x,link.y))<.001,where+' chain stretch');
+                  joint=next;
+                }
+              }
               M.updateBuffer(geo,r,nodes);
               topology(geo,where);
               for(const row of nodes){
@@ -333,19 +465,205 @@ module.exports=async function checkCast(browser,url){
         }
         cs.devices.length=0;
 
-        return {software,layers,bridges,contacts,wire,releases,devices,needles,actors:roster.length,poses,clips,mirrors,grips,triangles,error:+worst.toFixed(5)};
+        // A rock uses the rear hand. The late-game slab has two opposite
+        // grips. Both must leave the actor at the actual release position,
+        // even on the rear lane or with the thrower facing right.
+        let throws=0,holds=0;
+        await puppet.prepareRig('tank');
+        for(const kind of ['throw','slab'])for(const dir of [-1,1])for(const scale of [.82,1]){
+          eng.zombies.length=cs.enemyProjectiles.length=0;
+          const x=eng.cameraX+eng.viewWidth*.5;
+          eng.player.x=x+dir*min(320,eng.viewWidth*.41);
+          const z=EnemySystem.spawnZombieAt(x,'tank',1,eng);
+          Object.assign(z,{y:eng.groundY,roadScale:scale,facing:dir,riseTimer:0,attackAnim:0,
+            phaseOffset:.29,jumpZ:0,attackTimer:0});
+          const slab=kind==='slab',span=slab?.72:.52;
+          const start=eng.time+=1;
+          if(slab)z.castSlab={start,age:0,span,dir,targetX:eng.player.x};
+          const frame=M.create(roster[11]);
+          for(const ratio of [.005,.134,.22,.33,.41,.53,.58]){
+            const u=ratio/.58;
+            eng.time=start+span*u;
+            if(slab)z.castSlab.age=span*u;
+            else z.rockWindup=max(1e-10,span*(1-u));
+            sp.beginFrame(eng.viewWidth,eng.viewHeight,0,0,0);
+            puppet.queueZombie('tank',{actor:z,x,y:z.y,flipX:-dir,height:z.height,
+              time:eng.time,phaseSeed:z.phaseOffset,moveBlend:0,zOrder:1});
+            const pose=z._paintedPose,q=pose.load;
+            check(pose.source.action===kind&&q&&q.slab===slab,'Missing '+kind+' at '+ratio);
+            c.save();c.translate(-x+178,-z.y+322);
+            if(slab)RubblePass.hand(c,eng,z);else RubblePass.rock(c,z);
+            c.restore();
+            if(ratio<.18)continue;
+            M.sample(frame,pose.source);
+            if(slab){
+              for(const i of [0,1]){
+                const p=frame.palm[i],t=frame.targets[i];
+                check(Math.hypot(p.x-t.x,p.y-t.y)<.02,'Lost slab grip');
+                holds++;
+              }
+              check(abs(q.x-frame.load.x)+abs(q.y-frame.load.y-8.1*(1-q.lift))<.01,'Slab drift');
+            }else{
+              const p=frame.palm[1];
+              check(abs(Math.hypot(p.x-q.x,p.y-q.y)-5.73)<.01,'Lost rock grip');
+              holds++;
+            }
+          }
+          const q=z._paintedPose.load,ox=q.worldX+q.unit*q.flip*q.x,oy=q.worldY+q.unit*q.y;
+          const marker=eng.player.x;
+          if(slab)Rubble.act(eng,z,.0001,false,0);
+          else EnemySystem._updateZombies(.0001,eng);
+          const p=cs.enemyProjectiles[0];
+          check(p&&(slab?p.slab:p.isConcreteRock),'No '+kind+' spawned');
+          const error=Math.hypot(p.x-ox,p.y-oy);
+          check(error<.05,kind+' release gap '+error);
+          if(slab){
+            check(abs(p.span-.77-min(.16,abs(marker-x-dir*53)/3720))<.00001,'Slab timing');
+            const rest=z.height*.75,peak=rest+(343-rest)**2/1296;
+            const top=(p.arc+19-p.base)/(2*p.arc);
+            Rubble.fly(eng,p,p.span*top);
+            check(abs(eng.groundY-p.y-peak)<.01&&p.targetX===marker,'Slab path');
+          }else{
+            check(abs(p.x+.74*p.vx-marker)<.005&&abs(p.y+.74*p.vy+.5*p.gravity*.74**2-eng.player.y+60)<.005,
+              'Rock target');
+          }
+          throws++;
+        }
+        eng.zombies.length=cs.enemyProjectiles.length=0;
+
+        // The lips own the pressure indicator, the end of the ribbon
+        // owns the projectile. Both anchors are read from the same pose.
+        let jets=0;
+        await puppet.prepareRig('spitter');
+        for(const lob of [false,true])for(const dir of [-1,1])for(const scale of [.82,1]){
+          eng.zombies.length=cs.enemyProjectiles.length=0;
+          const x=eng.cameraX+eng.viewWidth*.5;
+          eng.player.x=x+dir*235;
+          const z=EnemySystem.spawnZombieAt(x,'spitter',1,eng);
+          Object.assign(z,{y:eng.groundY,roadScale:scale,facing:dir,riseTimer:0,attackAnim:0,
+            phaseOffset:.68,jumpZ:0,attackTimer:0,nextLob:lob,attackRange:409});
+          const wind=lob?.73:.45;
+          eng.time+=1;
+          Spitter.attack(z,eng,wind-.012,dir,235,true,eng.player,1);
+          check(z.spit&&!z.spit.released,'Premature spit');
+          eng.time+=.019;
+          Spitter.attack(z,eng,.019,dir,235,true,eng.player,1);
+          sp.beginFrame(eng.viewWidth,eng.viewHeight,0,0,0);
+          puppet.queueZombie('spitter',{actor:z,x,y:z.y,flipX:-dir,height:z.height,
+            time:eng.time,phaseSeed:z.phaseOffset,moveBlend:0,zOrder:1});
+          const pose=z._paintedPose,ep=cs.enemyProjectiles[0];
+          check(pose.strand===8&&pose.launch&&ep?.strand&&ep.lob===lob,'Jet handoff');
+          for(const [id,anchor] of [['stream','mouth'],['level','tank']]){
+            const mark=pose.find(q=>q[0]===id),v=pose[anchor];
+            check(mark&&Math.hypot(mark[1]-v[0],mark[2]-v[1])<.01,'Spitter '+id);
+          }
+          const [sx,sy]=Spitter.point(z,pose,'launch');
+          check(Math.hypot(ep.x-sx,ep.y-sy)<.05&&ep.targetX===eng.player.x,'Detached droplet');
+          Spitter.fly(ep,.005,eng);
+          Spitter.fly(ep,.021,eng);
+          check((ep.x-sx)*dir>0&&ep.y<sy,'Spit arc');
+          jets++;
+        }
+        eng.zombies.length=cs.enemyProjectiles.length=0;
+
+        // Pull and cry can coincide. The sound front starts between the
+        // visible lips, including on the rear lane at either facing.
+        let voices=0;
+        await puppet.prepareRig('screamer');
+        for(const dir of [-1,1])for(const scale of [.82,1]){
+          eng.zombies.length=0;
+          const x=eng.cameraX+eng.viewWidth*.55;
+          const z=EnemySystem.spawnZombieAt(x,'screamer',1,eng);
+          Object.assign(z,{y:eng.groundY,roadScale:scale,facing:dir,riseTimer:0,attackAnim:0,
+            phaseOffset:.68,jumpZ:0,_screechCd:1.85,_voice:0});
+          const render=()=>{
+            eng.time+=.016;
+            sp.beginFrame(eng.viewWidth,eng.viewHeight,0,0,0);
+            puppet.queueZombie('screamer',{actor:z,x,y:z.y,flipX:-dir,height:z.height,
+              time:eng.time,phaseSeed:z.phaseOffset,moveBlend:0,zOrder:1});
+            return z._paintedPose;
+          };
+          const cry=z._cryWave=VfxSystem.spawnRing(x,z.y,48,'#22d3ee');
+          const pull=z._pullWave=VfxSystem.spawnRing(x,z.y,88,'#c084fc');
+          const pose=render(),lip=pose.howl;
+          check(lip&&pose.cast===16&&pose.source.action==='scream','Missing cry');
+          for(const id of ['echo0','echo1']){
+            const q=pose.find(row=>row[0]===id);
+            check(q&&Math.hypot(q[1]-lip[0],q[2]-lip[1])<.001,'Off-centre wave');
+          }
+          for(const r of [pull,cry]){
+            check(Math.hypot(x-dir*lip[0]*scale-r.x,z.y+lip[1]*scale-r.y)<.01,'Siren origin');
+            voices++;
+          }
+          const anchor=cry.x;
+          z._screechCd=.771;
+          const silent=render();
+          check(!silent.some(q=>/^echo/.test(q[0]))&&cry.x===anchor&&pull.x===anchor,'Trailing cry');
+        }
+        eng.zombies.length=0;
+        // The glow cools if the survivor retreats. The rendered flash
+        // tracks an anatomical landmark without shifting the damage test.
+        let cores=0;
+        await puppet.prepareRig('exploder');
+        for(const dir of [-1,1])for(const scale of [.82,1]){
+          const x=eng.cameraX+eng.viewWidth*.75;
+          const z=EnemySystem.spawnZombieAt(x,'exploder',1,eng);
+          Object.assign(z,{y:eng.groundY,roadScale:scale,facing:dir,riseTimer:0,attackAnim:0,
+            phaseOffset:.32,jumpZ:0});
+          for(const d of [260,93,260,1]){
+            eng.time+=.016;
+            z._heat=d>225?0:d>95?1:2;
+            z._blastMargin=d;
+            sp.beginFrame(eng.viewWidth,eng.viewHeight,0,0,0);
+            puppet.queueZombie('exploder',{actor:z,x,y:z.y,flipX:-dir,height:z.height,
+              time:eng.time,phaseSeed:z.phaseOffset,moveBlend:1,zOrder:1});
+            const hit=z._paintedPose,hot=hit.find(q=>q[0].startsWith('warmth'));
+            check(hit.core&&hit.cast===17&&!!hot===(d<225),'Exploder cooling');
+            if(hot){
+              check(hot[0]===('warmth'+(hit.heat===1?'':hit.heat)),'Exploder intensity');
+              const belly=hit.find(q=>q[0]==='belly'),turn=belly[3]-.04027;
+              const u=hit.unit/7.88,c=Math.cos(turn),s=Math.sin(turn);
+              const dx=belly[1]+u*(-3*c-57*s),dy=belly[2]+u*(57*c-3*s);
+              check(Math.hypot(dx-hit.core[0],dy-hit.core[1])<.01,'Exploder centre');
+            }
+            cores++;
+          }
+          const flash=VfxSystem.spawnExplosion,core=z._paintedPose.core;
+          let count=0;
+          VfxSystem.spawnExplosion=function(x0,y0,r,ring,drum,src){
+            if(src?.fromExploder){
+              check(Math.hypot(x-dir*core[0]*scale-x0,z.y+core[1]*scale-y0)<.01,'Detonation origin');
+              check(src.blastX===x&&src.blastY===z.y-42&&src.blastRadius===z.explodeRadius,'Detonation damage');
+              count++;
+            }
+            return flash.apply(this,arguments);
+          };
+          try{cs.killZombie(z,-dir,eng,false,{isExplosive:true});}
+          finally{VfxSystem.spawnExplosion=flash;}
+          check(count===1,'Missing detonation');
+          eng.zombies.length=0;
+        }
+        return {software,cores,voices,jets,strides,supports,drops,throws,holds,layers,bridges,contacts,wire,releases,devices,needles,actors:roster.length,poses,clips,mirrors,grips,triangles,error:+worst.toFixed(5)};
       });
       console.log('Day Z cast',info);
       assert.equal(info.software,canvas);
       assert.equal(info.actors,31);
-      assert.equal(info.layers,112);
+      assert.equal(info.layers,116);
+      assert.equal(info.drops,32);
       assert.equal(info.bridges,48);
       assert.equal(info.contacts,27);
       assert.equal(info.mirrors,66);
       assert.equal(info.devices,6);
       assert.equal(info.wire,196);
       assert.equal(info.needles,6);
-      assert.ok(info.clips>=274&&info.grips>2000);
+      assert.equal(info.strides,43);
+      assert.equal(info.jets,8);
+      assert.equal(info.voices,8);
+      assert.equal(info.cores,16);
+      assert.ok(info.supports>1000);
+      assert.equal(info.throws,8);
+      assert.equal(info.holds,60);
+      assert.ok(info.clips>=275&&info.grips>2000);
       assert.deepEqual(faults,[]);
     }finally{await page.close();}
   }

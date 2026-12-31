@@ -42,9 +42,15 @@
     if(a.age<raise)return true;
     z.castSlab=null;
     z.slabRelease=e.time;
-    const originX=z.x+a.dir*53,base=z.height*.75;
-    const span=.77+min(.16,abs(a.targetX-originX)/3720);
-    const rock={slab:true,radius:28,rot:0,life:span,span,
+    const markerX=z.x+a.dir*53,rest=z.height*.75;
+    const castFrom=global.DayZBattle?.release(z,'slab');
+    const originX=castFrom?.x??markerX,base=castFrom?e.groundY-castFrom.y:rest;
+    const span=.77+min(.16,abs(a.targetX-markerX)/3720);
+    // A lower release must not shorten the dodge window or lower the apex.
+    // For a parabola the distances from the peak scale with time squared.
+    const peak=rest+max(0,324-rest+19)**2/(4*324);
+    const arc=castFrom?(Math.sqrt(max(0,peak-base))+Math.sqrt(peak-19))**2:324;
+    const rock={slab:true,radius:28,rot:0,life:span,span,arc,
       originX,x:originX,y:e.groundY-base,base,targetX:a.targetX,groundY:e.groundY,
       vx:(a.targetX-originX)/span,vy:0,damage:round(z.damage*.92),hp:1,maxHp:1};
     global.CombatSystem.enemyProjectiles.push(rock);
@@ -118,7 +124,7 @@
     b.life=max(0,b.life-dt);
     const f=1-b.life/b.span;
     b.x=b.originX+(b.targetX-b.originX)*f;
-    b.y=e.groundY-19-(b.base-19)*(1-f)-324*f*(1-f);
+    b.y=e.groundY-19-(b.base-19)*(1-f)-(b.arc||324)*f*(1-f);
     b.vy=(b.y-old)/max(.001,dt);
     b.rot+=sign(b.vx)*dt*11;
     if(f<1)return false;

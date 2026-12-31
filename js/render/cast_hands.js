@@ -13,10 +13,10 @@
   function equip(n,key,scale,far,near,end,hold,swing){
     (tools[n]||(tools[n]=[])).push({key,scale,far,near,end,hold,swing});
   }
-  equip(11,'shield',1.14,[0,-21,14],null,[-14,0],[-34,-3,-5],[2,1.3,3]);
+  equip(11,'shield',1,[-4.743285,-27.854779,5.431],null,[-16.39737,0.247389],[-29.453945,-2.591945,-7.42775],[2,1.3,3]);
   equip(18,'pitchfork',1.045,[-29.38,0,5],[1.68,0,-9],[-59.15,-.1],[-10.78,.44,31],[2.18,1.41,3.8]);
   equip(19,'axe',1.25,null,[1,0,-11],[-23,8.7],[25.18,10.96,-134],[3.6,.93,6.9]);
-  equip(20,'injector',1.42,[-11.2,3.8,-7],[4.3,0,5],[-26.05,.17],[-12,-5,-19],[1.6,1.54,3.58]);
+  equip(20,'injector',1.42,[-11.2,3.8,-7],[4.3,0,5],[-26.05,.17],[-14.64,-2.14,-23],[1.2,1.18,2.38]);
   equip(21,'saw',1.31,[0,.9,-4],[16,8.3,9],[-32.99,11.91],[-28,-11,-29],[2.16,1.72,4.96]);
   equip(22,'launcher',1.253,[-18,.72,-4],[.22,.62,0],[-30.49,-3.49],[-14,-6.8,-2],[1.52,1,1.5]);
   equip(23,'hammer',.891,[7,0,9],[-14,0,15],[-61.8,0],[-38.74,-20,-98],[2.8,1.7,4.5]);
@@ -34,13 +34,13 @@
   }
   function hammer(r,s){
     // Re-seat the head across the handle, as in the two-handed drawing.
-    const a=r.pieces.hammer,cut=-38.3*s;
+    const a=r.pieces.hammer,cut=-40.22*s;
     crop(r,'mallet',a,a.x0,a.y0,cut,a.y1,-53*s,0);
     crop(r,'hammer',a,cut,-5.75*s,a.x1,5.75*s);
     r.pieces.hammer.x1=14.2*s;
     const cap=r.pieces.mallet;
-    for(const k of ['x0','x1'])cap[k]*=1.38;
-    for(const k of ['y0','y1'])cap[k]*=1.17;
+    for(const k of ['x0','x1'])cap[k]*=1.527;
+    for(const k of ['y0','y1'])cap[k]*=1.228;
     r.edge.mallet=[cap.x0,cap.y0,cap.x0,cap.y1,cap.x1,cap.y1,cap.x1,cap.y0];
     r.edge.hammer=[cut,-5.75*s,14.2*s,-5.75*s,14.2*s,5.75*s,cut,5.75*s];
     for(const x of [cap.x0,cap.x1])for(const y of [cap.y0,cap.y1])r.edge.hammer.push(-48.3*s-y,x);
@@ -121,7 +121,7 @@
       g.dx=dx;g.dy=dy;g.x=u.x-dx;g.y=u.y-dy;
       // Measure reach from the actual grip. At the near limit the
       // forearm still has room for a sleeve, fist and shoulder plate.
-      const outward=!i&&(m.num===11||m.num===21||m.num===27);
+      const outward=!i&&(m.num===21||m.num===27);
       const off=Math.atan2(sin(curl)*b.gripR,wrist+cos(curl)*b.gripR);
       const flex=(m.num===21||m.num===23?142:146)*D+(outward?-off:off);
       g.min=sqrt(l*l+v*v+2*l*v*cos(flex));
@@ -175,12 +175,12 @@
       if(!grip)continue;
       const g=targets[i];
       const targetX=x+g.dx,targetY=y+g.dy;
-      const outside=!i&&(m.num===11||m.num===21||m.num===27);
+      const outside=!i&&(m.num===21||m.num===27);
       const diff=reach(f,i,targetX,targetY,grip[2],outside?1:-1,i?blend:blend*(1-f.deploy),g.projection);
       if(m.pieces.palm){
         const reverse=!i&&(m.num===20||m.num===22||m.num===28)||i&&m.num===27;
         const across=i&&m.num===22;
-        fingers(f,i,a+(across?PI*.5:reverse?PI:0)+(m.num===23&&i?it.cap*.157:0));
+        fingers(f,i,a+(across?PI*.5:reverse?PI:0)+(m.num===23&&i?it.cap*.134:0));
       }
       error=max(error,abs(diff));
     }
@@ -194,6 +194,12 @@
   }
   function grip(f,o) {
     const r=f.rig,n=r.num;
+    if(n===11&&o.bare&&o.shieldGrip>0){
+      const shoulder=f.p.upper0,k=o.shieldGrip;
+      shoulder.x=mix(shoulder.x,o.shoulderX,k);
+      shoulder.y=mix(shoulder.y,o.shoulderY,k);
+      reach(f,0,o.shieldX,o.shieldY,tools[11][0].far[2],-1,k);
+    }
     if(!tools[n]||(n===11||n===19)&&o.bare)return;
     if(!r.defs)gears(r);
     // Transfer the weapon weight to the close hand during deployment.
@@ -237,14 +243,14 @@
         const rest=gate(-cos(it.a*D),-.25,.29);
         const planted=f.action==='rift'?1-gate(f.u,.12,.325)+gate(f.u,.477,.593):1-.77*f.free;
         const carry=f.action?1-gate(f.u,0,.24)+gate(f.u,.84,1):1;
-        const lean=1-.32*f.drive*carry;
+        const lean=1-.164*f.drive*carry;
         it.slide=22.36*planted*lean;
         it.high=4.93*planted*lean;
-        it.cap=13.9*planted*lean*lean;
+        it.cap=(13.9+1.16*carry)*planted*lean;
         it.y+=carry*(6.3-6.57*f.drive+1.6*f.impact);
         it.floor=.55*carry*(1-f.drive);
         it.y+=5.82*carry*(1-f.drive);
-        p.upper1.x-=turn*1.23-4*vertical*rest;
+        p.upper1.x-=turn*1.23-4*vertical*rest-8.1*carry;
         p.upper1.y+=5*vertical*rest;
         p.upper0.x+=turn*1.14;
         p.upper1.y+=2.6*(1-across);
@@ -260,7 +266,7 @@
         // The elbow opens to clear the visor. He only brings the guard
         // in front of his face on a dedicated block or discharge.
         if(f.action==='wall'||f.action==='volt')it.x+=6.53*gate(f.u,.12,.27)*(1-gate(f.u,.29,.45));
-        p.upper1.x+=6.18;p.upper1.y+=2.9-1.11*f.free;
+        p.upper1.x+=.83;p.upper1.y+=2.12-1.11*f.free;
       }
       if(n===26&&j===1){
         // Draw the shoulder blade back during a wind-up. The harness

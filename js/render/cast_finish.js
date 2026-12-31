@@ -51,7 +51,7 @@
     if(o.headless||o.legCrippled||o.armLost){
       // A detached part takes its children with it. This includes the
       // Matriarch's shoulder sacs and the hound's extra hind-leg link.
-      for(const [id,parent] of r.s.bones)if(h[parent])h[id]=true;
+      for(const [id,parent] of r.bones)if(h[parent])h[id]=true;
     }
   }
   function copy(f){
@@ -74,7 +74,7 @@
     const sign=back?1:-1;
     const twitch=sin(PI*t);
     const phase=n%4,arm=gate(t,.08,.77),leg=gate(t,.1,.79);
-    for(const [id,parent] of r.s.bones){
+    for(const [id,parent] of r.bones){
       const from=a[id],b=p[id];
       if(!parent){b.a=rotation;continue;}
       const pr=p[parent],ref=a[parent];
@@ -117,9 +117,19 @@
       if(beast){
         // Tuck the elbows onto the ground under the neck. The front paws
         // land ahead of the muzzle and the hocks fold towards the tail.
-        const aims={chest:-1.6,tail:26,upper0:-99,upper1:60,fore0:59,fore1:-96,hand0:33,hand1:32,
-          thigh0:44,thigh1:70,calf0:-44,calf1:-19,hock0:-101,hock1:-88,shoe0:-45,shoe1:-57};
-        if(aims[id]!=null){aim=aims[id];damp=arm;}
+        const near=id.endsWith('1'),j=near?1:0;
+        const axis=r.base;
+        // Set directions of actual bones. A re-authored bind pose can
+        // change its local axes, but cannot reverse a resting joint.
+        if(id==='chest'){aim=-1.6;damp=arm;}
+        if(id==='tail'){aim=26;damp=arm;}
+        if(id.startsWith('upper')){aim=(near?-23:-14)-axis['fore'+j].dir/D;damp=arm;}
+        if(id.startsWith('fore')){foldTo(b,pr,from,ref,axis['fore'+j].dir,axis['hand'+j].dir,near?96:110,arm);}
+        if(id.startsWith('hand')){aim=near?4:1;damp=arm;}
+        if(id.startsWith('thigh')){aim=(near?40:71)-axis['calf'+j].dir/D;damp=leg;}
+        if(id.startsWith('calf')){foldTo(b,pr,from,ref,axis['calf'+j].dir,axis['hock'+j].dir,near?-125:-128,leg);}
+        if(id.startsWith('hock')){foldTo(b,pr,from,ref,axis['hock'+j].dir,axis['shoe'+j].dir,near?116:92,leg);}
+        if(id.startsWith('shoe')){aim=near?-2:-8;damp=leg;}
         if(id==='head'){b.y-=settle*.42;aim=-8;}
       }
       if(damp)b.a=rotation+from.a+delta(aim*D-from.a)*damp;

@@ -328,7 +328,7 @@
       ctx.clearRect(0,0,canvas.width,canvas.height);
       say(t('Загрузка…','Loading…'));
       update();
-      fetchImage(asset(s.id,s.atlas)).then(img=>{
+      M.readArt(s,(id,tag)=>fetchImage(asset(id,tag))).then(img=>{
         if(dead||ticket!==token)return;
         sheet=img;
         say('');

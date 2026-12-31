@@ -15,10 +15,11 @@
   const ink=`
     uniform sampler2D sheet;
     uniform float alpha;
-    uniform bool encoded;
+    uniform bool encoded,associated;
     varying vec2 coord;
     void main(){
       vec4 c=texture2D(sheet,coord);
+      if(associated)c.rgb/=max(.001,c.a);
       if(encoded)c=LinearTosRGB(c);
       gl_FragColor=vec4(c.rgb,c.a*alpha);
     }`;
@@ -239,7 +240,7 @@
       let part=pool[used++];
       if(!part){
         const material=new T.ShaderMaterial({
-          uniforms:{sheet:{value:null},alpha:{value:1},encoded:{value:false}},
+          uniforms:{sheet:{value:null},alpha:{value:1},encoded:{value:false},associated:{value:false}},
           vertexShader,fragmentShader:ink,transparent:true,side:T.FrontSide,
           depthWrite:false,depthTest:false
         });
@@ -258,6 +259,7 @@
       const u=part.material.uniforms;
       u.sheet.value=m.map;
       u.encoded.value=m.map.encoding===T.sRGBEncoding;
+      u.associated.value=!!m.map.premultiplyAlpha;
       u.alpha.value=m.opacity;
     }
     function render(e,pier,train,count){

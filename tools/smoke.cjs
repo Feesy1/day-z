@@ -389,18 +389,23 @@ async function check(browser, url, canvas) {
       let spans=0, limbs=0;
       for (const node of geo.userData.paint) {
         const m=node.mesh;
-        if (!m) { spans+=node.sole?4:1; continue; }
+        if (!m) { spans+=node.bend?4:1; continue; }
         limbs++;
         if (m.first>=m.bind.hinge || m.last<=m.bind.hinge ||
             !m.points.every(Number.isFinite) || !m.bands.every(Number.isFinite))
           throw Error('Broken skin at '+node[0]);
-        spans+=(m.last-m.first)*6;
+        // A painted limb has one outline and a subdivided texture.
+        // Solid-colour limbs still use six separate strips.
+        const material=m.bind.material;
+        if (material && (!Number.isInteger(material.cuts) || material.cuts<1 ||
+            !material.uv.every(Number.isFinite))) throw Error('Broken skin UVs at '+node[0]);
+        spans+=(m.last-m.first)*(material?1+material.cuts:6);
         for (const mark of m.marks) spans+=mark.xy.length/4-1;
       }
       if (limbs!==4) throw Error('Walker lost a limb');
       if (!SpineWebGL.renderer.isCanvasStage &&
           (geo.drawRange.count!==spans*6 || geo.drawRange.count>geo.index.count))
-        throw Error('Wrong walker triangle range');
+        throw Error('Wrong walker triangle range '+geo.drawRange.count+' vs '+spans*6);
     };
     checkSkin(body);
     const actor = ZDPuppet._pools.zdp_hero_ref_alex?.find(r => r.root.visible);
@@ -463,9 +468,15 @@ async function check(browser, url, canvas) {
       if (Math.abs(worker.root.scale.x-1.46*flipX)>.001 ||
           worker.root.position.y!==SpineWebGL.viewH-walker.y ||
           worker.root.material!==DayZBattle.pages.get(pose.cast).mat ||
-          // The rear shoe is 1.55 model units farther up the road.
-          !pose.legs.some((l,j)=>l.ankle.planted&&Math.abs(l.ankle.lift-(j?0:1.55*pose.unit))<.03))
-        throw Error('Skinned walker foot pivot or facing '+i);
+          !pose.legs.some(({ankle},j)=>{
+            // Each walker has a different stance in perspective. A foot
+            // above the four-pixel splash plane still carries weight.
+            const gait=DayZMotion.gaits[pose.cast],plane=gait.planes[j]*pose.unit;
+            return ankle.phase<=gait.duty && Math.abs(ankle.lift-plane)<.03 &&
+              (ankle.lift>=4 || ankle.planted);
+          }))
+        throw Error('Skinned walker foot pivot or facing '+[i,pose.cast,pose.unit,
+          JSON.stringify(pose.legs.map(l=>l.ankle))]);
     }
     if (strideFrames.size!==106) throw Error('Skinned walker gait incomplete');
     // Switch the very same pool slot to reserve art and test its original

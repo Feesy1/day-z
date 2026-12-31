@@ -8,7 +8,7 @@
   const pace=[0,1.08,.54,1.26,1.34,.99,.84,.475,.73,.85,1.07,1.15,1.25,.567,1.39,1.19,1.11,1.3,1.1,1.08,1.12,1.18,.81,1.33,1.09,1.13,1.3,.96,1.19,1.1,1.43,1.39];
   const strike=[0,.79,.555,.94,1.05,.8,.655,.61,.65,.76,1.42,.97,1.18,.59,.9,.82,.73,1.09,.77,.91,.86,1.1,.71,1.08,.9,.77,1,.97,1.08,.87,1.2,1.22];
   const seconds={
-    pounce:.88,vault:1.04,climb:1.43,bare:.74,unarmed:.88,ram:1.12,slam:1.44,throw:1.32,
+    pounce:.88,vault:1.04,climb:1.43,bare:.74,unarmed:.88,ram:1.12,slam:1.44,throw:1.13,slab:1.34,
     mutagen:1.1,spit:1.04,lob:1.32,scream:1.46,lunge:1.1,brew:1.34,raise:1.68,smoke:1.15,
     serum:.636,anchor:.697,beacon:.628,
     rush:1.58,stuck:1.21,aim:1.41,backflip:1.07,rift:1.38,double:1.09,charge:1.41,freight:1.32,volt:1.23,
@@ -17,6 +17,12 @@
     beam:1.6,leap:1.56
   };
   const cues={vault:.79,backflip:.81,leap:.8,pounce:.592,climb:.4,cross:.61,whirl:.66,stuck:.21};
+  const dashes=new Set(['charge','double','rocket','rush','blade','ram','lunge','command','whirl']);
+  const brake=n=>n===7?0:min(.293,.172+pace[n]*.094);
+  function transfer(o,k){
+    if(k>0&&k<1)o.review=k;
+    o.move=1-gate(k,0,1);
+  }
   const cards=[null],projectiles={hook:'hook',cleaver:'cleaver',axe:'battleaxe'};
   for(let n=1;n<=31;n++){
     const list=cards[n]=[];
@@ -25,8 +31,8 @@
       list.push(o);return o;
     }
     const combat=Object.values(M.catalogue[n]).sort((a,b)=>Number(b.id==='attack')-Number(a.id==='attack'));
-    const len=2*pace[n]+strike[n]+.38;
-    entry('cycle','Подход и атака','Approach and attack',len,(pace[n]*2+.58*strike[n])/len);
+    const wind=2*pace[n]+brake(n),len=wind+strike[n]+.38;
+    entry('cycle','Подход и атака','Approach and attack',len,(wind+.58*strike[n])/len);
     entry('move',n===7?'Галоп':n===2||n===13?'Бег':'Походка',n===7?'Gallop':n===2||n===13?'Run':'Walk',pace[n]*2);
     if(n===2)entry('sprint','Ускорение','Sprint',pace[n]*1.57);
     for(const c of combat)entry(c.id,c.ru,c.en,c.id==='attack'?strike[n]:seconds[c.id]||1.02,cues[c.id]??.58);
@@ -43,11 +49,13 @@
       o.move=1;o.phase=2*t;o.sprint=id==='sprint'?1:0;
       o.time=t*Math.max(1,Math.round(clip.dur*M.gaits[n].hz))/M.gaits[n].hz;
     }else if(id==='cycle'){
-      const advance=2*pace[n],at=(time-advance)/strike[n];
-      o.phase=min(2,time/pace[n]);o.move=1-gate(time,advance-.24*pace[n],advance+.08*strike[n]);
-      if(n===2)o.sprint=gate(time,.2,.56)*(1-gate(at,-.39,.14));
+      const stop=2*pace[n],hold=brake(n),advance=stop+hold,at=(time-advance)/strike[n];
+      o.phase=min(2,time/pace[n]);
+      if(n===7)o.move=1-gate(time,advance-.24*pace[n],advance+.08*strike[n])+gate(at,1,1+.38/strike[n]);
+      else if(n!==17&&at>1)transfer(o,clamp((clip.dur-time)/.38));
+      else transfer(o,clamp((time-stop)/hold));
+      if(n===2)o.sprint=gate(time,.2,.56)*(1-gate(time,stop-.22,advance));
       if(at>=0){o.action='attack';o.u=clamp(at);}
-      if(n!==17)o.move+=gate(at,1,1+.38/strike[n]);
     }else if(id==='hit'){
       o.hit=pulse(t,.178,.31,.73);o.hitHeight=.83;
       o.phase=t*.61;o.move=1-.86*pulse(t,.12,.34,.92);
@@ -59,21 +67,28 @@
     }else if(id!=='idle'){
       o.action=id;o.u=t;
       if(id==='bare'||id==='unarmed')o.bare=true;
-      if(['charge','double','rocket','rush','blade','ram','lunge'].includes(id)){
-        o.move=gate(t,.31,.52)*(1-gate(t,.73,.9));
-        o.phase=clamp((t-.35)/.48)*1.25;
+      if(dashes.has(id)){
+        const start=id==='rush'?.335:.412,end=id==='whirl'?.841:.752;
+        o.surge=true;
+        transfer(o,t<start?clamp((start-t)/.155):clamp((t-end)/.16));
+        o.phase=clamp((t-start)/(end-start))*(id==='rush'?2:1);
       }
+    }
+    // Close the breathing cycle on replay, without changing cue times.
+    if(id!=='move'&&id!=='sprint'&&id!=='fall'&&id!=='trip'){
+      const cycles=clip.dur*M.gaits[n].hz;
+      o.seed=(max(1,Math.round(cycles))-cycles)*t*TAU;
     }
     const a=o.action,u=o.u;
     if(n===17&&a){
       o.fade=1-gate(u,.578,.649);
       o.u=min(.593,u);o.burst=clamp((u-.56)/.3);o.move*=1-gate(u,.43,.58);
     }
-    if(n===7&&a||a==='vault'||a==='backflip'||a==='smoke'||a==='leap'){
+    if(a==='pounce'||a==='vault'||a==='backflip'||a==='smoke'||a==='leap'){
       const start=a==='leap'?.383:a==='backflip'?.204:a==='smoke'?.405:n===7?.31:.21;
       const end=a==='smoke'?.74:n===7?.764:a==='leap'?.785:.805;
       const p=clamp((u-start)/(end-start));
-      const height=a==='pounce'?44:n===7?16:a==='smoke'?15:a==='backflip'?57:a==='vault'?52:68;
+      const height=a==='pounce'?44:a==='smoke'?15:a==='backflip'?57:a==='vault'?52:68;
       o.liftPose=4*p*(1-p)*height;
       o.air=sin(PI*p);
       if(a==='backflip')o.rot=TAU*gate(p,.01,.98);
@@ -89,22 +104,37 @@
   }
   function trialBounds(f,clip){
     const r=f.rig,n=r.num;
+    const toss=n===12&&(clip.id==='throw'||clip.id==='slab');
     let left=Infinity,top=-20,right=-Infinity,bottom=0;
     for(let i=0;i<=72;i++){
       const opt=trial(n,clip.id,i/72);
       M.sample(f,opt);
       const q=M.limits(f);
       left=min(left,q.l);top=min(top,q.t);right=max(right,q.r);bottom=max(bottom,q.b);
+      if(toss){
+        const load=M.loadStone(f);
+        if(load){
+          const radius=load.slab?27:16;
+          left=min(left,load.x-radius);right=max(right,load.x+radius);
+          top=min(top,load.y-radius);
+        }
+      }
     }
     // Leave room for the first part of the device arc. Resolve its
     // initial position independently of playback speed and scrub time.
-    let socket;
+    let socket,cargo;
+    if(toss){
+      M.sample(f,trial(n,clip.id,.58));
+      const q=M.loadStone(f);
+      cargo={x:q.x,y:q.y,slab:q.slab};
+      left=min(left,q.x-(q.slab?65:54));top=min(top,q.y-(q.slab?62:25));
+    }
     if(clip.id===M.deployments[n]){
       M.sample(f,trial(n,clip.id,.58));
       socket={x:f.palm[0].x,y:f.palm[0].y};
       left=min(left,socket.x-33);top=min(top,socket.y-34);
     }
-    return {left:left-1.6,right:right+1.6,top:top-2,bottom:bottom+1,socket};
+    return {left:left-1.6,right:right+1.6,top:top-2,bottom:bottom+1,socket,cargo};
   }
   // Inspection poses use the same lengths, pivots, cuffs and underpainting
   // as combat. Never reassemble the old cut-outs for a bend test.

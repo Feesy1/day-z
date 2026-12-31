@@ -40,7 +40,7 @@
       dot(b,r*k+.36,dark);dot(b,r*k,col);dot(b,.38*k,dark);
     }
     if(f.rig.num===7){
-      for(const [id,parent] of f.rig.s.bones)if(/^(head|neck|upper|fore|hand|thigh|calf|shoe|hock|chest|root|jaw|tail)/.test(id))bone(p[parent],p[id],id.endsWith('1')?blue:gold,.87);
+      for(const [id,parent] of f.rig.bones)if(/^(head|neck|upper|fore|hand|thigh|calf|shoe|hock|chest|root|jaw|tail)/.test(id))bone(p[parent],p[id],id.endsWith('1')?blue:gold,.87);
     }else{
       if(f.rig.num===26&&f.gear[0]&&!f.hidden.hook){
         bone(p.hook,p.trace,gold,.75);bone(p.trace,p.barb,blue,.66);

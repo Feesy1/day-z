@@ -1,6 +1,6 @@
 {
-  "revision": "c0373887a454c3b2",
-  "bytes": 63119663,
+  "revision": "f67f2ee1429cf760",
+  "bytes": 63549246,
   "files": [
     "index.html",
     "manifest.webmanifest",
@@ -60,6 +60,9 @@
     "js/render/cast_hound.js",
     "js/render/cast_layout.js",
     "js/render/cast_links.js",
+    "js/render/cast_outfits.js",
+    "js/render/cast_portraits.js",
+    "js/render/cast_quarantine.js",
     "js/render/cast_runner.js",
     "js/render/cast_sheets.js",
     "js/render/cast_skin.js",
@@ -67,6 +70,7 @@
     "js/render/cast_tailoring.js",
     "js/render/cast_trial.js",
     "js/render/cast_walk.js",
+    "js/render/cast_weave.js",
     "js/render/cel_weapons.js",
     "js/render/checkpoint_pass.js",
     "js/render/churchyard.js",

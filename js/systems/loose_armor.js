@@ -16,6 +16,10 @@
     g.flip=-z.facing||dir;
     // The logical hit volume stays independent of render frequency. Ease
     // out the small difference between a bobbing brim and the flight centre.
+    if(global.DayZBattle?.releaseGear?.(z,g)){
+      flying.push(g);
+      return;
+    }
     if(shield&&z._paintedPose?.shield){
       const [u,v,r]=z._paintedPose.shield;
       const k=z.roadScale||1;

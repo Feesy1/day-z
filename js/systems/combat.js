@@ -684,7 +684,7 @@
       }
     },
 
-    triggerExplosion(x, y, radius, damage, hurtPlayer, ringColor, source, eng, contact=null) {
+    triggerExplosion(x, y, radius, damage, hurtPlayer, ringColor, source, eng, contact=null, origin=null) {
       const vfx = global.VfxSystem;
       const zombies = global.EnemySystem.zombies;
       const pierDrum = !!(eng.shore && source?.isBarrel);
@@ -702,11 +702,12 @@
       }
       eng.hitstop = Math.max(eng.hitstop || 0, pierDrum ? .032 :
         local*(source.isSubmunition ? .009 : .015+.034*force));
+      const flashX=origin?.x??x,flashY=origin?.y??y;
       if (vfx.spawnExplosion) {
-        vfx.spawnExplosion(x, y, radius, ringColor || '#f97316', pierDrum,source);
+        vfx.spawnExplosion(flashX, flashY, radius, ringColor || '#f97316', pierDrum,source);
       } else {
-        vfx.spawnRing(x, y, radius, ringColor || '#f97316');
-        vfx.spawnBurst(x, y, ringColor || '#fb923c', 12, true);
+        vfx.spawnRing(flashX, flashY, radius, ringColor || '#f97316');
+        vfx.spawnBurst(flashX, flashY, ringColor || '#fb923c', 12, true);
       }
       vfx.addDecal(x, Math.min(eng.laneBottom, Math.max(eng.laneTop, y + 20)), radius * 0.56, 'scorch');
 
@@ -891,31 +892,36 @@
       // Intact Riot Shield MUST be broken first before bullets/pierce/explosions hurt the shield bearer or allies behind him!
       const bypassRiotShield = shatter || !!source?.roadRam || counterHit || (source && (source.isFlame || source.isTesla || source.meleeStyle === 'lightsaber'));
 
-      // 1. Bucket-Head Metal Saucepan Helmet + Small-Caliber Ricochet!
+      // Draw sparks on the last visible brim or shield face. Keep hit
+      // resolution and the physical loose-gear trajectory independent.
+      const plate = z.armorMark && Math.abs(eng.time-z.armorMark.frame)<.13 ? z.armorMark : null;
+      let metalPoint = null;
       if (z.hasPotHelmet && z.armor > 0 && !bypassPot) {
         hitArmor = true;
         hitPot = true;
+        metalPoint = plate;
         const isPotBreaker = !!(isCrit || (source && (source.isMelee || srcWid === 'doublebarrel' || srcWid === 'spas12' || srcWid === 'shotgun' || rawDamage >= 62)));
         if (!isPotBreaker && !isSecondary) {
           // Small caliber ricochets off saucepan with metallic sparks & CLANG!
           const chipped = Math.max(4, Math.round(dmg * 0.34));
           z.armor = Math.max(0, z.armor - chipped);
           dmg = 2;
-          vfx.spawnBurst(z.x, feet - hh * 0.86, '#fef08a', 9, true);
+          vfx.spawnBurst(plate?.x ?? z.x, plate?.y ?? feet - hh * 0.86, '#fef08a', 9, true);
         } else {
           const absorbed = Math.min(z.armor, Math.round(dmg * 0.78));
           z.armor -= absorbed;
           dmg = Math.max(4, dmg - absorbed);
-          vfx.spawnBurst(z.x, feet - hh * 0.84, '#fef08a', 6, true);
+          vfx.spawnBurst(plate?.x ?? z.x, plate?.y ?? feet - hh * 0.84, '#fef08a', 6, true);
         }
         if (z.armor <= 0 && !z.potLost) {
           z.potLost = true;
           if(!isSecondary&&!eng.shore&&!z.isBoss&&!z.isMiniBoss)
             global.LooseArmor.throwFrom(eng,z,'pot',z.x,feet-hh*.86,dir,rawDamage>=75||source?.isMelee);
-          else vfx.spawnFlyingPot(z.x,feet-hh*.86,eng.groundY||eng.laneBottom,dir);
+          else vfx.spawnFlyingPot(z.x,feet-hh*.86,eng.groundY||eng.laneBottom,dir,z);
         }
       } else if (z.hasShield && z.armor > 0 && hittingFront && !bypassRiotShield) {
         hitArmor = true;
+        metalPoint = plate;
         const absorbed = Math.min(z.armor, Math.round(dmg * 0.90));
         z.armor -= absorbed;
         dmg = Math.max(2, Math.round(dmg * 0.10));
@@ -926,9 +932,9 @@
           z.shieldBashWindup = z.shieldBashRush = 0;
           if(!isSecondary&&!eng.shore&&!z.isBoss&&!z.isMiniBoss)
             global.LooseArmor.throwFrom(eng,z,'shield',z.x+z.facing*24,feet-hh*.56,dir,rawDamage>=75||source?.isMelee);
-          else vfx.spawnFlyingShield(z.x+z.facing*24,feet-hh*.56,eng.groundY||eng.laneBottom,dir);
-          vfx.spawnBurst(z.x + z.facing * 24, feet - hh * 0.56, '#7dd3fc', 16, true);
-          vfx.spawnRing(z.x + z.facing * 24, feet - hh * 0.56, 68, '#38bdf8');
+          else vfx.spawnFlyingShield(z.x+z.facing*24,feet-hh*.56,eng.groundY||eng.laneBottom,dir,z);
+          vfx.spawnBurst(plate?.x ?? z.x + z.facing * 24, plate?.y ?? feet - hh * 0.56, '#7dd3fc', 16, true);
+          vfx.spawnRing(plate?.x ?? z.x + z.facing * 24, plate?.y ?? feet - hh * 0.56, 68, '#38bdf8');
           if (z.duel) global.Duel.vulnerable(eng,z,'shield');
           z.stagger = 0.25;
           z.vx = dir * 180;
@@ -1004,8 +1010,8 @@
 
       const dogHit = z.type === 'hound_z' ? global.CanineMotion.chestPoint(z) : null;
       const impactOffset = hitArmor && !hitPot ? Math.min(42,z.width*.34) : z.width*.15;
-      const hitX = (source?._hitX ?? dogHit?.x ?? z.x - z.hitDir * impactOffset) + (Math.random()-.5)*(source?._hitX==null?9:4);
-      const hitY = dogHit ? dogHit.y : hitPot ? feet - hh*.87 :
+      const hitX = (metalPoint?.x ?? source?._hitX ?? dogHit?.x ?? z.x - z.hitDir * impactOffset) + (Math.random()-.5)*(source?._hitX==null?9:4);
+      const hitY = metalPoint ? metalPoint.y : dogHit ? dogHit.y : hitPot ? feet - hh*.87 :
         (source && Number.isFinite(source._hitY))
           ? Math.max(feet - hh*.91, Math.min(feet - 18, source._hitY))
           : feet - hh*(.42 + Math.random()*.28);
@@ -1214,7 +1220,7 @@
       // If Bucket-Head still had his pot when blown up, knock it flying off now!
       if (z.hasPotHelmet && !z.potLost) {
         z.potLost = true;
-        vfx.spawnFlyingPot(z.x, feet - hh * 0.85, eng.groundY || eng.laneBottom, dir || 1);
+        vfx.spawnFlyingPot(z.x, feet - hh * 0.85, eng.groundY || eng.laneBottom, dir || 1,z);
       }
 
       // A shield which survived the shot still leaves the hand. It has
@@ -1223,7 +1229,7 @@
         z.shieldLost=true;
         const a=z._paintedPose?.shield,k=z.roadScale||1;
         vfx.spawnFlyingShield(z.x+z.facing*(a?-a[0]*k:24),a?z.y-(z.jumpZ||0)+a[1]*k:feet-hh*.56,
-          eng.groundY||eng.laneBottom,dir||1);
+          eng.groundY||eng.laneBottom,dir||1,z);
       }
       const rigKey = z.type;
       const isBladeSplit = !z.isBoss && source && (source.meleeStyle === 'katana' || source.meleeStyle === 'lightsaber');
@@ -1491,7 +1497,12 @@
       vfx.spawnGibs(z.x, feet - hh * 0.58, z.blood, z.isBoss ? 5 : 2, dir, eng.laneTop, eng.laneBottom);
       // TNT Dynamite Exploder massive blast (sets hero burning for 2s if caught in blast radius)!
       if (z.explodes) {
-        this.triggerExplosion(z.x, z.y - 42, z.explodeRadius, 155, true, '#f97316', { isExplosive: true, fromExploder: true }, eng);
+        // Use the last visible abdominal blister as the centre of the
+        // flash. Keep the existing blast test, including shield cover.
+        const pose=z._paintedPose,core=pose?.core,k=z.roadScale||1;
+        const origin=core&&pose.cast===17&&Math.abs(eng.time-pose.source.time)<.16?
+          {x:z.x-z.facing*core[0]*k,y:feet+core[1]*k}:null;
+        this.triggerExplosion(z.x, z.y - 42, z.explodeRadius, 155, true, '#f97316', { isExplosive: true, fromExploder: true }, eng, null, origin);
       }
       // Lv.5 Cryo Evolution: Frozen zombies shatter into frosty splinters on death!
       if (source && source.evoFrostShatter && (z.freezeTimer || 0) > 0) {

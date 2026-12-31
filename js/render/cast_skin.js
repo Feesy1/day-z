@@ -3,7 +3,7 @@
 (function(global){
   'use strict';
   const M=global.DayZMotion;
-  const {min,max,sin,cos,PI}=Math;
+  const {min,max,sin,cos,PI,hypot}=Math;
   const ink='#150d20';
   const schemes={
     runner:['#ffe984','#ffba61','#ea8446','#ba5031','#81352b','#49202c'],
@@ -53,11 +53,29 @@
   }
   function drape(f){
     const p=f.p,r=f.rig;
+    if(r.skin.strand){
+      // A hanging chain is attached at one end. Successive links lag
+      // the chest in alternating directions without scaling the metal.
+      const moving=(f.drive||0)*sin(((f.phase||0)-.038)*M.TAU);
+      const u=f.u||0;
+      const weight=f.action?M.pulse(u,.25,.505,.673)-.72*M.pulse(u,.598,.783,.98):0;
+      const rest=p.chest.a+.18970864;
+      let base=p.chest;
+      for(let j=0;j<r.skin.strand.length;j++){
+        const s=r.skin.strand[j],t=j/(r.skin.strand.length-1);
+        const turn=.048*moving*cos(t*3.47)+weight*(.11*cos(t*3.06)+.049);
+        base=M.offset(p[s.id],base,s.x,s.y,rest+turn);
+      }
+    }
+    if(r.skin.plates)for(const link of r.skin.plates){
+      const bone=p[link.parent],turn=p.chest.a;
+      M.write(p[link.id],bone.x,bone.y,turn+sin(bone.a-turn)*link.bias);
+    }
     for(const b of r.skin.cuffs){
       const v=p[b.lower],w=p[b.ankle],a=v.a+b.va;
       const ang=a+M.delta(w.a-a)*b.bias;
       const shaft=r.base[b.ankle].shaft||0;
-      const len=r.base[b.ankle].len;
+      const len=f.gait?.depth?hypot(v.x-w.x,v.y-w.y):r.base[b.ankle].len;
       const drop=shaft+(len-shaft)*(1-b.y);
       M.write(p[b.id],w.x+sin(ang)*drop,w.y-cos(ang)*drop,ang);
     }
@@ -162,7 +180,7 @@
     }
     if(!arm&&bottom.shaft){
       bottom.b*=.81;
-      bottom.trim=-.21*bottom.shaft;
+      bottom.trim=-.21*bottom.shaft+(profile.bootInset||0);
     }
     if(bottom.cuff){
       const o=bottom.cuff,id='hem_'+lower;
@@ -202,6 +220,30 @@
     if(M.tailorOrder)M.tailorOrder(r,row);
     return row;
   }
+  // Projected link lengths measured on the character sheet. Values are
+  // in rig units, fixed at bind time. Far and near limbs can be
+  // foreshortened differently. No artwork is rescaled during a stride.
+  // Upper arm, forearm, palm centre, hip height below belt, thigh, shin.
+  const anatomy={
+    1:[[10.341,6.444,5.144,2.454,12.592,15.773],[12.592,9.706,6.487,2.914,11.905,14.041]],
+    2:[[15.223,8.294,6.738,1.372,14.7,18.705],[16.24,13.485,5.355,1.982,14.7,18.705]],
+    3:[[9.819,8.541,6.331,1.089,9.662,20.143],[15.875,12.758,7.215,1.711,13.394,12.349],{"head":[2.50669,-27.26907],"upper0":[-2.98473,-20.63494],"upper1":[21.11431,-19.74371]}],
+    4:[[14.712,11.774,5.805,3.008,10.728,14.707],[19.736,11.774,6.182,4.06,14.596,13.93],{"head":[3.20846,-26.88523],"upper0":[-7.72937,-20.69871],"upper1":[17.87383,-21.76703]}],
+    5:[[14.011,9.925,6.846,3.495,12.466,15.241],[16.152,15.162,7.352,3.343,14.555,14.556],{"head":[-2.19373,-25.94607],"upper0":[-11.12112,-24.34452],"upper1":[14.96244,-23.12122],"thigh0":[-8.3693,3.495],"thigh1":[10.54549,3.343]}],
+    6:[[10.449,7.45,7.388,2.572,11.603,16.751],[13.301,13.21,8.907,4.085,13.971,13.348],{"wrench":[14.221,2.875],"driver":[19.516,0.908],"head":[-1.62886,-26.65677],"upper0":[-11.11949,-24.77963],"upper1":[14.10592,-19.87328]}],
+    8:[[18.528,13.965,6.487,3.77,23.677,32.217],[20.455,17.945,8.157,2.976,14.928,30.318],{"head":[-8.77173,-29.92162],"upper0":[-24.07007,-30.32338],"upper1":[16.82621,-23.73696],"thigh0":[-7.73618,3.77],"thigh1":[6.94592,2.976]}],
+    9:[[12.981,10.656,11.251,2.016,16.364,18.73],[12.838,11.42,10.111,3.256,14.271,18.08],{"head":[0.61292,-25.1785],"upper0":[-4.29267,-24.70905],"upper1":[17.69095,-18.18628],"thigh0":[-8.3255,2.016],"thigh1":[7.97891,3.256]}],
+    10:[[9.736,9.414,8.362,4.874,12.158,17.242],[10.946,11.558,10.333,4.332,8.581,17.405],{"head":[-3.39141,-28.01354],"upper0":[-9.53231,-16.74337],"upper1":[10.79994,-19.51764]}],
+    11:[[13.995,17.944,8.57,3.691,14.457,16.652],[16.594,15.711,7.009,3.02,9.98,17.585],{"head":[-1.84208,-31.75368],"upper0":[-10.36676,-19.8646],"upper1":[21.83216,-25.67328],"thigh0":[-8.9785,3.691],"thigh1":[9.49647,3.02]}],
+    12:[[17.986,12.12,10.025,6.447,13.739,12.425],[15.721,12.19,11.151,4.585,10.738,13.713],{"head":[-2.02366,-30.48709],"upper0":[-24.41995,-31.14071],"upper1":[23.132,-27.48965],"thigh0":[-6.50361,6.447],"thigh1":[15.01923,4.585]}],
+    13:[[15.113,9.755,6.733,3.994,11.674,19.443],[11.549,12.709,5.977,4.301,13.081,19.763],{"head":[6.38261,-30.84538],"upper0":[1.14821,-17.50188],"upper1":[13.75268,-22.70429]}],
+    14:[[11.976,9.598,8.105,2.581,10.964,14.749],[9.827,11.008,9.047,0.968,13.694,16.13],{"head":[0.97358,-31.16886],"upper0":[-9.54155,-26.89534],"upper1":[20.98321,-22.39596]}],
+    15:[[16.843,9.483,6.425,5.556,11.181,18.995],[18.984,13.317,7.36,5.229,11.169,19.837],{"thigh0":[-3.59477,5.556],"thigh1":[6.53595,5.229],"head":[1.94179,-30.07211],"upper0":[-4.7696,-20.71874],"upper1":[19.92868,-21.76547]}],
+    16:[[15.032,9.363,3.567,6.431,17.043,17.115],[17.173,12.504,4.284,5.801,18.444,17.811],{"thigh0":[-4.035309,6.431],"thigh1":[7.818411,5.801],"head":[-4.68514,-27.13199],"upper0":[-8.81433,-13.62491],"upper1":[1.28933,-17.51057]}],
+    17:[[18.218,7.008,6.533,0.635,13.624,12.622],[14.259,9.537,5.451,0.381,14.362,16.516],{"thigh0":[-9.61,0.635],"thigh1":[10.14,0.381],"head":[6.42935,-42.16911],"upper0":[-13.59526,-31.96373],"upper1":[22.53359,-36.19624]}],
+  };
+  // A third entry, if present, contains measured joint sockets in
+  // parent space. These stay fixed for the full range of motion.
   function fit(n,base,pieces,edge){
     function length(id,scale){
       const o=base[id];
@@ -218,9 +260,9 @@
       shape('head','head',1.099,1.099);
       shape('jaw','jaw',1.099,1.099);
       length('jaw',1.099);
-      base.head.x-=7.76;base.head.y-=1.52;
-      base.upper1.y-=3.57;base.upper1.x-=2.4;
-      base.upper0.y+=3.11;base.upper0.x+=2.21;
+      base.head.x-=8.776;base.head.y-=1.8242;
+      base.upper1.y-=5.238;base.upper1.x-=4.2236;
+      base.upper0.y+=3.059;base.upper0.x+=2.2978;
       for(const i of [1,0]){
         length('calf'+i,i?1.57:1.52);length('shoe'+i,i?1.31:1.42);
         length('fore'+i,i?1.41:1.298);length('hand'+i,i?1.131:.852);
@@ -228,12 +270,34 @@
       }
     }
     if(n!==7){
+      const sockets=anatomy[n]?.[2];
+      if(sockets)for(const id in sockets){
+        const o=base[id];
+        [o.x,o.y]=sockets[id];
+        o.len=hypot(o.x,o.y);o.dir=M.angle(o.x,o.y);
+      }
       for(const i of [0,1]){
         // The artwork was cut at the trouser hem. The physical ankle is
         // inside the boot, well below that cut, especially on tall boots.
         const id='shoe'+i,b=base[id],s=pieces[id];
         const high=M.support(edge[id],0);
-        const shaft=max(0,min(high*.396,high-8.8));
+        const shaft=M.gaits[n].shaft?.[i]??max(0,min(high*.396,high-8.8));
+        const bone=anatomy[n]?.[i];
+        if(bone){
+          const [upper,fore,grip,hip,thigh,shin]=bone;
+          if(upper)length('fore'+i,upper/base['fore'+i].len);
+          if(fore)length('hand'+i,fore/base['hand'+i].len);
+          if(grip){
+            const key='grip'+i,p=edge[key],ratio=grip/hypot(...p);
+            edge[key]=p.map(v=>v*ratio);
+          }
+          if(hip!=null){
+            const joint=base['thigh'+i];
+            joint.y=hip;joint.len=hypot(joint.x,hip);joint.dir=M.angle(joint.x,hip);
+          }
+          if(thigh)length('calf'+i,thigh/base['calf'+i].len);
+          if(shin)length(id,(shin-shaft)/b.len);
+        }
         b.paintLen=b.len;b.shaft=shaft;
         length(id,1+shaft/b.len);
         pieces[id]={...s,y0:s.y0-shaft,y1:s.y1-shaft};
@@ -248,28 +312,34 @@
     if(n===2){
       M.runnerJacket?.(r);
       for(const i of [0,1]){
-        limb(r,i,true,{width:[5.24,5.39,3.94,4.58,3.48],paint:schemes.runner,bare:true,line:.87,
+        limb(r,i,true,{width:i?[5.79,4.88,4.536,4.35,3.23]:[5.1,5.547,4.27,4.742,3.04],paint:schemes.runner,bare:true,line:.87,
           decoration(a,b){
             if(!i){
               a.extra=7.41;a.covered=true;
-              a.decor=M.runnerSleeve;
+              const orange=['#fff092','#ffbf23','#ed4f14','#b12b15','#761621','#421420'];
+              a.fabric={body:orange,hem:orange,end:-.391};
             }else{
-              a.extra=7.21;
+              a.extra=10.63;a.extraTop=8.1;
               a.decor=(c,o)=>{
-                vestEdge(c);
-                band(c,o.l*.498,5.94,3.97,schemes.red,.74);
-                path(c,'M-5.31 8.53 Q-2.28 6.42 3.17 6.82 Q-1.42 7.3 -5.31 8.53Z','#ff7862');
+                c.save();c.scale(-1,1);c.rotate(1.74058);c.scale(1/6.56,1/6.56);c.translate(-329,-237);
+                path(c,'M315 197 Q282 207 300 257 C316 292 342 304 371 298 L366 271 L353 284 Q337 283 331 249 L327 230Z','#38375d',5);
+                path(c,'M297 220 C288 246 321 313 371 302 Q320 306 303 241Z','#717293');
+                path(c,'M333 248 L352 279 L363 261 L370 257 L363 278 L357 294 L344 286Z','#25142a');
+                path(c,'M339 237 L359 232 L370 251 Q351 264 352 277 L342 270Z','#823128');
+                path(c,'M333 245 L342 222 L371 239 L357 246 L340 262Z','#ae4730');
+                M.surfaceInk(c,'M313 200 Q326 188 346 184 Q337 194 324 216 L339 216 L324 232 L334 236 L325 248 L339 261 L335 265 L344 283 Q313 274 305 241 Q300 215 313 200Z',3.3);
+                c.restore();
               };
             }
           }});
-        limb(r,i,false,{width:[6.64,6.71,5.64,5.93,4.86],paint:i?schemes.grape:schemes.indigo,line:.86,
+        limb(r,i,false,{width:i?[5.912,5.925,5.564,5.66,4.83]:[6.1,5.98,5.372,5.56,4.45],paint:i?['#ffc453','#665482','#403655','#2e2345','#221932','#110f23']:schemes.indigo,line:.86,
           decoration(a,b){
-            b.trim=0;b.cuff={r:6.68,h:6.41,p:i?schemes.grape:schemes.indigo,y:.79,bias:.401,paint:(c,y,r,h,p)=>turnedCuff(c,y,r,h,p,.77)};
+            b.trim=0;b.cuff={r:i?7.04:5.97,h:i?6.7:4.19,p:i?schemes.indigo:['#ffac49','#b35639','#763437','#532533','#391927','#190e1c'],y:i?.616:.982,bias:.21,paint:M.curvedHem};
           }});
       }
-      M.runnerHands(r);
     }else M.tailor(r);
-    if(n===1||n===2||n===3)M.strideBoots(r);
+    M.costume?.(r);
+    if(!r.cutBoots&&(n===1||n===2||n===3))M.strideBoots(r);
     // A sprite is stored in its local upright drawing frame. Collision
     // support still uses the bone's rest frame. Keep the two distinct.
     r.drawEdge={...r.edge};

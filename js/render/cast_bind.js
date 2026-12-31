@@ -11,7 +11,7 @@
   // The sleeve and the boot can limit the surface at either endpoint.
   const stations=[-1,-.88,-.75,-.62,-.51,-.39,-.29,-.205,-.128,-.06,
     0,.06,.128,.205,.29,.39,.5,.61,.73,.85,.93,1];
-  const muscleRows=stations.concat([-.819,-.71,-.664,-.579,-.47,-.429,-.344,.257,.447]).sort((a,b)=>a-b);
+  const muscleRows=stations.concat([-.819,-.71,-.664,-.579,-.47,-.429,-.344,-.246,-.16,-.089,-.028,.025,.045,.098,.165,.257,.447]).sort((a,b)=>a-b);
   function radius(a,t){
     const u=t<a.p?t/a.p:(t-a.p)/(1-a.p),start=t<a.p?a.a:a.m,end=t<a.p?a.m:a.b;
     return mix(start,end,u*u*(3-2*u));
@@ -30,10 +30,35 @@
         row.muscle=.82*row.muscle-.53*(1-gate(abs(u+.649),.008,.168));
         row.swell+=.786*(1-gate(abs(u+.434),.013,.187));
       }
-      row.tuft=bind.fur?max(0,1-abs(u+.51)*13)*a.m*.16:0;
+
+      // The wrist is set back from the leading tendon. Follow each
+      // outline separately, tapering to the common paw end point.
+      if(bind.fur&&arm){
+        const drop=cap?1-cap*cap:1;
+        const tendon=gate(u,.31,.772),heel=gate(u,.48,1);
+        row.left=drop*(bind.i?
+          2.98*gate(u,-.58,-.026)*(1-gate(u,.17,.747))-1.15*tendon:
+          -gate(u,-.35,-.054)*(.43+1.79*tendon));
+        row.right=drop*(bind.i?
+          .61*gate(u,-.18,.029)-2.36*gate(u,.194,.562)+1.55*heel:
+          -2.46*gate(u,-.974,-.273)-1.21*gate(u,-.166,.177)+3.46*gate(u,.28,.81));
+        row.ease=1-gate(abs(u),.2,.61);
+      }
+      if(bind.contour){
+        // Cross-section offsets are in local units. Fade the correction
+        // inside a closed joint before its two rails would intersect.
+        const q=bind.contour;
+        let i=1;
+        while(i<q.length-1&&u>q[i][0])i++;
+        const a=q[i-1],b=q[i],s=clamp((u-a[0])/(b[0]-a[0]));
+        const power=cap?1-cap*cap:1;
+        row.left=mix(a[1],b[1],s)*power;
+        row.right=mix(a[2],b[2],s)*power;
+        row.ease=1-gate(abs(u),.14,.81);
+      }
       row.close=clamp(1-abs(u));
       row.compress=gate(row.close,.54,1);
-      row.ridge=bind.fur&&bind.i?.49+.51*gate(u,-1.03,-.49):1;
+      row.ridge=bind.fur&&bind.i?gate(u,-.67,-.22):1;
       row.rim=line*(1+.69*cap);
       row.limit=line+(u<0?a.a:b.b);
       row.bulge=arm?0:.044*sin(23*u+.42)*(1-gate(abs(u),.52,1));
@@ -54,7 +79,7 @@
     const rows=[],radius0=a.b,line=a.line;
     const leg=b;
     if(profile.hock)b={...leg,l:leg.l*.5,b:radius(leg,.5),p:.68};
-    const tip=profile.fur?(arm?b.b*1.14:0):arm?b.b*.54:Math.max(-b.l*.22,b.trim||-.57);
+    const tip=profile.fur?(arm?b.b*1.14:0):arm?b.b*(profile.wristCap??.54):Math.max(-b.l*.22,b.trim||-.57);
     const paint=a.paint.slice();
     if(a.dim)for(let k=0;k<paint.length;k++){
       const n=parseInt(paint[k].slice(1),16);
@@ -64,7 +89,7 @@
     if(a.fabric)colors.push(...a.fabric.body,...a.fabric.hem);
     const half=max(1,min(min(a.l,b.l)*.64,radius0*1.72));
     const key=upper;
-    const rootCap=a.covered?.11:1;
+    const rootCap=profile.cap??(a.covered?.11:profile.fur&&i?.547:1);
     const append=(u,z,width,cap=0)=>{
       const w=gate(z,-half,half);
       rows.push({u,z,width,cap,w});
@@ -76,10 +101,18 @@
       const o=u<0?a:b;
       const z= u<0?u*a.l:u*(b.l+min(0,tip));
       let width=radius(o,u<0?1+u:u);
-      if(a.fabric&&u<0){
+      if(a.fabric&&u<a.fabric.end+(a.fabric.roll?.279:.051)){
         const {end,rip}=a.fabric;
-        const roll=rip?.31:.72;
-        width+=roll*gate(u,end-.33,end-.171)*(1-gate(u,end-.068,end+.047));
+        if(a.fabric.roll){
+          const v=(u-end+.153)/a.fabric.roll;
+          width+=a.fabric.plump*gate(v,-.463,-.217)*(1-gate(v,.119,.413))*(1-.112*gate(v,-.19,-.091)*(1-gate(v,-.082,.025)));
+        }else{
+          const roll=rip?.31:.72;
+          width+=roll*gate(u,end-.33,end-.171)*(1-gate(u,end-.068,end+.047));
+        }
+      }
+      if(r.num===2&&arm&&i){
+        width+=.664*gate(u,-.744,-.51)*(1-gate(u,-.259,-.087));
       }
       append(u,z,width+line);
     }
@@ -87,8 +120,10 @@
       append(1+x*.22,b.l+x*tip,sqrt(1-x*x)*(b.b+line),x);
     }
     const group={key,upper,lower,end:(arm?'hand':'shoe')+i,i,arm,rows,colors,a,b,line,radius0,half,tip};
-    group.fur=!!profile.fur;group.broad=a.bare&&arm&&(a.a>=8.07||r.num===2&&i===1);
-    group.lifter=arm&&r.num===12;
+    group.runner=r.num===2;group.fur=!!profile.fur;group.broad=a.bare&&arm&&(a.a>=8.07||r.num===2&&i===1);
+    group.technician=arm&&r.num===6;group.lifter=arm&&r.num===12;group.medic=r.num===4;group.signal=r.num===5;
+    group.contour=profile.contour;group.taper=profile.taper;
+    group.deep=!!profile.deep||(!arm&&r.num===8);group.overlap=profile.overlap||.71;
     group.rim=r.num<4||group.lifter;
     group.hinge=rows.findIndex(o=>o.u===0);
     profileRows(group);
@@ -130,8 +165,93 @@
   // A crease is a stroke of paint on the same bound skin. Its vertices
   // have longitudinal and transverse coordinates on that surface, not
   // an angle or pivot of their own. Pinches only open when a joint bends.
+  // The runner's musculature is drawn along the bend, including the
+  // inside elbow crease, the wound, and the two folds of the armband.
+  // All these marks are woven into the same deforming surface.
+  function runningArms(skin,sweep,cross){
+    if(!skin.i){
+      sweep(4,4,-.511,.154,.154,-.442,.052,.319,-.313,.061,.469,-.202,.037,.403,-.119,.061,.244,-.073,.155,.155);
+      sweep(5,4,-.38,.094,.094,-.337,.068,.208,-.259,.042,.192,-.138,.102,.102);
+      sweep(2,4,-.403,.89,.89,-.319,.659,.986,-.243,.508,.942,-.083,.478,.937,.07,.63,.924,.225,.77,.77);
+      sweep(1,4,-.376,.891,.891,-.239,.786,.951,-.154,.622,.949,-.051,.755,.923,.011,.811,.811);
+      // The short wrinkle cuts in only as the upper arm closes.
+      sweep(1,1,-.194,.036,.036,-.119,.002,.221,-.067,.116,.376,-.01,.285,.502,.087,.417,.542,.166,.589,.589);
+      sweep(6,1,-.113,.069,.069,-.067,.028,.205,-.015,.104,.342,.052,.293,.471,.106,.573,.573);
+      sweep(6,1,-.256,.006,.006,-.19,.002,.147,-.129,.026,.441,-.077,.206,.495,.005,.574,.574);
+      sweep(2,1,-.124,.126,.126,-.083,.046,.362,-.041,.097,.385,.007,.21,.422,.161,.52,.52);
+      sweep(3,4,-.073,.035,.035,.025,.02,.206,.179,.013,.412,.398,.022,.575,.641,.018,.49,.79,.087,.197,.884,.164,.164);
+      sweep(4,4,-.018,.006,.006,.071,.016,.119,.196,.019,.287,.398,.031,.408,.507,.064,.339,.676,.042,.167,.755,.043,.043);
+      sweep(5,4,.183,.081,.081,.35,.066,.148,.49,.057,.127,.596,.059,.059);
+      sweep(2,4,.168,.56,.56,.303,.546,.683,.505,.487,.819,.634,.397,.73,.752,.291,.678,.85,.247,.247);
+      sweep(3,4,.324,.435,.435,.455,.299,.56,.559,.449,.62,.672,.588,.588);
+      return;
+    }
+    sweep(4,4,-1.092,.817,.817,-.983,.49,.963,-.91,.598,.963,-.733,.733,.965,-.557,.835,.939,-.418,.942,.942);
+    sweep(5,4,-.965,.931,.931,-.883,.782,.971,-.792,.842,.984,-.695,.962,.962);
+    sweep(2,4,-1.017,.214,.214,-.93,.074,.384,-.797,.018,.44,-.68,.016,.605,-.521,.047,.623,-.416,.118,.433,-.314,.116,.116);
+    sweep(1,4,-.912,.165,.165,-.777,.008,.204,-.657,.002,.296,-.549,.034,.452,-.462,.003,.316,-.388,.16,.16);
+    sweep(1,4,-.072,.434,.434,-.026,.018,.251,.051,.003,.165,.154,.076,.076);
+    sweep(6,1,-.176,.062,.062,-.095,.072,.191,-.033,.132,.376,.031,.171,.524,.071,.497,.497);
+    sweep(2,4,.05,.106,.106,.189,.006,.274,.261,.031,.29,.362,.005,.208,.501,.052,.271,.61,.039,.127,.813,.076,.076);
+    sweep(4,4,-.248,.6,.6,-.143,.584,.944,-.074,.527,.952,.038,.684,.912,.167,.654,.928,.299,.827,.947,.509,.79,.79);
+    sweep(5,4,-.206,.878,.878,-.084,.801,.943,-.013,.891,.927,.085,.917,.917);
+    sweep(3,4,.213,.39,.39,.309,.286,.773,.554,.136,.853,.76,.197,.802,.973,.106,.739,1,.273,.507);
+    sweep(2,4,.235,.881,.881,.336,.636,.784,.391,.61,.724,.512,.336,.498,.617,.195,.195);
+    sweep(1,4,.327,.73,.73,.396,.533,.614,.544,.289,.289);
+    sweep(1,4,.341,.341,.341,.422,.386,.455,.467,.509,.509);
+    sweep(2,4,.51,.788,.788,.53,.645,.692,.558,.606,.606);
+    skin.colors.push('#ffb749','#ff4b32','#ee1513','#ae0b16','#700f1b','#f99065');
+    cross(0,0,-.565,-.179,.07,-.499,-.142,.18,-.457,-.111,.36,-.422,-.105,.54,-.437,-.117,.71,-.464,-.162,.9,-.548,-.226,1,-.619,-.314);
+    cross(11,0,-.485,-.204,.11,-.419,-.179,.281,-.384,-.152,.49,-.379,-.167,.72,-.423,-.206,.91,-.492,-.286,1,-.586,-.366);
+    cross(10,.057,-.429,-.279,.165,-.405,-.19,.281,-.384,-.158,.475,-.381,-.161,.65,-.415,-.179,.81,-.476,-.239,1,-.575,-.347);
+    cross(9,.226,-.342,-.342,.36,-.378,-.255,.538,-.399,-.176,.73,-.431,-.233,.912,-.507,-.289,1,-.545,-.358);
+    cross(12,.428,-.389,-.389,.601,-.418,-.394,.72,-.444,-.413,.836,-.47,-.434,.94,-.521,-.505,1,-.538,-.538);
+    cross(7,.817,-.461,-.461,.901,-.502,-.466,1,-.562,-.428);
+    cross(11,.011,-.393,-.393,.152,-.301,-.271,.28,-.262,-.225,.38,-.243,-.233,.482,-.225,-.225);
+    cross(11,.804,-.34,-.34,.919,-.4,-.381,1,-.48,-.446);
+  }
+  function runningLegs(skin,sweep,cross){
+    if(skin.i){
+      sweep(2,4,-.367,.017,.017,-.281,.073,.21,-.202,.136,.339,-.101,.309,.581,.002,.491,.684,.122,.705,.705);
+      sweep(3,4,-1.1,.426,.426,-.992,.025,.632,-.879,.14,.587,-.726,.163,.626,-.507,.057,.812,-.376,.069,.689,-.206,.14,.578,-.082,.457,.457);
+      sweep(1,4,-.802,.913,.913,-.625,.828,.983,-.435,.723,.937,-.268,.712,.914,-.123,.626,.805,-.039,.591,.591);
+      sweep(2,4,-1.049,.463,.463,-.934,.266,.534,-.877,.408,.634,-.768,.666,.666);
+      sweep(4,4,-.73,.124,.124,-.489,.083,.162,-.298,.123,.193,-.16,.124,.124);
+      sweep(4,4,-.053,.104,.104,.019,.055,.238,.101,.032,.17,.286,.024,.188,.348,.066,.066);
+      sweep(1,4,-.29,.257,.257,-.193,.388,.427,-.142,.479,.655,-.056,.651,.781,.038,.774,.886,.093,.899,.899);
+      sweep(6,4,-.19,.524,.524,-.091,.621,.717,-.017,.756,.871,.033,.866,.924,.076,.951,.951);
+      sweep(1,4,-.089,.535,.535,.045,.576,.772,.142,.625,.793,.201,.747,.747);
+      sweep(1,4,-.164,.588,.588,-.103,.595,.686,-.057,.623,.761,.045,.748,.91,.119,.861,.999,.217,.962,.962);
+      sweep(6,4,-.111,.633,.633,-.053,.681,.749,.017,.737,.809,.048,.843,.999,.068,.968,.968);
+      sweep(4,4,-.257,.273,.273,-.197,.209,.293,-.127,.182,.519,-.098,.637,.637);
+    }else{
+      sweep(6,4,-1.162,.289,.289,-.981,.053,.886,-.757,.054,.849,-.551,.108,.781,-.346,.213,.602,-.227,.546,.546);
+      sweep(1,4,-.755,.856,.856,-.649,.641,.952,-.481,.374,.972,-.197,.621,.964,-.066,.817,.893,.167,.941,.941);
+      sweep(3,4,-.418,.16,.16,-.291,.08,.314,-.184,.057,.594,-.01,.066,.761,.155,.051,.672,.274,.092,.587,.438,.181,.315,.569,.158,.158);
+      sweep(1,4,-.215,.697,.697,-.049,.698,.884,.012,.652,.942,.097,.712,.949,.18,.782,.782);
+      sweep(4,4,.103,.794,.794,.218,.776,.922,.301,.749,.955,.417,.908,.908);
+      sweep(1,4,.201,.817,.817,.291,.489,.791,.368,.344,.702,.54,.242,.654,.734,.212,.212);
+    }
+  }
   function motifs(skin){
     const paths=[],{rows,a,arm}=skin;
+    // A transverse stroke follows the circumference, so its two edges
+    // can bow across several stations. Store the neighbouring rows for
+    // each end of the stitch once, even on a deeply folded elbow.
+    function cross(col,...v){
+      let low=Infinity,high=-Infinity;
+      const uv=[];
+      for(let i=0;i<v.length;i+=3){
+        const s=v[i],a=v[i+1],b=v[i+2];
+        if((i&&s<=v[i-3])||a>b)throw Error('Crossed hem on '+skin.key);
+        const j=clamp(rows.findLastIndex(row=>row.u<=a),0,rows.length-2);
+        const h=clamp(rows.findLastIndex(row=>row.u<=b),0,rows.length-2);
+        low=min(low,j);high=max(high,h);
+        uv.push({j,h,s,t:clamp((a-rows[j].u)/(rows[j+1].u-rows[j].u)),
+          v:clamp((b-rows[h].u)/(rows[h+1].u-rows[h].u))});
+      }
+      paths.push({col,side:6,uv,low,high});
+    }
     function sweep(col,side,...v){
       let j=0;
       const uv=[];
@@ -142,7 +262,7 @@
         const t=clamp((u-rows[j].u)/(rows[j+1].u-rows[j].u));
         uv.push({j,t,l:v[i+1],r:v[i+2]});
       }
-      if(side!==4&&a.fabric&&v[v.length-3]<a.fabric.end+.03)return;
+      if(side<4&&col<7&&a.fabric&&v[v.length-3]<a.fabric.end+.03)return;
       paths.push({col,side,uv});
     }
     if(skin.fur){
@@ -180,7 +300,16 @@
       sweep(4,0,.368,.22,.22,.473,.064,.148,.664,.186,.31,.771,.24,.24);
       return paths;
     }
-    if(a.bare){
+    if(skin.runner){
+      if(arm)runningArms(skin,sweep,cross);else runningLegs(skin,sweep,cross);
+    }else if(skin.technician){
+      sweep(4,0,-.55,.09,.09,-.46,.008,.274,-.27,.011,.197,-.143,.097,.097);
+      sweep(4,0,-.196,.13,.13,-.126,.065,.201,.02,.018,.391,.174,.017,.427,.46,.076,.335,.65,.14,.192,.741,.164,.164);
+      sweep(5,0,.026,.057,.057,.206,.003,.138,.311,.07,.155,.62,.124,.124);
+      sweep(2,0,.115,.484,.484,.243,.415,.576,.351,.54,.572,.47,.603,.603);
+      sweep(2,1,-.101,.086,.086,-.043,.015,.218,.001,.005,.375,.039,.316,.316);
+      sweep(1,2,-.12,.093,.093,-.035,.152,.238,.024,.12,.19,.185,.167,.167);
+    }else if(a.bare){
       if(skin.broad){
         // The deltoid and triceps overlap in a three-quarter view. The
         // taper belongs to the flesh, so it travels on the skin even at
@@ -208,6 +337,23 @@
       sweep(1,1,-.256,.112,.112,-.146,.017,.155,-.067,.01,.356,0,0,.41,.062,.015,.266,.121,.113,.155,.166,.207,.207);
       sweep(6,1,-.06,.08,.08,-.021,.001,.101,.017,.009,.247,.067,.34,.34);
       sweep(3,2,-.18,.34,.34,-.08,.27,.39,-.042,.16,.22,.025,.221,.371,.086,.311,.311);
+    }else if(arm){
+      // A sealed sleeve stretches across the outer elbow and compresses
+      // towards the inside. Keep the shoulder round and leave room for
+      // the glove seal. There is no transverse seam over the upper arm.
+      sweep(4,0,-1.181,.419,.419,-1.131,.128,.541,-1.046,.075,.395,-.959,.047,.271,-.813,.031,.168,-.739,.066,.103,-.683,.08,.08);
+      sweep(5,0,-1.162,.166,.166,-1.082,.041,.197,-1.021,.013,.105,-.917,.063,.063);
+      sweep(4,0,-.975,.47,.47,-.866,.229,.366,-.81,.248,.268,-.712,.092,.17,-.696,.079,.079);
+      sweep(2,0,-.854,.927,.927,-.739,.752,.896,-.684,.661,.886,-.517,.794,.871,-.466,.809,.809);
+      sweep(1,0,-.621,.264,.264,-.512,.073,.22,-.466,.028,.219,-.359,.071,.282,-.286,.303,.303);
+      sweep(4,0,-.408,.805,.805,-.321,.626,.892,-.248,.625,.738,-.161,.672,.699,-.095,.606,.606);
+      sweep(1,1,-.314,.062,.062,-.191,.02,.157,-.102,.031,.249,-.023,.01,.367,.064,.046,.162,.116,.095,.095);
+      sweep(6,1,-.086,.081,.081,-.038,.017,.127,.005,.021,.235,.046,.276,.276);
+      sweep(3,2,-.311,.313,.313,-.173,.049,.182,-.104,.023,.264,-.051,.174,.417,.027,.338,.338);
+      sweep(2,0,.114,.733,.733,.178,.683,.924,.261,.741,.874,.314,.788,.788);
+      sweep(4,0,.131,.176,.176,.206,.067,.219,.276,.12,.366,.331,.16,.263,.408,.12,.12);
+      sweep(1,0,.368,.882,.882,.418,.659,.921,.492,.718,.87,.544,.813,.813);
+      sweep(2,0,.679,.614,.614,.732,.644,.878,.813,.912,.912);
     }else{
       // Tailor the folds across the two trouser panels. Dark triangles
       // run into the crotch, never all the way around the thigh.
@@ -226,29 +372,121 @@
       sweep(2,0,.428,.12,.12,.46,.08,.39,.54,.12,.684,.589,.409,.554,.662,.429,.429);
       sweep(4,0,.519,.24,.24,.58,.137,.26,.623,.059,.103,.681,.07,.07);
     }
+    if(skin.signal&&!arm&&!skin.i){
+      sweep(4,4,-.967,.246,.246,-.902,.074,.424,-.797,.022,.315,-.66,.018,.126,-.563,.065,.411,-.507,.146,.146);
+      sweep(5,4,-.95,.22,.22,-.86,.014,.189,-.716,.008,.079,-.573,.018,.043,-.402,.034,.034);
+      sweep(6,4,-.796,.738,.738,-.51,.738,.829,-.427,.812,.878,-.243,.919,.919);
+      sweep(4,4,-.434,.331,.331,-.343,.189,.403,-.141,.041,.311,.006,.014,.236,.08,.019,.084,.173,.033,.033);
+      sweep(5,4,-.494,.052,.052,-.293,.007,.071,-.201,.014,.054,-.168,.017,.017);
+      sweep(1,4,-.436,.401,.401,-.332,.435,.729,-.27,.593,.809,-.223,.635,.663,-.206,.634,.634);
+      sweep(6,4,-.29,.446,.446,-.211,.5,.602,-.152,.651,.746,.019,.827,.827);
+    }
+    if(skin.medic&&!arm){
+      if(!skin.i){
+        // The left leg catches the sunset. This rim follows the thigh
+        // down to the rolled trouser seam above the bandage.
+        sweep(4,4,-.926,.26,.26,-.808,.053,.359,-.663,.032,.243,-.551,.063,.355,-.455,.038,.236,-.339,.125,.125);
+        sweep(5,4,-.925,.182,.182,-.807,.029,.137,-.726,.012,.087,-.463,.012,.058,-.322,.043,.043);
+        sweep(6,4,-.803,.568,.568,-.643,.711,.788,-.593,.76,.922,-.432,.838,.913,-.326,.91,.91);
+        sweep(2,4,-.454,.194,.194,-.349,.118,.414,-.231,.095,.269,-.122,.141,.141);
+        sweep(6,4,-.188,.388,.388,-.133,.551,.676,-.063,.727,.882,.029,.837,.88,.13,.888,.888);
+        sweep(4,4,-.078,.119,.119,-.017,.024,.154,.067,.043,.195,.112,.081,.081);
+        sweep(5,4,-.011,.086,.086,.064,.03,.137,.157,.045,.045);
+      }else{
+        sweep(6,4,-.583,.794,.794,-.406,.618,.903,-.169,.683,.901,-.091,.76,.787,-.027,.738,.738);
+        sweep(2,4,-.368,.841,.841,-.242,.681,.918,-.153,.733,.782,-.129,.743,.743);
+        sweep(4,4,-.417,.63,.63,-.322,.592,.71,-.277,.579,.68,-.184,.653,.653);
+        sweep(4,4,-.23,.299,.299,-.179,.241,.419,-.046,.164,.424,.016,.271,.394,.033,.304,.304);
+        sweep(6,4,.083,.891,.891,.213,.728,.836,.343,.417,.661,.389,.326,.326);
+      }
+    }
     if(a.fabric){
       // A sleeve, rolled edge and skin share the same rails. Including
       // each station around the cap keeps the fill inside the outline.
       const k=7,e=a.fabric.end;
-      const cover=(col,from,to,l,h)=>{
+      const cover=(col,from,to,l,h,side=4)=>{
         const v=[from,l,h];
         for(const row of rows)if(row.u>from+.003&&row.u<to-.003)v.push(row.u,l,h);
-        sweep(col,4,...v,to,l,h);
+        sweep(col,side,...v,to,l,h);
       };
       cover(k+4,-1.1999,e+.011,0,1);
-      cover(k+3,-1.187,e-.038,.02,.863);
-      cover(k+2,-1.184,e-.129,.126,.683);
-      sweep(k+1,4,-1.171,.33,.33,-1.142,.1,.591,-1.074,.042,.341,-.949,.019,.212,-.865,.122,.178,-.798,.068,.071);
-      sweep(k,4,-1.164,.3,.3,-1.124,.077,.29,-1.077,.018,.116,-.993,.032,.066,-.94,.035,.035);
+      cover(k+3,-1.187,e-.038,.02,.863,5);
+      cover(k+2,-1.184,e-.129,.126,.683,5);
+      sweep(k+1,5,-1.171,.33,.33,-1.142,.1,.591,-1.074,.042,.341,-.949,.019,.212,-.865,.122,.178,-.798,.068,.071);
+      sweep(k,5,-1.164,.3,.3,-1.124,.077,.29,-1.077,.018,.116,-.993,.032,.066,-.94,.035,.035);
       sweep(k+3,4,-1.076,.745,.745,-.937,.652,.817,-.919,.621,.751,-.8,.544,.81,-.654,.74,.876,-.626,.836,.836);
       sweep(k+4,4,-.967,.86,.86,-.783,.644,.836,-.67,.536,.789,-.641,.62,.62);
       sweep(k+2,4,-.912,.313,.313,-.814,.304,.609,-.746,.29,.439,-.667,.254,.306,-.626,.387,.387);
+      if(a.fabric.crease&&e>.1){
+        sweep(k+3,1,-.28,.197,.197,-.124,.016,.344,-.025,.007,.467,.07,.159,.593,.121,.401,.401);
+        sweep(k+4,1,-.075,.141,.141,-.027,.007,.332,.008,.077,.306,.073,.409,.409);
+        sweep(k+1,0,.027,.668,.668,.108,.612,.979,.269,.712,.925,.303,.884,.884);
+        sweep(k+3,0,.076,.073,.073,.154,.058,.227,.268,.147,.463,.304,.316,.316);
+      }
+      if(a.fabric.crease){
+        sweep(k+3,4,-.452,.272,.272,-.382,.061,.274,-.293,.17,.398,-.211,.361,.361);
+        sweep(k+3,4,-.464,.73,.73,-.356,.519,.948,-.213,.638,.776,-.166,.502,.502);
+        sweep(k+4,4,-.341,.514,.514,-.24,.519,.673,-.116,.434,.434);
+        // Fine compressed folds along the inside of a rolled lab coat.
+        sweep(k+3,4,-.838,.857,.857,-.703,.684,.925,-.626,.508,.755,-.602,.363,.509,-.569,.153,.153);
+        sweep(k+4,4,-.761,.821,.821,-.685,.718,.821,-.598,.441,.441);
+        sweep(k+3,4,-.685,.914,.914,-.586,.731,.956,-.52,.804,.93,-.446,.611,.806,-.397,.308,.308);
+        sweep(k+4,4,-.538,.953,.953,-.451,.842,.965,-.37,.573,.573);
+        sweep(k+1,4,-.741,.345,.345,-.623,.101,.307,-.554,.094,.199,-.516,.134,.134);
+      }
+      if(a.fabric.plaid){
+        // The red checks follow the same sleeve mesh through elbow flexion.
+        for(const x of [.218,.613,.862])cover(k+3,-1.164,e-.17,x-.03,x+.045);
+        for(const z of [-1.024,-.71,-.418]){
+          sweep(k+3,4,z-.124,.008,.008,z-.082,.003,.84,z-.056,.031,1,z+.02,.444,.992);
+          cover(k+1,z-.055,z-.031,.021,.699);
+        }
+      }
       if(a.fabric.stripe){
         skin.colors.push('#ffb224','#ffe984');
         cover(19,-1.156,e-.167,.13,.245);
         cover(20,-1.141,-.793,.135,.17);
       }
-      if(a.fabric.rip){
+      if(a.fabric.roll){
+        // The two lips of the rolled cloth cross the elbow. Both curves
+        // travel along the same UV rails as the skin and compress inside
+        // the fold. The dark lower edge casts a shadow on the forearm.
+        const d=a.fabric.roll,s=e-.153;
+        const lip=(color,...seq)=>{
+          for(let t=0;t<seq.length;t+=3)seq[t]=s+seq[t]*d;
+          sweep(k+6+color,4,...seq);
+        };
+        // Folds above the rolled edge catch a narrow strip of sunset.
+        if(skin.i){
+          sweep(k+3,4,-.92,.351,.351,-.812,.102,.281,-.709,.052,.147,-.555,.152,.294,-.361,.304,.304);
+          sweep(k+4,4,-.863,.133,.133,-.766,.019,.098,-.692,.016,.106,-.516,.114,.114);
+          sweep(k+3,4,-.548,.774,.774,-.499,.552,.798,-.429,.269,.582,-.265,.146,.234,-.201,.11,.11);
+          sweep(k+1,4,-.473,.829,.829,-.419,.692,.871,-.327,.552,.752,-.297,.472,.472);
+        }
+        lip(-13,-.459,.59,.59,-.426,.338,.8,-.348,.167,.957,-.233,.043,1,-.101,0,1,.181,0,1,.264,.05,.97,.301,.104,.867);
+        lip(4,-.381,.592,.592,-.344,.312,.828,-.276,.142,.935,-.17,.029,.979,-.086,0,1,.127,0,.982,.195,.09,.859);
+        lip(2,-.375,.622,.622,-.329,.318,.826,-.235,.108,.941,-.15,.048,.972,-.102,.045,.953,-.047,.031,.742,.138,.059,.521,.169,.149,.191);
+        lip(1,-.371,.574,.574,-.323,.307,.829,-.201,.074,.928,-.141,.053,.936,-.104,.097,.811,-.021,.17,.552,.033,.235,.355);
+        lip(0,-.355,.519,.519,-.308,.284,.45,-.239,.159,.246,-.147,.072,.126,-.122,.079,.079);
+        lip(3,-.264,.556,.556,-.209,.405,.451,-.128,.272,.272);
+        lip(3,-.189,.797,.797,-.126,.758,.915,-.046,.947,.947);
+        lip(5,-.106,.544,.544,-.051,.15,.391,.019,.027,.175,.096,.039,.127,.13,.084,.084);
+        lip(2,-.117,.616,.616,-.083,.475,.781,-.012,.292,.886,.084,.139,.868,.155,.224,.526);
+        lip(1,-.11,.598,.598,-.074,.391,.802,.018,.161,.902,.114,.046,.319,.188,.107,.194);
+        lip(4,.031,.545,.545,.066,.358,.737,.133,.237,.914,.199,.171,.915,.232,.165,.894);
+        // Two curved seams close on the underside of the sleeve.
+        lip(4,-.131,.627,.627,-.104,.465,.529,-.041,.289,.355,.043,.115,.21,.122,.008,.072,.159,.008,.008);
+        lip(2,-.103,.676,.676,-.067,.697,.793,-.011,.776,.934,.062,.971,.971);
+        lip(1,-.114,.638,.638,-.065,.522,.793,-.01,.359,.876,.041,.271,.943,.1,.152,.991,.151,.078,.348,.224,.036,.185,.282,.097,.097);
+        lip(3,.007,.651,.651,.018,.456,.794,.051,.365,.903,.102,.239,.971,.18,.144,.99,.253,.054,.181,.302,.113,.113);
+        lip(-13,.095,.576,.576,.108,.435,.777,.154,.317,.887,.234,.197,.973,.278,.165,.869,.312,.202,.825);
+        lip(-13,.151,.006,.006,.216,.013,.049,.289,.039,.159,.372,.088,.228,.413,.215,.215);
+        lip(2,.019,.993,.993,.102,.878,.971,.192,.941,.992,.253,.945,.945);
+        lip(-13,.143,.951,.998,.24,.895,.981,.313,.851,.968,.365,.828,.828);
+        sweep(1,4,s+d*.207,.515,.515,s+d*.235,.373,.717,s+d*.278,.296,.804,s+d*.321,.222,.88,s+d*.4,.195,.879,s+d*.47,.362,.779,s+d*.538,.674,.674);
+        sweep(2,4,s+d*.337,.424,.424,s+d*.389,.241,.619,s+d*.463,.155,.71,s+d*.595,.132,.408,s+d*.671,.241,.241);
+        sweep(4,4,s+d*.454,.151,.151,s+d*.511,.114,.21,s+d*.598,.061,.341,s+d*.762,.052,.247,s+d*.85,.15,.15);
+      }else if(a.fabric.rip){
         cover(0,e-.095,e+.029,0,1);
         for(let l=0;l<4;l++){
           const x=l*.248,d=e+[.103,.023,.121,.055][l];
@@ -258,9 +496,9 @@
       }else{
         cover(0,e-.236,e+.025,0,1);
         cover(k+9,e-.179,e-.04,0,1);
-        cover(k+8,e-.166,e-.062,.047,.721);
-        sweep(k+7,4,e-.165,.088,.48,e-.132,.034,.337,e-.084,.183,.474,e-.071,.211,.211);
-        sweep(k+6,4,e-.158,.053,.077,e-.148,.035,.158,e-.104,.076,.092);
+        cover(k+8,e-.166,e-.062,.047,.721,5);
+        sweep(k+7,5,e-.165,.088,.48,e-.132,.034,.337,e-.084,.183,.474,e-.071,.211,.211);
+        sweep(k+6,5,e-.158,.053,.077,e-.148,.035,.158,e-.104,.076,.092);
       }
       sweep(2,1,e+.024,.15,.15,e+.081,.022,.743,e+.132,.321,.502,e+.151,.404,.404);
     }
@@ -268,11 +506,29 @@
   }
   function inlay(mesh,fold,turn){
     const {points:p,bands:o,marks}=mesh;
+    // The hem, printed checks and torn edges stay sewn to the sleeve.
+    // Paint the highlight on the side facing the sun as the shoulder turns.
+    const light=clamp(mesh.firstSun,-1,1),fore=clamp(mesh.lastSun,-1,1);
     for(let i=0;i<marks.length;i++){
       const mark=marks[i],{design,xy}=mark,{side,uv}=design;
-      const facing=side===4?1:side===3?(mesh.bind.i?1:-1):side?(side===1?turn:-turn):mesh.bind.fur?-1:(uv[0].j<mesh.bind.hinge?mesh.firstSun:mesh.lastSun);
+      if(side===6){
+        mark.hide=false;
+        for(let j=0;j<uv.length;j++){
+          const cell=uv[j];
+          for(let a=0;a<2;a++){
+            const h=(a?cell.j:cell.h)*4,t=a?cell.t:cell.v,k=h*4;
+            const x=mix(p[h],p[h+4],t),y=mix(p[h+1],p[h+5],t);
+            const border=mix(o[k+2],o[k+18],t);
+            const along=border+(1-2*border)*cell.s,m=4*j+2*a;
+            xy[m]=x+along*(mix(p[h+2],p[h+6],t)-x);
+            xy[m+1]=y+along*(mix(p[h+3],p[h+7],t)-y);
+          }
+        }
+        continue;
+      }
+      const facing=side>=4?1:side===3?(mesh.bind.i?1:-1):side?(side===1?turn:-turn):mesh.bind.fur?-1:(uv[0].j<mesh.bind.hinge?mesh.firstSun:mesh.lastSun);
       const flip=facing<0;
-      const span=side===4?1:side===3?.92:side?fold:clamp(abs(facing)*1.6);
+      const span=side>=4?1:side===3?.92:side?fold:clamp(abs(facing)*1.6);
       mark.hide=span<.025;
       if(mark.hide)continue;
       for(let j=0;j<uv.length;j++){
@@ -280,7 +536,8 @@
         const x=mix(p[h],p[h+4],t),y=mix(p[h+1],p[h+5],t);
         const vx=mix(p[h+2],p[h+6],t)-x,vy=mix(p[h+3],p[h+7],t)-y;
         const a=mix(o[k+2],o[k+18],t);
-        const center=(r+l)*.5,delta=(r-l)*.5*span;
+        const mid=(r+l)*.5,delta=(r-l)*.5*span;
+        const center=side===5?.5+(mid-.5)*mix(light,fore,mesh.bind.rows[index].w):mid;
         const left=a+(1-2*a)*(flip?1-center-delta:center-delta);
         const right=left+(1-2*a)*2*delta;
         const m=j*4;
@@ -351,31 +608,45 @@
     const {rows,arm,upper,lower,a,b,line,radius0}=bind;
     const first=p[upper],hinge=p[lower];
     const t0=first.a+a.dir,t1=hinge.a+b.dir;
-    const projected=f.rig.num===25&&upper==='upper0';
+    const sprint=!arm&&(f.rig.num===2||!!f.rig.legs[bind.i]?.depth);
+    const projected=sprint||(f.rig.num===25||f.rig.num===15)&&upper==='upper0'||f.rig.num===4&&upper==='upper1';
+    const topScale=sprint?hypot(hinge.x-first.x,hinge.y-first.y)/a.l:1;
     const end=projected?p[bind.end]:null;
     const projection=projected?hypot(end.x-hinge.x,end.y-hinge.y)/b.l:1;
     const nx0=cos(t0),ny0=sin(t0),nx1=cos(t1),ny1=sin(t1);
     const angle=delta(t1-t0),turn=angle<0?-1:1;
     const ca=max(.025,cos(angle*.5)),sa=abs(sin(angle*.5));
     const tangent=sa/ca;
-    const reach=min(a.l,b.l*projection)*.71;
-    const radius=radius0+line,fold=gate(abs(angle),.13,1.96);
+    const reach=min(a.l*topScale,b.l*projection)*(bind.overlap||.71);
+    const radius=a.fabric?.roll?rows[bind.hinge].width:radius0+line,fold=gate(abs(angle),.13,1.96);
     const back=radius*tangent*(1-.094*fold);
     const tuck=back<reach*.67?back:reach*.67+(reach*.33)*(1-1/(1+(back-reach*.67)/(reach*.33)));
     const socket=back>.001?tuck/tangent:radius;
-    const contact=gate(abs(angle),.79,1.76);
+    // Thick rolled sleeves can reach over the elbow. Align the inner
+    // edge to the compression line early so its lip cannot fold inwards
+    // over a neighbouring row. The outside keeps the full rolled profile.
+    const contact=a.fabric?.end>-.08?gate(abs(angle),.18,.79):gate(abs(angle),.79,1.76);
     const open=ca/max(sa,.075);
-    const proximal=min(1,a.l*open*.874/(a.a+line));
+    const proximal=min(1,a.l*topScale*open*.874/(a.a+line));
     const distal=min(1,(b.l*projection+min(0,bind.tip))*open*.874/(b.b+line));
     mesh.firstSun=nx0*.74+ny0*.91;mesh.lastSun=nx1*.74+ny1*.91;
-    mesh.angle=angle;mesh.x=hinge.x;mesh.y=hinge.y;
+    mesh.axis=t0+angle*.5;mesh.angle=angle;mesh.x=hinge.x;mesh.y=hinge.y;
     const contraction=bind.broad?a.m*(.044+.043*fold):0;
+    // A broad forearm runs out of space at the crook sooner than a
+    // sleeve. Its corrective silhouette must recede before that happens.
+    // At full flexion the near deltoid rolls under the singlet. Slide
+    // the outer contour along the humerus, keeping both joints fixed.
+    const inset=bind.lifter&&bind.i?gate(-angle,1.63,2.38)*
+      (1-gate(abs(delta(t0-(p.chest?.a??-.18970864)+1.0565)),.073,1.09)):0;
+    const tuckAt=bind.taper;
+    const compression=bind.deep?gate(abs(angle),.98,2.09):
+      gate(abs(angle),tuckAt?tuckAt[0]:1.41,tuckAt?tuckAt[1]:2.14);
     const ease=.5*(1-contact)*(1-tuck/reach);
     const topRadius=(a.a+line)*proximal,endRadius=(b.b+line)*distal;
     for(let i=0;i<rows.length;i++){
       const row=rows[i],{u,w,cap}=row,j=i*4;
-      const z=row.z*(u>0?projection:1);
-      const width=row.width+fold*row.swell+contraction*row.muscle+row.tuft;
+      const z=u<0?(cap?row.z+a.l*(1-topScale):row.z*topScale):row.z*projection;
+      const width=row.width+fold*row.swell+contraction*row.muscle;
       const tx=mix(nx0,nx1,w),ty=mix(ny0,ny1,w);
       const s=1/sqrt(tx*tx+ty*ty),nx=tx*s,ny=ty*s;
       const upperSide=z<0,kx=upperSide?nx0:nx1,ky=upperSide?ny0:ny1;
@@ -395,7 +666,25 @@
       const innerY=hinge.y+kx*slide-turn*ky*spread;
       const lx=turn>0?innerX:outerX,ly=turn>0?innerY:outerY;
       const rx=turn>0?outerX:innerX,ry=turn>0?outerY:innerY;
-      points[j]=lx;points[j+1]=ly;points[j+2]=rx;points[j+3]=ry;
+      if(bind.fur&&arm||bind.contour){
+        const spanX=rx-lx,spanY=ry-ly;
+        const power=(bind.deep?compression:1-row.ease*compression)/max(1,hypot(spanX,spanY));
+        const l=row.left*power,r=row.right*power;
+        points[j]=lx+l*spanX;points[j+1]=ly+l*spanY;
+        points[j+2]=rx+r*spanX;points[j+3]=ry+r*spanY;
+      }else{
+        points[j]=lx;points[j+1]=ly;points[j+2]=rx;points[j+3]=ry;
+      }
+      if(inset&&u<0){
+        // Compress in the shoulder's local frame. Both rails use the
+        // same monotone map, including the rounded end of the muscle.
+        for(let q=j;q<=j+2;q+=2){
+          const z=(points[q]-first.x)*ny0-(points[q+1]-first.y)*nx0;
+          const side=(points[q]-first.x)*nx0+(points[q+1]-first.y)*ny0;
+          const along=inset*(.42-.0346*side)*max(0,z+6.56);
+          points[q]-=ny0*along;points[q+1]+=nx0*along;
+        }
+      }
       const shade=clamp(.5+.32*nx+.392*ny);
       const h=cap?max(.031,width/row.limit):1;
       const border=min(.5,row.rim/(2*width*h))*row.ridge;
@@ -433,7 +722,7 @@
     }
     mesh.first=0;mesh.last=f.hidden[lower]?bind.hinge:rows.length-1;
     inlay(mesh,fold,turn);
-    if(f.hidden[lower])for(const a of mesh.marks)if(a.design.uv.at(-1).j>=bind.hinge)a.hide=true;
+    if(f.hidden[lower])for(const a of mesh.marks)if((a.design.high??a.design.uv.at(-1).j)>=bind.hinge)a.hide=true;
     return mesh;
   }
   function layer(c,mesh,col){
@@ -467,7 +756,7 @@
     const first=lower?m.bind.hinge:m.first;
     return {...m,first,x:m.x+dx,y:m.y+dy,points:shift(m.points),
       bands:m.bands.slice(),marks:m.marks.map(a=>({
-        design:a.design,xy:shift(a.xy),hide:a.hide||a.design.uv[0].j<first
+        design:a.design,xy:shift(a.xy),hide:a.hide||(a.design.low??a.design.uv[0].j)<first
       }))};
   }
   function skinSupport(m,a){
@@ -489,8 +778,14 @@
     if((v[last+1]>y)!==(v[j+1]>y)&&x<(v[j]-v[last])*(y-v[last+1])/(v[j+1]-v[last+1])+v[last])hit=!hit;
     return hit;
   }
-  function paintLimb(c,mesh,simple=false,impact=false){
-    const {colors}=mesh.bind;
+  function paintLimb(c,mesh,simple=false,impact=false,img=null){
+    const {colors,material}=mesh.bind;
+    if(material&&img&&!simple){
+      layer(c,mesh,0);c.fillStyle=colors[0];c.fill();
+      layer(c,mesh,1);c.fillStyle=colors[2];c.fill();
+      c.save();c.clip();global.DayZMotion.paintMaterial(c,img,mesh);c.restore();
+      c.beginPath();return;
+    }
     for(let k=0;k<6;k++){
       if(simple&&k!==0&&k!==3&&k!==4)continue;
       layer(c,mesh,k);

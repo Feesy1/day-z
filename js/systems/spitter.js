@@ -16,7 +16,7 @@
 
   function launch(z,a,eng) {
     const pose=global.Walker2D?.spitterPose(z,eng.time);
-    const [x,y]=point(z,pose,'mouth');
+    const [x,y]=point(z,pose,pose?.launch?'launch':'mouth');
     const gy=eng.groundY || eng.laneBottom;
     const dx=a.x-x;
     const duration=a.lob ? .70 + Math.min(.13,Math.abs(dx)/2400) : .39 + Math.abs(dx)/1100;
@@ -28,7 +28,7 @@
     global.CombatSystem.enemyProjectiles.push({
       isSpit:true, lob:a.lob, time:0, duration, arc, x, y, ox:x, oy:y, vx, vy,
       targetX:a.x, groundY:gy, reach:radius, radius:a.lob ? 12 : 8,
-      damage:z.damage, wind:a.wind, justFired:true
+      damage:z.damage, wind:a.wind, justFired:true, strand:!!pose?.launch
     });
     global.EventBus.emit('enemy:attack',{type:'spitter',shooter:z,lob:a.lob});
   }
@@ -59,6 +59,7 @@
     a.elapsed+=dt*Math.max(.5,Math.min(speed,1.15));
     if (!a.released && last<a.wind && a.elapsed>=a.wind) {
       a.released=true;
+      a.releaseElapsed=a.elapsed;
       launch(z,a,eng);
       z.nextLob=!a.lob;
       z.attackTimer=Math.max(1.05,z.attackCd/Math.max(.5,speed) - a.wind + (a.lob?.34:0));

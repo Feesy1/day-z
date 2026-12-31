@@ -71,7 +71,7 @@
           const node = paint[i], cloth = node[4];
           if (node.mesh) {
             ctx.setTransform(a,b,c,d,x0,y0);
-            global.DayZMotion.paintLimb(ctx,node.mesh,reflection,mat.userData?.impact);
+            global.DayZMotion.paintLimb(ctx,node.mesh,reflection,mat.userData?.impact,img);
             continue;
           }
           if (cloth) {
@@ -82,7 +82,7 @@
           const item=pieces[node[0]], x=node[1], y=node[2], cs=Math.cos(node[3]), sn=Math.sin(node[3]);
           ctx.setTransform(a*cs+c*sn,b*cs+d*sn,c*cs-a*sn,d*cs-b*sn,a*x+c*y+x0,b*x+d*y+y0);
           const sx=item.pageW?img.width/item.pageW:1, sy=item.pageH?img.height/item.pageH:1;
-          if(node.sole)global.DayZMotion.paintSole(ctx,img,item,node.sole,sx,sy);
+          if(node.bend)global.DayZMotion.paintStrip(ctx,img,item,node.bend,sx,sy);
           else ctx.drawImage(img,item.u*sx,item.v*sy,item.w*sx,item.h*sy,item.x0,item.y0,item.x1-item.x0,item.y1-item.y0);
         }
         return;

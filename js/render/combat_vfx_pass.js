@@ -884,7 +884,8 @@
       let x=gb.x,y=gb.y;
       if(metal){
         const s=Math.sin(gb.rot),c=Math.cos(gb.rot),hat=gb.kind==='pot';
-        const drop=hat?Math.hypot(31*s,16*c):Math.abs(18*s)+Math.abs(35*c);
+        const drop=gb.gear?global.DayZMotion.support(gb.gear.edge,gb.rot*gb.flip)*gb.gearScale:
+          hat?Math.hypot(31*s,16*c):Math.abs(18*s)+Math.abs(35*c);
         if(gb.launchDX!=null&&gb.age<.075){
           const k=(1-gb.age/.075)**2;
           x+=gb.launchDX*k;y+=gb.launchDY*k;
@@ -914,6 +915,12 @@
       if (gb.kind === 'pot' || gb.kind === 'shield') {
         ctx.imageSmoothingEnabled=true;
         ctx.imageSmoothingQuality='high';
+        if(gb.gear){
+          const w=gb.gear.w*gb.gearScale,h=gb.gear.h*gb.gearScale;
+          ctx.drawImage(gb.gear.img,-w*.5,-h*.5,w,h);
+          ctx.restore();
+          return;
+        }
       }
       if (gb.kind === 'pot') {
         // The construction worker wears a hard hat in the remaster.

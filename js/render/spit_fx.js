@@ -49,6 +49,7 @@
     }
     g.globalAlpha=v;
     glow(g,mx,my,38,33,'#acfa10',.82);
+    if(pose.strand){g.restore();return;}
     g.globalCompositeOperation='source-over';
     g.translate(mx,my);g.scale(z.facing,1);g.lineCap='round';
     const r=(a.lob?6.7:5.2)*v;
@@ -79,6 +80,8 @@
       const near=1-sat((e.groundY-e.y)/195);
       glow(g,e.x,e.groundY+2,74-34*near,16-7*near,light,.12+.56*near*near);
     }
+    // On the handoff frame the leading drop is still part of the jet.
+    if(!t&&e.strand)return;
     const length=min(t,.211,(55*s+6)/max(1,speed));
     const gravity=4*e.arc/(e.duration*e.duration);
     const rad=s*(6.1+8.8*ease(t/.082));

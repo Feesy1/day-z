@@ -1,6 +1,17 @@
 (function (global) {
   'use strict';
 
+  function screech(z,pull){
+    const lip=z._paintedPose?.howl,k=z.roadScale||1;
+    const x=lip?z.x-z.facing*lip[0]*k:z.x;
+    const y=lip?z.y-(z.jumpZ||0)+lip[1]*k:z.y-(global.ZDPuppet?.visualHeight(z)??z.height)*.7;
+    const wave=global.VfxSystem.spawnRing(x,y,pull?88:48,pull?'#c084fc':'#22d3ee');
+    // Keep the new wave only until the first pose of this simulation step.
+    // Once emitted, the ring must not follow the walking character.
+    if(pull)z._pullWave=wave;
+    else z._cryWave=wave;
+  }
+
   // Local crews give each district a different mix. This is purely cosmetic
   // and must never consume the simulation's stream of random numbers.
   const shifts={
@@ -827,6 +838,8 @@
           }
         }
 
+        if (z._castingMutagen && !(z.attackAnim > 0)) z._castingMutagen = false;
+
         if (z.burnTimer > 0) {
           z.burnTimer -= dt;
           z.burnTick -= dt;
@@ -1024,7 +1037,7 @@
           z._screechCd = (z._screechCd === undefined ? 1.1 : z._screechCd - dt);
           if (z._screechCd <= 0) {
             z._screechCd = 1.85;
-            global.VfxSystem.spawnRing(z.x, z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.7, 48, '#22d3ee');
+            screech(z,false);
           }
           // Screamer 1.5s Sonic Hypnosis Pull: when her sonic aura reaches the hero, slowly pulls hero in & silences attacks!
           z._pullCd = (z._pullCd === undefined ? 1.4 : Math.max(0, z._pullCd - dt));
@@ -1032,7 +1045,7 @@
             p.screamerPullTimer = 1.5;
             p.screamerPullSource = z;
             z._pullCd = 7.5;
-            global.VfxSystem.spawnRing(z.x, z.y - (global.ZDPuppet?.visualHeight(z) ?? z.height)*.7, 88, '#c084fc');
+            screech(z,true);
             global.VfxSystem.spawnRing(p.x, p.y - 98, 54, '#22d3ee');
             global.VfxSystem.attackText(p.x, p.y - 235, 'sonic', langU);
             global.EventBus.emit('enemy:attack', { type: 'screamer' });
@@ -1257,8 +1270,13 @@
               }
               if (buffed > 0) {
                 z._skillCd = 6.5;
-                z.attackDur = 0.36;
-                z.attackAnim = 0.36;
+                // A pulse can buff allies during a jab. Keep its scheduled
+                // impact and let the striking hand finish that swing first.
+                if (!(z.attackAnim > 0)) {
+                  z._castingMutagen = true;
+                  z.attackDur = 0.36;
+                  z.attackAnim = 0.36;
+                }
                 vfxZ.spawnRing(z.x, z.y - 40, 210, '#34d399');
                 vfxZ.attackText(z.x, z.y - z.height - 16, 'mutagen', langU);
               } else {
@@ -1302,8 +1320,9 @@
               z.attackAnim = Math.max(0.28, z.rockWindup);
               if (z.rockWindup <= 0 && p) {
                 z._rockAt=eng.time;
-                const sx = z.x + z.facing * 42;
-                const sy = z.y - z.height * 0.62;
+                const castFrom = global.DayZBattle?.release(z,'throw');
+                const sx = castFrom?.x ?? z.x + z.facing * 42;
+                const sy = castFrom?.y ?? z.y - z.height * 0.62;
                 const tFl = 0.74;
                 const vxR = (p.x - sx) / tFl;
                 const vyR = ((p.y - 60 - sy) - 0.5 * 520 * tFl * tFl) / tFl;

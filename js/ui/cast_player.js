@@ -145,6 +145,21 @@
     }
     function effect(c,f,o){
       if(box.socket&&global.HuntPass)device(c,f,o);
+      const cargo=box.cargo;
+      if(cargo&&global.RubblePass){
+        const load=M.loadStone(f);
+        if(load)global.RubblePass.carry(c,load);
+        else{
+          // Show the release arc without adding a target to the pose viewer.
+          const t=(o.u-.58)*clip.dur,slab=cargo.slab;
+          if(t<.211){
+            c.save();c.globalAlpha*=M.clamp((.211-t)/.065);
+            global.RubblePass.carry(c,{slab,x:cargo.x-192*t,
+              y:cargo.y-(slab?227:44)*t+(slab?304:164)*t*t,a:-11*t,time:1,lift:1});
+            c.restore();
+          }
+        }
+      }
       // A timing cue for a blast or launch. The game supplies its own
       // damage, particles and projectile trajectories.
       if(number===17&&o.burst>0&&o.burst<1){

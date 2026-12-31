@@ -120,15 +120,23 @@
   function mouth(row,f,k){
     const p=f.p,v=f.targets[0],n=f.rig.num;
     if(n===15){
-      const m=offset(v,p.lips,-6,0);
-      local(row,'mouth',k*m.x,k*m.y);
-      local(row,'tank',k*p.bottle.x,k*p.bottle.y);
+      local(row,'mouth',k*p.stream.x,k*p.stream.y);
+      local(row,'tank',k*p.level.x,k*p.level.y);
+      row.strand=f.stream;
+      if(f.stream===8){
+        const m=offset(v,p.stream,-13.158307,4.836452);
+        local(row,'launch',k*m.x,k*m.y);
+      }else row.launch=null;
     }
     if(n===16){
-      const m=offset(v,p.jaw,-9,-2);
-      local(row,'howl',k*m.x,k*m.y);
+      local(row,'howl',k*f.howlX,k*f.howlY);
     }
     return row;
+  }
+  function emitWave(wave,raw,f,k){
+    if(wave.life<wave.maxLife-.081)return;
+    wave.x=raw.x+(raw.flipX||1)*f.howlX*k;
+    wave.y=raw.y+f.howlY*k;
   }
   function capture(f,z,raw,input,k,scale,state){
     const row=state.pose||(state.pose=[]);
@@ -137,7 +145,7 @@
     let len=0;
     for(const node of f.nodes){
       const id=node[0],a=pool[len]||(pool[len]=['',0,0,0]);
-      a[0]=id;a[1]=node[1]*k;a[2]=node[2]*k;a[3]=node[3];a.mesh=node.mesh;a.sole=node.sole;
+      a[0]=id;a[1]=node[1]*k;a[2]=node[2]*k;a[3]=node[3];a.mesh=node.mesh;a.bend=node.bend;
       row[len++]=a;
     }
     row.length=len;
@@ -155,17 +163,29 @@
     if(p.hat&&!f.hidden.hat){
       top=min(top,p.hat.y-support(r.edge.hat,p.hat.a+PI));
       local(row,'helmet',p.hat.x*k,p.hat.y*k,p.hat.a);
+      if(n===10)anchor(z,'armorMark',raw,p.hat,-14.92,.17,scale);
     }else row.helmet=null;
     if(p.hair)top=min(top,p.hair.y-support(r.edge.hair,p.hair.a+PI));
+    if(n===17){
+      top=min(top,p.crest.y-support(r.edge.crest,p.crest.a+PI));
+      const core=offset(f.targets[0],p.belly,-.089188,7.242965);
+      local(row,'core',core.x*k,core.y*k);
+      row.heat=f.heat;
+    }
     row.crown=-top*scale;
     const hand=f.palm[1],item=f.gear[0];
     if(n===11){
-      if(item)local(row,'shield',item.x*k,item.y*k,item.a);
+      if(item&&!f.hidden[item.key]){
+        local(row,'shield',item.x*k,item.y*k,item.a);
+        anchor(z,'armorMark',raw,item,-13.1,-3.42,scale);
+      }
       else row.shield=null;
     }
     if(n===12){
-      const stone=local(row,'stone',k*(hand.x-2.6),k*(hand.y-3.1));
-      if(z.castSlab){
+      const load=row.load=M.loadStone(f);
+      const stone=local(row,'stone',k*(load?load.x:hand.x-2.6),k*(load?load.y:hand.y-3.1));
+      if(load){load.worldX=raw.x;load.worldY=raw.y;load.unit=scale;load.flip=raw.flipX||1;}
+      if(z.castSlab&&load?.slab){
         z.castSlab.handX=raw.x+stone[0]*(raw.flipX||1)*scale/k;
         z.castSlab.handY=raw.y+stone[1]*scale/k;
       }
@@ -190,6 +210,10 @@
     if(z.raidCase||n===19)local(row,'grip',hand.x*k,hand.y*k,hand.a);
     else row.grip=null;
     if(n===15||n===16)mouth(row,f,k);
+    if(n===16){
+      if(z._cryWave){emitWave(z._cryWave,raw,f,scale);z._cryWave=null;}
+      if(z._pullWave){emitWave(z._pullWave,raw,f,scale);z._pullWave=null;}
+    }
     if(n>=20)marks(z,raw,f,scale,top);
     z._paintedPose=row;
     return row;

@@ -23,16 +23,16 @@
   const has=id=>!!(id&&enabled()&&spec(id));
   function ready(id,uniform){return !!(has(id)&&pages.get(spec(id,uniform).num));}
   function decode(s){
-    return new Promise((resolve,reject)=>{
+    return M.readArt(s,(id,tag)=>new Promise((resolve,reject)=>{
       const img=new Image();
       img.decoding='async';
       img.onload=()=>{
-        if(img.naturalWidth!==global.DayZContactShapes[s.num].dim[0]){reject(Error('atlas dimensions'));return;}
+        if(id===s.id&&img.naturalWidth!==global.DayZContactShapes[s.num].dim[0]){reject(Error('atlas dimensions'));return;}
         resolve(img);
       };
       img.onerror=()=>reject(Error('Missing cast artwork for '+s.id));
-      img.src='./assets/cast/'+s.id+'.webp?v='+s.atlas;
-    });
+      img.src='./assets/cast/'+id+'.webp?v='+tag;
+    }));
   }
   // main.js may learn that it is running on a phone after the rendering
   // scripts have loaded. Check at use, including a late platform SDK.
@@ -111,7 +111,7 @@
     if((retry.get(n)||0)>performance.now())return Promise.resolve(null);
     const task=schedule(s,urgent).then(img=>{
       const rig=M.prepare(s),source=M.page(rig,img,null,phone()?1024:0);
-      const entry=global.Walker2D.makeInkAtlas(source);
+      const entry=global.Walker2D.makeInkAtlas(source,true);
       entry.rig=rig;entry.used=performance.now();
       entry.bytes=entry.mat.map.image.width*entry.mat.map.image.height*4;
       pages.set(n,entry);bytes+=entry.bytes;retry.delete(n);
@@ -188,13 +188,15 @@
     if(!s||!ready(z.type))return null;
     const owner=stateFor(z,s);
     const f=owner.release||(owner.release=M.create(s));
-    const k=(z.height||235)*.0108*(z.roadScale||1),dir=(s.num>=23&&z.chargeDir)||z.facing||-1;
+    const k=height(s,z.height)*.01*(s.num>=20?1.08:1)*(z.roadScale||1);
+    const dir=(s.num>=23&&z.chargeDir)||z.facing||-1;
     const time=(global.GameEngine?.time||0)+delay;
     const o={time,phase:owner.input?.phase||0,seed:z.phaseOffset||0,move:0,action,
       u:.58+.42*M.clamp(delay/.34)};
     M.sample(f,o);
     let pivot,dx=0,dy=0,key;
     switch(action){
+      case 'slab':case 'throw':pivot=M.loadStone(f);break;
       case 'serum':case 'anchor':case 'beacon':
         if(action!==M.deployments[s.num])return null;
         pivot=f.palm[0];break;
@@ -218,6 +220,35 @@
   // The head of the thrown tool starts in its last gripped pose. Use
   // the original cel through the spin and the return to the open hand.
   // Gameplay, parry radius and damage follow the simulation projectile.
+  // A discarded helmet or shield starts at the last displayed point
+  // on the skeleton. Preserve this tile, not the whole atlas, so the
+  // actor can leave the texture cache while its gear is on the road.
+  function releaseGear(z,g){
+    const row=z?._paintedPose,hat=g.kind==='pot';
+    if(!row||row.cast!==(hat?10:11)||!enabled())return false;
+    const key=hat?'hat':'shield',item=row.find(q=>q[0]===key),art=pages.get(row.cast);
+    if(!item||!art)return false;
+    let tile=art.loose;
+    if(!tile){
+      const r=art.rig,b=r.pieces[key],src=art.mat.map.image;
+      const rx=src.width/b.pageW,ry=src.height/b.pageH;
+      const img=global.document.createElement('canvas');
+      img.width=Math.ceil(b.w*rx);img.height=Math.ceil(b.h*ry);
+      img.getContext('2d').drawImage(src,b.u*rx,b.v*ry,b.w*rx,b.h*ry,0,0,img.width,img.height);
+      const ox=(b.x0+b.x1)*.5,oy=(b.y0+b.y1)*.5;
+      const edge=(r.drawEdge||r.edge)[key].slice();
+      for(let j=0;j<edge.length;j+=2){edge[j]-=ox;edge[j+1]-=oy;}
+      tile=art.loose={img,edge,ox,oy,w:b.x1-b.x0,h:b.y1-b.y0};
+    }
+    const a=item[3],flip=g.flip=-z.facing||1,road=(z.roadScale||1)*(z.railJump?.scale||1);
+    const k=g.gearScale=row.unit*road;
+    const x=z.x+flip*(item[1]*road+k*(tile.ox*cos(a)-tile.oy*sin(a)));
+    const y=z.y-(z.jumpZ||0)+item[2]*road+k*(tile.ox*sin(a)+tile.oy*cos(a));
+    g.gear=tile;g.rot=a*flip;
+    if(g.age==null){g.x=x;g.y=y;}
+    else{g.launchDX=x-g.x;g.launchDY=y-g.y;}
+    return true;
+  }
   function thrown(p){
     const a=p.castFrom;
     if(!a?.key)return null;
@@ -310,36 +341,52 @@
     }
     for(const node of cut){
       node[1]=source[1];node[2]=source[2];node[3]=source[3];
+      node.mesh.x=skin.x;node.mesh.y=skin.y;node.mesh.axis=skin.axis;
     }
     return cut;
   }
   function strike(rec,art,f,nodes,z){
-    const r=art.rig,n=r.num,i=swingHand[n],hand=i!==undefined;
+    const r=art.rig,n=r.num;
+    const bash=n===11&&(f.action==='attack'||f.action==='ram');
+    const push=bash&&f.gear[0]?.key==='shield';
+    const swipe=n===10&&f.action==='bare'||n===11&&(f.action==='unarmed'||bash&&!push);
+    const i=swipe?0:swingHand[n],hand=i!==undefined;
     const hit=f.action==='attack',root=rec.root;
     const melee=n===18||n===19||n===21;
-    const reach=hit&&f.u>=.316&&f.u<.867;
+    const reach=(hit||swipe||push)&&f.u>=.316&&f.u<.867;
     if(melee){
       if(!hit&&f.action!=='lunge'&&f.action!=='rush')return nodes;
     }else if(!reach)return nodes;
-    if(!hand&&!melee){
+    if(!hand&&!melee&&!push){
       if(n!==20&&n!==22&&n!==23&&n!==25&&n!==26&&n!==27&&n!==28)return nodes;
     }
     const old=rec.blade;
     if(!rec.base){rec.base=[];rec.tip=[];}
     const base=rec.base,tip=rec.tip;
     base.length=tip.length=0;
-    if(hand){
+    if(push){
+      const player=global.GameEngine?.player;
+      if(player&&abs(z.x-player.x)>max(168,(z.attackRange||0)+56))return nodes;
+      for(const node of nodes){
+        const id=node[0];
+        (id==='shield'||id==='under0'||id==='knuckle0'?tip:base).push(node);
+      }
+    }else if(hand){
       const arm=i?'upper1':'upper0';
       if(f.hidden['hand'+i]||f.hidden[arm])return nodes;
       const player=global.GameEngine?.player;
       if(player&&abs(z.x-player.x)>max(168,(z.attackRange||0)+56))return nodes;
+      // In a two-handed press both forearms cross the weapon. Keep the
+      // near glove above the far cuff, in the same order as the actor.
+      const press=n===14&&!f.hidden.hand1&&!f.hidden.upper1;
       const palm=i?'hand1':'hand0',fore=i?'mark_fore1':'mark_fore0';
       for(const node of nodes){
         const key=node[0],parent=r.skin.pivots[key];
-        if(!i&&key===arm){
+        if(!i&&key===arm||press&&key==='upper1'){
           const cut=splitSkin(node);
           base.push(cut[0]);tip.push(cut[1]);
         }else if(key===palm||key===fore||parent===palm||
+          press&&(key==='mark_fore1'||key==='hand1'||parent==='hand1')||
           i&&(key===arm||parent===arm||key==='trim_upper1'||key==='guard1')){
           tip.push(node);
         }else base.push(node);
@@ -408,11 +455,11 @@
     const img=art.mat.map.image,rig=art.rig;
     const sx=img.width/rig.page.width,sy=img.height/rig.page.height;
     for(const node of nodes){
-      if(node.mesh){M.paintLimb(c,node.mesh);continue;}
+      if(node.mesh){M.paintLimb(c,node.mesh,false,false,img);continue;}
       const [key,x,y,a]=node;
       const b=rig.pieces[key],cs=cos(a),sn=sin(a);
       c.save();c.transform(cs,sn,-sn,cs,x,y);
-      if(node.sole)M.paintSole(c,img,b,node.sole,sx,sy);
+      if(node.bend)M.paintStrip(c,img,b,node.bend,sx,sy);
       else c.drawImage(img,b.u*sx,b.v*sy,b.w*sx,b.h*sy,b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
       c.restore();
     }
@@ -451,7 +498,7 @@
     const tag=part+'Parts';
     if(r[tag])return r[tag];
     const ids=new Set(part==='head'?['head']:part==='leg'?['calf1']:['upper1','under1','knuckle1']);
-    for(const d of r.s.bones)if(ids.has(d[1]))ids.add(d[0]);
+    for(const d of r.bones)if(ids.has(d[1]))ids.add(d[0]);
     if(part==='arm'&&r.num===19)ids.add('axe');
     if(r.skin)for(const id in r.skin.pivots)if(ids.has(r.skin.pivots[id]))ids.add(id);
     return r[tag]=ids;
@@ -474,7 +521,7 @@
       left=min(left,px-M.support(edge,a-PI/2));right=max(right,px+M.support(edge,a+PI/2));
       top=min(top,py-M.support(edge,a+PI));bottom=max(bottom,py+M.support(edge,a));
       const cell=[id,px,py,a];
-      if(node.sole)cell.sole={...node.sole};
+      if(node.bend)cell.bend={...node.bend};
       list.push(cell);
     }
     if(!list.length)return null;
@@ -487,7 +534,8 @@
     if(!row?.cast||!enabled())return null;
     const rig=M.prepare(models[row.cast-1]);
     const k=row.unit*(z.roadScale||1)*(z.railJump?.scale||1);
-    const piece=cut(rig,row,part,row.unit,k);
+    const parts=part==='head'&&row.cast===10&&z.potLost?row.filter(a=>a[0]!=='hat'):row;
+    const piece=cut(rig,parts,part,row.unit,k);
     if(!piece)return null;
     return {x:z.x-z.facing*piece.dx,y:z.y-(z.jumpZ||0)+piece.dy,rot:0,castPiece:piece};
   }
@@ -523,5 +571,5 @@
     return true;
   }
   global.DayZBattle={spec,ready,enabled,has,prime,chapter,queue,clipped,spitter,
-    fragmentPose,fragment,paint,artFor,evict,pages,eliteHeight,mortar,release,thrown,paintThrown};
+    fragmentPose,fragment,paint,artFor,evict,pages,eliteHeight,mortar,release,releaseGear,thrown,paintThrown};
 })(window);

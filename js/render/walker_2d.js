@@ -454,9 +454,28 @@
     const type=id.startsWith('ref_')?id.slice(4):id;
     return !!atlases[type==='walker'?'worker':type];
   }
-  function makeInkAtlas(page){
+  // Linear filtering or a mip level can mix a wrist texel with the
+  // transparent part of its tile. Filter colour times coverage and restore
+  // the straight colour before the normal lighting and impact passes.
+  function unassociate(material){
+    const base=material.onBeforeCompile,program=material.customProgramCacheKey()+'_ink_coverage';
+    material.customProgramCacheKey=()=>program;
+    material.onBeforeCompile=(shader,renderer)=>{
+      base.call(material,shader,renderer);
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <map_fragment>',T.ShaderChunk.map_fragment)
+        .replace('diffuseColor *= sampledDiffuseColor;',
+          'sampledDiffuseColor.rgb /= max(sampledDiffuseColor.a, .001);\n  diffuseColor *= sampledDiffuseColor;');
+    };
+  }
+  function makeInkAtlas(page,coverage=false){
     const tex=textureFactory(page,1024);
-    return { mat:paintedMaterial(tex),flash:impactFactory(tex) };
+    const mat=paintedMaterial(tex),flash=impactFactory(tex);
+    if(coverage){
+      tex.premultiplyAlpha=true;
+      unassociate(mat);unassociate(flash);
+    }
+    return {mat,flash};
   }
   global.Walker2D = { geometry, update, makeInkAtlas, ready, illustration, helmet:()=>hat, fragmentPose, climb, immersed, load, queue, queueHead, queueLimb, prefetch, paintedMaterial, spitterPose, braceSpitter };
 })(window);
