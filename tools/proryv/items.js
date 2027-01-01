@@ -16,7 +16,10 @@
     spas12: {title:'SPAS-12',hit:118,space:52,mag:6,reload:93,reach:418,role:'До трёх целей залпом',audio:'gun_spas12',load:'reload_shotgun'},
     uzi:    {title:'УЗИ',hit:14,space:5,mag:30,reload:74,reach:445,role:'Частые попадания',audio:'gun_uzi',load:'reload_smg'},
     deagle: {title:'Дезерт Игл',hit:80,space:32,mag:7,reload:73,reach:518,role:'Сильно бьёт по броне',audio:'gun_deagle',load:'reload_pistol'},
-    crossbow:{title:'Арбалет',hit:138,space:52,mag:1,reload:87,reach:648,role:'Болт прошивает ряд',audio:'gun_bow',load:'reload_bow'}
+    crossbow:{title:'Арбалет',hit:138,space:52,mag:1,reload:87,reach:648,role:'Болт прошивает ряд',audio:'gun_bow',load:'reload_bow'},
+    doublebarrel:{title:'Обрез',hit:109,space:12,mag:2,reload:79,reach:361,close:236,role:'Два ствола · второй в упор +50%',audio:'gun_doublebarrel',load:'reload_break'},
+    sniper:{title:'M200',hit:190,space:55,mag:4,reload:109,reach:668,scope:true,role:'Сначала целится в босса и стрелков',audio:'gun_sniper',load:'reload_rifle'},
+    minigun:{title:'Миниган',hit:14,space:4,mag:72,reload:135,reach:502,spin:true,role:'Разгон с 7,5 до 15 выстр./с',audio:'gun_minigun',load:'reload_heavy'}
   };
   const rarities=[
     {word:'Обычное',col:'#becbdd',value:1},
@@ -25,9 +28,9 @@
     {word:'Легендарное',col:'#ffbd51',value:1.64}
   ];
   const mods={
-    ram:{title:'Отбойник',col:'#ffc156',verb:'Сбивает врагов друг о друга',why:'Тело летит в следующего. Удар срывает замах и крушит щит.',up:l=>'Урон столкновения '+(100+16*l)+'% от силы залпа.'},
+    ram:{title:'Отбойник',col:'#ffc156',verb:'Сбивает врагов друг о друга',why:'Убитый выстрелом враг сбивает одного соседа и прерывает его замах. Столкновение не передаётся дальше.',up:l=>'Урон столкновения '+(58+7*l)+'% от урона пули.'},
     pierce:{title:'Пробой',col:'#68e9ff',verb:'Пули пробивают щиты и ряд',why:'Пробивает защиту и ранит ещё одну цель за первой.',up:l=>'Сквозной урон '+(54+l*7)+'%.'},
-    fuse:{title:'Детонатор',col:'#ff8855',verb:'Убитые взрываются цепочкой',why:'Взрыв задевает соседей и ломает щиты. Каждый новый убитый тоже взрывается.',up:l=>'Сила взрыва '+(66+9*l)+'%.'},
+    fuse:{title:'Детонатор',col:'#ff8855',verb:'Взрыв за 3 заряда',why:'Выстрел, убивший одного или нескольких зомби, даёт один заряд. На третьем взрыв задевает до двух соседей. Если рядом никого нет, заряд сохранится. Подрывник взрывается сам и заряда не даёт.',up:l=>'Сила взрыва '+(63+8*l)+'% от урона пули.'},
     rush:{title:'Разгон',col:'#ffcd65',verb:'Убийства ускоряют стрельбу',why:'Каждое убийство ускоряет стрельбу на 4 с. До пяти зарядов.',up:l=>'За заряд +'+(7+l)+'% к темпу.'},
     echo:{title:'Дуплет',col:'#75ffc1',verb:'Каждый третий выстрел двойной',why:'После каждого третьего выстрела следует бесплатный повтор. Работает и с дробью.',up:l=>'Урон повтора '+(62+8*l)+'%.'},
     arc:{title:'Разряд',col:'#78d6ff',verb:'Молния бьёт по группе',why:'Каждые четыре выстрела разряд перескакивает между тремя врагами и бьёт по броне.',up:l=>'Урон дуги '+(40+6*l)+'% от силы разряда. Тяжёлые пули дают более сильную дугу.'},
@@ -36,7 +39,7 @@
     mark:{title:'Метка',col:'#d9a1ff',verb:'Повторные попадания сильнее',why:'Серия по одной цели увеличивает урон до восьми раз подряд. Особенно полезно против босса.',up:l=>'За попадание +'+(5+l)+'% к урону.'}
   };
   const pairs=[
-    {a:'ram',b:'fuse',id:'shell',title:'Живой снаряд',text:'Отброшенный враг взрывается при столкновении. Взрыв достаёт до дальнего ряда.'},
+    {a:'ram',b:'fuse',id:'shell',title:'Живой снаряд',text:'При трёх зарядах тело несёт взрывчатку к следующему врагу. Удар тела вдвое слабее, зато взрыв задевает до двух целей.'},
     {a:'echo',b:'frost',id:'shard',title:'Осколки льда',text:'Повторный выстрел разбивает лёд на цели. Осколки ранят и замедляют соседей. Если рядом никого нет, они бьют по самой цели.'},
     {a:'mark',b:'arc',id:'coil',title:'Перегрузка',text:'Когда отмеченный враг остаётся один, вся дуга проходит через него. Урон растёт вместе с меткой.'}
   ];
@@ -53,7 +56,7 @@
   const paired=(p,k)=>{const a=pairFor(k);return a&&equipped(p,a.a)&&equipped(p,a.b)?a:null;};
   const linkWith=k=>{const a=pairFor(k);return a?(a.a===k?a.b:a.a):'';};
   const sockets=p=>p.wave>10?3:2;
-  const hitSources=['bullet','echo','ram','fuse','pierce','arc','shard','counter','drum','precision','pulse','boot','return'];
+  const hitSources=['bullet','echo','ram','fuse','detonator','burst','pierce','arc','shard','counter','drum','precision','pulse','boot','return','breach'];
   const slotKeys=Object.keys(names),traitKeys=Object.keys(mods),gunKeys=Object.keys(guns);
   const charges=[1,3,7,14,24],forgeCosts=[0,12,32,64,115,190,299,460,706,1050,1560,2340];
   const rank=(p,k)=>charges.filter(t=>(p.mods[k]||0)>=t).length;
@@ -76,13 +79,76 @@
     p.armory=Math.max(1,p.armory||1,Math.min(100000,level));
     for(const k of Object.keys(p.guns))p.guns[k]=tuned(p,p.guns[k]);
   }
+  // Workshop experience is cumulative. Buying a weapon spends only the
+  // available parts, never the level already earned by dismantling gear.
+  const catalogue=[
+    ['pistol',6,1,'Точный второй выстрел','Второй выстрел подряд в ту же цель сильнее на 90%. Контрвыстрел наносит двойной урон.'],
+    ['uzi',14,6,'Непрерывный огонь','Выпускает 12 пуль в секунду. Магазина хватает на 2,5 с огня.'],
+    ['deagle',19,7,'Пробивает броню','Часть урона проходит сквозь щит. Семь выстрелов до перезарядки.'],
+    ['spas12',39,6,'Дробь по группе','Задевает до трёх врагов. Чем ближе враг, тем сильнее залп.'],
+    ['ak47',84,9,'Очередь по три','Если все три пули попали в одного врага, последняя наносит на 62% больше урона.'],
+    ['crossbow',154,13,'Прострел насквозь','Один болт прошивает до трёх целей. После выстрела Алекс заново натягивает тетиву.'],
+    ['doublebarrel',275,16,'Второй ствол · +50% в упор','Вблизи второй выстрел сбивает замах обычного зомби без брони.'],
+    ['sniper',560,31,'Снайперская винтовка','Целится в босса и стрелков за толпой. Вблизи бьёт ближайшего.'],
+    ['minigun',980,46,'Лента на 72 патрона','После 12 пуль огонь вдвое быстрее. Смена ленты сбрасывает разгон.']
+  ].map(([model,price,found,role,about])=>({model,price,found,role,about}));
+  const rack=Object.fromEntries(catalogue.map(a=>[a.model,a]));
+  const wallet=p=>Math.max(0,p.parts+p.kills-(p.spent||0));
+  const pendingGun=(p,id)=>p.queue.find(a=>a.slot==='gun'&&a.model===id);
+  // A van leaves two crates in a cleared stretch. Only the unfinished
+  // stop is serialized. No extra currency or equipment slots are involved.
+  function convoy(wave){
+    if(!Number.isSafeInteger(wave)||wave<1||wave%5!==1)return 0;
+    const stop=Math.floor((wave-1)/5)%12;
+    if(![1,3,4,6,7,9,11].includes(stop))return 0;
+    return 9+3*Math.min(9,Math.floor(wave/10));
+  }
+  function takeCrate(p,side){
+    const value=convoy(p.freight);
+    if(!value||p.freight+1!==p.wave||side!==1&&side!==-1)return null;
+    const wave=p.freight,gun=p.guns[p.held];
+    delete p.freight;
+    if(side<0&&gun&&gun.level<100000){
+      const before=gun.level;
+      gun.level++;
+      return {wave,side,gun:p.held,before,level:gun.level};
+    }
+    const parts=Math.min(value,1e9-p.parts);p.parts+=parts;
+    return {wave,side:1,parts};
+  }
+  function stock(p,id){
+    const row=own(rack,id);
+    if(!row)return;
+    const owned=own(p.guns,id),drop=pendingGun(p,id);
+    const rare=id==='pistol'?0:shopLevel(p)>=8?2:1;
+    const item=owned||tuned(p,drop)||{slot:'gun',model:id,level:Math.max(p.armory,level(p)),rare,mod:''};
+    return {...row,item,owned:!!owned,drop,price:owned||drop?0:row.price};
+  }
+  function nextGun(p){
+    const wanted=own(rack,p.target);
+    if(wanted&&!p.guns[p.target])return wanted;
+    const high=catalogue.reduce((n,a)=>p.guns[a.model]?Math.max(n,a.price):n,0);
+    return catalogue.find(a=>!p.guns[a.model]&&a.price>high)||catalogue.find(a=>!p.guns[a.model]);
+  }
+  function order(p,id){
+    const a=stock(p,id);
+    if(!a||a.owned||a.drop||wallet(p)<a.price)return;
+    const q=make(p,'gun',id,a.item.rare,'',a.item.level);
+    p.spent=(p.spent||0)+a.price;p.guns[id]=q;p.held=id;
+    if(p.target===id)p.target='';
+    return {action:'buy',item:q,paid:a.price};
+  }
   const gear=(p,k)=>k==='gun'?p.guns[p.held]:p.wear[k]||null;
   const title=item=>item?(item.slot==='gun'?guns[item.model].title:names[item.slot][0]):'Пусто';
   const sustained=g=>g.chain?1+g.lastHit/g.chain:1;
+  function interval(g,round){
+    if(g.spin)return g.space+Math.max(0,4-Math.floor((round-1)/3));
+    return g.pause&&round%3===0?g.pause:g.space;
+  }
   const fireAvg=(id)=>{
     const g=guns[id];
     let ticks=0;
-    for(let i=1;i<g.mag;i++)ticks+=g.pause&&i%3===0?g.pause:g.space;
+    for(let i=1;i<g.mag;i++)ticks+=interval(g,i);
     return g.mag*60/(ticks+g.reload);
   };
   function score(a){
@@ -171,7 +237,7 @@
     return {id:++p.id,slot,model:slot==='gun'?model:'',rare,mod,level:Math.max(1,slot==='gun'?p.armory:1,Math.floor(lv))};
   }
   function create(seed=325) {
-    const p={format:1,medals:[],assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,seed:seed>>>0,id:0,draws:0,misses:0,
+    const p={format:1,medals:[],assist:true,hold:0,cacheKills:0,beaconWave:0,boosts:0,armory:1,radioSeed:seed>>>0,relayed:0,wave:1,kills:0,bosses:0,report:null,previous:null,xp:0,parts:0,spent:0,target:'',seed:seed>>>0,id:0,draws:0,misses:0,
       held:'pistol',guns:{},wear:{},mods:{},active:[],other:null,queue:[],offline:0,last:0,
       blocked:0,best:0,losses:0,attempts:0,allFalls:0,record:0,auto:true,sweeps:0,clue:0,opened:0,stashed:0};
     p.guns.pistol=make(p);
@@ -202,9 +268,12 @@
     for(const k of ['kills','bosses','xp','parts','draws','misses','offline','losses','attempts','allFalls','record','sweeps','clue','opened','stashed']){
       p[k]=integer(raw[k]);
     }
+    p.spent=integer(raw.spent,p.kills+p.parts);
+    p.target=has(rack,raw.target)?raw.target:'';
     p.report=battleNote(raw.report);p.previous=battleNote(raw.previous);
     p.id=Math.max(1,integer(raw.id,1e12));
     p.last=integer(raw.last,9e15);p.wave=cap(integer(raw.wave),1,1000000);
+    if(raw.freight===p.wave-1&&raw.freight===p.record&&convoy(raw.freight))p.freight=raw.freight;
     if(Array.isArray(raw.medals)){
       const horizon=Math.min(12,Math.floor(Math.min(p.record,p.wave-1)/5));
       p.medals=[...new Set(raw.medals.slice(0,12).filter(n=>Number.isInteger(n)&&n>=0&&n<horizon))];
@@ -246,6 +315,7 @@
       const a=parse(own(raw.wear,k));if(a&&a.slot===k)p.wear[k]=a;
     }
     for(const k of traitKeys){const n=integer(own(raw.mods,k));if(n)p.mods[k]=n;}
+    if(p.guns[p.target])p.target='';
     if(Array.isArray(raw.active))p.active=[...new Set(raw.active.filter(k=>has(p.mods,k)))].slice(0,sockets(p));
     if(validSet(p,raw.other))p.other=copySet(raw.other,raw.other.role);
     if(Array.isArray(raw.queue)){
@@ -258,6 +328,20 @@
     }
     return p;
   }
+  // Extraction has the same recipient and slot rules in a preview and a
+  // real choice. This view must not allocate items or mutate either build.
+  function transfer(p,a){
+    const k=a.mod;
+    if(!k)return null;
+    const role=(a.counter||a.from==='courier'&&k===counterFor(p)&&p.wave%5===0)&&p.other?'boss':recipient(p,k);
+    const slots=loadSlots(p,role),before=rank(p,k),amount=(p.mods[k]||0)+salvage(p,a);
+    const after=charges.filter(t=>amount>=t).length;
+    const active=slots.includes(k);
+    const free=slots.length<sockets(p);
+    const added=!active&&canInsert(p,k,slots);
+    return {role,active,added,free,before,after,amount};
+  }
+  const canInsert=(p,k,slots)=>k!=='fuse'&&slots.length<sockets(p)&&!slots.includes(k);
   function collect(p,a,install=true,role=''){
     if(!a)return null;
     const value=costs(a),k=a.mod;
@@ -268,7 +352,7 @@
     if(k){
       p.mods[k]=(p.mods[k]||0)+salvage(p,a);
       const slots=loadSlots(p,role);
-      if(install&&slots.length<sockets(p)&&!slots.includes(k)){slots.push(k);added=true;}
+      if(install&&canInsert(p,k,slots)){slots.push(k);added=true;}
     }
     return {...value,mod:k,before,after:rank(p,k),added,...(role&&k?{role}:{}),forge:shopLevel(p)>prev,level:level(p)>lv};
   }
@@ -306,7 +390,7 @@
     // Highlight a clear advantage against the next boss when it exists.
     const wave=5*Math.ceil(p.wave/5),scene=root.DayForge.range({...p,wave});
     const before=test(p,current,scene),next=test(p,after,scene);
-    if(next<=before*1.30)return group;
+    if(next<=before*1.20)return group;
     return {scene:{...scene,name:'Босс '+wave},before,after:next,group};
   }
   function advice(p,a,current=config(p),after=preview(p,a),table){
@@ -332,11 +416,16 @@
           if(next!==before)return next>before?'equip':'extract';
         }
       }
+      // Keep a first high-grade weapon instead of automatically treating
+      // lower group damage as a reason to take it apart.
+      const collectNew=!was&&!a.counter&&!p.blocked&&p.wave>10&&
+        (p.target===a.model||native(a)||a.rare>=2&&rack[a.model].price>=84);
+      const alternate=collectNew?'storeGun':'extract';
       const rangeTest=focus(p,a,current,after,table);
       if(rangeTest&&(a.model!==p.held||native(a)!==native(p.guns[p.held]))){
-        return rangeTest.after>rangeTest.before*1.045?'equip':'extract';
+        return rangeTest.after>rangeTest.before*1.045?'equip':alternate;
       }
-      if(after.rate<=current.rate)return 'extract';
+      if(after.rate<=current.rate)return alternate;
     }
     if(a.slot==='pack'&&after.cycle===current.cycle&&mod&&!p.mods[mod])return 'extract';
     return 'equip';
@@ -361,18 +450,26 @@
   }
   function take(p,id,action){
     const index=p.queue.findIndex(a=>a.id===id);
-    if(index<0||!['equip','extract'].includes(action))return;
+    if(index<0||!['equip','extract','storeGun'].includes(action))return;
     const a=tuned(p,p.queue[index]),old=same(p,a);
+    if(action==='storeGun'){
+      if(a.slot!=='gun'||old)return;
+      p.queue.splice(index,1);
+      delete a.counter;
+      p.guns[a.model]=a;
+      if(p.target===a.model)p.target='';
+      return {action,item:a};
+    }
     const role=destination(p,a);
     if(action==='equip'&&!useful(p,a))return;
     p.queue.splice(index,1);
     let reward;
     if(action==='equip'){
       delete a.counter;
-      if(a.slot==='gun'){p.guns[a.model]=a;if(!role)p.held=a.model;}
+      if(a.slot==='gun'){p.guns[a.model]=a;if(!role)p.held=a.model;if(p.target===a.model)p.target='';}
       else p.wear[a.slot]=a;
       reward=collect(p,old,true,role||setRole(p));
-    }else reward=collect(p,a,true,(a.counter||a.from==='courier'&&a.mod===counterFor(p)&&p.wave%5===0)&&p.other?'boss':'');
+    }else reward=collect(p,a,true,transfer(p,a)?.role||'');
     const recycled=recycle(p,index!==0);
     return {action,item:a,old,reward,...(action==='equip'&&role?{role}:{}),...(recycled?{recycled}:{})};
   }
@@ -423,6 +520,28 @@
   };
   // Compare the guns already in the bag against this boss, including the
   // current shield and each gun's innate effect. No clicks, XP or rolls.
+  // A full bag can hide a significantly stronger gun behind several
+  // weaker pieces. Show the real preview for moving that card to the front.
+  // Never spend parts, dismantle a card, change a set or start a rematch.
+  function rematchFind(p,spare=null){
+    if(!p.blocked||p.sweeps<2||p.hold===p.wave||!root.DayForge.drill)return null;
+    const set=outfit(p,'boss'),now=config(set),scene=root.DayForge.range(set);
+    let best=null,base=0;
+    for(const entry of p.queue){
+      if(entry.slot!=='gun')continue;
+      const a=tuned(p,entry),role=destination(p,a);
+      // A new gun on the road must not be suggested for a different boss kit.
+      if(p.other&&role!=='boss'||!useful(p,a))continue;
+      const moved=p.queue[0].id===a.id?p:{...p,queue:[entry,...p.queue.filter(b=>b!==entry)]};
+      const forecasted=forecast(moved,a),cfg=forecasted.other||forecasted.cfg;
+      if(!base)base=test(set,now,scene);
+      const after=test(set,cfg,scene);
+      if(after<base*1.25||after<=(spare?.after||0)||after<=(best?.after||0))continue;
+      if(advice(set,a,now,cfg,{before:base,after,scene})!=='equip')continue;
+      best={id:a.id,gun:a.model,level:a.level,before:base,after,scene};
+    }
+    return best;
+  }
   function rematch(p){
     p=outfit(p,'boss');
     if(!p.blocked||p.losses<2||!root.DayForge.drill)return null;
@@ -486,22 +605,42 @@
     p.sweeps++;
     return make(p,plan.slot,plan.model,grade,plan.mod,plan.rescue?recoveryLevel(p,old):target);
   }
+  const trophyModels=['spas12','uzi','deagle','crossbow','ak47','pistol','doublebarrel','sniper','minigun'];
+  // Every district promises a named weapon. The next circuit moves each
+  // district to the next model, while previously earned prizes stay intact.
+  const trophyStops=[0,1,2,3,6,4,7,5,0,8,2,4];
   function trophy(wave){
-    // Preview has no side effects on the loot sequence. On the next circuit,
-    // a different weapon receives each guaranteed legendary reward.
     const n=Math.max(0,Math.ceil(wave/5)-1);
-    const path=[0,1,2,3,5,4,2,1,0,4,5,3];
-    const model=['spas12','uzi','deagle','crossbow','ak47','pistol'][(path[n%12]+Math.floor(n/12))%6];
-    const mod=['rush','echo','arc','mark','drain','frost','pierce','ram','fuse'][n%9];
+    const model=trophyModels[(trophyStops[n%12]+Math.floor(n/12))%trophyModels.length];
+    const mod=['rush','echo','arc','mark','ram','pierce','frost','drain','fuse'][n%9];
     return {wave:(n+1)*5,slot:'gun',model,mod,rare:n%3===2||n>=12&&n%3===0?3:2};
+  }
+  function prizeFor(wave,id){
+    if(!gunKeys.includes(id))return null;
+    // A shifted circuit can repeat a late prize before an early one.
+    for(let i=0;i<24;i++){
+      const a=trophy(wave+5*i);
+      if(a.model===id)return a;
+    }
+    return null;
   }
   // UI and generator read the same early rewards. Looking up an item must never
   // advance the drop sequence or consume a roll.
   const trail=[
-    ['gun','ak47',1],['gun','pistol',0,'ram',1],['vest','',1],['gloves','',0],
-    ['gun','spas12',0,'fuse',1],['pack','',0],['boots','',1],['gun','uzi',0,'rush'],
-    ['gun','pistol',0,'pierce',1],['gun','deagle',1,'echo']
+    ['gloves','',1],['gun','pistol',0,'ram',1],
+    ['vest','',1],['gun','pistol',1],
+    ['boots','',0,'fuse',1],['pack','',0],['boots','',1],
+    ['gun','pistol',0,'pierce',1],['gloves','',1,'rush'],
+    ['gun','pistol',0,'frost',1],['pack','',1,'echo']
   ];
+  // A known reward can be shown without drawing it, rolling a rarity or
+  // changing a player's position in the field sequence.
+  function upcoming(p){
+    const row=trail[p.draws];
+    if(!row)return null;
+    const [slot,model,rare,mod='']=row;
+    return {slot,model,rare,mod};
+  }
   function source(p,k){
     if(!traitKeys.includes(k))return null;
     const queued=p.queue.find(a=>a.mod===k&&a.counter)||p.queue.find(a=>a.mod===k);
@@ -511,7 +650,7 @@
     if(owned)return {where:'worn',item:owned};
     if(p.blocked===p.wave&&counterFor(p)===k)return {where:'cache',count:1+(3-p.sweeps%3)%3};
     const index=trail.findIndex((a,i)=>i>=p.draws&&a[3]===k);
-    if(index>=0)return {where:'early',model:trail[index][1],count:index-p.draws+1};
+    if(index>=0)return {where:'early',slot:trail[index][0],model:trail[index][1],count:index-p.draws+1};
     for(let i=0;i<9;i++){
       const a=trophy(p.wave+5*i);
       if(a.mod===k)return {where:'boss',item:a};
@@ -546,7 +685,10 @@
     if(kind==='boss'){
       // Victory has advanced the saved wave before awarding the trophy.
       const reward=trophy(p.wave-1);
-      return make(p,'gun',reward.model,Math.max(reward.rare,roll(p)),reward.mod,Math.max(lv,p.armory)+2);
+      // A named trophy can also be the player's current model. A higher
+      // level earned on that model must survive the change of its built-in perk.
+      const levelFloor=Math.max(p.guns[reward.model]?.level||1,Math.max(lv,p.armory)+2);
+      return make(p,'gun',reward.model,Math.max(reward.rare,roll(p)),reward.mod,Math.min(100000,levelFloor));
     }
     // A small teaching sequence, then a seeded stream independent of the combat RNG.
     if(kind==='field'){
@@ -556,7 +698,7 @@
     const pick=list=>list[Math.floor(random(p)*list.length)];
     const rare=roll(p);
     const slot=random(p)<.44?'gun':pick(slotKeys.slice(1));
-    const model=slot==='gun'?pick(gunKeys):'';
+    const model=slot==='gun'?pick(gunKeys.filter(k=>has(p.guns,k)||p.wave>=rack[k].found)):'';
     const pool=traitKeys.slice(0,Math.min(traitKeys.length,4+Math.floor(p.wave/2)));
     const perk=slot==='gun'||random(p)<.17+.12*rare?pick(pool):'';
     const base=slot==='gun'?Math.max(p.armory,lv):lv;
@@ -640,7 +782,7 @@
     if(p.offline<=0||p.queue.length>=8)return;
     p.offline--;return award(p,'reserve');
   }
-  root.DayForge={setRole,recipient,loadSlots,validSet,copySet,outfit,deploy,destination,focus,forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
+  root.DayForge={convoy,takeCrate,interval,catalogue,rack,wallet,stock,nextGun,order,transfer,setRole,recipient,loadSlots,validSet,copySet,outfit,deploy,destination,focus,forecast,comparison,test,native,equipped,salvage,hitSources,pairs,pairFor,paired,linkWith,names,guns,rarities,mods,gunKeys,traitKeys,slotKeys,charges,sockets,rank,
     forgeCosts,level,shopLevel,threshold,quality,costs,gear,title,stat,score,unit,config,preview,removeGear,
-    create,make,normalize,tuned,calibrate,calls,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,rematch,trophy,source};
+    create,make,normalize,tuned,calibrate,calls,take,install,switchGun,dismantle,advice,useful,shouldKeep,same,offer,award,tidy,away,unseal,counterFor,cachePlan,rematch,rematchFind,trophy,prizeFor,source,upcoming};
 })(typeof window==='undefined'?module.exports:window);

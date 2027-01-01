@@ -61,5 +61,5 @@ for(const seed of [13,325,42,741,883,993,969,1850]){
  }
  verify();allFalls+=p.allFalls;stations+=p.wave-1;
 }
-assert.equal(tryGun.size,6);assert.equal(tryMod.size,9);
+assert.equal(tryGun.size,F.gunKeys.length);assert.equal(tryMod.size,9);
 console.log('random sessions OK',JSON.stringify({actions,loads,moved,caches,allFalls,swaps,stations,hits}));

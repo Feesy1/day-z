@@ -48,17 +48,28 @@ function event(s,e){
  switch(e.type){
   case 'shot':{
    const i=s.shots,id=e.gun==='ak47'?['gun_ak47','gun_ak47_b','gun_ak47_c'][i%3]:DayForge.guns[e.gun].audio;
-   fx(id,e.again?.24:e.gun==='uzi'?.22:e.gun==='ak47'?.32:.44,e.counter?.84:e.precise?.9:e.again?1.09:.963+(i%4)*.022,0,.026);
-   fx(e.z.plate?'armor_hit':i%2?'hit_flesh_1':'hit_flesh_2',e.z.plate?.32:.22,.93+i%5*.03,.027,.093);
+   const belt=e.gun==='minigun',scope=e.gun==='sniper';
+   const vol=belt?.178:e.again?.24:e.gun==='uzi'?.22:e.gun==='ak47'?.32:scope?.49:.44;
+   const rate=belt?.858+.17*Math.min(1,s.p.round/12)+(i%3)*.008:e.counter?.84:e.precise?.9:e.again?1.09:.963+(i%4)*.022;
+   fx(id,vol,rate,0,.026);
+   if(scope&&!e.again&&!s.p.reload)fx('case_mag',.27,1.08,.24,.14);
+   fx(e.z.plate?'armor_hit':i%2?'hit_flesh_1':'hit_flesh_2',belt?.14:e.z.plate?.32:.22,.93+i%5*.03,.027,.093);
    break;
   }
   case 'loading':fx(DayForge.guns[e.id].load,.42,1,.1);break;
+  case 'freight':
+    if(e.reward.side<0){fx('gun_swap',.45,1.08);fx('ui_equip',.29,1.14,.095);}
+    else fx('pick_coin',.48,.95);
+    break;
+  case 'crateDown':fx('mech_land',.32,1.03);break;
   case 'loaded':if(s.cfg.gun!=='crossbow')fx('case_mag',.23,1.14);break;
   case 'cut':fx('step_dry_0',.29,.87,0,.12);break;
   case 'slip':fx('step_dry_1',.23,1.31,.025,.13);break;
   case 'readied':fx('case_mag',.27,1.3,0,.24);break;
   case 'counter':fx('armor_hit',.36,.98,.061,.22);break;
-  case 'danger':fx('armor_hit',.4,.72,0,.4);break;
+  case 'danger':fx('armor_hit',.4,.72,0,.4);
+    if(e.z?.skill==='hook')fx('case_mag',.27,.64,.27,.11);break;
+  case 'snag':fx('mech_land',e.miss?.4:.51,.81,0,.24);fx('armor_hit',.33,1.14,.085,.08);break;
   case 'wound':fx('hero_hit',e.heavy?.62:.44,.94,0,.22);break;
   case 'clang':fx('armor_hit',.3,.81,0,.2);break;
   case 'rebound':fx('armor_hit',.54,1.08);break;
@@ -81,12 +92,13 @@ function event(s,e){
     break;
   case 'ram':fx('armor_hit',.55,1.21);break;
   case 'arc':fx('gun_tesla',.47,1.12);break;
-  case 'blast':fx('explosion_0',.38,1.25,0,.13);break;
+  case 'blast':fx('explosion_0',e.fromGun?.25:.38,e.fromGun?1.47:1.25,0,.13);break;
   case 'heal':fx('pick_health',.18,1.15,0,.94);break;
   case 'begin':if(e.boss)fx('boss_roar',.5,.92);else if(!e.farm&&e.info.step===1)fx('radio_in',.28);break;
   case 'rage':case 'howl':fx('boss_roar',.44,1.02,0,1.2);break;
   case 'roll':fx('armor_hit',.27,.62,.06,.12);fx('case_mag',.23,.72,.47,.12);break;
   case 'fuel':fx('explosion_0',.47,.94,0,.11);break;
+  case 'lift':fx('armor_break',.22,.78,.055,.12);break;
   case 'grate':fx('armor_hit',.22,.72);break;
   case 'land':fx('body_land',.37,1.08);break;
   case 'coil':fx('gun_tesla',.46,.86);break;
@@ -97,11 +109,14 @@ function event(s,e){
       if(e.z.id==='general_z')fx('mech_land',.32,.68,0,.38);
       else if(e.z.id==='overlord')fx('gun_tesla',.34,.66,0,.17);
       else fx('gun_deagle',.25,.78,0,.16);
-    }else if(e.h.type==='shock')fx('mech_land',.34,.68,0,.21);
+    }else if(e.h.type==='slab')fx('armor_break',.34,.71,0,.24);
+    else if(e.h.type==='shock')fx('mech_land',.34,.68,0,.21);
     else fx('cryo_start',.26,.88,0,.39);
     break;
   case 'impact':
-    if(e.h.z?.id==='general_z')fx('explosion_0',.32,1.21,0,.13);
+    if(e.h.type==='lid'){fx('armor_hit',.4,.62);fx('case_mag',.27,.64,.235,.12);}
+      else if(e.h.type==='slab'){fx('mech_land',.64,.77,0,.16);fx('armor_break',.27,.83,.069,.17);}
+      else if(e.h.z?.id==='general_z')fx('explosion_0',.32,1.21,0,.13);
     else if(e.h.type==='acid')fx('armor_break',.22,1.26,0,.13);
     break;
   case 'loot':if(!e.skip)fx(e.kind==='boss'?'ui_accept':'pick_coin',.32,1+e.item.rare*.062,0,.51);break;

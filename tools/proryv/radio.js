@@ -108,5 +108,11 @@
     p.relayed++;
     return a;
   }
-  root.ZRadio={available,nextWave,marks,natural,grade,need,targets,preview,claim,kinds};
+  // Compare a selected parcel to the same reward with zero matches.
+  function basic(p,a){
+    if(a.item)return piece(p,a.item.slot,1).after;
+    if(a.training)return 1;
+    return min(F.charges[4]-(p.mods[a.key]||0),max(1,F.charges[a.before]-(p.mods[a.key]||0)));
+  }
+  root.ZRadio={basic,available,nextWave,marks,natural,grade,need,targets,preview,claim,kinds};
 })(typeof window==='undefined'?module.exports:window);

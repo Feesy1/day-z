@@ -25,10 +25,23 @@ function embedded(url,type,file){
  assert(embedded.equals(bytes(file)),file);
 }
 for(let [name,v] of Object.entries(art))embedded(v,'image/webp','cast/'+name+'.webp');
-assert.equal(Object.keys(samples).length,38);
+const convoy=JSON.parse(program.split('const VAN_ART=')[1].split('];')[0]+']');
+ assert.equal(convoy.length,2);
+ ['prop_convoy_van_body','prop_convoy_wheel'].forEach((key,i)=>embedded(convoy[i],'image/png',key+'.png'));
+const stock=program.split('const GUN_ART=')[1].split('};')[0]+'}';
+const panels=JSON.parse(stock);
+const defaults={sniper:'weapons',minigun:'weapons',doublebarrel:'art_ref/weapons',deagle:'art_ref/weapons',uzi:'art_ref/weapons',ak47:'weapons_hd',spas12:'art_ref/weapons'};
+for(const gun of require('./items.js').DayForge.gunKeys){
+  assert.equal(panels[gun].length,4);
+  [1,3,4,5].forEach((lv,i)=>{
+    const f=lv===1&&defaults[gun]?defaults[gun]+'/'+gun:'armory/'+gun+'-'+lv;
+    embedded(panels[gun][i],'image/webp',f+'.webp');
+  });
+}
+assert.equal(Object.keys(samples).length,43);
 for(let [name,v] of Object.entries(samples))embedded(v,'audio/mpeg','sfx/'+name+'.mp3');
 for(const id of ['golostext','oswald'])assert(page.includes('data:font/ttf;base64,'+bytes('fonts/'+id+'.ttf').toString('base64')));
-const local=['items.js','radio.js','air_art.js','drum_art.js','beacon_art.js','route.js','fight.js','scene.js','street_cache.js','icons.js','app.js','style.css','sound.js'];
+const local=['items.js','radio.js','air_art.js','drum_art.js','beacon_art.js','convoy_art.js','route.js','fight.js','scene.js','range.js','street_cache.js','icons.js','app.js','style.css','sound.js'];
 for(let name of local)assert(page.includes(fs.readFileSync(path.join(__dirname,name),'utf8').replace(/<\/script/gi,'<\\/script')),name);
 const markup=page.slice(0,page.indexOf('<script>'));
 assert(!/\b(?:src|href)\s*=\s*['"](?:https?:|\/\/|file:)/i.test(markup));

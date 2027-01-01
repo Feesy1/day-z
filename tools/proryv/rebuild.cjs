@@ -36,7 +36,16 @@ try{
       "contact-rules.cjs",
       "vault-rules.cjs",
       "shield-rules.cjs",
-      "footwork-rules.cjs"
+      "footwork-rules.cjs",
+      "armory-rules.cjs",
+      "blast-rules.cjs",
+      "transfer-rules.cjs",
+      "range-rules.cjs",
+      "dock-rules.cjs",
+      "tap-rules.cjs",
+      "special-rules.cjs",
+      "collection-rules.cjs",
+      "convoy-rules.cjs"
     ];
     for(const test of tests){run(test,true);console.log('PASS',test);}
   }

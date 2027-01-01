@@ -942,3 +942,533 @@ main:not(:is([data-mode=start],[data-mode=loading],[data-mode=loaderror])) :is(#
 .seal small{display:block}
 .seal.won{background:#332b35;color:#ffdb78}
 .seal .icon{flex-shrink:0}
+
+/* Same doorway on the cover and on Alex's belt. */
+#brief{gap:clamp(16px,2.1vw,36px)}
+#startStock{order:0;gap:.8em;padding:.5em .84em;text-align:left;background:linear-gradient(130deg,#303954,#1c2038);border:1px solid #707da1;color:#ffda90;min-height:55px;flex-shrink:0}
+#startStock .cell{height:3.1em;width:4.7em;background:#141a35}
+#startStock b,#startStock small{display:block}
+#startStock small{color:#e4e6f4;margin-top:.25em}
+#startStock .icon{width:1em}
+#brieftext,.brieftext{min-width:0}
+#current .meta{gap:.15em}
+#current .rackTitle{display:block;font:650 .83em/1.1 var(--os);letter-spacing:.045em;text-transform:uppercase;color:#ffcc6c}
+#current.canBuy #armTarget{color:#74f1c7}
+#current.canBuy .cell{border-color:#86ffd4}
+#current #armTarget{font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.04}
+#case,#receiver{flex-direction:column;justify-content:center;gap:3px;padding:.13em}
+#receiver #strength{display:none}
+#receiver svg,#case .icon{height:min(58%,2.2em);width:74%;flex-shrink:1}
+#case .icon{width:min(70%,1.75em)}
+#equipped .beltCaption,#installed>small{display:block;font-weight:690;font-size:max(10px,.74em);line-height:1.04;color:inherit;letter-spacing:-.02em}
+#installed{align-items:center;gap:.66em}
+#installed .perkSlots{display:flex;align-items:center;justify-content:center;gap:.28em;height:100%;max-width:65%;min-width:0}
+#installed .perkSlots .socket{width:2.6em;height:auto;max-height:100%;max-width:32%;aspect-ratio:1;flex:0 1 auto}
+#installed .perkSlots .socket:nth-last-child(2):first-child,#installed .perkSlots .socket:nth-child(2):last-of-type{max-width:46%}
+@container weapon (max-width:190px){
+ #current .meta .lv,#current .more{display:none}
+ #current .rackTitle{font-size:.77em}
+}
+@media (orientation:portrait),(max-aspect-ratio:5/4) and (min-height:540px){
+ #brief{gap:clamp(8px,1.8vh,19px)}
+ #brief #startStock{min-height:40px;height:3.38em;width:min(300px,78vw);gap:.9em;padding:.25em .6em;justify-content:space-between}
+ #startStock .cell{height:100%;width:4em}
+ #startStock span:nth-child(2){flex:1}
+ #equipped{grid-template-columns:minmax(0,1.72fr) minmax(0,1fr) repeat(2,max(47px,3.55em));gap:.38em}
+ #current .meta{gap:2px}
+ #current .meta b{line-height:1.04}
+ #current .meta .meter{height:3px}
+ #installed{flex-direction:column;justify-content:center;gap:.18em;padding:0}
+ #installed .perkSlots{min-height:0;max-height:64%;width:100%;max-width:100%}
+ #installed .perkSlots .socket{width:min(27%,2.2em)}
+ #installed .perkSlots .socket:nth-last-child(2):first-child,#installed .perkSlots .socket:nth-child(2):last-of-type{width:35%}
+}
+@media(orientation:portrait) and (max-height:720px),(orientation:portrait) and (max-width:359px){
+ #brief{gap:8px;padding:4px 12px 9px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-content:center}
+ #brief .brieftext{grid-column:1/-1}
+ #brief #go,#brief #startStock{height:45px;min-width:0;width:100%;min-height:0;font-size:17px}
+ #brief #startStock{font-size:12px;gap:3px;padding:4px}
+ #brief #startStock .cell{width:2.8em}
+ #brief #startStock .icon{display:none}
+ #brief #go:only-of-type,#brief #startStock[hidden]+#go{grid-column:1/-1}
+ #equipped{grid-template-columns:minmax(0,1.68fr) minmax(0,1fr) 42px 44px;gap:4px}
+ #current .meta{gap:1px}
+ #current .rackTitle{font-size:10px}
+ #current .meta b{font-size:11px}
+ #current #armTarget{font-size:9.6px}
+}
+@media(orientation:landscape) and (max-height:529px){
+ #brief{gap:1em;padding-inline:max(11px,var(--safe-x));font-size:12px}
+ #brief #go{min-width:21vw}
+ #brief #startStock{font-size:12px;min-height:44px;gap:.33em;padding:4px 7px}
+ #startStock .cell{width:3.44em;height:2.66em}
+ #startStock .icon{display:none}
+ #case,#receiver{gap:1px}
+ #equipped .beltCaption,#installed>small{font-size:9px}
+ #current .meta{gap:1px}
+ #current .meta b{font-size:11px;line-height:1}
+ #current .rackTitle,#current #armTarget{font-size:9px}
+ #installed{gap:.32em}
+ #installed .perkSlots{max-width:55%}
+}
+@media(orientation:landscape) and (max-width:740px) and (max-height:529px){
+ #brief #startStock .cell{display:none}
+ #current .cell{width:2.61em}
+ #equipped{grid-template-columns:minmax(0,1fr) 39px}
+ #current{gap:4px}
+ #installed .perkSlots{max-width:52%;gap:.16em}
+}
+/* Armoury. Guns and prices are visible before touching a single control. */
+#game[data-mode=arsenal] #sheet{width:min(830px,100%);height:min(704px,100%)}
+#game[data-mode=arsenal] #page{padding-block:.55em .97em}
+#game[data-mode=arsenal] #sheetTitle{font-size:1.52em}
+#game[data-mode=arsenal] #sheetNotice{font-size:.86em}
+.gunStore,.gunData{display:grid;gap:.7em}
+#sheet .purse{padding:.02em 0;gap:12px;justify-content:space-between}
+.purse span{font-size:.86em;color:#d4d7ed;line-height:1.35}
+.purse b{display:flex;align-items:center;color:#ffda80;background:#101528;padding:.46em .83em;border:1px solid #484465;border-radius:9px;gap:.4em;white-space:nowrap}
+.gunFocus{display:grid;grid-template-columns:1.13fr 1fr;gap:1em;background:linear-gradient(121deg,#282e48,#191b31);border:1px solid #4d5677;border-radius:13px;padding:1em}
+.gunPlate,.rackGun{position:relative;overflow:hidden;border:1px solid #40496b;background-color:#1b2038;background-image:linear-gradient(transparent 97%,#747dbd1c 97%),linear-gradient(90deg,transparent 97%,#747dbd1c 97%),radial-gradient(ellipse at 63% 74%,#38496bbc,#171c31 84%);background-size:22px 22px,22px 22px,100% 100%}
+.gunPlate{height:clamp(165px,24vh,198px);border-radius:8px;isolation:isolate;box-shadow:inset 4px 0 var(--rar)}
+.gunPlate:after{content:'';position:absolute;inset:auto 0 0;height:39%;background:linear-gradient(transparent,#0b0d1cec);z-index:-1}
+.gunPlate .model,.rackDrawing .model{position:absolute;inset:8% 5%;width:90%;height:84%;object-fit:contain;filter:drop-shadow(3px 6px 3px #04040ab8);transform:rotate(-9deg);pointer-events:none}
+.gunPlate span,.gunPlate b{position:absolute;left:1em}
+.gunPlate span{top:.75em;color:var(--rar);z-index:1;font-size:.81em;font-weight:720}
+.gunPlate b{font:670 1.65em/1.05 var(--os);text-transform:uppercase;left:.51em;bottom:.4em;text-shadow:1px 2px #0f1123}
+.gunData{align-content:center;gap:.48em}
+#page .gunData h3{color:#ffda87}
+.gunData>small{color:var(--rar)}
+.gunStats{display:grid;grid-template-columns:.75fr .96fr 1.3fr;gap:.35em}
+.gunStats div{display:grid;gap:.23em;background:#101328a6;border-radius:6px;padding:.46em .55em}
+.gunStats small{font-size:.78em;color:#bdc5de}
+.gunStats b{font-variant-numeric:tabular-nums}
+.orderRow{display:grid;grid-column:1/-1;grid-template-columns:1fr minmax(13em,auto);align-items:center;gap:.86em}
+.quote{display:grid;gap:.34em}
+.quote .meter{height:5px;width:min(100%,360px)}
+.quote small{color:#c3cae0;font-size:.84em}
+.takeGun,.armed{display:flex;gap:.28em;align-items:center;justify-content:center;min-height:3.15em}
+.armed{color:#7df3c5;background:#0d1c29;border-radius:8px}
+.rackTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.57em}
+#page .rackGun{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;gap:0;justify-content:stretch;min-height:0;height:clamp(97px,14vh,130px);border-radius:9px;padding:.53em .64em;box-shadow:0 2px 0 #090b18}
+#page .rackGun[aria-pressed=true]{border-color:#ffcd69;box-shadow:inset 0 0 0 1px #ffcd69,inset 0 0 45px #ffc75320;background-color:#4c3b2b}
+#page .rackGun .rackDrawing{position:relative;height:100%;width:100%;display:block}
+#page .rackGun .rackName{text-align:left;font:600 1.05em/1.16 var(--os);text-transform:uppercase}
+#page .rackGun small{white-space:nowrap;text-align:right;font-size:.83em;color:#ffcf77}
+#page .rackGun.reachable small{color:#84f7d3}
+#page .rackGun .icon{height:1.2em;width:1.2em;vertical-align:-.18em}
+.rackDrawing .model{inset:-9% 4%;width:92%;height:118%;transform:rotate(-8deg)}
+@media(max-width:620px){
+ .gunStore{gap:.57em}
+ .gunFocus{grid-template-columns:minmax(0,1fr);gap:.65em;padding:.68em}
+ .gunPlate{height:clamp(119px,17vh,164px)}
+ .gunPlate b{font-size:1.32em}
+ .gunData{gap:.37em}
+ #page .gunData h3{font-size:1.06em;text-transform:none;font-family:inherit}
+ #page .gunData p{font-size:.87em}
+ .orderRow{gap:.58em;grid-template-columns:1fr minmax(9.7em,auto);font-size:.94em}
+ .quote small{font-size:.85em}
+ .rackTiles{gap:.4em}
+ #page .rackGun{padding:.47em;font-size:.88em;height:clamp(82px,11.9vh,103px)}
+ #page .rackGun .rackName{font-size:1.01em}
+}
+@media(orientation:landscape) and (max-height:561px){
+ #game[data-mode=arsenal] #sheet{width:min(940px,100%)}
+ .gunStore{display:grid;grid-template-columns:1.22fr 1fr;gap:.52em;font-size:.92em;align-items:start}
+ .gunStore .purse{grid-column:1/-1}
+ .gunFocus{grid-template-columns:1fr 1.07fr;gap:.63em;font-size:.96em;padding:.54em}
+ .gunData,.gunStats{gap:.35em}
+ #page .gunData h3{font-size:1.08em}
+ .gunStats div{padding:.4em .34em}
+ .gunPlate{height:100%;min-height:110px}
+ .gunPlate b{font-size:1.29em}
+ .rackTiles{gap:.34em}
+ #page .rackGun{height:clamp(85px,23vh,126px);padding:.5em;font-size:1em}
+ .orderRow{grid-template-columns:1fr minmax(9.5em,auto);font-size:.95em}
+ #game[data-mode=arsenal] #sheet header,#game[data-mode=arsenal] #sheet footer{padding-block:5px}
+ #game[data-mode=arsenal] #sheet header.purse{padding:0}
+}
+
+#case>[data-pic=bag]{height:60%;width:100%;display:flex;align-items:center;justify-content:center}
+#case>[data-pic=bag] .icon{height:94%;width:100%}
+#current #armTarget{color:#d4d8ea;font-weight:650;font-size:.81em}
+#current.canBuy #armTarget{color:#72ffca}
+#current #armTarget .icon{height:1em;width:1em}
+.gunStore .gunPlate .model{inset:10% 7%;width:86%;height:80%}
+.gunStore .gunPlate .model:is(.ak47,.crossbow,.spas12){inset:11% 7%;width:86%;height:78%}
+#page .rackGun .model{inset:-6% 6%;width:88%;height:112%}
+#sheet .purse b{font-variant-numeric:tabular-nums}
+#game[data-mode=arsenal] .gunStore{gap:.52em}
+#game[data-mode=arsenal] #sheet footer{padding-block:.65em}
+#game[data-mode=arsenal] #sheetNotice{font-size:.92em;line-height:1.28}
+#game[data-mode=arsenal] #sheetNotice[data-change=plus]{color:#87ffd7}
+#game[data-mode=arsenal] #sheetNotice[data-change=minus]{color:#ffb283}
+@media(min-height:562px) and (min-width:621px){
+ #page .rackGun{height:clamp(93px,13.55vh,111px)}
+ .gunFocus{padding:.8em;gap:.8em}
+ .gunPlate{height:clamp(140px,22vh,181px)}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #game[data-mode=arsenal] .gunStore{gap:.48em}
+ .gunPlate{height:clamp(100px,15vh,136px)}
+ #page .rackGun{height:clamp(79px,10.48vh,93px)}
+ .gunData p{line-height:1.3}
+ #game[data-mode=arsenal] #sheet header{padding-block:.56em}
+ #game[data-mode=arsenal] #sheet header.purse{padding-block:.04em}
+ .gunFocus{gap:.54em}
+}
+@media(max-width:360px) and (orientation:portrait),(max-height:719px) and (orientation:portrait){
+ #page .rackGun{height:74px;padding:.3em}
+ .gunPlate{height:92px}
+ #game[data-mode=arsenal] #page{padding:.42em .6em}
+ .gunFocus{gap:.46em;padding:.5em}
+ #page .rackGun .rackName{font-size:.97em}
+ #game[data-mode=arsenal] #sheet {max-height:100%}
+}
+@container weapon (max-width:152px){#current #armTarget{font-size:.725em}}
+@media(max-width:359px),(orientation:landscape) and (max-width:760px){#current #armTarget{font-size:9.1px}}
+
+/* Choices read in the same order as the resulting delivery. */
+.dispatchTop{display:flex;align-items:center;justify-content:space-between;gap:.55em}
+.dispatchTop b{font:620 1.21em/1.2 var(--os)}
+.dispatchTop>span{font-size:.84em;color:#8effd7}
+#page .dispatchText{color:#d5d9ed;line-height:1.32;font-size:.92em;min-height:2.6em}
+#page .channel .kind{display:flex;align-items:center;gap:.68em;font-size:.81em}
+#page .channel .kind i{font-style:normal;color:var(--tone)}
+#page .channel .kind i:after{content:none}
+#page .channel .kind i:empty{display:none}
+#page .channel .meta b{line-height:1.16;font-size:1.03em}
+#page .channel .meta small{line-height:1.26;white-space:normal;font-size:.84em}
+#page .tuner .dial{height:5.25em}
+#page .tuner .stationHead b{letter-spacing:.07em}
+#page .tuner p{line-height:1.31;font-size:.86em}
+#page .signalPanel{gap:.7em}
+#page .signalPanel .tally>span{display:none}
+#page .channel .meta{min-width:0}
+#page .channel .kind{white-space:normal;flex-wrap:wrap;row-gap:0}
+#page .channel .kind i{white-space:nowrap}
+#page .channel .setChannel{min-height:4.85em}
+#page .tuner{gap:.56em;padding:.77em}
+#page .channel .retarget{min-width:3.85em}
+#page .channel .retarget small{font-size:.73em}
+#page .tuner .dial.tune b{font-size:1.25em}
+@media (orientation:landscape) and (max-height:519px){
+ #page .signalPanel{grid-template-columns:1.4fr minmax(0,1fr)}
+ #page .tuner{padding:.75em}
+ #page .signalPanel .channels{gap:.38em}
+ #page .channel .setChannel{min-height:4em;gap:.55em;padding:.35em}
+ #page .channel .meta b{font-size:1em}
+ #page .channel .meta .kind{font-size:.76em}
+ #page .dispatchText{font-size:.84em}
+ #page .dispatchTop b{font-size:1.05em}
+}
+@media(max-width:370px),(orientation:landscape) and (max-width:730px){
+ #page .channel .setChannel{gap:.42em}
+ #page .channel .setChannel .meta{font-size:.95em}
+ #page .channel :is(.cell,.freqMark){width:3.15em;height:3.05em}
+ #page .tuner .dial{width:29%;font-size:.88em}
+ #page .dispatchTop b{font-size:1.05em}
+}
+
+/* The pack opens on what Alex is wearing. Deeper reports stay reachable. */
+#page .folio{background:#12162a;border:1px solid #3c465f;border-radius:10px;overflow:hidden}
+#page .folio>summary{cursor:pointer;min-height:43px;padding:.83em .9em;font-weight:745;list-style:none;color:#f5dcad;display:flex;align-items:center;gap:.7em}
+#page .folio>summary::-webkit-details-marker{display:none}
+#page .folio>summary:after{content:"›";font-size:1.55em;line-height:.7;color:#ffd47d;margin-left:auto}
+#page .folio[open]>summary:after{transform:rotate(90deg)}
+#page .folio>.stack{padding:.15em .68em .79em}
+#page .nextBuy{display:grid;grid-template-columns:4.7em minmax(0,1fr) auto;align-items:center;gap:.75em;width:100%;text-align:left;padding:.6em .84em}
+#page .nextBuy>.icon{color:var(--gold)}
+#page .nextBuy .cell{width:4.5em;height:3.26em}
+#page .nextBuy .meta b{color:#ffdc95}
+#page .nextBuy .meta small{font-size:.87em}
+#page .kitStat{display:flex;gap:.33em;align-items:center;font-size:.95em}
+#page .kitStat .icon{width:1.17em}
+#page .kitIntro{margin-bottom:-.15em}
+#page .spend{font-size:.91em}
+#page .focusPower{border:1px solid #4d4772;background:linear-gradient(125deg,#2c2d4b,#22243f);padding:.76em;display:grid;gap:.49em;border-radius:10px}
+#page .focusPower>small{font-size:.84em;color:#d7def5}
+#page .powerName{color:var(--rar)}
+#page .focusPower .liveChoice{display:flex;align-items:baseline;gap:.38em;text-align:left;background:none;justify-content:start;padding:.16em 0;min-height:0;font-size:.91em;line-height:1.2}
+#page .liveChoice b{white-space:nowrap;font-size:.96em}
+#page .liveChoice span{font-weight:550;color:#e3e5f6}
+#page .modsList .skill .meta small{white-space:normal}
+#page .tray button{font-size:.89em}
+#page .link b{display:flex;align-items:center;gap:.3em;flex-wrap:wrap}
+#page .on strong{color:#ffd781}
+#page .folio{scroll-margin:3px}
+#page .supplyCount{font-size:.93em;color:#a6f6d8;font-weight:650}
+@media (max-width:348px){
+ #page .tray button{font-size:.78em;padding-inline:.18em}
+ #page .carry .piece small{font-size:.69em}
+ #page .nextBuy{padding:.46em;gap:.5em;grid-template-columns:3.74em minmax(0,1fr) auto}
+ #page .nextBuy .cell{width:3.65em;height:3.19em}
+ #page .kitStat{gap:.14em;font-size:.85em}
+}
+
+/* Each lit notch is one qualifying volley. The slot still shows its rank. */
+.socket .charge{position:absolute;inset:2px 3px auto;height:3px;display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+.socket .charge i{display:block;border-radius:1px;background:#443447}
+.charge[data-charge="1"] i:nth-child(1),.charge[data-charge="2"] i:nth-child(-n+2),.charge[data-charge="3"] i{background:#ffbb69;box-shadow:0 0 2px #ea4614}
+#page p.chargeHint{display:grid;gap:.24em;border-radius:6px;padding:.54em .7em;background:#110d1d6b}
+#page p.chargeHint b{color:#ffb479}
+#page p.chargeHint span{font-size:.92em}
+@media (orientation:landscape) and (min-height:521px){
+ #game[data-mode=signal] #sheet{height:min(536px,100%);width:min(866px,100%)}
+ #page .signalPanel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ #page .signalPanel .channels{gap:.47em}
+}
+@media (orientation:landscape) and (min-height:520px) and (max-width:740px){
+ #game[data-mode=signal] #sheet{font-size:13px}
+}
+@media (orientation:portrait) and (max-height:665px){
+ #page .signalPanel{gap:.4em}
+ #page .signalPanel .channels{gap:.39em}
+ #page .tuner{padding:.49em;gap:.39em}
+ #page .channel .setChannel{min-height:4.44em;padding-block:.3em}
+ #page .channel .meta{gap:.1em}
+}
+@media (orientation:landscape) and (max-height:395px){
+ #game[data-mode=signal] #sheet{font-size:clamp(12px,3.55vh,14px)}
+ #game[data-mode=signal] #page{padding:.31em .74em}
+ #page .channel .setChannel{min-height:3.85em;padding-block:.24em}
+ #page .signalPanel .channels{gap:.32em}
+ #page .channel .meta{gap:.06em}
+ #page .dispatchText{min-height:0;line-height:1.2}
+ #page .dispatchTop b{font-size:1.03em}
+ #page .channel .retarget{min-width:3.44em}
+}
+@media (orientation:landscape) and (max-height:338px){
+ #page .signalPanel{grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:.54em}
+ #page .signalPanel .channels{gap:.23em}
+ #page .channel .setChannel{padding:.19em .44em;gap:.57em}
+ #page .channel .meta{line-height:1.15}
+ #page .channel .meta .kind{line-height:1.1}
+ #page .tuner{padding:.5em}
+ #game[data-mode=signal] #sheet header{padding-block:.27em}
+ #game[data-mode=signal] #sheet footer{padding-block:.42em}
+ #game[data-mode=arsenal] #page{padding-block:3px}
+ #game[data-mode=arsenal] #page .rackGun{height:80px}
+}
+@media(orientation:landscape) and (max-width:740px) and (max-height:529px){
+ #installed{padding-inline:0;max-width:100%;min-width:0}
+ #installed .perkSlots{min-width:0}
+}
+
+@media (orientation:landscape) and (max-height:620px) and (min-height:520px){#page .signalPanel .channel .setChannel{min-height:4.45em;padding-block:.3em}}
+
+/* Fire a real magazine in the gun illustration without leaving the shop. */
+#page .gunFocus{position:relative}
+#page button.gunPlate{text-shadow:none;background-color:#1b2038;display:block;width:100%;padding:0;text-align:left;color:#fff4d8;touch-action:pan-y;cursor:crosshair;-webkit-touch-callout:none;user-select:none;transform:none;filter:none}
+#page button.gunPlate:is(:focus-visible,:hover){border-color:#f6c95d}
+#page .gunPlate .model{pointer-events:none}
+#page .gunPlate .tryTag{position:absolute;right:.7em;bottom:.67em;padding:.35em .53em;display:inline-flex;align-items:center;gap:.32em;background:#0e1020cf;border:1px solid #e8bf6480;border-radius:.54em;color:#ffe4a0;font-style:normal;font-size:.81em;line-height:1;font-weight:690}
+#page .gunPlate .tryTag .icon{width:1.04em;height:1.04em;flex:none}
+#page .gunPlate .tryTag em{font-style:normal}
+#page .practiceScreen{position:absolute;z-index:4;border-radius:8px;outline:1px solid var(--rar);pointer-events:none}
+@media (orientation:landscape) and (max-width:760px),(orientation:landscape) and (max-height:519px){
+ #page .gunPlate .tryTag{right:.35em;top:.28em;bottom:auto;padding:.22em .4em;font-size:10px}
+ #page .gunPlate .tryTag .icon{display:none}
+}
+@media (orientation:landscape) and (max-height:519px){
+ #page .gunPlate .tryTag{right:auto;top:auto;bottom:.38em;left:.48em;padding:.22em .44em;gap:.24em}
+ #page .gunPlate>b{bottom:1.56em;font-size:1.08em}
+ #page .gunPlate .model{height:60%;inset:10% 6% 30%;width:88%}
+}
+
+/* Keep the six silhouettes in sight on short phones and small laptop windows. */
+@media (min-height:760px){
+ #game[data-mode=arsenal] #sheet{height:min(746px,100%)}
+}
+@media (orientation:landscape) and (min-height:520px) and (max-height:660px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.4em}
+ #game[data-mode=arsenal] #page{padding-block:.45em}
+ #page .gunFocus{padding:.49em;gap:.45em}
+ #page .gunPlate{height:clamp(110px,21vh,136px)}
+ #page .rackGun{height:clamp(74px,13.2vh,86px)}
+}
+@media (orientation:landscape) and (max-height:345px){
+ #game[data-mode=arsenal] #page .gunFocus{padding:.38em;gap:.34em}
+ #game[data-mode=arsenal] #page .gunData{gap:.22em}
+ #game[data-mode=arsenal] #page .gunData p{line-height:1.16;font-size:.88em}
+ #game[data-mode=arsenal] #page .gunStats div{padding-block:.24em}
+ #game[data-mode=arsenal] #page .gunPlate{min-height:98px}
+}
+@media (orientation:portrait) and (max-height:717px){
+ #game[data-mode=arsenal] #page .gunStats div{padding-block:.35em}
+ #game[data-mode=arsenal] #page .gunData p{line-height:1.24}
+ #game[data-mode=arsenal] #page .gunData{gap:.27em}
+}
+@media (orientation:portrait) and (max-height:625px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.29em}
+ #game[data-mode=arsenal] #sheet footer button{min-height:40px;padding-block:.62em}
+ #game[data-mode=arsenal] #page{padding-block:.29em}
+ #game[data-mode=arsenal] #page .purse b{padding:.4em .56em}
+ #game[data-mode=arsenal] #page .purse span{font-size:.84em;line-height:1.2}
+ #game[data-mode=arsenal] .gunStore{gap:.32em}
+ #page .gunPlate{height:83px}
+ #page .gunFocus{gap:.29em;padding:.35em}
+ #page .gunData h3{font-size:1em}
+ #game[data-mode=arsenal] #page .gunData p{font-size:.83em;line-height:1.2}
+ #game[data-mode=arsenal] #page .gunStats div{padding:.23em .4em;gap:.06em}
+ #page .orderRow{gap:.37em;font-size:.87em}
+ #page .orderRow .takeGun{min-height:39px;padding:.43em .65em}
+ #page .quote{gap:.19em}
+ #page .rackTiles{gap:.29em}
+ #page .rackGun{height:clamp(60px,10.7vh,69px);padding:.18em .35em;font-size:.87em}
+ #page .rackGun .rackDrawing{min-height:22px}
+ #page .rackGun>.rackName{font-size:.96em}
+ #page .gunPlate .tryTag{font-size:.77em}
+}
+
+/* Match every line in the wave report to the real damage source. */
+.hitBook .hitLine{display:grid;gap:.22em;padding:.35em 0;line-height:1.26}
+.hitBook .hitLine+.hitLine{border-top:1px solid #39405b}
+.hitBook .hitLine b{display:flex;align-items:center;gap:.55em;color:var(--src);font-size:.92em}
+.hitBook .hitLine b::before{content:"";width:.55em;height:.55em;background:currentColor;border-radius:2px}
+.hitBook .hitLine strong{font-variant-numeric:tabular-nums;font-size:.95em}
+.hitBook .hitLine small{font-size:.87em;color:#d4d7e8}
+.hitBook .hitLine[data-hit=detonator],.hitBook .hitLine[data-hit=burst],.hitBook .hitLine[data-hit=drum]{background:#ff935209}
+.hitBook .hitLine .row{gap:.35em}
+.hitBook .strikeSum{margin-bottom:.2em}
+
+.fieldTip{display:grid;gap:.22em;padding:.35em .16em}.fieldTip b{font-size:.95em;color:#ffdc91}.fieldTip p{font-size:.89em;line-height:1.42;color:#dde1f1;margin:0}
+
+/* The comparison shares the existing footer and never moves the trigger. */
+#game[data-mode=arsenal] #sheetNotice:has(.targets){flex:1;min-width:0;max-width:none;line-height:1.16}
+#sheetNotice .targets{display:grid;font-size:clamp(12px,1.05vw,15px);font-variant-numeric:tabular-nums;gap:2px;max-width:36em}
+#sheetNotice .testLine{display:grid;grid-template-columns:minmax(6em,1.52fr) 1fr 1fr minmax(4.72em,1.2fr);gap:3px;align-items:center;color:#ced7e8}
+#sheetNotice .testLine b{font-weight:680;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheetNotice .testLine i{text-align:right;font-style:normal;font-weight:720;white-space:nowrap}
+#sheetNotice .testLine:last-child{color:#fff2ce}
+#sheetNotice .testHead{color:#aebbd5}
+#sheetNotice .testHead>*{font-size:.92em}
+#sheetNotice .testLine i[data-change=plus]{color:#87ffd7}
+#sheetNotice .testLine i[data-change=minus]{color:#ffb283}
+@media (max-width:374px),(max-height:374px){
+  #sheetNotice .targets{font-size:10px;gap:1px}
+  #sheetNotice .testHead>*{font-size:9px}
+  #sheetNotice .testLine{gap:2px}
+}
+
+/* The cue lights an existing side of the arena. All input stays on the canvas. */
+#game[data-mode=play][data-cue="-1"] #leftPad,
+#game[data-mode=play][data-cue="1"] #rightPad,
+#game[data-mode=play][data-cue="both"] .pad {
+ opacity:1;
+ color:#fff1b2;
+ top:46%;
+ width:clamp(23px,6.8vw,33px);
+ height:clamp(38px,11vh,63px);
+ display:grid;place-items:center;
+ padding:0 0 .11em;
+ border:1px solid #ffd781b3;
+ font-size:clamp(36px,5.6vw,48px);
+ text-shadow:0 1px 3px #24111b;
+ background:linear-gradient(180deg,#563644e8,#2c1e39e8);
+ box-shadow:inset 0 0 11px #ff924449,0 2px 6px #100e2340;
+}
+#game[data-mode=play][data-cue="both"] #rightPad {
+ color:#99fff1;
+ background:linear-gradient(180deg,#175055e8,#1b203ae8);
+ border-color:#84fff6a6;
+ box-shadow:inset 0 0 11px #51ffd335,0 2px 6px #100e2340;
+}
+#game[data-mode=play][data-cue]:not([data-cue=""])[data-dir="-1"] #leftPad,
+#game[data-mode=play][data-cue]:not([data-cue=""])[data-dir="1"] #rightPad {
+ color:white;
+ border-color:#fff1b2;
+ background:#714537d9;
+}
+@media (hover:hover) and (pointer:fine) and (min-height:440px){
+ #game[data-mode=play][data-cue]:not([data-cue=""]) .pad::after {
+  position:absolute;bottom:-1.35em;
+  line-height:1.1;
+  font-size:13px;font-weight:800;
+  color:#fff1cf;text-shadow:0 1px 2px #0f0819,0 0 3px #0f0819;
+ }
+ #game[data-mode=play][data-cue]:not([data-cue=""]) #leftPad::after {content:"A"}
+ #game[data-mode=play][data-cue]:not([data-cue=""]) #rightPad::after {content:"D"}
+}
+/* Nine weapons. Give the preview its own column when there is room. */
+@media(min-height:714px){
+ #game[data-mode=arsenal] #sheet{height:min(884px,100%)}
+}
+@media(min-width:820px) and (min-height:562px){
+ #game[data-mode=arsenal] #sheet{width:min(1004px,100%);height:min(728px,100%)}
+ #game[data-mode=arsenal] .gunStore{grid-template-columns:minmax(0,1.05fr) minmax(0,1.09fr);gap:.8em}
+ #game[data-mode=arsenal] #sheet .purse{grid-column:1/-1;padding:0}
+ #page .gunFocus{grid-template-columns:minmax(0,1fr);gap:.76em;align-content:space-between}
+ #page .gunPlate{height:clamp(126px,26.8vh,214px)}
+ #page .rackTiles{grid-template-rows:repeat(3,minmax(0,1fr))}
+ #page .rackGun{height:100%;min-height:clamp(110px,20.2vh,158px)}
+ #page .gunData p{font-size:.92em;line-height:1.35}
+ #page .orderRow{grid-template-columns:1fr minmax(10em,auto);gap:.54em}
+ #page .takeGun{font-size:.96em}
+}
+@media(min-width:820px) and (min-height:562px) and (max-height:670px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.42em}
+ #game[data-mode=arsenal] .gunStore{font-size:.91em;gap:.45em}
+ #page .gunFocus{gap:.47em;padding:.6em}
+ #page .gunPlate{height:24vh}
+ #page .rackGun{min-height:19.1vh}
+}
+@media(orientation:landscape) and (max-height:561px){
+ #game[data-mode=arsenal] #page{padding-block:.43em}
+ #game[data-mode=arsenal] #page .rackGun{height:clamp(54px,calc((100vh - 171px) / 3),118px);padding:.26em .4em}
+ #game[data-mode=arsenal] #page .gunFocus{min-height:100%}
+}
+@media(orientation:landscape) and (max-height:371px){
+ #game[data-mode=arsenal] #page .rackGun{height:clamp(50px,calc((100vh - 165px) / 3),66px);font-size:.94em}
+ #game[data-mode=arsenal] .gunStore{gap:.35em}
+ #game[data-mode=arsenal] #page .gunFocus{padding:.37em;gap:.36em}
+ #game[data-mode=arsenal] #page .gunPlate{min-height:78px}
+}
+@media(min-width:621px) and (max-width:819px) and (min-height:562px) and (max-height:753px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.44em}
+ #page .gunFocus{padding:.53em;gap:.42em}
+ #page .gunPlate{height:clamp(100px,18.3vh,140px)}
+ #page .rackGun{height:clamp(63px,calc((100vh - 412px) / 3),101px);padding:.3em .51em}
+}
+@media(orientation:portrait) and (max-width:620px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.46em}
+ #game[data-mode=arsenal] #page{padding-block:.33em .5em}
+ #game[data-mode=arsenal] .gunStore{gap:.42em}
+ #game[data-mode=arsenal] #page .gunFocus{padding:.55em;gap:.49em}
+ #game[data-mode=arsenal] #page .rackGun{height:clamp(65px,calc((100vh - 515px) / 3),101px)}
+}
+@media(orientation:portrait) and (max-height:752px){
+ #game[data-mode=arsenal] #page .gunFocus{padding:.41em;gap:.39em}
+ #game[data-mode=arsenal] #page .gunData{gap:.29em}
+ #game[data-mode=arsenal] #page .gunPlate{height:clamp(81px,13.3vh,94px)}
+ #game[data-mode=arsenal] #page .rackGun{height:clamp(56px,9.52vh,74px);padding:.23em .38em}
+ #game[data-mode=arsenal] #page .gunStats div{padding:.25em .4em}
+}
+@media(orientation:portrait) and (max-height:625px){
+ #game[data-mode=arsenal] #sheet>header,#game[data-mode=arsenal] #sheet>footer{padding-block:.28em}
+ #game[data-mode=arsenal] .gunStore{gap:.28em}
+ #game[data-mode=arsenal] #page .gunFocus{padding:.3em;gap:.28em}
+ #game[data-mode=arsenal] #page .gunPlate{height:clamp(65px,12.15vh,78px)}
+ #game[data-mode=arsenal] #page .gunPlate b{font-size:1.09em}
+ #game[data-mode=arsenal] #page .rackGun{height:clamp(50px,9.3vh,59px)}
+ #game[data-mode=arsenal] #page .rackGun span.rackDrawing{min-height:0}
+}
+/* A newly discovered weapon can be kept without changing hands. */
+#loot .find .thumbnail .stashGun{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;justify-items:stretch;gap:0;box-shadow:none;padding:0;border:1px solid #536a83;border-radius:.68em;height:100%;width:100%;min-height:0;overflow:hidden;background:linear-gradient(180deg,#141b35,#2d3f61);text-shadow:none;font-size:1em}
+#loot .find .stashGun .cell{min-height:0;min-width:0;height:100%;width:100%;border:0;border-radius:0}
+#loot .find .stashGun .cell .paint{width:93%;height:100%}
+#loot .stashGun small{display:block;color:#b9eaff;letter-spacing:-.01em;padding:.34em .09em;font-size:.81em;line-height:1;font-weight:710;background:#2c4366}
+#loot .find .thumbnail .stashGun.preferred{border-color:#ffcd65}
+#loot .stashGun.preferred small{background:linear-gradient(180deg,#ffdf94,#ffae38);color:#281c28;font-weight:840}
+#loot .find .thumbnail .stashGun:is(:focus-visible,:hover){border-color:#9be0ff}
+#loot .stashGun:is(:focus-visible,:hover) small{background:#35608a;color:#fff}
+@media (orientation:landscape) and (max-height:401px){#loot .stashGun small{padding-block:.27em;font-size:.78em}}
+
+#armTarget .targetTiny{display:none}
+@container weapon (max-width:122px){
+ #armTarget .targetLong{display:none}
+ #armTarget .targetTiny{display:inline}
+}
+@media (max-width:342px) and (orientation:portrait){
+ #game[data-mode=arsenal] #page .gunData>small{font-size:.77em;line-height:1.04}
+ #game[data-mode=arsenal] #page .gunData p{font-size:.825em}
+}

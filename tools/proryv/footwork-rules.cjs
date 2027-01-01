@@ -68,3 +68,45 @@ function underClaw(){
  assert(evaded>0);
 }
 underClaw();
+
+// Confirm that the instruction points at an actual attack and does not
+// grant armor, a free counter or a special pause to a passive player.
+function atTheLine(delay,seed=325,gloves=false,hold=45) {
+ const b=F.create(seed),s=D.create(b);
+ let cue=0,who=null,hit=0,kick=0,retaliation=0,miss=0,amount=0;
+ for(let t=0;t<560&&b.wave===1;t++){
+   if(gloves&&t===225&&b.queue.length)D.change(s,'equip',b.queue[0].id);
+   const foe=D.firstSwing(s);
+   if(foe&&!cue){
+     cue=s.tick;who=foe;
+     assert(!who.zone&&!who.used&&who.attack>0);
+     assert(s.p.brace>s.tick);
+   }
+   const held=delay===-1?s.tick>=295:cue>0&&s.tick>=cue+delay;
+   D.tick(s,(held&&s.tick<(delay===-1?295:cue+delay)+hold)?-1:0);
+   for(const e of s.events){
+     if(e.z===who&&e.type==='wound')hit++;
+     if(e.z===who&&e.type==='slip'&&!e.natural)miss++;
+     if(e.z===who&&e.type==='boot')kick++;
+     if(e.type==='counter'&&(e.z===who||delay<0)){assert(miss===1);retaliation++;amount=e.amount;}
+   }
+ }
+ if(delay>=0){assert(cue>0);assert(who);}assert(!D.firstSwing(s));
+ return {cue,hit,kick,miss,retaliation,amount,hp:s.p.hp};
+}
+const passive=atTheLine(Infinity);
+assert.equal(passive.hit,1);assert.equal(passive.retaliation,0);
+for(const [seed,gloves] of [[325,false],[291,true],[941,false]]) {
+ for(let delay=0;delay<=26;delay++){
+   const a=atTheLine(delay,seed,gloves);
+   assert.equal(a.hit,0);assert.equal(a.retaliation,1);
+   assert.equal(a.miss,1);assert(a.amount>0);
+   assert(a.hp>passive.hp);
+ }
+}
+for(const delay of [-1,28,32,39,50]){
+ const r=atTheLine(delay);
+ assert.equal(r.retaliation,0);if(delay>0)assert.equal(r.hit,1);
+}
+assert.equal(atTheLine(2,325,false,1).retaliation,0);
+console.log('PASS first-wave contact and 81 deliberate countershots',passive);

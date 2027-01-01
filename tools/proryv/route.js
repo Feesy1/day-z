@@ -40,8 +40,8 @@
   const byID=Object.fromEntries(specs.map(d=>[d.id,d]));
   const districts=[
     ['pier','Причал 04','У парома пропал сигнал. Расчисти путь к трапу.','riot','shield','За щитом уязвим для взрывов, столкновений и пробоя.',['worker1','worker0','runner','worker1','worker0']],
-    ['docks','Гавань','Паром доставил нас на другой берег. Ищи радиовышку.','tank','heavy','После замаха Громила идёт на таран. Отступи за полосу.',['worker2','worker0','runner','bucket','worker1']],
-    ['suburbs','Район связи','Включи передатчик на крыше старой почты.','butcher','rage','Раненый Мясник ускоряется. Иней сдержит натиск.',['worker3','worker2','hound_z','runner','exploder']],
+    ['docks','Гавань','Паром доставил нас на другой берег. Ищи радиовышку.','tank','heavy','Пройди под плитой Громилы, затем отступи от тарана.',['worker2','worker0','runner','bucket','worker1']],
+    ['suburbs','Район связи','Включи передатчик на крыше старой почты.','butcher','rage','Отступи от крюка. Раненый Мясник бьёт быстрее.',['worker3','worker2','hound_z','runner','exploder']],
     ['overpass','Эстакада','На частоте спасателей слышен поезд. Держись путей.','commando_z','volley','Три пули летят в одно место. Смени позицию.',['worker4','bucket','leaper','runner','raider']],
     ['downtown','Старый город','До метро короче через кладбище. Слышишь крик?','matriarch','swarm','Перед криком шагни к ней. Стаю бей взрывом или дробью.',['worker1','screamer','climber','hound_z','hazmat']],
     ['subway','Красная линия','Состав встал. Открой выход из тоннеля.','executioner','heavy','После удара пилой идёт вторая волна. Не спеши подойти.',['worker3','raider','leaper','spitter','tank']],
@@ -122,6 +122,21 @@
     ['riot','juggernaut'],['riot','commando_z'],['butcher','climber'],
     ['firefighter','exploder'],['hazmat','spitter'],['riot','raider','riot']
   ];
+  // Give a duplicate worker its own stride and timing. A district with only
+  // one local worker can draw on the shifts already seen on the road.
+  function spreadWorkers(row,pool){
+    for(let i=1;i<row.length;i++){
+      if(!row[i].startsWith('worker')||row[i]!==row[i-1])continue;
+      const spare=pool.find(id=>id.startsWith('worker')&&!row.includes(id))||
+        ['worker0','worker2','worker3','worker1','worker4'].find(id=>!row.includes(id));
+      if(spare){row[i]=spare;continue;}
+      const j=row.findIndex((a,k)=>k!==i&&k!==i-1&&a.startsWith('worker')&&a!==row[i]);
+      if(j>=0){
+        const edge=j<i?i-1:i;
+        [row[edge],row[j]]=[row[j],row[edge]];
+      }
+    }
+  }
   function groups(info,farm,sweeps=0){
     const {zone:z,step,lap}=info;
     const pool=z.pool;
@@ -161,6 +176,7 @@
       if(lap>1)group[group.length-2]=[guard,pool[1],guard,pool[0]];
     }
     const event=incident(info,farm);
+    for(const row of group)spreadWorkers(row,pool);
     if(event)group[event.beat]=event.signature;
     return group;
   }

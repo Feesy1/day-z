@@ -39,7 +39,7 @@ function check(s){
  }
  const d=D.danger(s);if(d)assert(d.lo<d.hi&&(d.blocked?d.side===0:Math.abs(d.side)===1));
 }
-assert.equal(R.districts.length,12);assert.equal(R.specs.length,31);assert.equal(F.gunKeys.length,6);
+assert.equal(R.districts.length,12);assert.equal(R.specs.length,31);assert.equal(F.gunKeys.length,9);
 assert.equal(F.slotKeys.length,5);assert.equal(F.traitKeys.length,9);
 assert.equal(new Set(R.specs.map(t=>t.id)).size,31);
 assert.equal(F.normalize(null),null);
@@ -87,7 +87,7 @@ for(let n=1;n<=360;n+=5){
  assert(a.from==='boss'&&a.model===g.model&&a.mod===g.mod&&a.rare>=g.rare);
  if(g.rare===3)legendary.add(g.model);
 }
-assert.equal(legendary.size,6);
+assert.equal(legendary.size,F.gunKeys.length);
 // Item discovery is read-only. Predicted donor and guaranteed trophy must be the same object type.
 for(const k of F.traitKeys){
  let state=F.create(318),hint=F.source(state,k);

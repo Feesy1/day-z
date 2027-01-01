@@ -12,7 +12,7 @@
 <svg id="symbols" aria-hidden="true" width="0" height="0"></svg>
 <main id="game" data-mode="loading">
 <section id="field" aria-label="Город">
- <canvas id="arena" aria-label="Удерживай левую или правую половину поля для движения. Алекс стреляет сам."></canvas>
+ <canvas id="arena" aria-label="Удерживай половину поля для движения. При опасности нажми со стороны стрелки. Алекс стреляет сам."></canvas>
  <div id="hud">
   <button id="vitals" data-do="kit" aria-label="Алекс и снаряжение">
    <span id="badge"><small>УР.</small><b id="level">1</b></span>
@@ -39,7 +39,7 @@
  </div>
  <div id="hurry" hidden></div>
  <div id="controlHint" hidden></div>
- <div id="leftPad" class="pad">‹</div><div id="rightPad" class="pad">›</div>
+ <div id="leftPad" aria-hidden="true" class="pad">‹</div><div id="rightPad" aria-hidden="true" class="pad">›</div>
  <div id="feed" hidden></div>
  <div id="cover">
   <div id="logo"><div id="mark">ДЕНЬ <em>Z</em></div><div id="submark">ПРОРЫВ</div></div>
@@ -47,7 +47,7 @@
 </section>
 <section id="rail" aria-label="Добыча и экипировка">
  <div id="equipped">
-  <button id="current" data-do="kit" aria-label="Экипировка"></button>
+  <button id="current" data-do="arsenal" aria-label="Оружейная"></button>
   <button id="installed" data-do="mods" aria-label="Свойства"></button>
   <button id="receiver" data-do="signal" aria-label="Радиосигнал">
    <svg viewBox="0 0 42 39" width="42" height="39" aria-hidden="true">
@@ -57,14 +57,15 @@
      <path d="M14 20h10m-9 5h8m-7 5h6" stroke="var(--dial-bg)"/>
     </g>
    </svg>
-   <span id="strength" aria-hidden="true"><i></i><i></i><i></i></span>
+   <span class="beltCaption">Рация</span><span id="strength" aria-hidden="true"><i></i><i></i><i></i></span>
    <b id="callCount" hidden></b>
   </button>
-  <button id="case" data-do="kit" aria-label="Открыть рюкзак"><span data-pic="bag"></span><b id="stash" hidden></b></button>
+  <button id="case" data-do="kit" aria-label="Открыть рюкзак"><span data-pic="bag"></span><span class="beltCaption">Рюкзак</span><b id="stash" hidden></b></button>
  </div>
  <div id="loot"></div>
  <div id="brief">
   <div class="brieftext"><b id="startTitle">ПРИЧАЛ 04</b><span id="startNote">Алекс бежит и стреляет сам. Ты выбираешь добычу.</span><small id="saveNote"></small></div>
+  <button id="startStock" class="soft" data-do="arsenal" hidden></button>
   <button class="strong" id="go" data-do="go" disabled>Загрузка…</button>
  </div>
 </section>
